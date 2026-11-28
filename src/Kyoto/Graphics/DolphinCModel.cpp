@@ -161,6 +161,9 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
   }
   mResourceSize = length;
   CModelSectionReader reader({mData.get(), mResourceSize});
+#if !RSTL_PRIME1
+  mHasSkinMatrices = (reader.GetFlags() & 1) != 0;
+#endif
   mMatSets.reserve(reader.GetMaterialSetCount());
   for (uint i = 0; i < reader.GetMaterialSetCount(); ++i) {
     mMatSets.push_back(SShader(reader.Next() IF_NOT_RSTL_PRIME1(, this)));
