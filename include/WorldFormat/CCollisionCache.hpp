@@ -230,7 +230,7 @@ inline void CCollisionCacheWriter::ReserveTriangles(int count) {
     ushort* oldData = mCache.mData.data();
     mCache.mData.reserve(mCache.mData.capacity() * 2 > required ? mCache.mData.capacity() * 2
                                                                 : required * 2);
-    const int delta = mCache.mData.data() - oldData;
+    const ptrdiff_t delta = mCache.mData.data() - oldData;
     mLeafCount += delta;
     mTriangleCount += delta;
     mLeafBounds = reinterpret_cast< CAABox* >(reinterpret_cast< ushort* >(mLeafBounds) + delta);
