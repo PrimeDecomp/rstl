@@ -898,6 +898,8 @@
 #define RSTL_KYOTO_UNIT_VECTOR_FLAG_ENUM (RSTL_CORRUPTION)
 // Corruption's CTransform4f: TransformPointArray and FromEulerAngles, and direct field reads.
 #define RSTL_KYOTO_TRANSFORM4F_CORRUPTION (RSTL_CORRUPTION)
+// Wii Echoes adds each translation component through the matrix fields.
+#define RSTL_KYOTO_TRANSFORM4F_DIRECT_ADD_TRANSLATION (!RSTL_PRIME1 && !RSTL_CORRUPTION && RSTL_VERSION >= RSTL_R32J)
 // CTransform4f defines Shear.
 #define RSTL_KYOTO_TRANSFORM4F_SHEAR (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // CQuaternion::IsValidQuaternion tests finiteness and the squared length in double.

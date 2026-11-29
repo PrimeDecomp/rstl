@@ -232,15 +232,14 @@ public:
     m23 = vec.GetZ();
   }
   void AddTranslation(const CVector3f& vec) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    m03 = GetCStyleMatrix()[0][3] + vec.GetX();
-    m13 = GetCStyleMatrix()[1][3] + vec.GetY();
-    m23 = GetCStyleMatrix()[2][3] + vec.GetZ();
-#else
+#if RSTL_KYOTO_TRANSFORM4F_DIRECT_ADD_TRANSLATION
     m03 += vec.GetX();
     m13 += vec.GetY();
     m23 += vec.GetZ();
+#else
+    m03 = GetCStyleMatrix()[0][3] + vec.GetX();
+    m13 = GetCStyleMatrix()[1][3] + vec.GetY();
+    m23 = GetCStyleMatrix()[2][3] + vec.GetZ();
 #endif
   }
 #if !RSTL_PRIME1
