@@ -1096,9 +1096,14 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   scanner_t materialDataCur;
   materialDataCur.bytes = GetData();
 
+#if !RSTL_PRIME1
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
+#endif
   uint numIndStages = 0;
   GXTexMapID indTexSlot = GX_TEXMAP0;
+#if RSTL_PRIME1
+  const uint matFlags = ReadWord(&materialDataCur.words[0]);
+#endif
   uint texCount = ReadWord(&materialDataCur.words[1]);
 
   const bool reflection =
