@@ -288,8 +288,8 @@ public:
   const_iterator end() const { return const_iterator(this, size()); }
 
   template < typename It >
-  static int internal_compare(const_iterator first, const_iterator last, It otherFirst,
-                              It otherLast);
+  static inline int internal_compare(const_iterator first, const_iterator last, It otherFirst,
+                                     It otherLast);
   template < typename It, typename OtherIt >
 #if RSTL_STRING_INLINE_SEARCH_DECL
   static inline int internal_search(It first, It last, OtherIt otherFirst, OtherIt otherLast);
