@@ -246,14 +246,7 @@ public:
 
   basic_string(const _CharTp* data, int size = -1, const Alloc& = rmemory_allocator());
 
-#if RSTL_STRING_DTOR_PRECONDITION
-  ~basic_string() {
-    RSTL_PRECONDITION(mPtr != nullptr);
-    internal_dereference();
-  }
-#else
   ~basic_string() { internal_dereference(); }
-#endif
 
   size_t size() const { return mSize; }
   int length() const { return mSize; }

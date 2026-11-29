@@ -538,7 +538,6 @@ RSTL_CONSTRUCT_DECL void destroy_impl(It begin, It end);
 template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy(It begin, It end) {
 #if RSTL_RANGE_PRECONDITIONS
-  RSTL_PRECONDITION(begin <= end);
   destroy_impl(begin, end);
 #else
   if (is_trivially_destructible< typename iterator_traits< It >::value_type >::value) {
@@ -571,7 +570,18 @@ RSTL_CONSTRUCT_INLINE void destroy(T* begin, T* end) {
 
 #if !RSTL_PRIME1
 template < typename It >
+struct range_uses_pointers { enum { value = false }; };
+
+template < typename T >
+struct range_uses_pointers< T* > { enum { value = true }; };
+
+template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
+#if RSTL_RANGE_PRECONDITIONS
+  if (!range_uses_pointers< It >::value) {
+    RSTL_PRECONDITION(begin <= end);
+  }
+#endif
 #if RSTL_RANGE_DESTRUCTION_CHECKS
   if (range_destruction_checks< typename iterator_traits< It >::value_type >::value) {
     // Retain the two release statements; the original checks are unknown.
@@ -584,7 +594,11 @@ RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
   }
   It cur = begin;
   for (; cur != end; ++cur) {
-    destroy(&*cur);
+    if (range_uses_pointers< It >::value) {
+      destroy(static_cast< typename iterator_traits< It >::value_type* const >(&*cur));
+    } else {
+      destroy(&*cur);
+    }
   }
 }
 #endif

@@ -414,7 +414,7 @@ private:
 #else
     T* const ptr = data();
 #endif
-    for (int i = 0; i < mCount; ++i) {
+    for (int i = 0; i < mCount; i += 1) {
 #if RSTL_RESERVED_VECTOR_DESTROY_INDEXED
       destroy(&ptr[i]);
 #else
