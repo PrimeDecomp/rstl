@@ -128,10 +128,8 @@ struct construction_result< true > {
 };
 template < typename T, bool UseAssignment >
 struct construction_policy {
+  enum { checks_destination = true };
   static void construct(void* dest, const T& src) {
-#if !RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-    RSTL_PRECONDITION(dest != nullptr);
-#endif
     new (dest) T(src);
   }
 #if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
@@ -142,6 +140,7 @@ struct construction_policy {
 
 template < typename T >
 struct construction_policy< T, true > {
+  enum { checks_destination = false };
   static void construct(void* dest, const T& src) { *static_cast< T* >(dest) = src; }
 };
 
@@ -182,6 +181,7 @@ void bitwise_copy(void* dest, const void* src) {
   };                                                                                               \
   template <>                                                                                      \
   struct construction_policy< T, true > {                                                          \
+    enum { checks_destination = false };                                                           \
     static void construct(void* dest, const T& src) { RSTL_BITWISE_CONSTRUCT(T, dest, src) }       \
   };
 
@@ -249,7 +249,13 @@ void construct(void* dest, T& src);
 template < typename T >
 RSTL_CONSTRUCT_INLINE void construct(void* dest, const T& src) {
 #if RSTL_CONSTRUCTION_POLICY
-  construction_policy< T, use_assignment_for_construction< T >::value >::construct(dest, src);
+  typedef construction_policy< T, use_assignment_for_construction< T >::value > policy;
+#if !RSTL_CONSTRUCT_MUTABLE_OVERLOAD
+  if (policy::checks_destination) {
+    RSTL_PRECONDITION(dest != nullptr);
+  }
+#endif
+  policy::construct(dest, src);
 #else
   new (dest) T(src);
 #endif
