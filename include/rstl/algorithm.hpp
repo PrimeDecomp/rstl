@@ -84,10 +84,8 @@ void __sort3(T& a, T& b, T& c, Cmp comp) {
   }
 }
 
-// Reconstructed from the native multiplayer spawn shuffle. Random is copied:
-// consuming this shuffle does not advance the caller's random generator.
 template < typename It, typename Random >
-void random_shuffle(It first, It last, Random random) {
+void random_shuffle(It first, It last, Random& random) {
   if (first == last) {
     return;
   }

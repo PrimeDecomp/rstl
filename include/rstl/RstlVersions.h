@@ -364,12 +364,10 @@
 // rstl: bit_vector
 // ============================================================================================
 
-// Members are declared in the class and defined outside it.
-#define RSTL_BIT_VECTOR_OUT_OF_CLASS RSTL_ECHOES
 // `make_room` grows with `push_back_unsafe`.
 #define RSTL_BIT_VECTOR_UNSAFE_GROW (RSTL_VERSION >= RSTL_R3ME_00)
 // Compact `reference`/iterator records, out-of-line `at` / `operator[]` and explicit growth.
-#define RSTL_BIT_VECTOR_COMPACT (RSTL_CORRUPTION)
+#define RSTL_BIT_VECTOR_COMPACT (RSTL_ECHOES || RSTL_CORRUPTION)
 
 // ============================================================================================
 // rstl: red_black_tree, set and map
