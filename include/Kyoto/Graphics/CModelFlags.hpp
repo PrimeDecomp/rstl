@@ -7,6 +7,10 @@
 
 #include "Kyoto/Graphics/CColor.hpp"
 
+#ifdef __MWERKS__
+#pragma cpp_extensions on
+#endif
+
 class CModelFlags {
 public:
   enum ETrans {
@@ -47,24 +51,12 @@ public:
   , mMatSetIdx(flags.mMatSetIdx)
   , mFlags(otherFlags)
   , mColor(flags.mColor) {}
-  // Guessed: a second flag-copying constructor that reads the shader set through its getter,
-  // used by AddFlags.
-  CModelFlags(uint otherFlags, const CModelFlags& flags)
-  : mBlendMode(flags.mBlendMode)
-  , mMatSetIdx(flags.GetMatSetIdx())
-  , mFlags(otherFlags)
-  , mColor(flags.mColor) {}
   CModelFlags(const CModelFlags& flags, RSTL_PRIME1_CONST bool b /* TODO what's this? */,
               RSTL_PRIME1_CONST int shaderSet)
   : mBlendMode(flags.GetBlendMode())
   , mMatSetIdx(shaderSet)
-#if RSTL_PRIME1
-  , mFlags(flags.mFlags)
-#else
   , mFlags(flags.GetOtherFlags())
-#endif
-  , mColor(flags.mColor) {
-  }
+  , mColor(flags.mColor) {}
   CModelFlags(const CModelFlags& flags, ETrans trans, CColor color)
   : mBlendMode(trans), mMatSetIdx(flags.mMatSetIdx), mFlags(flags.mFlags), mColor(color) {}
 
@@ -82,12 +74,8 @@ public:
   CModelFlags DontLoadTextures() const {
     return CModelFlags(*this, GetOtherFlags() | kF_NoTextureLock);
   }
-  // Guessed name for the additional flag operation used by GUI model passes.
-  CModelFlags WithAdditionalFlags(uint flags) const {
-    return CModelFlags(*this, GetOtherFlags() | flags);
-  }
   // Guessed name
-  CModelFlags AddFlags(uint flags) const { return CModelFlags(GetOtherFlags() | flags, *this); }
+  CModelFlags AddFlags(uint flags) const { return CModelFlags(*this, GetOtherFlags() | flags); }
 
   CModelFlags DepthCompareUpdate(const bool compare, const bool update) const {
     const uint newFlags = static_cast< uint >(compare) | (static_cast< uint >(update) << 1);
@@ -106,16 +94,17 @@ public:
     const uint flags = GetOtherFlags() | kF_DepthGreater;
     return CModelFlags(GetTrans(), mMatSetIdx, flags, mColor);
 #elif RSTL_KYOTO_MODEL_FLAGS_DEPTH_BACKWARDS_SET_ONLY
-    return CModelFlags(*this, GetOtherFlags() | kF_DepthGreater);
+    return CModelFlags(GetBlendMode(), mMatSetIdx, GetOtherFlags() | kF_DepthGreater, mColor);
 #else
-    return CModelFlags(*this, (GetOtherFlags() & ~kF_Unknown100) | kF_DepthGreater | kF_Unknown200);
+    return CModelFlags(GetBlendMode(), mMatSetIdx,
+                       (GetOtherFlags() & ~kF_Unknown100) | kF_DepthGreater | kF_Unknown200,
+                       mColor);
 #endif
   }
   // Guessed name; the counterpart of DepthBackwards used when drawing the sky ripple.
   CModelFlags DepthForwards() const {
-    return CModelFlags((GetOtherFlags() & ~(kF_DepthGreater | kF_DepthNonInclusive)) |
-                           kF_Unknown100 | kF_Unknown200,
-                       *this);
+    return CModelFlags(*this, (GetOtherFlags() & ~(kF_DepthGreater | kF_DepthNonInclusive)) |
+                                  kF_Unknown100 | kF_Unknown200);
   }
   CModelFlags DrawNormal(bool draw) const {
     return CModelFlags(*this, draw ? mFlags | kF_DrawNormal : mFlags & ~kF_DrawNormal);
@@ -198,15 +187,12 @@ public:
 };
 CHECK_SIZEOF(CModelFlags, RSTL_PRIME1 ? 0x8 : 0xc)
 
-#if !RSTL_PRIME1 && defined(__MWERKS__)
-#pragma cpp_extensions on
-#endif
 inline CModelFlags::CModelFlags(RSTL_PRIME1_CONST ETrans trans, RSTL_PRIME1_CONST float rgba)
 : mBlendMode(trans)
 , mMatSetIdx(0)
 , mFlags(kF_DepthCompare | kF_DepthUpdate)
 , mColor(1.f, 1.f, 1.f, rgba) {}
-#if !RSTL_PRIME1 && defined(__MWERKS__)
+#ifdef __MWERKS__
 #pragma cpp_extensions reset
 #endif
 
