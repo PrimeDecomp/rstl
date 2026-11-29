@@ -93,6 +93,14 @@ public:
     const uint newFlags = static_cast< uint >(compare) | (static_cast< uint >(update) << 1);
     return CModelFlags(*this, (mFlags & ~(kF_DepthCompare | kF_DepthUpdate)) | newFlags);
   }
+  // Guessed name; keeps the depth compare and turns the depth update off.
+  CModelFlags DepthCompareOnly() const {
+    const char blendMode = GetBlendMode();
+    const char matSetIdx = GetMatSetIdx();
+    return CModelFlags(blendMode, matSetIdx,
+                       (GetOtherFlags() & ~(kF_DepthCompare | kF_DepthUpdate)) | kF_DepthCompare,
+                       mColor);
+  }
   CModelFlags DepthBackwards() const {
 #if RSTL_PRIME1
     const uint flags = GetOtherFlags() | kF_DepthGreater;

@@ -33,6 +33,11 @@ public:
   float GetHeight(const CVector3f& pos) const {
     return CVector3f::Dot(GetNormal(), pos) - GetConstant();
   }
+  // Guessed name
+  float GetSignedDistance(const CVector3f& pos) const {
+    return mNormal.GetX() * pos.GetX() + mNormal.GetY() * pos.GetY() + mNormal.GetZ() * pos.GetZ() -
+           mConstant;
+  }
   bool IsFacing(const CVector3f& vec) const {
     return CVector3f::Dot(mNormal, vec) >= GetConstant();
   }
@@ -53,7 +58,7 @@ public:
   void SetNormal(const CUnitVector3f& normal) { mNormal = normal; }
 #endif
 
-  void SetFrom(const float d, const CVector3f& vec) {
+  void SetFrom(const float& d, const CVector3f& vec) {
     mNormal.SetX(vec.GetX());
     mNormal.SetY(vec.GetY());
     mNormal.SetZ(vec.GetZ());

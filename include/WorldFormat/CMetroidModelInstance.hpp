@@ -35,6 +35,17 @@ public:
   private:
     const ushort* mData;
   };
+
+  // Guessed names. Each serialized surface record is two halfwords after the header.
+  class CSurfaceRecords {
+  public:
+    explicit CSurfaceRecords(const void* data) : mData(static_cast< const ushort* >(data)) {}
+    const ushort* GetData() const { return mData; }
+    const ushort GetAreaIndex(int surface) const { return mData[surface * 2 + 2]; }
+
+  private:
+    const ushort* mData;
+  };
 #endif
 
 #if defined(TARGET_PC)
@@ -80,9 +91,7 @@ public:
   ushort GetSurfaceAreaIndex(int surface) const {
     return static_cast< const ushort* >(x74_)[surface * 2 + 2];
   }
-  const ushort* GetSurfaceRecords() const {
-    return static_cast< const ushort* >(x74_);
-  } // Guessed name
+  CSurfaceRecords GetSurfaceRecords() const { return CSurfaceRecords(x74_); } // Guessed name
 
   // Guessed names. The resource stores cumulative surface counts followed by indices.
   ushort GetSurfaceCountInGroup(int group) const {
