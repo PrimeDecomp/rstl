@@ -217,6 +217,13 @@ public:
     return TransposeRotate(CVector3f(in.GetX() - m03, in.GetY() - m13, in.GetZ() - m23));
 #endif
   }
+  // Guessed name
+  CVector3f InverseTransformPoint(const CVector3f& point) const {
+    const float x = point.GetX();
+    const float y = point.GetY();
+    const float z = point.GetZ();
+    return TransposeRotate(CVector3f(x - m03, y - m13, z - m23));
+  }
   CVector3f TransposeRotate(const CVector3f& in) const;
 
   void SetTranslation(const CVector3f& vec) {

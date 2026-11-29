@@ -321,7 +321,6 @@ inline CGX::STevState::STevState()
 inline CGX::STexState::STexState() : mCoordGen(0) {}
 #endif
 
-#if RSTL_PRIME1
 // Direct FIFO write macros
 #ifndef GXFIFO_ADDR
 #define GXFIFO_ADDR 0xCC008000
@@ -329,6 +328,7 @@ inline CGX::STexState::STexState() : mCoordGen(0) {}
 
 #if TARGET_PC
 #define RSPosition3f32(x, y, z) GXPosition3f32(x, y, z)
+#define RSTexCoord2f32(s, t) GXTexCoord2f32(s, t)
 #else
 #if RSTL_VERSION >= RSTL_R3IJ
 #define RSWrite(T, n) (*(volatile T*)GXFIFO_ADDR) = n
@@ -341,9 +341,14 @@ inline CGX::STexState::STexState() : mCoordGen(0) {}
     RSWrite(f32, y);                                                                               \
     RSWrite(f32, z);                                                                               \
   }
+#define RSTexCoord2f32(s, t)                                                                       \
+  {                                                                                                \
+    RSWrite(f32, s);                                                                               \
+    RSWrite(f32, t);                                                                               \
+  }
 #endif // TARGET_PC
 
-#else // RSTL_PRIME1
+#if !RSTL_PRIME1
 NESTED_CHECK_SIZEOF(CGX, SGXState, RSTL_KYOTO_CGX_CORRUPTION ? 0x5d8 : 0x264)
 #endif
 
