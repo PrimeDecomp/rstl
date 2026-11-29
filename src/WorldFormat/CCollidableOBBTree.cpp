@@ -588,20 +588,16 @@ bool CCollidableOBBTree::CacheTree(CCollisionCacheWriter& writer, const COBBTree
 void CCollidableOBBTree::CacheSphere(CCollisionCache& cache, const CTransform4f& xf, ushort ownerId,
                                      u64 material) {
   float scale = xf.GetRight().Magnitude();
-  COBBTree* tree;
-  if (scale < 2.f) {
-    tree = COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereLow);
-  } else if (scale < 5.f) {
-    tree = COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereMedium);
-  } else {
-    tree = COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereHigh);
-  }
+  COBBTree* tree = scale < 2.f   ? COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereLow)
+                   : scale < 5.f ? COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereMedium)
+                                 : COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitSphereHigh);
 
   CCollidableOBBTree primitive(tree, CMaterialList(material));
   float invScale = 1.f / scale;
-  CVector3f center = cache.GetBounds().GetCenterPoint();
-  COBBox obb(CTransform4f::Translate((center - xf.GetTranslation()) * invScale),
-             (cache.GetBounds().GetMaxPoint() - center) * invScale);
+  const CVector3f center = cache.GetBounds().GetCenterPoint();
+  const CVector3f localCenter = invScale * (center - xf.GetTranslation());
+  const CVector3f localExtent = invScale * (cache.GetBounds().GetMaxPoint() - center);
+  COBBox obb(CTransform4f::Translate(localCenter), localExtent);
   CVector3f worldCenter = cache.GetBounds().GetCenterPoint();
   CVector3f halfExtent = (cache.GetBounds().GetMaxPoint() - cache.GetBounds().GetMinPoint()) * 0.5f;
   CCollisionCacheWriter writer(cache);
@@ -686,20 +682,6 @@ bool CCollidableOBBTree::SphereCollisionMoving(const COBBTree::CNode& node, cons
 #endif
 }
 
-static inline CVector3f TriangleEdgeNormal(const CVector3f& normal, const CVector3f& edge) {
-#if RSTL_PRIME1
-  const float nX = normal.GetX();
-  const float nY = normal.GetY();
-  const float nZ = normal.GetZ();
-  const float eX = edge.GetX();
-  const float eY = edge.GetY();
-  const float eZ = edge.GetZ();
-  return CVector3f(nY * eZ - eY * nZ, nZ * eX - eZ * nX, nX * eY - eX * nY);
-#else
-  return CVector3f::Cross(normal, edge);
-#endif
-}
-
 bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& leaf,
                                                      const CTransform4f& xf, const CSphere& sphere,
                                                      const CMaterialList& material,
@@ -737,7 +719,7 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
     const CMaterialList& baseMat = GetMaterial();
     CMaterialList triMat(static_cast< u64 >(surf.GetSurfaceFlags()) | baseMat.GetValue());
 #else
-    ushort triIdx = leaf.GetSurfaceVector()[i];
+    const ushort triIdx = leaf.GetSurfaceVector()[i];
     CCollisionSurface surf = GetOBBTree().GetTriangle(triIdx, &xf);
     CMaterialList triMat(surf.GetSurfaceFlags());
 #endif
@@ -757,16 +739,13 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
           bool outsideEdges[3];
           outsideEdges[0] =
               CVector3f::Dot(intersectPoint - surf.GetVert(0),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(1) - surf.GetVert(0))) <
-              0.f;
+                             CVector3f::Cross(surfNormal, surf.GetVert(1) - surf.GetVert(0))) < 0.f;
           outsideEdges[1] =
               CVector3f::Dot(intersectPoint - surf.GetVert(1),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(2) - surf.GetVert(1))) <
-              0.f;
+                             CVector3f::Cross(surfNormal, surf.GetVert(2) - surf.GetVert(1))) < 0.f;
           outsideEdges[2] =
               CVector3f::Dot(intersectPoint - surf.GetVert(2),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(0) - surf.GetVert(2))) <
-              0.f;
+                             CVector3f::Cross(surfNormal, surf.GetVert(0) - surf.GetVert(2))) < 0.f;
 
           if (mag >= 0.0 && !outsideEdges[0] && !outsideEdges[1] && !outsideEdges[2] &&
               mag < dOut) {
@@ -818,11 +797,8 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
                                     (vtsRej.MagSquared() - sphere.GetRadius() * sphere.GetRadius());
                     if (discriminant >= 0.f) {
                       double inverse = 0.5 / edgeRejMagSq;
-#if RSTL_PRIME1
-                      double mag2 = inverse * (-b - sqrt(discriminant));
-#else
-                      double mag2 = inverse * (-static_cast< double >(b) - sqrt(discriminant));
-#endif
+                      const double root = sqrt(discriminant);
+                      double mag2 = inverse * (-b - root);
                       if (mag2 >= 0.0) {
                         double t = mag2 * dirDotEdge + vtsDotEdge;
                         if (t >= 0.0 && t <= edgeVecMag && mag2 < dOut) {
@@ -1034,33 +1010,35 @@ bool CCollidableOBBTree::LineIntersectsOBBTree(const COBBTree::CNode* node,
 bool CCollidableOBBTree::LineIntersectsOBBTree(const COBBTree::CNode* n0, const COBBTree::CNode* n1,
                                                CRayCastInfo& info) const {
   bool ret = false;
+#if RSTL_PRIME1
   float t0, t1;
-  bool intersects0 = false;
+#else
+  float t0 = 0.f;
+  float t1 = 0.f;
+#endif
 
   mTries += 2;
 
 #if RSTL_PRIME1
-  if (n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude())
+  bool intersects0 =
+      n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude();
+  bool intersects1 =
+      n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude();
 #else
-  if (n0 && n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude())
+  bool intersects0 =
+      n0 && n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude();
+  bool intersects1 =
+      n1 && n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude();
 #endif
-    intersects0 = true;
-
-  bool intersects1 = false;
-#if RSTL_PRIME1
-  if (n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude())
-#else
-  if (n1 && n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude())
-#endif
-    intersects1 = true;
 
   if (intersects0 && intersects1) {
     if (t0 < t1) {
-      if ((n0->IsLeaf() == true
 #if RSTL_PRIME1
+      if ((n0->IsLeaf() == true
                ? LineIntersectsLeaf(n0->GetLeafData(), info)
                : LineIntersectsOBBTree(&n0->GetLeftNode(), &n0->GetRightNode(), info)) == true) {
 #else
+      if ((n0->IsLeaf()
                ? LineIntersectsLeaf(*n0->GetLeafData(), info)
                : LineIntersectsOBBTree(n0->GetLeftNode(), n0->GetRightNode(), info)) == true) {
 #endif
@@ -1084,11 +1062,12 @@ bool CCollidableOBBTree::LineIntersectsOBBTree(const COBBTree::CNode* n0, const 
           ret = true;
       }
     } else {
-      if ((n1->IsLeaf() == true
 #if RSTL_PRIME1
+      if ((n1->IsLeaf() == true
                ? LineIntersectsLeaf(n1->GetLeafData(), info)
                : LineIntersectsOBBTree(&n1->GetLeftNode(), &n1->GetRightNode(), info)) == true) {
 #else
+      if ((n1->IsLeaf()
                ? LineIntersectsLeaf(*n1->GetLeafData(), info)
                : LineIntersectsOBBTree(n1->GetLeftNode(), n1->GetRightNode(), info)) == true) {
 #endif
@@ -1114,7 +1093,11 @@ bool CCollidableOBBTree::LineIntersectsOBBTree(const COBBTree::CNode* n0, const 
     }
   } else {
     if (intersects0) {
-      if (n0->IsLeaf() == true) {
+      if (n0->IsLeaf()
+#if RSTL_PRIME1
+          == true
+#endif
+      ) {
 #if RSTL_PRIME1
         if (LineIntersectsLeaf(n0->GetLeafData(), info))
 #else
@@ -1157,11 +1140,7 @@ bool CCollidableOBBTree::LineIntersectsLeaf(const COBBTree::CLeafData& leaf,
   ushort intersectIdx = 0;
   bool ret = false;
   int surfCount = leaf.GetSurfaceVector().size();
-#if RSTL_PRIME1
   const CMaterialFilter& filter = info.mFilter;
-#else
-  const CMaterialFilter& filter = info.GetMaterialFilter();
-#endif
   for (ushort i = 0; i < surfCount; ++i) {
 #if RSTL_PRIME1
     const CCollisionSurface& surface = GetOBBTree().GetSurface(leaf.GetSurfaceVector()[i]);
