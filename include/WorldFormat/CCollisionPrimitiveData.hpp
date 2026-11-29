@@ -30,7 +30,7 @@ public:
   // Guessed name/qualifiers, correlated with the native triangle consumers.
   void GetTriangleVertexIndices(ushort index, ushort indices[3]) const;
   CCollisionSurface GetTriangle(ushort index) const;
-  CCollisionSurface GetTriangle(ushort index, const CTransform4f* xf) const;
+  CCollisionSurface GetTriangle(const ushort index, const CTransform4f* xf) const;
   // Additional-flags overload is target-derived; this spelling is reconstructed.
   CCollisionSurface GetTriangle(ushort index, const CTransform4f* xf, u64 additionalFlags) const;
   const ushort* GetTriangleEdgeIndices(uint index) const { return mSurfaceIndices + index * 3; }

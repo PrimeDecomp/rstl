@@ -296,7 +296,7 @@
 // `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
 #define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
 // `resize_uninitialized` compares against `mCount` in a braced block.
-#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION)
+#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (!RSTL_PRIME1)
 // The `erase` move loop declares its destination iterator before the source.
 #define RSTL_VECTOR_ERASE_DEST_FIRST (RSTL_VERSION >= RSTL_R32J)
 

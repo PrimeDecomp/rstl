@@ -20,7 +20,7 @@ class CCachedCollisionSurface;
 // Guessed name. This is the triangle payload, not the packed cache's full slot.
 class CCachedCollisionSurface {
 public:
-  CCachedCollisionSurface(const CCollisionSurface& surface, ushort triangleIndex);
+  CCachedCollisionSurface(const CCollisionSurface& surface, const ushort triangleIndex);
 
   const CCollisionSurface& GetSurface() const { return mSurface; }
   ushort GetTriangleIndex() const { return mTriangleIndex; }
@@ -205,7 +205,7 @@ public:
   explicit CCollisionCacheWriter(CCollisionCache& cache);
   const CAABox& GetBounds() const { return mCache.GetBounds(); }
   ~CCollisionCacheWriter();
-  void AddTriangle(const CCollisionSurface& surface, ushort triangleIndex);
+  void AddTriangle(const CCollisionSurface& surface, const ushort triangleIndex);
   void ReserveTriangles(int count);
   void FinishLeaf(); // Guessed names
   void BeginLeaf(const CAABox& bounds);
@@ -238,19 +238,15 @@ inline void CCollisionCacheWriter::ReserveTriangles(int count) {
 }
 
 inline CCachedCollisionSurface::CCachedCollisionSurface(const CCollisionSurface& surface,
-                                                 ushort triangleIndex)
+                                                        const ushort triangleIndex)
 : mSurface(surface), mTriangleIndex(triangleIndex) {}
 
-inline void CCollisionCacheWriter::AddTriangle(const CCollisionSurface& surface, ushort triangleIndex) {
+inline void CCollisionCacheWriter::AddTriangle(const CCollisionSurface& surface,
+                                               const ushort triangleIndex) {
   ++*mTriangleCount;
-  rstl::vector< ushort, rstl::locked_cache_allocator >& data = mCache.mData;
-  new (data.data() + data.size()) CCachedCollisionSurface(surface, triangleIndex);
-  const int size = data.size() + sizeof(SCachedCollisionSlot) / sizeof(ushort);
-  if (size > data.size()) {
-    data.reserve(size);
-  }
-  // The payload is already constructed; resize would overwrite it with zeros.
-  data.mCount = size;
+  const int size = mCache.mData.size();
+  new (mCache.mData.data() + size) CCachedCollisionSurface(surface, triangleIndex);
+  mCache.mData.resize_uninitialized(size + mCache.GetTriangleStride());
   mLeafBounds->AccumulateBounds(surface.GetVert(0));
   mLeafBounds->AccumulateBounds(surface.GetVert(1));
   mLeafBounds->AccumulateBounds(surface.GetVert(2));
