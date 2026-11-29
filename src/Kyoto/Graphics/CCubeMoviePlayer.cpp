@@ -45,7 +45,7 @@
 #include "../Audio/CAudioVolumeTable.inc"
 #endif
 
-static const uint skTHPVersion = 0x11000;
+static const uint skTHPVersion = RSTL_PRIME1 ? 0x10000 : 0x11000;
 static int sNumReferences = 0;
 static CMoviePlayer* sAudioPlayer;
 #if !defined(TARGET_PC)
@@ -789,10 +789,8 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   OSRestoreInterrupts(interrupts);
   CTHPTextureSet& texture = mTextures[mDrawTexSlot];
   const bool field = CGraphics::GetDolphinLastFrameAbove();
-#if RSTL_PRIME1
   const bool deinterlace = mDeinterlace;
-#endif
-  MyTHPGXYuv2RgbSetup(field, IF_RSTL_PRIME1_ELSE(deinterlace, mDeinterlace || mIs60Hz));
+  MyTHPGXYuv2RgbSetup(field, deinterlace || (IF_RSTL_PRIME1_ELSE(false, mIs60Hz)));
 
   MyTHPYuv2RgbTextureSetup(texture.Y(), texture.U(), texture.V(), mVideoInfo.xSize,
                            mVideoInfo.ySize);
@@ -810,7 +808,8 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
 #if IS_TARGET_PC
   CGraphics::SetProjectionState(projection);
 #endif
-  if (mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
+  // On PC, `field` is always false, causing it to never flip and audio to stagger.
+  if (!IS_TARGET_PC && mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
     mFieldFlip = true;
   }
   ++mFieldIndex;
