@@ -682,18 +682,6 @@ bool CCollidableOBBTree::SphereCollisionMoving(const COBBTree::CNode& node, cons
 #endif
 }
 
-#if RSTL_PRIME1
-static inline CVector3f TriangleEdgeNormal(const CVector3f& normal, const CVector3f& edge) {
-  const float nX = normal.GetX();
-  const float nY = normal.GetY();
-  const float nZ = normal.GetZ();
-  const float eX = edge.GetX();
-  const float eY = edge.GetY();
-  const float eZ = edge.GetZ();
-  return CVector3f(nY * eZ - eY * nZ, nZ * eX - eZ * nX, nX * eY - eX * nY);
-}
-#endif
-
 bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& leaf,
                                                      const CTransform4f& xf, const CSphere& sphere,
                                                      const CMaterialList& material,
@@ -749,20 +737,6 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
 
           CVector3f intersectPoint = sphere.GetCenter() + static_cast< float >(mag) * dir;
           bool outsideEdges[3];
-#if RSTL_PRIME1
-          outsideEdges[0] =
-              CVector3f::Dot(intersectPoint - surf.GetVert(0),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(1) - surf.GetVert(0))) <
-              0.f;
-          outsideEdges[1] =
-              CVector3f::Dot(intersectPoint - surf.GetVert(1),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(2) - surf.GetVert(1))) <
-              0.f;
-          outsideEdges[2] =
-              CVector3f::Dot(intersectPoint - surf.GetVert(2),
-                             TriangleEdgeNormal(surfNormal, surf.GetVert(0) - surf.GetVert(2))) <
-              0.f;
-#else
           outsideEdges[0] =
               CVector3f::Dot(intersectPoint - surf.GetVert(0),
                              CVector3f::Cross(surfNormal, surf.GetVert(1) - surf.GetVert(0))) < 0.f;
@@ -772,7 +746,6 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
           outsideEdges[2] =
               CVector3f::Dot(intersectPoint - surf.GetVert(2),
                              CVector3f::Cross(surfNormal, surf.GetVert(0) - surf.GetVert(2))) < 0.f;
-#endif
 
           if (mag >= 0.0 && !outsideEdges[0] && !outsideEdges[1] && !outsideEdges[2] &&
               mag < dOut) {
@@ -824,12 +797,8 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
                                     (vtsRej.MagSquared() - sphere.GetRadius() * sphere.GetRadius());
                     if (discriminant >= 0.f) {
                       double inverse = 0.5 / edgeRejMagSq;
-#if RSTL_PRIME1
-                      double mag2 = inverse * (-b - sqrt(discriminant));
-#else
                       const double root = sqrt(discriminant);
                       double mag2 = inverse * (-b - root);
-#endif
                       if (mag2 >= 0.0) {
                         double t = mag2 * dirDotEdge + vtsDotEdge;
                         if (t >= 0.0 && t <= edgeVecMag && mag2 < dOut) {
@@ -1043,26 +1012,23 @@ bool CCollidableOBBTree::LineIntersectsOBBTree(const COBBTree::CNode* n0, const 
   bool ret = false;
 #if RSTL_PRIME1
   float t0, t1;
-  bool intersects0 = false;
-
-  mTries += 2;
-
-  if (n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude())
-    intersects0 = true;
-
-  bool intersects1 = false;
-  if (n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude())
-    intersects1 = true;
 #else
   float t0 = 0.f;
   float t1 = 0.f;
+#endif
 
   mTries += 2;
 
+#if RSTL_PRIME1
   bool intersects0 =
-      (n0 && n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true) && t0 < info.GetMagnitude();
+      n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude();
   bool intersects1 =
-      (n1 && n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true) && t1 < info.GetMagnitude();
+      n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude();
+#else
+  bool intersects0 =
+      n0 && n0->GetOBB().LineIntersectsBox(info.GetRay(), t0) == true && t0 < info.GetMagnitude();
+  bool intersects1 =
+      n1 && n1->GetOBB().LineIntersectsBox(info.GetRay(), t1) == true && t1 < info.GetMagnitude();
 #endif
 
   if (intersects0 && intersects1) {
