@@ -147,6 +147,7 @@ protected:
     char* pc8;   // Guessed name
     ushort* p16; // Guessed name
     uint* p32;   // Guessed name
+    u64* p64;    // Guessed name
   } mpBufferAt;
   unsigned long mBufferSize;
   bool mOwner;
@@ -223,53 +224,26 @@ inline const uint CInputStream::GetReadPosition() const { return mReadPosition; 
 
 #else
 // The buffer stream. Each read is defined twice, under its typed name and Prime's; the copies must
-// stay exact (a forwarding call changes Echoes' inlining), so their bodies are shared macros.
-// The typed cursor (RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR) steps through the union's typed members.
-
-#if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
-#define CINPUTSTREAM_READ_U32                                                                      \
-  uint* result = mpBufferAt.p32++;                                                                 \
-  return BE_SWAP(*result)
-#define CINPUTSTREAM_READ_U16 return BE_SWAP(*mpBufferAt.p16++)
-#define CINPUTSTREAM_READ_U64                                                                      \
-  u64* result = reinterpret_cast< u64* >(mpBufferAt.p8);                                           \
-  mpBufferAt.p8 = reinterpret_cast< uchar* >(result + 1);                                          \
-  return BE_SWAP(*result)
-#else
-#define CINPUTSTREAM_READ_U32                                                                      \
-  uint* result = reinterpret_cast< uint* >(mpBufferAt.p8);                                         \
-  mpBufferAt.p8 += sizeof(uint);                                                                   \
-  return BE_SWAP(*result)
-#define CINPUTSTREAM_READ_U16                                                                      \
-  ushort* result = reinterpret_cast< ushort* >(mpBufferAt.p8);                                     \
-  mpBufferAt.p8 = reinterpret_cast< uchar* >(result + 1);                                          \
-  return BE_SWAP(*result)
-#define CINPUTSTREAM_READ_U64                                                                      \
-  u64* result = reinterpret_cast< u64* >(mpBufferAt.p8);                                           \
-  mpBufferAt.p8 += sizeof(u64);                                                                    \
-  return BE_SWAP(*result)
-#endif
-
+// stay exact (a forwarding call changes Echoes' inlining).
 inline char CInputStream::ReadInt8() { return static_cast< char >(ReadUint8()); }
 inline char CInputStream::ReadChar() { return static_cast< char >(ReadUint8()); }
-inline int CInputStream::ReadInt32() {
-  int* result = reinterpret_cast< int* >(mpBufferAt.p8);
-  mpBufferAt.p8 += sizeof(int);
-  return BE_SWAP(*result);
+inline uint CInputStream::ReadUint32() { return BE_SWAP(*mpBufferAt.p32++); }
+inline uint CInputStream::ReadLong() { return BE_SWAP(*mpBufferAt.p32++); }
+inline int CInputStream::ReadInt32() { return static_cast< int >(ReadUint32()); }
+inline u64 CInputStream::ReadInt64() { return BE_SWAP(*mpBufferAt.p64++); }
+inline u64 CInputStream::ReadLongLong() { return BE_SWAP(*mpBufferAt.p64++); }
+inline ushort CInputStream::ReadUint16() { return BE_SWAP(*mpBufferAt.p16++); }
+inline ushort CInputStream::ReadShort() { return BE_SWAP(*mpBufferAt.p16++); }
+inline short CInputStream::ReadInt16() {
+#if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
+  return static_cast< short >(ReadUint16());
+#else
+  const ushort result = BE_SWAP(*mpBufferAt.p16++);
+  return static_cast< short >(result);
+#endif
 }
-inline uint CInputStream::ReadUint32() { CINPUTSTREAM_READ_U32; }
-inline uint CInputStream::ReadLong() { CINPUTSTREAM_READ_U32; }
-inline u64 CInputStream::ReadInt64() { CINPUTSTREAM_READ_U64; }
-inline u64 CInputStream::ReadLongLong() { CINPUTSTREAM_READ_U64; }
-inline ushort CInputStream::ReadUint16() { CINPUTSTREAM_READ_U16; }
-inline ushort CInputStream::ReadShort() { CINPUTSTREAM_READ_U16; }
-inline short CInputStream::ReadInt16() { return static_cast< short >(ReadUint16()); }
 inline bool CInputStream::ReadBool() { return *mpBufferAt.p8++ != 0; }
 inline uint CInputStream::GetReadPosition() const { return mpBufferAt.p8 - mpBufferStart; }
-
-#undef CINPUTSTREAM_READ_U32
-#undef CINPUTSTREAM_READ_U16
-#undef CINPUTSTREAM_READ_U64
 
 template < typename T >
 inline T CInputStream::Get(const TType< T >& type) {

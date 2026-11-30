@@ -469,24 +469,19 @@ public:
   : mBitCount(in.template Get< uint >())
 #else
   explicit CFBKeyFrameReductionPerChannel_HeaderForAll(CInputStream& in)
-  : mBitCount(in.Get< uint >())
+  : mBitCount(LoadUint32(in))
 #endif
   {
     uint words = Uint32sForBitCount(mBitCount);
     uint* data = &mBitCount + 1;
     for (uint i = 0; i < words; ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       data[i] = LoadUint32(in);
-#else
-      data[i] = in.Get< uint >();
-#endif
     }
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  static uint LoadUint32(CInputStream& in) { return in.Get< uint >(); }
-#endif
+  static uint LoadUint32(CInputStream& in) {
+    const uint result = in.Get< uint >();
+    return result;
+  }
   static uint Uint32sForBitCount(uint bits) { return bits % 32 == 0 ? bits / 32 : bits / 32 + 1; }
 
   uint FrameAfter(uint frame) const {
