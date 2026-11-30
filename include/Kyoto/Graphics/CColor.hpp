@@ -149,7 +149,7 @@ public:
     return result;
   }
 #ifdef __MWERKS__
-  CColor WithAlphaOf(float a) const {
+  CColor WithAlphaOf(RSTL_KYOTO_SCALAR_PARAM_CONST float a) const {
     return CColor((mRgba & ~0xff) | CCast::ToUint8(a * 255.f));
   }
 #else

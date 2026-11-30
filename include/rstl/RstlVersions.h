@@ -171,9 +171,10 @@
 #define RSTL_SCALAR_FILL_HELPERS (RSTL_VERSION >= RSTL_R3IJ)
 // The prototype passes builtin fill values by value only for `signed char`.
 #define RSTL_BYTE_FILL_VALUE (RSTL_CORRUPTION)
-// `uninitialized_fill_n` advances `dest` itself, and `bit_vector::insert` uses counted loops.
+// `uninitialized_fill_n` advances `dest` itself.
 #define RSTL_COUNTED_FILL_LOOPS (RSTL_VERSION >= RSTL_R3ME_00)
-// Container fills, `resize` and `assign` take builtin values and pointers by value.
+// Container fills, `resize`, `assign` and `push_back_unsafe` take builtin values and pointers by
+// value.
 #define RSTL_SCALAR_FILL_BY_VALUE (RSTL_VERSION >= RSTL_G2MEAB)
 // Fixed-capacity containers take signed long fill values by const reference.
 #define RSTL_RESERVED_VECTOR_LONG_FILL_BY_REFERENCE (RSTL_CORRUPTION)
@@ -364,12 +365,14 @@
 // rstl: bit_vector
 // ============================================================================================
 
-// Members are declared in the class and defined outside it.
-#define RSTL_BIT_VECTOR_OUT_OF_CLASS RSTL_ECHOES
-// `make_room` grows with `push_back_unsafe`.
-#define RSTL_BIT_VECTOR_UNSAFE_GROW (RSTL_VERSION >= RSTL_R3ME_00)
-// Compact `reference`/iterator records, out-of-line `at` / `operator[]` and explicit growth.
-#define RSTL_BIT_VECTOR_COMPACT (RSTL_CORRUPTION)
+// `insert` counts up to `count`.
+#define RSTL_BIT_VECTOR_COUNTED_INSERT (RSTL_VERSION >= RSTL_P2ME)
+// `set_bit` takes its bit index as `const`.
+#if RSTL_ECHOES_GC
+#define RSTL_BIT_VECTOR_SET_BIT_CONST const
+#else
+#define RSTL_BIT_VECTOR_SET_BIT_CONST
+#endif
 
 // ============================================================================================
 // rstl: red_black_tree, set and map
