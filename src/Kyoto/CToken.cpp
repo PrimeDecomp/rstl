@@ -45,14 +45,7 @@ void CToken::Lock() {
 }
 
 void CToken::Unlock() {
-  if (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mLockHeld == 0
-#else
-      !mLockHeld
-#endif
-  ) {
+  if (!mLockHeld) {
     return;
   }
 

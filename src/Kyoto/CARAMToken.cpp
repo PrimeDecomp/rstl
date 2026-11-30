@@ -37,7 +37,6 @@ CARAMToken::CARAMToken(void* ptr, uint len, int unk) {
   InitiallyMoveToList();
   if (x1c_24_) {
     mAramPtr = CARAMManager::Alloc(mDataLen);
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
     if (!CARAMManager::IsValidAlloc(mAramPtr)) {
       RS_VERIFY_THROW(45, false, false, "Out of ARAM in CARAMToken::CARAMToken.");
@@ -148,7 +147,6 @@ bool CARAMToken::LoadToARAM() {
     if (!x1c_24_) {
       mAramPtr = CARAMManager::Alloc(mDataLen);
       if (
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
           CARAMManager::GetInvalidAlloc() == mAramPtr
 #else
@@ -193,12 +191,7 @@ bool CARAMToken::RefreshStatus() {
   }
   case kS_Two:
   case kS_Five: {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     CMemory::Free(mMramPtr);
-#else
-    delete[] mMramPtr;
-#endif
     mMramPtr = nullptr;
     MoveToList(kS_Zero);
     break;

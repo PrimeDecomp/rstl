@@ -15,12 +15,7 @@
 CAnimPOIData::CAnimPOIData(CInputStream& in)
 : mVersion(in.Get< uint >()), mBoolNodes(in), mInt32Nodes(in), mParticleNodes(in) {
   if (mVersion > 1) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     mSoundNodes = in;
-#else
-    mSoundNodes = rstl::vector< CSoundPOINode >(in);
-#endif
   }
 }
 

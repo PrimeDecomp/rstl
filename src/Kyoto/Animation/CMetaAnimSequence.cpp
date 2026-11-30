@@ -17,21 +17,14 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
                             CMetaAnimTreeBuildOrders::PreAdvanceForAll(*orders.mRecursiveAdvance));
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  AUTO(it, mSequence.begin());
-  AUTO(end, mSequence.end());
-#else
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator it = mSequence.begin();
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator end = mSequence.end();
-#endif
   rstl::vector< rstl::string > names;
   AUTO(len, end - it);
   names.reserve(len++);
   while (it != end) {
     rstl::rc_ptr< IMetaAnim > anim = *it;
     rstl::ncrc_ptr< CAnimTreeNode > tree = anim->GetAnimationTree(animSys, orders);
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     names.push_back(tree->GetPrimitiveName());
 #else
@@ -68,7 +61,6 @@ rstl::vector< rstl::rc_ptr< IMetaAnim > > CMetaAnimSequence::CreateSequence(CInp
   sequence.reserve(size);
   for (int i = 0; i < size; i++) {
     rstl::rc_ptr< IMetaAnim > anim = CMetaAnimFactory::CreateMetaAnim(in);
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     sequence.push_back(anim);
 #else
