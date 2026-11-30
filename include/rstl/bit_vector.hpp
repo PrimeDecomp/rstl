@@ -70,10 +70,7 @@ public:
   // With push_back_unsafe, growth requires storage reserved beforehand.
   void push_back(bool value) {
     if (mSize % 32 == 0) {
-#if RSTL_CORRUPTION
-      uint zero = 0;
-      mData.push_back_unsafe(zero);
-#elif RSTL_VECTOR_PUSH_BACK_UNSAFE
+#if RSTL_VECTOR_PUSH_BACK_UNSAFE
       mData.push_back_unsafe(0u);
 #else
       mData.push_back(0u);
@@ -122,13 +119,8 @@ private:
   int get_data_size(int count) { return count / 32 + (count % 32 ? 1 : 0); }
   void make_room(int bit, int count) {
     int available = mData.size() * 32 - mSize;
-#if RSTL_BIT_VECTOR_NAMED_GROW_WORD
-    uint zero = 0;
-#endif
     while (available < count) {
-#if RSTL_BIT_VECTOR_NAMED_GROW_WORD
-      mData.push_back_unsafe(zero);
-#elif RSTL_VECTOR_PUSH_BACK_UNSAFE
+#if RSTL_VECTOR_PUSH_BACK_UNSAFE
       mData.push_back_unsafe(0u);
 #else
       mData.push_back(0u);
