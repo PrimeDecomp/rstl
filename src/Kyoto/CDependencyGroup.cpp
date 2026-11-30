@@ -24,11 +24,7 @@ void CDependencyGroup::ReadFromStream(CInputStream& in) {
   mObjectTags.reserve(numTags);
 
   for (int i = 0; i < numTags; ++i) {
-#if RSTL_KYOTO_ECHOES_DEPENDENCY_GROUP
-    FourCC type = in.Get< FourCC >();
-#else
     FourCC type = in.ReadInt32();
-#endif
 #if RSTL_KYOTO_ASSET_ID_CLASS
     CAssetId id(in);
     mObjectTags.push_back_unsafe(SObjectTag(type, id));

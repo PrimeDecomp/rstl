@@ -578,7 +578,7 @@ CInputStream* CResLoader::LoadNewResourceSync(const SObjectTag& tag, char* extBu
     input->Get< uint >();
     return rs_new CZipInputStream(input);
 #else
-    const int length = input->ReadInt32();
+    const uint length = input->ReadUint32();
     return rs_new_line(824)
         CLZOInputStream(input, info->GetSize() - input->GetReadPosition(), length);
 #endif
@@ -650,7 +650,7 @@ CInputStream* CResLoader::LoadResourceFromMemorySync(const SObjectTag& tag, cons
     input->Get< uint >();
     return rs_new CZipInputStream(input);
 #else
-    const int length = input->ReadInt32();
+    const uint length = input->ReadUint32();
     return rs_new_line(961)
         CLZOInputStream(input, info->GetSize() - input->GetReadPosition(), length);
 #endif

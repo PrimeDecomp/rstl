@@ -608,8 +608,6 @@
 #define RSTL_KYOTO_PAK_FILE_CORRUPTION (RSTL_CORRUPTION)
 // CDependencyGroupToken is defined in CDependencyGroup.cpp.
 #define RSTL_KYOTO_DEPENDENCY_GROUP_TOKEN (!RSTL_PRIME1)
-// CDependencyGroup::ReadFromStream reads the tag type with `Get< FourCC >()`.
-#define RSTL_KYOTO_ECHOES_DEPENDENCY_GROUP (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // CDependencyGroup::ReadFromStream appends its tags with `push_back_unsafe`.
 #define RSTL_KYOTO_DEPENDENCY_PUSH_UNSAFE (!RSTL_PRIME1)
 // CRandom16::Float draws 28 bits from the seed directly and GetRandomNumber asserts a generator.
@@ -964,7 +962,7 @@
 // CInputStream is Prime's abstract block-buffered stream, and CZipInputStream inflates per block.
 // The demo discs still use Prime's block-reading input stream.
 #define RSTL_KYOTO_BLOCK_INPUT_STREAM (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
-// The memory-buffer CInputStream steps its cursor through typed union members.
+// The memory-buffer CInputStream reads char through its typed cursor and short through ReadUint16.
 #define RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR (RSTL_CORRUPTION)
 // Prime's COutputStream: the bit shift register (0x7C bytes) and its own pair helper.
 #define RSTL_KYOTO_PRIME_OUTPUT_STREAM RSTL_PRIME1

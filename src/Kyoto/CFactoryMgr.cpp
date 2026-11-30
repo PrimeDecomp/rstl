@@ -94,7 +94,7 @@ rstl::auto_ptr< IObj > CFactoryMgr::MakeObjectFromMemory(const SObjectTag& tag,
   if (!uncompressed) {
     rstl::auto_ptr< CInputStream > in(
         rs_new_line(89) CMemoryInStream(buffer.get(), size, CMemoryInStream::kOS_NotOwned));
-    const uint length = in->ReadInt32();
+    const uint length = in->ReadUint32();
     CLZOInputStream lzo(in, size - in->GetReadPosition(), length);
     rstl::auto_ptr< uchar > data = lzo.ReleaseBuffer();
     return factory(tag, data, length, params).GetObjForTransfer();
@@ -138,7 +138,7 @@ rstl::auto_ptr< IObj > CFactoryMgr::MakeObjectFromMemory(const SObjectTag& tag,
 #else
       rstl::auto_ptr< CInputStream > in(
           rs_new CMemoryInStream(buffer.get(), size, CMemoryInStream::kOS_NotOwned));
-      const uint length = in->ReadInt32();
+      const uint length = in->ReadUint32();
       CLZOInputStream lzo(in, size - in->GetReadPosition(), length);
       rstl::auto_ptr< uchar > data(lzo.ReleaseBuffer());
 #endif
@@ -168,7 +168,7 @@ rstl::auto_ptr< IObj > CFactoryMgr::MakeObjectFromMemory(const SObjectTag& tag,
 #else
     rstl::auto_ptr< CInputStream > in(
         rs_new CMemoryInStream(buffer.get(), size, CMemoryInStream::kOS_NotOwned));
-    const uint length = in->ReadInt32();
+    const uint length = in->ReadUint32();
     CLZOInputStream lzo(in, size - in->GetReadPosition(), length);
     return factory(tag, lzo, params).GetObjForTransfer();
 #endif
