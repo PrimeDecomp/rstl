@@ -364,10 +364,16 @@
 // rstl: bit_vector
 // ============================================================================================
 
-// `make_room` grows with `push_back_unsafe`.
-#define RSTL_BIT_VECTOR_UNSAFE_GROW (RSTL_VERSION >= RSTL_R3ME_00)
-// Compact `reference`/iterator records, out-of-line `at` / `operator[]` and explicit growth.
-#define RSTL_BIT_VECTOR_COMPACT (RSTL_ECHOES || RSTL_CORRUPTION)
+// `make_room` pushes a named zero word.
+#define RSTL_BIT_VECTOR_NAMED_GROW_WORD (RSTL_CORRUPTION || RSTL_VERSION >= RSTL_R3ME_00)
+// `insert` counts up to `count`.
+#define RSTL_BIT_VECTOR_COUNTED_INSERT (RSTL_ECHOES || RSTL_COUNTED_FILL_LOOPS)
+// `set_bit` takes its bit index as `const`.
+#if RSTL_ECHOES && !RSTL_CORRUPTION
+#define RSTL_BIT_VECTOR_SET_BIT_CONST const
+#else
+#define RSTL_BIT_VECTOR_SET_BIT_CONST
+#endif
 
 // ============================================================================================
 // rstl: red_black_tree, set and map
