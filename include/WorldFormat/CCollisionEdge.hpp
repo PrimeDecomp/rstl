@@ -7,6 +7,7 @@
 #include "rstl/types.h"
 
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "rstl/vector.hpp"
 
 class CCollisionEdge {
 public:
@@ -44,5 +45,11 @@ namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CCollisionEdge)
 } // namespace rstl
 #endif
+
+namespace CollisionIndexData {
+typedef rstl::vector< u64 > CollisionMaterials;
+typedef rstl::vector< uchar > CollisionMaterialIndices;
+typedef rstl::vector< CCollisionEdge > CollisionEdges;
+} // namespace CollisionIndexData
 
 #endif // _CCOLLISIONEDGE
