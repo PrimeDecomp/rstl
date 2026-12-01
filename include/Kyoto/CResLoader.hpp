@@ -1,25 +1,19 @@
 #ifndef _CRESLOADER
 #define _CRESLOADER
-#include "rstl/static_assert.hpp"
-#include "rstl/RstlVersions.h"
-#if RSTL_PRIME1
-#include "Kyoto/CPakFile.hpp"
-#include "Kyoto/SObjectTag.hpp"
-#endif
-
-#include "rstl/types.h"
-
-#include "rstl/auto_ptr.hpp"
-#include "rstl/list.hpp"
-#include "rstl/pair.hpp"
-
-#include "rstl/string.hpp"
-#include "rstl/vector.hpp"
 
 #include "Kyoto/CDvdRequest.hpp"
 #include "Kyoto/CPakFile.hpp"
+#include "Kyoto/SObjectTag.hpp"
+#include "rstl/RstlVersions.h"
+#include "rstl/auto_ptr.hpp"
+#include "rstl/list.hpp"
+#include "rstl/pair.hpp"
+#include "rstl/static_assert.hpp"
+#include "rstl/string.hpp"
+#include "rstl/types.h"
+#include "rstl/vector.hpp"
+
 #if !RSTL_PRIME1
-#include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/Streams/CLookaheadRes.hpp"
 #endif
 
@@ -74,10 +68,11 @@ public:
   CInputStream* LoadNewResourceSync(const SObjectTag& tag, char* extBuf);
   CInputStream* LoadResourceFromMemorySync(const SObjectTag& tag, const void* extBuf);
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
-  bool LoadMemResourceSync(const SObjectTag& tag, char** extBuf, int* len);
+  bool
 #else
-  void LoadMemResourceSync(const SObjectTag& tag, char** extBuf, int* len);
+  void
 #endif
+  LoadMemResourceSync(const SObjectTag& tag, char** extBuf, int* len);
   CInputStream* LoadNewResourcePartSync(const SObjectTag& tag, int offset, int length,
                                         char* extBuf);
 
