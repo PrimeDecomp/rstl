@@ -21,7 +21,7 @@ struct TEditorId {
   TEditorId(CInputStream& in);
   uint Value() const { return value & 0x3FFFFFF; }
   uint Id() const { return value & 0xffff; }
-  int AreaNum() const { return (value >> 16) & 0x3ff; }
+  int AreaNum() const { return (value & 0x3FF0000) >> 16; }
   int LayerNum() const { return (value >> 26) & 0x3f; }
   void SetAreaNum(int areaNum) { value = (value & ~0x3FF0000) | ((areaNum << 16) & 0x3FF0000); }
 
