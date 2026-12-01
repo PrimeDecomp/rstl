@@ -27,7 +27,7 @@ public:
   CObjOwnerDerivedFromIObjUntyped* GetObj();
   void Lock();
   void Unlock();
-  bool IsLocked() RSTL_PRIME1_CONST { return mLockHeld; }
+  const bool IsLocked() const { return mLockHeld; }
 
   bool IsLoaded() const { return mObjRef->IsLoaded(); }
   void RemoveRef();
