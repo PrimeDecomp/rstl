@@ -289,7 +289,6 @@ CREKeyframeEmitter::~CREKeyframeEmitter() {}
 
 bool CREKeyframeEmitter::GetValue(int frame, float& valOut) const {
   if (mPercent == 0) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     int emitterTime = CParticleGlobals::GetEmitterTime();
     if (mLoop) {
@@ -550,13 +549,8 @@ bool CREExternalVar::GetValue(int frame, float& valOut) const {
   mA->GetValue(frame, a);
   a = rstl::max_val(0, a);
   a %= 16;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  valOut = CParticleGlobals::GetCurrentParticleSystem()->mSystem->GetExternalVar(a);
-#else
   valOut = static_cast< CElementGen* >(CParticleGlobals::GetCurrentParticleSystem()->mSystem)
                ->GetExternalVar(a);
-#endif
 
   return false;
 }
