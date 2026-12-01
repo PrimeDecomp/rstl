@@ -28,11 +28,7 @@ public:
 #endif
   struct CResInfo {
     CAssetId mId;
-#if RSTL_PRIME1
-    uchar mData[6];
-#else
-    uchar mData[7];
-#endif
+    uchar mData[RSTL_PRIME1 ? 6 : 7];
 
 #if !RSTL_KYOTO_PAK_FILE_CORRUPTION
     CResInfo(CAssetId id, uint type, uint offset, uint size, uint flags);
