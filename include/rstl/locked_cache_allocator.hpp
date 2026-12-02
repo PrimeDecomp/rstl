@@ -27,6 +27,13 @@ public:
   , mHeapAllocation(false)
   , mPreviousHeapAllocation(false)
   , mAllocationCount(0) {}
+#if defined(TARGET_PC)
+  // A copied vector allocates its own storage using the source allocator's policy.
+  locked_cache_allocator(const locked_cache_allocator& other) : locked_cache_allocator() {
+    mHeapAfterCacheAttempt = other.mHeapAfterCacheAttempt;
+    mPreferHeap = other.mPreferHeap;
+  }
+#endif
   template < typename T >
   inline void allocate(T*& out, int size);
   template < typename T >
@@ -61,5 +68,9 @@ struct allocator_units_per_element< locked_cache_allocator, T > {
 };
 
 } // namespace rstl
+
+#if defined(TARGET_PC)
+#include "rstl/locked_cache_allocator_impl.hpp"
+#endif
 
 #endif // _RSTL_LOCKED_CACHE_ALLOCATOR
