@@ -2633,6 +2633,7 @@ void CElementGen::RenderParticles() {
 #if !RSTL_PRIME1
         uint color = CColor::Modulate(particle->mColor, mModuColor).GetColor_u32();
         CVector3f dir = CVector3f::Zero();
+        CVector3f right = CVector3f::Zero();
 #endif
 
         CVector3f pos =
@@ -2647,20 +2648,15 @@ void CElementGen::RenderParticles() {
         if (velMagSq > canBeNormEps) {
           dir = particle->mVel * INVERSE_SQRT(velMagSq);
         } else {
-          const CVector3f& dv = particle->mPos - particle->mPrevPos;
-          float dMagSq = dv.MagSquared();
+          float dMagSq = (particle->mPos - particle->mPrevPos).MagSquared();
           if (dMagSq > canBeNormEps) {
-            dir = dv * INVERSE_SQRT(dMagSq);
+            dir = (particle->mPos - particle->mPrevPos) * INVERSE_SQRT(dMagSq);
           } else {
             dir = IF_RSTL_PRIME1_ELSE(CVector3f(0.f, 0.f, 1.f), CVector3f::Up());
           }
         }
 
         CVector3f fore = dir * particle->mLineLengthOrSize;
-
-#if !RSTL_PRIME1
-        CVector3f right;
-#endif
 
         if (mLoadedGenDesc->mRSOP) {
           right = CVector3f::Cross(dir, fwd);
