@@ -182,6 +182,8 @@ struct pointer_deleter {
                   std::is_same_v< Value, unsigned short > ||
                   std::is_same_v< Value, unsigned int > || std::is_same_v< Value, float >) {
       ::operator delete[](const_cast< void* >(static_cast< const volatile void* >(ptr)));
+    } else if constexpr (std::is_same_v<Value, void>) {
+      ::operator delete[](ptr);
     } else {
       delete ptr;
     }
