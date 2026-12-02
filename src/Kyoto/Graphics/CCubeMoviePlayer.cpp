@@ -676,21 +676,17 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
       canDecode = true;
     }
     if (mRequest->IsComplete() && mDecodedTexCount < 2 && canDecode) {
-      DecodeFromRead(mRequestBuffer.get());
-      ReadCompleted();
-
-      PostDVDReadRequestIfNeeded();
-
-      ++mDecodedTexCount;
-      ++mRequestFrameWrapped;
-      if (mRequestFrameWrapped >= mHeader.numFrames && mLoop) {
-        mRequestFrameWrapped = 0;
-      }
-    }
 #else
     const bool canDecode =
         mRequestFrameWrapped >= mRequestQueue.size() && mCurLoadFrame >= mRequestQueue.size();
     if (mDecodedTexCount < 2 && canDecode && mRequest->IsComplete()) {
+#endif
+#if !RSTL_KYOTO_MOVIE_READ_BEFORE_DECODE
+      DecodeFromRead(mRequestBuffer.get());
+      ReadCompleted();
+
+      PostDVDReadRequestIfNeeded();
+#else
       ReadCompleted();
       rstl::auto_ptr< uchar > buffer;
       if (mCurLoadFrame < mHeader.numFrames) {
@@ -701,6 +697,7 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
       }
       PostDVDReadRequestIfNeeded();
       DecodeFromRead(buffer.get());
+#endif
 
       ++mDecodedTexCount;
       ++mRequestFrameWrapped;
@@ -708,7 +705,6 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
         mRequestFrameWrapped = 0;
       }
     }
-#endif
   }
   if (mRequest.null() && mPlayMode == kPM_Playing && mRequestQueue.size() < mHeader.numFrames) {
     PostDVDReadRequestIfNeeded();

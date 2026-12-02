@@ -834,6 +834,7 @@
 #define RSTL_KYOTO_SPARE_CI_TEXTURE_FILTER (RSTL_CORRUPTION)
 // CMoviePlayer::InitializeTextures appends its texture sets with `push_back_unsafe`.
 #define RSTL_KYOTO_MOVIE_TEXTURE_PUSH_UNSAFE (!RSTL_PRIME1 && !RSTL_CORRUPTION)
+#define RSTL_KYOTO_MOVIE_READ_BEFORE_DECODE (RSTL_VERSION >= RSTL_GM8E_01)
 // CMoviePlayer::DecodeFromRead warns separately about oversized 60fps and other frames.
 #define RSTL_KYOTO_MOVIE_FRAME_SIZE_WARNINGS (RSTL_CORRUPTION)
 // The THP movie unit owns CAudioSys's volume scale table.
