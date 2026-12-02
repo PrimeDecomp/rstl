@@ -49,6 +49,13 @@ void CAudioGroupSet::FreeSampleBuffer() { mGroupSetTok.data()->FreeSampleBuffer(
 #endif
 
 #if !RSTL_PRIME1
+static inline void FreeSampleAram(const void*& allocation) {
+#if !defined(TARGET_PC)
+  CARAMManager::Free(allocation, 1);
+  allocation = CARAMManager::GetInvalidAlloc();
+#endif
+}
+
 RSTL_PRIME1_CONST CFactoryFnReturn FAudioGroupSetLocDataFactory(const SObjectTag& tag,
                                                                 const rstl::auto_ptr< uchar >& data,
                                                                 int length,
@@ -135,57 +142,61 @@ CAudioGrpSetLoc::CAudioGrpSetLoc(const rstl::auto_ptr< uchar >& data, int length
     const int sampleDirSize = in.ReadInt32();
     const int sampleSize = in.ReadInt32();
 
-    mPool = rs_new uchar[poolSize];
+    mPool = IS_TARGET_PC && poolSize == 0 ? nullptr : rs_new uchar[poolSize];
     in.ReadBytes(mPool.get(), poolSize);
     mProject = rs_new uchar[projectSize];
     in.ReadBytes(mProject.get(), projectSize);
     mSampleDir = rs_new uchar[sampleDirSize];
     in.ReadBytes(mSampleDir.get(), sampleDirSize);
 
-#if defined(TARGET_PC)
-    // FIXME: this is likely incomplete, verify
     uchar* samples = data.get() + in.GetReadPosition();
-    (void)sampleSize;
-    if (sndPushGroup(mProject.get(), groupId, samples, mSampleDir.get(), mPool.get())) {
-      mStackId = 0;
+    const int alignedSize = IS_TARGET_PC ? 0 : (sampleSize + 31) & ~31;
+#if defined(TARGET_PC)
+    const metaforce::AudioLockGuard lock;
+    if (!sndIsInstalled()) {
+      return;
     }
 #else
-    uchar* samples = data.get() + in.GetReadPosition();
-    const int alignedSize = (sampleSize + 31) & ~31;
     mAramAlloc = CARAMManager::Alloc(alignedSize, 1);
     if (mAramAlloc == CARAMManager::GetInvalidAlloc()) {
       return;
     }
+#endif
 
     mStackBuffer = rs_new uchar[sndStackGetSize()];
-    mStackId = sndStackAdd(mStackBuffer.get(), reinterpret_cast< u32 >(mAramAlloc), alignedSize);
+    const u32 aramBase = IF_TARGET_PC_OR(0, reinterpret_cast< u32 >(mAramAlloc));
+    mStackId = sndStackAdd(mStackBuffer.get(), aramBase, alignedSize);
     if (mStackId == -1) {
-      CARAMManager::Free(mAramAlloc, 1);
-      mAramAlloc = CARAMManager::GetInvalidAlloc();
+      FreeSampleAram(mAramAlloc);
       return;
     }
 
+#if !defined(TARGET_PC)
     uchar uploadBuffer[0x1000 + 31];
     sUploadBuffer = reinterpret_cast< uchar* >(reinterpret_cast< uint >(uploadBuffer + 31) & ~31);
     sndSetSampleDataUploadCallback(UploadCallback, 0x1000);
+#endif
     if (!sndStackSetCurrent(mStackId)) {
-      CARAMManager::Free(mAramAlloc, 1);
-      mAramAlloc = CARAMManager::GetInvalidAlloc();
+      if (IS_TARGET_PC) {
+        sndStackRemove(mStackId);
+        mStackId = -2;
+      }
+      FreeSampleAram(mAramAlloc);
       return;
     }
 
     if (!sndPushGroup(mProject.get(), groupId, samples, mSampleDir.get(), mPool.get())) {
-      CARAMManager::Free(mAramAlloc, 1);
-      mAramAlloc = CARAMManager::GetInvalidAlloc();
+      FreeSampleAram(mAramAlloc);
       sndStackRemove(mStackId);
       sndStackSetCurrent(-2);
       mStackId = -2;
       return;
     }
 
-    sndSetSampleDataUploadCallback(nullptr, 0);
+    IF_NOT_TARGET_PC(sndSetSampleDataUploadCallback(nullptr, 0));
     sndStackSetCurrent(-2);
 
+#if !defined(TARGET_PC)
     if (sInSinglePlayer) {
       if (CStringExtras::IndexOfSubstring(name, rstl::string_l("_MP")) != -1 ||
           CStringExtras::IndexOfSubstring(name, rstl::string_l("Multiplayer")) != -1) {
@@ -215,14 +226,18 @@ RSTL_PRIME1_CONST CFactoryFnReturn FAudioGroupSetLocDataFactory(const SObjectTag
 
 #if !RSTL_PRIME1
 CAudioGrpSetLoc::~CAudioGrpSetLoc() {
-  if (mStackId != -2 && mStackId != -1 && (!NONMATCHING || sndIsInstalled())) {
-    sndStackSetCurrent(mStackId);
-    sndPopGroup();
-    sndStackRemove(mStackId);
-    sndStackSetCurrent(-2);
+  IF_TARGET_PC(const metaforce::AudioLockGuard lock);
+  if (mStackId != -2 && mStackId != -1 && (!(IS_TARGET_PC || NONMATCHING) || sndIsInstalled())) {
+    if (sndStackSetCurrent(mStackId) || !IS_TARGET_PC) {
+      sndPopGroup();
+      sndStackRemove(mStackId);
+      sndStackSetCurrent(-2);
+    }
   }
+#if !defined(TARGET_PC)
   if (mAramAlloc != CARAMManager::GetInvalidAlloc()) {
-    IF_NOT_TARGET_PC(CARAMManager::Free(mAramAlloc, 1));
+    CARAMManager::Free(mAramAlloc, 1);
   }
+#endif
 }
 #endif
