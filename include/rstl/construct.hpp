@@ -7,7 +7,7 @@
 
 #include "Kyoto/Alloc/CMemory.hpp"
 
-#if !RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
+#if defined(TARGET_PC) || !RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
 #include <string.h>
 #endif
 
@@ -156,7 +156,10 @@ void bitwise_copy(void* dest, const void* src) {
   }
 }
 
-#if RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
+#if defined(TARGET_PC)
+// Copy the object representation, including fields whose type is not double.
+#define RSTL_BITWISE_CONSTRUCT(T, dest, src) memcpy(dest, &src, sizeof(T));
+#elif RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
 // A trailing 4-byte remainder is copied inline after the double-word block.
 #define RSTL_BITWISE_CONSTRUCT(T, dest, src)                                                       \
   bitwise_copy< sizeof(T) / sizeof(double) >(dest, &src);                                          \
