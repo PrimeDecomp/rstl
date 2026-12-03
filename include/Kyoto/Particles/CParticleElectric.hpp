@@ -169,7 +169,7 @@ private:
   float x150_;
 #endif
 
-  CRandom16 mRandState;
+  mutable CRandom16 mRandState;
   int mSSEG;
   int mSCNT;
 #if RSTL_PRIME1
