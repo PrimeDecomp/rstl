@@ -107,6 +107,12 @@ void rs_debugger_printf(const char* format, ...) {
   vsnprintf(buffer, sizeof(buffer), format, arg);
   va_end(arg);
 
+  if (IS_TARGET_PC) {
+    if (buffer[strlen(buffer) - 1] == '\n') {
+      buffer[strlen(buffer) - 1] = '\0';
+    }
+  }
+
   if (gpUserDebugMsgFunc != nullptr) {
     if (gpUserDebugMsgFunc(buffer) == 0) {
       OSReport("%s", buffer);
