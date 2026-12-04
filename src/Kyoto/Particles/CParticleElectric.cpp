@@ -295,8 +295,8 @@ void CParticleElectric::CalculatePoints() {
     const CVector3f delta = mCalculatedVerts[i] - mCalculatedVerts[i - 1];
     if (delta.IsNonZero()) {
       const float randomAngle = mFractalMags[i] / ampl * 16.f * mRandState.Range(-1.f, 1.f);
-      const CRelAngle angle = CRelAngle::FromDegrees(randomAngle + commonRand);
-      const CQuaternion rot = CQuaternion::AxisAngle(delta, angle);
+      const CQuaternion rot =
+          CQuaternion::AxisAngle(delta, CRelAngle::FromDegrees(randomAngle + commonRand));
       mFractalOffsets[i] = rot.Transform(mFractalMags[i] * up);
     }
   }
