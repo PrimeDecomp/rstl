@@ -51,6 +51,8 @@ CUnitVector3f(1.f, 0.f, 0.f)
     explicit TriListReference(const ushort* data) : mData(data) {}
     const ushort GetSize() const { return BE_SWAP(mData[kTriangleCountOffset]); }
     const ushort GetAt(int index) const { return BE_SWAP(mData[index + kTriangleDataOffset]); }
+    // Guessed name. The indices are stored big-endian.
+    const ushort* GetData() const { return mData + kTriangleDataOffset; }
 
   private:
     // Leaf records store bounds, then a ushort count followed by the triangle indices.
