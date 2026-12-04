@@ -24,15 +24,10 @@ public:
   double GetX() const { return mX; }
   double GetY() const { return mY; }
   double GetZ() const { return mZ; }
-  double& operator[](int i) { return (&mX)[i]; }
+  double& operator[](int i) { return reinterpret_cast< double* >(this)[i]; }
   const double& operator[](RSTL_PRIME1_CONST int i) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     const double* data = &mX;
     return data[i];
-#else
-    return (&mX)[i];
-#endif
   }
 
   static double Dot(const CVector3d& a, const CVector3d& b);

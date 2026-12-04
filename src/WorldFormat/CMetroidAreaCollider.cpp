@@ -86,23 +86,24 @@ bool CMetroidAreaCollider::ConvexPolyCollision(const CPlane* planes, const CVect
   }
 
   for (int i = 0; i < 6; ++i) {
+    const CPlane& plane = planes[i];
     ClipVec& vec = vecs[vecIdx];
     ClipVec& otherVec = vecs[otherVecIdx];
     otherVec.clear();
 
-    bool inFrontOf = planes[i].GetHeight(vec.front()) >= 0.f;
+    bool inFrontOf = plane.GetHeight(vec.front()) >= 0.f;
     for (int j = 0; j < vec.size(); ++j) {
       const CVector3f& b = vec[j == vec.size() - 1 ? 0 : j + 1];
       if (inFrontOf) {
         otherVec.push_back(vec[j]);
       }
-      bool nextInFrontOf = planes[i].GetHeight(b) >= 0.f;
+      bool nextInFrontOf = plane.GetHeight(b) >= 0.f;
       if (nextInFrontOf ^ inFrontOf) {
 #if RSTL_PRIME1
-        float f = -(CVector3f::Dot(vec[j], planes[i].GetNormal()) - planes[i].GetConstant()) /
-                  CVector3f::Dot(b - vec[j], planes[i].GetNormal());
+        float f = -(CVector3f::Dot(vec[j], plane.GetNormal()) - plane.GetConstant()) /
+                  CVector3f::Dot(b - vec[j], plane.GetNormal());
 #else
-        float f = PlaneIntersectionFraction(vec[j], b, planes[i]);
+        float f = PlaneIntersectionFraction(vec[j], b, plane);
 #endif
         otherVec.push_back((1.f - f) * (vec[j] - b) + b);
       }
@@ -190,12 +191,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheck_Internal(const CAreaOctTree::Node
   case CAreaOctTree::Node::kTT_Leaf: {
     CAreaOctTree::TriListReference list = node.GetTriangleArray();
     int size = list.GetSize();
-#if RSTL_PRIME1
     const CAreaOctTree& owner = node.GetOwner();
-#else
-    const CAreaOctTree& tree = node.GetOwner();
-    const CAreaOctTree& owner = tree;
-#endif
     const CMaterialFilter& filter = cache.mFilter;
     const CPlane* planes = cache.mPlanes;
     for (int j = 0; j < size; ++j) {
@@ -408,12 +404,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheckBoolean_Internal(
       if (cache.mAabb.DoBoundsOverlap(ch.GetBoundingBox())) {
         if (type == CAreaOctTree::Node::kTT_Leaf) {
           CAreaOctTree::TriListReference list = ch.GetTriangleArray();
-#if RSTL_PRIME1
           const CAreaOctTree& owner = ch.GetOwner();
-#else
-          const CAreaOctTree& tree = ch.GetOwner();
-          const CAreaOctTree& owner = tree;
-#endif
           int size = list.GetSize();
           for (int j = 0; j < size; ++j) {
             ++gTrianglesProcessed;
@@ -448,12 +439,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheckBoolean_Cached(const COctreeLeafCa
     const CAreaOctTree::Node& node = leafCache.GetLeaf(i);
     if (aabb.DoBoundsOverlap(node.GetBoundingBox())) {
       CAreaOctTree::TriListReference list = node.GetTriangleArray();
-#if RSTL_PRIME1
       const CAreaOctTree& owner = node.GetOwner();
-#else
-      const CAreaOctTree& tree = node.GetOwner();
-      const CAreaOctTree& owner = tree;
-#endif
       int size = list.GetSize();
       for (int j = 0; j < size; ++j) {
         ++gTrianglesProcessed;
@@ -526,12 +512,7 @@ bool CMetroidAreaCollider::SphereCollisionCheck_Internal(const CAreaOctTree::Nod
       if (cache.mAabb.DoBoundsOverlap(ch.GetBoundingBox())) {
         if (chTp == CAreaOctTree::Node::kTT_Leaf) {
           CAreaOctTree::TriListReference list = ch.GetTriangleArray();
-#if RSTL_PRIME1
           const CAreaOctTree& owner = ch.GetOwner();
-#else
-          const CAreaOctTree& tree = ch.GetOwner();
-          const CAreaOctTree& owner = tree;
-#endif
           int size = list.GetSize();
           for (int j = 0; j < size; ++j) {
             ++gTrianglesProcessed;
@@ -579,12 +560,7 @@ bool CMetroidAreaCollider::SphereCollisionCheck_Cached(const COctreeLeafCache& l
     const CAreaOctTree::Node& node = leafCache.GetLeaf(i);
     if (aabb.DoBoundsOverlap(node.GetBoundingBox())) {
       CAreaOctTree::TriListReference list = node.GetTriangleArray();
-#if RSTL_PRIME1
       const CAreaOctTree& owner = node.GetOwner();
-#else
-      const CAreaOctTree& tree = node.GetOwner();
-      const CAreaOctTree& owner = tree;
-#endif
       int size = list.GetSize();
       for (int j = 0; j < size; ++j) {
         ++gTrianglesProcessed;
@@ -660,12 +636,7 @@ bool CMetroidAreaCollider::SphereCollisionCheckBoolean_Internal(
       if (cache.mAabb.DoBoundsOverlap(ch.GetBoundingBox())) {
         if (type == CAreaOctTree::Node::kTT_Leaf) {
           CAreaOctTree::TriListReference list = ch.GetTriangleArray();
-#if RSTL_PRIME1
           const CAreaOctTree& owner = ch.GetOwner();
-#else
-          const CAreaOctTree& tree = ch.GetOwner();
-          const CAreaOctTree& owner = tree;
-#endif
           int size = list.GetSize();
           for (int j = 0; j < size; ++j) {
             ++gTrianglesProcessed;
@@ -694,12 +665,7 @@ bool CMetroidAreaCollider::SphereCollisionCheckBoolean_Cached(const COctreeLeafC
     const CAreaOctTree::Node& node = leafCache.GetLeaf(i);
     if (aabb.DoBoundsOverlap(node.GetBoundingBox())) {
       CAreaOctTree::TriListReference list = node.GetTriangleArray();
-#if RSTL_PRIME1
       const CAreaOctTree& owner = node.GetOwner();
-#else
-      const CAreaOctTree& tree = node.GetOwner();
-      const CAreaOctTree& owner = tree;
-#endif
       int size = list.GetSize();
       for (int j = 0; j < size; ++j) {
         ++gTrianglesProcessed;
@@ -757,11 +723,10 @@ static inline CVector3f TriangleEdgeNormal(const CVector3f& lhs, const CVector3f
   const float rZ = rhs.GetZ();
 
   return CVector3f(lY * rZ - rY * lZ, lZ * rX - rZ * lX, lX * rY - rX * lY);
-#else
-static inline CVector3f TriangleEdgeNormal(const CVector3f& normal, const CVector3f& edge) {
-  return CVector3f::Cross(normal, edge);
-#endif
 }
+#else
+#define TriangleEdgeNormal CVector3f::Cross
+#endif
 
 bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
     const COctreeLeafCache& leafCache, const CAABox& aabb, const CSphere& sphere,
@@ -776,7 +741,11 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
   movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
 
   CVector3f center = movedAABB.GetCenterPoint();
+#if RSTL_PRIME1
   CVector3f extent = movedAABB.GetHalfExtent();
+#else
+  CVector3f extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
+#endif
   bool ret = false;
 
   for (int i = 0; i < leafCache.GetNumLeaves(); ++i) {
@@ -786,7 +755,7 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
       const CAreaOctTree& owner = node.GetOwner();
       int listSize = list.GetSize();
       for (int j = 0; j < listSize; ++j) {
-        TTriIndex triIdx = list.GetAt(j);
+        const ushort triIdx = list.GetAt(j);
         if (sDupPrimitiveCheckCount != DupTriangleListValue(triIdx)) {
           DupTriangleListValue(triIdx) = sDupPrimitiveCheckCount;
           ++gTrianglesProcessed;
@@ -864,7 +833,8 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
                                                         sphere.GetRadius() * sphere.GetRadius());
                           if (tmp2 >= 0.f) {
                             double invDenom = 0.5 / edgeRejMagSq;
-                            double eMag = invDenom * (-tmp - sqrt(tmp2));
+                            double root = sqrt(tmp2);
+                            double eMag = invDenom * (-tmp - root);
                             if (eMag >= 0.0) {
                               double t = eMag * dirDotEdge + vtsDotEdge;
                               if (t >= 0.0 && t <= edgeVecMag && eMag < dOut) {
@@ -902,7 +872,8 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
 #if RSTL_PRIME1
                     if (sDupPrimitiveCheckCount != DupVertexListValue(vertIdx)) {
 #else
-                    if (!(owner.GetVertMaterial(vertIdx) & (TMaterialBits(1) << kMT_NoEdgeCollision)) &&
+                    TMaterialBits vertMat = owner.GetVertMaterial(vertIdx);
+                    if (!(vertMat & (TMaterialBits(1) << kMT_NoEdgeCollision)) &&
                         sDupPrimitiveCheckCount != DupVertexListValue(vertIdx)) {
 #endif
                       DupVertexListValue(vertIdx) = sDupPrimitiveCheckCount;
@@ -916,7 +887,11 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
                             (sphere.GetCenter() + dir * static_cast< float >(d) - surf.GetVert(k))
                                 .AsNormalized();
                         infoOut = CCollisionInfo(surf.GetVert(k), matList,
+#if RSTL_PRIME1
                                                  CMaterialList(owner.GetVertMaterial(vertIdx)),
+#else
+                                                 CMaterialList(vertMat),
+#endif
                                                  vNormal COLLISION_OBJECT_ID);
                         dOut = d;
                         ret = true;
@@ -933,7 +908,11 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
                   movedAABB.AccumulateBounds(aabb.GetMinPoint() + moveVec);
                   movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
                   center = movedAABB.GetCenterPoint();
+#if RSTL_PRIME1
                   extent = movedAABB.GetHalfExtent();
+#else
+                  extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
+#endif
                 }
               }
             } else {
@@ -1096,7 +1075,11 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Cached(
       const CAreaOctTree& owner = node.GetOwner();
       int listSize = list.GetSize();
       for (int j = 0; j < listSize; ++j) {
+#if RSTL_PRIME1
         TTriIndex triIdx = list.GetAt(j);
+#else
+        const ushort triIdx = list.GetAt(j);
+#endif
         if (sDupPrimitiveCheckCount != DupTriangleListValue(triIdx)) {
           DupTriangleListValue(triIdx) = sDupPrimitiveCheckCount;
           ++gTrianglesProcessed;
@@ -1326,8 +1309,8 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Edge(
 #else
     static const int kOtherAxis0[3] = {1, 0, 0};
     static const int kOtherAxis1[3] = {2, 2, 1};
-    const int ci0 = kOtherAxis0[edge.mDominantAxis];
-    const int ci1 = kOtherAxis1[edge.mDominantAxis];
+    int ci0 = kOtherAxis0[edge.mDominantAxis];
+    int ci1 = kOtherAxis1[edge.mDominantAxis];
 #endif
 
     const float& dir0 = dir[ci0];
@@ -1335,13 +1318,8 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Edge(
     const double& edgeDelta0 = edge.mDelta[ci0];
     const double& edgeDelta1 = edge.mDelta[ci1];
     const double denominator = edgeDelta0 * dir1 - edgeDelta1 * dir0;
-#if RSTL_PRIME1
     double eMag = (edge.mDelta[ci0] * (clipped[ci1] - edge.mStart[ci1]) -
                    edge.mDelta[ci1] * (clipped[ci0] - edge.mStart[ci0])) /
-#else
-    double eMag = (edgeDelta0 * (clipped[ci1] - edge.mStart[ci1]) -
-                   edgeDelta1 * (clipped[ci0] - edge.mStart[ci0])) /
-#endif
                   denominator;
 
     if (!(eMag < 0.0) && !(eMag >= d)) {
@@ -1432,6 +1410,12 @@ void CMetroidAreaCollider::BuildCollisionCache(const CAreaOctTree::Node& node,
   CacheNodes(node, writer, center, halfExtent);
 }
 
+// Guessed name. The leaf's triangle indices are stored big-endian.
+static inline uint ReadTriangleIndex(const ushort* index) {
+  uint value = BE_SWAP(*index);
+  return value;
+}
+
 void CMetroidAreaCollider::CacheNodes(const CAreaOctTree::Node& node, CCollisionCacheWriter& writer,
                                       const CVector3f& center, const CVector3f& halfExtent) {
   const CAABox& bounds = writer.GetBounds();
@@ -1447,11 +1431,12 @@ void CMetroidAreaCollider::CacheNodes(const CAreaOctTree::Node& node, CCollision
     } else if (type == CAreaOctTree::Node::kTT_Leaf) {
       writer.BeginLeaf(CAABox::MakeMaxInvertedBox());
       CAreaOctTree::TriListReference list = child.GetTriangleArray();
-      const CAreaOctTree& owner = child.GetOwner();
+      const CAreaOctTree& owner = node.GetOwner();
       int size = list.GetSize();
+      const ushort* indices = list.GetData();
       writer.ReserveTriangles(size);
-      for (int j = 0; j < size; ++j) {
-        uint index = list.GetAt(j);
+      for (int j = 0; j < size; ++j, ++indices) {
+        const uint index = ReadTriangleIndex(indices);
         if (DupTriangleListValue(index) != sDupPrimitiveCheckCount) {
           DupTriangleListValue(index) = sDupPrimitiveCheckCount;
           CCollisionSurface surface = owner.GetTriangle(index);
@@ -1474,9 +1459,10 @@ void CMetroidAreaCollider::CacheAllNodes(const CAreaOctTree::Node& node,
     CAreaOctTree::TriListReference list = node.GetTriangleArray();
     const CAreaOctTree& owner = node.GetOwner();
     const int size = list.GetSize();
+    const ushort* indices = list.GetData();
     writer.ReserveTriangles(size);
-    for (int i = 0; i < size; ++i) {
-      const uint index = list.GetAt(i);
+    for (int i = 0; i < size; ++i, ++indices) {
+      const uint index = ReadTriangleIndex(indices);
       if (DupTriangleListValue(index) != sDupPrimitiveCheckCount) {
         DupTriangleListValue(index) = sDupPrimitiveCheckCount;
         CCollisionSurface surface(owner.GetTriangle(index));
@@ -1613,7 +1599,8 @@ CMetroidAreaCollider::CMovingAABoxComponents::CMovingAABoxComponents(const CAABo
       edgeIndices.push_back(CAABox::GetEdgeIndices(CAABox::EBoxEdgeId(i)));
       rstl::pair< int, int > indices = CAABox::GetEdgeIndices(CAABox::EBoxEdgeId(i));
       edgeAxes[i] = indices.first - indices.second;
-      edges.push_back(SBoxEdge());
+      SBoxEdge edge;
+      edges.push_back(edge);
     }
   }
 #endif
@@ -1621,23 +1608,35 @@ CMetroidAreaCollider::CMovingAABoxComponents::CMovingAABoxComponents(const CAABo
   uint faceCount = 0;
   for (int i = 0; i < 3; ++i) {
     if (dir[i] != 0.f) {
+#if RSTL_PRIME1
       uint face = i * 2 + (dir[i] < 0.f);
+#else
+      const bool negative = dir[i] < 0.f;
+      uint face = i * 2 + negative;
+#endif
       FlagEdgeIndicesForFace(face, edgeFlags);
       FlagVertexIndicesForFace(face, vertFlags);
       ++faceCount;
     }
   }
 #if !RSTL_PRIME1
-  double invX = 1.;
-  double invY = 1.;
-  double invZ = 1.;
-  if (faceCount != 1) {
-    double x = dir.GetX();
-    double y = dir.GetY();
-    double z = dir.GetZ();
-    invX = 1. / sqrt(y * y + z * z);
-    invY = 1. / sqrt(x * x + z * z);
-    invZ = 1. / sqrt(x * x + y * y);
+  double invX;
+  double invY;
+  double invZ;
+  if (faceCount == 1) {
+    invX = 1.;
+    invY = 1.;
+    invZ = 1.;
+  } else {
+    const double x = dir.GetX();
+    const double y = dir.GetY();
+    const double z = dir.GetZ();
+    const double xSq = x * x;
+    const double ySq = y * y;
+    const double zSq = z * z;
+    invX = 1. / sqrt(ySq + zSq);
+    invY = 1. / sqrt(xSq + zSq);
+    invZ = 1. / sqrt(xSq + ySq);
   }
 #endif
   for (int i = 0; i < 12; ++i) {
@@ -1653,21 +1652,21 @@ CMetroidAreaCollider::CMovingAABoxComponents::CMovingAABoxComponents(const CAABo
       edge.mCoDir[1] = -dir.GetZ() * invX;
       edge.mCoDir[2] = dir.GetY() * invX;
       break;
-    case 1:
-      edge.mCoDir[1] = dir.GetZ() * invX;
-      edge.mCoDir[2] = -dir.GetY() * invX;
-      break;
     case -2:
-      edge.mCoDir[0] = dir.GetZ() * invY;
-      edge.mCoDir[2] = -dir.GetX() * invY;
-      break;
-    case 2:
       edge.mCoDir[0] = dir.GetZ() * invY;
       edge.mCoDir[2] = -dir.GetX() * invY;
       break;
     case -4:
       edge.mCoDir[0] = -dir.GetY() * invZ;
       edge.mCoDir[1] = dir.GetX() * invZ;
+      break;
+    case 1:
+      edge.mCoDir[1] = dir.GetZ() * invX;
+      edge.mCoDir[2] = -dir.GetY() * invX;
+      break;
+    case 2:
+      edge.mCoDir[0] = dir.GetZ() * invY;
+      edge.mCoDir[2] = -dir.GetX() * invY;
       break;
     case 4:
       edge.mCoDir[0] = dir.GetY() * invZ;
@@ -1680,7 +1679,10 @@ CMetroidAreaCollider::CMovingAABoxComponents::CMovingAABoxComponents(const CAABo
     edge.mEnd = CVector3d(aabb.GetPoint(edgeIndices[i].second));
     edge.mDelta = edge.mEnd - edge.mStart;
     edge.mDirCoDirDot = CVector3d::Dot(edge.mStart, edge.mCoDir);
-    edge.mDominantAxis = fabs(edge.mCoDir.GetX()) > fabs(edge.mCoDir.GetY()) ? 0 : 1;
+    if (fabs(edge.mCoDir.GetX()) > fabs(edge.mCoDir.GetY()))
+      edge.mDominantAxis = 0;
+    else
+      edge.mDominantAxis = 1;
     if (fabs(edge.mCoDir[edge.mDominantAxis]) < fabs(edge.mCoDir.GetZ()))
       edge.mDominantAxis = 2;
     mEdges.push_back(edge);
