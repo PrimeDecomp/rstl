@@ -42,7 +42,7 @@ public:
   void PutTo(COutputStream& out) const;
   static CCharAnimTime Infinity();
   static CCharAnimTime ZeroPlus() { return CCharAnimTime(kT_ZeroIncreasing, 0.f); }
-#if RSTL_PRIME1
+#if !RSTL_CORRUPTION
   static CCharAnimTime ZeroFlat() { return CCharAnimTime(kT_ZeroSteady, 0.f); }
 #endif
   static CCharAnimTime ZeroMinus() { return CCharAnimTime(kT_ZeroDecreasing, 0.f); }
@@ -68,7 +68,7 @@ public:
     return kT_ZeroIncreasing;
   }
 
-#if RSTL_PRIME1
+#if !RSTL_CORRUPTION
   CCharAnimTime ZeroSignScale(float other) const {
     if (other > 0.f) {
       return *this;
@@ -89,7 +89,7 @@ private:
 };
 CHECK_SIZEOF(CCharAnimTime, 0x8)
 
-#if !RSTL_PRIME1
+#if RSTL_CORRUPTION
 inline CCharAnimTime CCharAnimTime::ZeroSignScale(float other) const {
   if (other > 0.f) {
     return *this;

@@ -70,7 +70,7 @@ public:
     if (GetPtr() != other.GetPtr()) {
       ReleaseData();
       mPtr = other.GetPtr();
-      mRefCount = other.GetRefCountPtr();
+      mRefCount = other.mRefCount;
       ++*mRefCount;
     }
     return *this;
