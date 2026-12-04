@@ -190,7 +190,7 @@
 // Copy an optional `pair< int, float >` with placement construction.
 #define RSTL_OPTIONAL_PAIR_INT_FLOAT_PLACEMENT_COPY RSTL_CORRUPTION
 // `pair` also accepts a mutable second argument by reference.
-#define RSTL_PAIR_MUTABLE_SECOND (RSTL_CORRUPTION)
+#define RSTL_PAIR_MUTABLE_SECOND (!RSTL_PRIME1)
 // The `auto_ptr` pointer constructor defaults to null.
 #define RSTL_AUTO_PTR_CONSTRUCT_NULL (RSTL_CORRUPTION)
 // `auto_ptr` converts from `auto_ptr< U >` (the GameCube compiler rejects its template friend).
