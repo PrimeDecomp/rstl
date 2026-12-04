@@ -168,7 +168,7 @@ private:
   int mLENG;
   int mSIDE;
   GXPrimitive mPrim;
-  CRandom16 mRand;
+  mutable CRandom16 mRand;
   float mUpdateTime; // Guessed name
   float mRenderTime; // Guessed name
 
