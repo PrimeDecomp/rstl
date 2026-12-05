@@ -38,14 +38,14 @@ inline uint GetMaterialOffset(const uchar* materialData, const int idx) {
 #if IS_TARGET_PC
 CCubeModel::CCubeModel(std::span< const TModelData > surfaces,
                        rstl::vector< TCachedToken< CTexture > >* textures, TModelData materialData,
-                       const SModelArrays& arrays, const CAABox& bounds, const uchar visorFlags,
+                       const SModelArrays& arrays, const CAABox& bounds, const uchar flags,
                        const bool texturesLoaded, const uint idx)
 : mInstance(materialData, arrays)
 #else
 CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTexture > >* textures,
                        const void* materialData, const void* positions, const void* normals,
                        const void* colors, const void* uvs, const void* compressedUvs,
-                       const CAABox& bounds, const uchar visorFlags, const bool texturesLoaded,
+                       const CAABox& bounds, const uchar flags, const bool texturesLoaded,
                        const uint idx)
 : mInstance(*surfaces, materialData, positions, normals, colors, uvs, compressedUvs)
 #endif
@@ -59,7 +59,7 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
 , x40_(0)
 #endif
 
-, mVisorFlags(visorFlags)
+, mFlags(flags)
 , mIdx(idx)
 #if !RSTL_PRIME1
 , mMaterialOffsets(nullptr)
@@ -175,7 +175,7 @@ void CCubeModel::SetStaticArraysCurrent() const {
 void CCubeModel::SetArraysCurrent() const {
   CGX_SET_ARRAY(GX_VA_POS, mInstance.GetVertexPointer(),
                 sizeof(CVector3f), mInstance.GetArrays().positions.size(), TARGET_LITTLE_ENDIAN);
-  const int stride = (mVisorFlags & 1) ? sizeof(short) * 3 : sizeof(CVector3f);
+  const int stride = (mFlags & kF_ShortNormals) ? sizeof(short) * 3 : sizeof(CVector3f);
   CGX_SET_ARRAY(GX_VA_NRM, mInstance.GetNormalPointer(),
                 stride, mInstance.GetArrays().normals.size(), TARGET_LITTLE_ENDIAN);
   SetStaticArraysCurrent();
@@ -192,7 +192,7 @@ void CCubeModel::SetSkinningArraysCurrent(TModelPositions positions, TModelNorma
                   TARGET_LITTLE_ENDIAN);
   }
   if (normals.empty()) {
-    const int stride = (mVisorFlags & 1) ? sizeof(short) * 3 : sizeof(CVector3f);
+    const int stride = (mFlags & kF_ShortNormals) ? sizeof(short) * 3 : sizeof(CVector3f);
     CGX_SET_ARRAY(GX_VA_NRM, arrays.normals.data(), stride, arrays.normals.size(),
                   TARGET_LITTLE_ENDIAN);
   } else {

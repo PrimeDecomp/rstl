@@ -222,7 +222,7 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
 #if RSTL_PRIME1
   const uint version = *reinterpret_cast< const uint* >(dataPtr + 4);
 #endif
-  const uint visorFlags = (flags >> 1) & 1;
+  const uint hasShortNormals = (flags >> 1) & 1;
   const uint hasShortUvs = (flags >> 2) & 1;
 #if RSTL_PRIME1
   if (version == 1) {
@@ -284,7 +284,7 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
   mModelInstance = rs_new CCubeModel(
       &mSurfaces, &mMatSets.front().mTextures, mMatSets.front().mData, positions, normals,
       vtxColors, floatUvs, shortUvs, *reinterpret_cast< const CAABox* >(dataPtr + 0xc),
-      visorFlags ? 1 : 0, true, -1);
+      hasShortNormals ? CCubeModel::kF_ShortNormals : 0, true, -1);
 #endif
 #if RSTL_PRIME1
   sThisFrameList = this;
