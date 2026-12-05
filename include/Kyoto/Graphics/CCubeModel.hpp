@@ -29,6 +29,16 @@ enum ESurfaceSelection {
 
 class CCubeModel {
 public:
+  // Guessed names.
+  enum EFlags {
+    kF_ShortNormals = 0x01,
+    kF_HiddenInCombatVisor = 0x02,
+    kF_HiddenInThermalVisor = 0x04,
+    kF_HiddenInXRayVisor = 0x08,
+    kF_ThermalHotAreaPass = 0x10,
+    kF_ThermalHotUnsortedPass = 0x20,
+  };
+
 #if RSTL_PRIME1
   typedef void* SurfaceListType;
 #else
@@ -95,13 +105,13 @@ public:
 #if defined(TARGET_PC)
   CCubeModel(std::span< const TModelData > surfaces,
              rstl::vector< TCachedToken< CTexture > >* textures, TModelData materialData,
-             const SModelArrays& arrays, const CAABox& bounds, uchar visorFlags,
-             bool texturesLoaded, uint idx);
+             const SModelArrays& arrays, const CAABox& bounds, uchar flags, bool texturesLoaded,
+             uint idx);
 #else
   CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTexture > >* textures,
              TModelData materialData, const void* positions, const void* normals,
              const void* colors, const void* uvs, const void* compressedUvs, const CAABox& bounds,
-             uchar visorFlags, bool texturesLoaded, uint idx);
+             uchar flags, bool texturesLoaded, uint idx);
 #endif
 
   static void SetRenderModelBlack(bool v);
@@ -144,7 +154,7 @@ public:
   const void* GetPositions() const { return mInstance.GetVertexPointer(); }
   const void* GetNormals() const { return mInstance.GetNormalPointer(); }
   bool AreTexturesLoaded() const { return !mLoadTextures; }
-  uchar GetModelFlags() const { return mVisorFlags; }
+  uchar GetModelFlags() const { return mFlags; }
   int GetModelIndex() const { return mIdx; }
   const CAABox& GetBoundingBox() const { return mBounds; }
   const CCubeSurface& GetNormalSurfaces() const { return mFirstUnsorted; }
@@ -185,7 +195,7 @@ private:
   uchar x40_ : 6;
 #endif
 
-  uchar mVisorFlags;
+  uchar mFlags; // EFlags
   int mIdx;
 #if !RSTL_PRIME1
   const uint* mMaterialOffsets;

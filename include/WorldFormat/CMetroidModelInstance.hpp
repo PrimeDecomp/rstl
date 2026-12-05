@@ -83,7 +83,7 @@ public:
 #endif
 
   const CAABox& GetBoundingBox() const { return mWorldBounds; }
-  int GetFlags() const { return mVisorFlags; }
+  int GetFlags() const { return mFlags; }
 #if !RSTL_PRIME1
   CSurfaceGroups GetSurfaceGroups() const { return CSurfaceGroups(mSurfaceGroups); }
 
@@ -137,7 +137,7 @@ public:
 #endif
 
 private:
-  int mVisorFlags;
+  int mFlags; // CCubeModel::EFlags
   CTransform4f mWorldTransform;
   CAABox mWorldBounds;
   TModelData mMaterialData;
