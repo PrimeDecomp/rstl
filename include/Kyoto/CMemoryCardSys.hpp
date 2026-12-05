@@ -171,8 +171,8 @@ public:
     void BuildCardBuffer();
     void BuildHeader();
     void BuildSaveBlock();
-    void WriteBannerData(COutputStream& out);
-    void WriteIconData(COutputStream& out);
+    void WriteBannerData(COutputStream& out) RSTL_ECHOES_CONST;
+    void WriteIconData(COutputStream& out) RSTL_ECHOES_CONST;
 
     bool IsRepairingHeader() const { return mStatus == kS_Done; }
     rstl::vector< uchar >& SaveBuffer() { return mSaveBuffer; }

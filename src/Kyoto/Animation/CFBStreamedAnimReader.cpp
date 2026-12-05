@@ -20,12 +20,6 @@
 const uchar CFBStreamedAnimReaderTotals::kRotationValueCount = 4;
 const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
 
-#if RSTL_CFB_ANIMATION_DURATION_IN_READER
-CCharAnimTime CFBStreamedCompression::GetAnimationDuration() const {
-  return MainHeader().GetMaxTime();
-}
-#endif
-
 bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
@@ -102,9 +96,10 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   const uint shortsSize = channelCount * 16 + (4 - (channelCount * 16) % 4);
   const uint flagsSize = channelCount + (4 - channelCount % 4);
 #else
-  const uint shortsSize =
-      channelCount * 2 * mValuesPerChannel + (4 - (channelCount * 2 * mValuesPerChannel) % 4);
-  const uint rotationFlagsSize = channelCount + (4 - channelCount % 4);
+  const uint shortsBytes = (channelCount << 1) * mValuesPerChannel;
+  const uint shortsSize = shortsBytes + (4 - shortsBytes % 4);
+  const uint rotationFlagsSize =
+      channelCount * sizeof(bool) + (4 - (channelCount * sizeof(bool)) % 4);
   const uint offsetFlagsSize = channelCount + (4 - channelCount % 4);
   const uint scaleFlagsSize = channelCount + (4 - channelCount % 4);
 #endif
@@ -115,8 +110,8 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   const uint size = shortsSize + flagsSize + idsSize + floatsSize;
   mBuffer = rs_new uchar[size + (4 - size % 4)];
 #else
-  const uint floatsSize =
-      channelCount * 4 * mValuesPerChannel + (4 - (channelCount * 4 * mValuesPerChannel) % 4);
+  const uint floatsBytes = (channelCount << 2) * mValuesPerChannel;
+  const uint floatsSize = floatsBytes + (4 - floatsBytes % 4);
   const uint size =
       shortsSize + rotationFlagsSize + offsetFlagsSize + scaleFlagsSize + idsSize + floatsSize;
   const uint bufferSize = size + (4 - size % 4);
@@ -346,6 +341,24 @@ void CFBStreamedPairOfTotals::DoIncrement(CBitLevelLoader< CMemoryInputToBitLeve
 
 float CFBStreamedPairOfTotals::GetT() const { return mAspects.GetT(); }
 
+#if !RSTL_PRIME1
+CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
+  for (uint i = 0; i < 100; ++i) {
+    mIndices[i] = ~0u;
+  }
+  uint count = totals.NumEntries();
+  for (uint i = 0; i < count; ++i) {
+    const uint segId = totals.GetSegId(i);
+    mIndices[segId] = i;
+  }
+  CCharAnimMemoryMetrics::AddToTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
+}
+
+CSegIdToIndexConverter::~CSegIdToIndexConverter() {
+  CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
+}
+#endif
+
 void CFBStreamedAnimReaderTotals::IncrementInto(
     CBitLevelLoader< CMemoryInputToBitLevelLoader >& loader, const CFBStreamedCompression& source,
     CFBStreamedAnimReaderTotals& out) {
@@ -396,25 +409,6 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
   }
   out.mCurKey = mCurKey + 1;
 }
-
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-CSegIdToIndexConverter::~CSegIdToIndexConverter() {
-  CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
-}
-
-CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
-  for (uint i = 0; i < 100; ++i) {
-    mIndices[i] = ~0u;
-  }
-  uint count = totals.NumEntries();
-  for (uint i = 0; i < count; ++i) {
-    const uint segId = totals.GetSegId(i);
-    mIndices[segId] = i;
-  }
-  CCharAnimMemoryMetrics::AddToTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
-}
-#endif
 
 CFBStreamedAnimReader::CFBStreamedAnimReader(
     const TSubAnimTypeToken< CFBStreamedCompression >& source, CCharAnimTime time
@@ -720,15 +714,12 @@ void CFBFullBodyAspectsForStream::SetTime(const CTimeRemainderAndFraction& time)
 
 // Prime's Wii advancement routine inlines this helper; Echoes keeps the call.
 #if RSTL_PRIME1
-inline
-#endif
-void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
+inline void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
                                                    const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {
     statement.Set(CQuaternion::NoRotation());
   } else {
-#if RSTL_PRIME1
     statement.Set(CAnimMathUtils::Slerp(mTotals.Prior().GetQuat(index),
                                         mTotals.Next().GetQuat(index), mTotals.GetT()));
     if (mTotals.Next().HasOffset(index)) {
@@ -736,26 +727,9 @@ void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
       const CVector3f next = mTotals.Next().GetVector(index);
       statement.Set(CVector3f::Lerp(prior, next, mTotals.GetT()));
     }
-#else
-    if (mTotals.Next().HasRotation(index)) {
-      statement.Set(CAnimMathUtils::Slerp(mTotals.Prior().GetQuat(index),
-                                          mTotals.Next().GetQuat(index), mTotals.GetT()));
-    } else {
-      statement.Set(CQuaternion::NoRotation());
-    }
-    if (mTotals.Next().HasOffset(index)) {
-      const CVector3f& prior = mTotals.Prior().GetVector(index);
-      const CVector3f& next = mTotals.Next().GetVector(index);
-      statement.Set(CVector3f::Lerp(prior, next, mTotals.GetT()));
-    }
-    if (mTotals.Next().HasScale(index)) {
-      const CVector3f& prior = mTotals.Prior().GetScale(index);
-      const CVector3f& next = mTotals.Next().GetScale(index);
-      statement.SetScale(CVector3f::Lerp(prior, next, mTotals.GetT()));
-    }
-#endif
   }
 }
+#endif
 
 SAdvancementResults
 CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
@@ -839,6 +813,35 @@ CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
 }
 
 #if !RSTL_PRIME1
+void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
+  const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
+  if (index == ~0u) {
+    statement.Set(CQuaternion::NoRotation());
+  } else {
+    if (mTotals.Next().HasRotation(index)) {
+      statement.Set(CAnimMathUtils::Slerp(mTotals.Prior().GetQuat(index),
+                                          mTotals.Next().GetQuat(index), mTotals.GetT()));
+    } else {
+      statement.Set(CQuaternion::NoRotation());
+    }
+    if (mTotals.Next().HasOffset(index)) {
+      const CVector3f& prior = mTotals.Prior().GetVector(index);
+      const CVector3f& next = mTotals.Next().GetVector(index);
+      statement.Set(CVector3f::Lerp(prior, next, mTotals.GetT()));
+    }
+    if (mTotals.Next().HasScale(index)) {
+      const CVector3f& prior = mTotals.Prior().GetScale(index);
+      const CVector3f& next = mTotals.Next().GetScale(index);
+      statement.SetScale(CVector3f::Lerp(prior, next, mTotals.GetT()));
+    }
+  }
+}
+
+// Guessed name.
+static inline CQuaternion SlerpRotation(const CQuaternion& a, const CQuaternion& b, float t) {
+  return CAnimMathUtils::Slerp(a, b, t);
+}
+
 void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
                                                  CJointData_LinearStorage& data,
                                                  const CCharAnimTime& time) const {
@@ -851,12 +854,12 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   }
   const CFBStreamedAnimReaderTotals& next = mTotals.Next();
   const CFBStreamedAnimReaderTotals& prior = mTotals.Prior();
-  const bool hasScale = next.HasScaleData();
   const bool hasOffset = next.HasOffsetData();
+  const bool hasScale = next.HasScaleData();
   UJointCursor rotations = data.GetRotations();
   UJointCursor translations = data.GetTranslations();
   UJointCursor scales = data.GetScales();
-  const int stride = data.GetStride();
+  const uint stride = data.GetStride();
   const uint count = next.NumEntries();
   if (!hasScale && data.HasScales()) {
     data.ResetScales();
@@ -864,14 +867,13 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   const float t = mTotals.GetT();
   const bool* rotationFlags = next.GetRotationFlags();
   if (!hasScale && !hasOffset) {
-    for (unsigned long i = 0; i < count; ++i) {
+    for (unsigned long i = 0; i < count; ++i, ++rotationFlags) {
       if (*rotationFlags) {
-        *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+        *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
       } else {
         *rotations.mRotation = CQuaternion::NoRotation();
       }
       rotations.mBytes += stride;
-      ++rotationFlags;
     }
   } else if (!hasScale && hasOffset) {
     data.SetHasOffsets(true);
@@ -879,7 +881,7 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
     if (data.UsesZeroOffsets()) {
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -890,14 +892,14 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = CVector3f::Zero();
         }
-        translations.mBytes += stride;
         ++offsetFlags;
+        translations.mBytes += stride;
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -908,20 +910,20 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = *referenceOffsets;
         }
-        translations.mBytes += stride;
-        ++offsetFlags;
         ++referenceOffsets;
+        ++offsetFlags;
+        translations.mBytes += stride;
       }
     }
   } else {
     data.SetHasOffsets(true);
-    const bool* offsetFlags = next.GetOffsetFlags();
     data.SetHasScales(true);
+    const bool* offsetFlags = next.GetOffsetFlags();
     const bool* scaleFlags = next.GetScaleFlags();
     if (data.UsesZeroOffsets()) {
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -932,21 +934,21 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = CVector3f::Zero();
         }
-        translations.mBytes += stride;
         ++offsetFlags;
+        translations.mBytes += stride;
         if (*scaleFlags) {
           *scales.mVector = CVector3f::Lerp(prior.GetScale(i), next.GetScale(i), t);
         } else {
           *scales.mVector = CVector3f::One();
         }
-        scales.mBytes += stride;
         ++scaleFlags;
+        scales.mBytes += stride;
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -958,15 +960,15 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
           *translations.mVector = *referenceOffsets;
         }
         translations.mBytes += stride;
-        ++offsetFlags;
         ++referenceOffsets;
+        ++offsetFlags;
         if (*scaleFlags) {
           *scales.mVector = CVector3f::Lerp(prior.GetScale(i), next.GetScale(i), t);
         } else {
           *scales.mVector = CVector3f::One();
         }
-        scales.mBytes += stride;
         ++scaleFlags;
+        scales.mBytes += stride;
       }
     }
   }
