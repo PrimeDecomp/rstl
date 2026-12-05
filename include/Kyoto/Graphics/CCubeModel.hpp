@@ -30,6 +30,13 @@ enum ESurfaceSelection {
 class CCubeModel {
 public:
   // Guessed names.
+  enum EFlagBits {
+    kFB_HiddenInCombatVisor = 1,
+    kFB_HiddenInThermalVisor = 2,
+    kFB_HiddenInDarkVisor = 2,
+    kFB_HiddenInXRayVisor = 3,
+  };
+
   enum EFlags {
     kF_ShortNormals = 0x01,
     kF_HiddenInCombatVisor = 0x02,
