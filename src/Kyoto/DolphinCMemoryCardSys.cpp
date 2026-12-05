@@ -366,7 +366,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::GetStatus(CardStat& stat) {
 }
 #endif
 
-void CMemoryCardSys::CCardFileInfo::WriteBannerData(COutputStream& out) {
+void CMemoryCardSys::CCardFileInfo::WriteBannerData(COutputStream& out) RSTL_ECHOES_CONST {
   if (mBannerTex != kInvalidAssetId) {
     const CTexture& texture = ***mBannerTok;
     const ETexelFormat format = texture.GetTexelFormat();
@@ -379,7 +379,7 @@ void CMemoryCardSys::CCardFileInfo::WriteBannerData(COutputStream& out) {
   }
 }
 
-void CMemoryCardSys::CCardFileInfo::WriteIconData(COutputStream& out) {
+void CMemoryCardSys::CCardFileInfo::WriteIconData(COutputStream& out) RSTL_ECHOES_CONST {
   const void* palette = nullptr;
 #if RSTL_PRIME1
   for (int i = 0; i < mIconToks.size(); ++i) {
@@ -481,17 +481,10 @@ void CMemoryCardSys::CCardFileInfo::BuildSaveBlock() {
 }
 
 ECardResult CMemoryCardSys::CCardFileInfo::FinishRead() {
-#if RSTL_PRIME1
   mSaveBlocks[0].Check();
   mSaveBlocks[1].Check();
   SSaveBlock& first = mSaveBlocks[0];
   SSaveBlock& second = mSaveBlocks[1];
-#else
-  SSaveBlock& first = mSaveBlocks[0];
-  SSaveBlock& second = mSaveBlocks[1];
-  first.Check();
-  second.Check();
-#endif
   ECardResult result = kCR_READY;
   int selected = -1;
   if (first.mCorrupted) {
@@ -506,28 +499,15 @@ ECardResult CMemoryCardSys::CCardFileInfo::FinishRead() {
     mSequence = 1 - first.mSequence;
   } else {
     selected = first.mSequence ^ second.mSequence;
-#if RSTL_PRIME1
     mSequence = selected == 0 ? 1 - first.mSequence : second.mSequence;
-#else
-    mSequence = selected != 0 ? second.mSequence : 1 - first.mSequence;
-#endif
   }
-#if RSTL_PRIME1
   rstl::vector< uchar >& saveBuffer = SaveBuffer();
   saveBuffer = rstl::vector< uchar >();
-#else
-  mSaveBuffer = rstl::vector< uchar >();
-#endif
   if (selected != -1) {
     mWriteBlock = 1 - selected;
     const int size = mBlockSize - 8;
-#if RSTL_PRIME1
     saveBuffer.assign(size);
     (memcpy)(saveBuffer.data(), mSaveBlocks[selected].mData.data() + 8, size);
-#else
-    mSaveBuffer.resize(size);
-    (memcpy)(mSaveBuffer.data(), mSaveBlocks[selected].mData.data() + 8, size);
-#endif
   }
   first.mData = rstl::vector< uchar, rstl::aligned_allocator >();
   second.mData = rstl::vector< uchar, rstl::aligned_allocator >();

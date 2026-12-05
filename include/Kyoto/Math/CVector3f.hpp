@@ -268,8 +268,7 @@ inline CVector3f operator*(RSTL_KYOTO_SCALAR_PARAM_CONST float f, const CVector3
 }
 
 inline CVector3f operator/(const CVector3f& vec, const float f) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_ECHOES_GC
   float n = (1.f / f);
   float x = vec.GetX() * n;
   float y = vec.GetY() * n;

@@ -668,8 +668,6 @@
 // Kyoto/Animation
 // ============================================================================================
 
-// GameCube Echoes emits the streamed compression duration method in the reader unit.
-#define RSTL_CFB_ANIMATION_DURATION_IN_READER (!RSTL_PRIME1 && RSTL_ECHOES_GC)
 // CLinearAnimationTimeScale::CFunctionDescription members are const.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_TIMESCALE_CONST const

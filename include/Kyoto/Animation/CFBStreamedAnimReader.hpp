@@ -28,12 +28,11 @@ template < typename T >
 class TAnimSourceInfo : public IAnimSourceInfo {
 public:
   explicit TAnimSourceInfo(const TSubAnimTypeToken< T >& source) : mSource(source) {}
+  ~TAnimSourceInfo() override {}
 #if !RSTL_PRIME1
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
   bool HasScaleData() const override { return mSource->HasScaleData(); }
 #endif
-
-  ~TAnimSourceInfo() override {}
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
