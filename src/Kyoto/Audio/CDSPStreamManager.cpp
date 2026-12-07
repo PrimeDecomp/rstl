@@ -550,8 +550,11 @@ void CDSPStreamManager::BufferStream() {
   }
 
   int loopLen = 0;
+  const SDSPStreamVoice& voice = sVoices[mVoices[0]];
+  const rstl::auto_ptr< uchar >& buffer = voice.mBuffer;
+  uchar* left;
   uchar* right = nullptr;
-  uchar* const left = sVoices[mVoices[0]].GetCurrentBuffer();
+  left = buffer.get() + (voice.mUpperHalf ? voice.mBufferSize / 2 : 0);
   if (stereo) {
     right = sVoices[mVoices[1]].GetCurrentBuffer();
   }
@@ -589,8 +592,15 @@ void CDSPStreamManager::BufferStream() {
     ReadData(left, right, readLen, mDataOffset, mFileCur);
     if (loopLen != 0) {
       mFileCur = mHeader.mLoopStart;
-      uchar* loopLeft = left + readLen;
-      uchar* loopRight = stereo ? right + readLen : nullptr;
+      uchar* loopLeft;
+      uchar* loopRight;
+      if (stereo) {
+        loopLeft = left + readLen;
+        loopRight = right + readLen;
+      } else {
+        loopLeft = left + readLen;
+        loopRight = nullptr;
+      }
       ReadData(loopLeft, loopRight, loopLen, mDataOffset, mFileCur);
       mFileCur += loopLen;
     } else {
@@ -740,7 +750,7 @@ void CDSPStreamManager::UpdateVolume(int handle, int volume) {
   if (handle >= 0 && handle < 2) {
     CInterruptGuard guard;
     CDSPStreamManager& stream = sStreams[handle];
-    if (stream.mState == kSS_Playing) {
+    if (sStreams[handle].mState == kSS_Playing) {
       for (int* it = stream.mVoices.begin(); it != stream.mVoices.end(); ++it) {
         const SDSPStreamVoice& voice = sVoices[*it];
         sndStreamMixParameter(voice.mStreamId, volume, voice.mPan, 0, 0);
