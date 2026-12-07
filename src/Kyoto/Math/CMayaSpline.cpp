@@ -776,8 +776,6 @@ void CMayaSpline::operator=(const CMayaSpline& other) {
 }
 #endif
 
-CMayaSpline::CMayaSpline() : mPreInfinity(0), mPostInfinity(0), mKnots(), mClampMode(0), mCache() {}
-
 static rstl::less< CMayaSplineKnot > sKnotLess;
 
 CMayaSpline::CMayaSpline(const rstl::vector< CMayaSplineKnot >& knots, int clampMode,
@@ -792,6 +790,8 @@ CMayaSpline::CMayaSpline(const rstl::vector< CMayaSplineKnot >& knots, int clamp
 , mCache() {
   rstl::sort(mKnots.begin(), mKnots.end(), sKnotLess);
 }
+
+CMayaSpline::CMayaSpline() : mPreInfinity(0), mPostInfinity(0), mKnots(), mClampMode(0), mCache() {}
 
 float CMayaSpline::EvaluateHermite(float time) const {
   const float timeDiff = time - mCache.mMinTime;
@@ -907,7 +907,7 @@ bool CMayaSpline::FindKnot(float time, int& knotIndex) const {
 }
 
 float CMayaSpline::EvaluateAt(float time) const {
-  const float amplitude = EvaluateAtUnclamped(time);
+  float amplitude = EvaluateAtUnclamped(time);
   switch (mClampMode) {
   case 0:
     break;
@@ -920,15 +920,18 @@ float CMayaSpline::EvaluateAt(float time) const {
       if (amplitude > FLT_EPSILON + mMaxAmplitude) {
         return amplitude - range * (static_cast< int >((amplitude - mMaxAmplitude) / range) + 1);
       }
-      if (amplitude < mMinAmplitude - FLT_EPSILON) {
-        return amplitude +
+      float result;
+      if (!(amplitude < mMinAmplitude - FLT_EPSILON)) {
+        result = amplitude;
+      } else {
+        const int steps = static_cast< int >((amplitude - mMinAmplitude) / range);
 #if RSTL_CORRUPTION
-               range * ((abs)(static_cast< int >((amplitude - mMinAmplitude) / range)) + 1);
+        return amplitude + range * ((abs)(steps) + 1);
 #else
-               range * (abs(static_cast< int >((amplitude - mMinAmplitude) / range)) + 1);
+        return amplitude + range * (abs(steps) + 1);
 #endif
       }
-      return amplitude;
+      return result;
     }
     return mMinAmplitude;
   }
@@ -936,6 +939,9 @@ float CMayaSpline::EvaluateAt(float time) const {
 
   return amplitude;
 }
+
+// Guessed source owner for the signed-conversion literal retained after stripping.
+static float StrippedSplineConversion(int value) { return static_cast< float >(value); }
 
 float CMayaSpline::EvaluateAtUnclamped(float time) const {
   if (mKnots.empty()) {
@@ -1007,6 +1013,8 @@ float CMayaSpline::EvaluateAtUnclamped(float time) const {
       mCache.mStepSegment = false;
       rstl::reserved_vector< CVector2f, 4 > points;
       FindControlPoints(mCache.mKnotIndex, points);
+      // Guessed type for the second 36-byte scratch object initialized here.
+      rstl::reserved_vector< CVector2f, 4 > scratch;
       CalculateHermiteCoefficients(points, mCache.mHermiteCoefs);
       mCache.mMinTime = points[0].GetX();
     }
@@ -1082,12 +1090,13 @@ void CMayaSpline::FindControlPoints(int knotIndex,
   prev = knotIndex >= 0 ? &mKnots[knotIndex] : nullptr;
   knot->GetTangents(prev, next, nextTangentA, nextTangentB);
 #else
+  const int previousKnotIndex = knotIndex;
   const int nextKnotIndex = knotIndex + 1;
   knot = &mKnots[nextKnotIndex];
   CVector2f nextTangentA(0.f, 0.f);
   CVector2f nextTangentB(0.f, 0.f);
-  knot->GetTangents(nextKnotIndex - 1 >= 0 ? &mKnots[nextKnotIndex - 1] : nullptr,
-                    nextKnotIndex + 1 < mKnots.size() ? &mKnots[nextKnotIndex + 1] : nullptr,
+  knot->GetTangents(previousKnotIndex >= 0 ? &mKnots[previousKnotIndex] : nullptr,
+                    knotIndex + 2 < mKnots.size() ? &mKnots[knotIndex + 2] : nullptr,
                     nextTangentA, nextTangentB);
 #endif
   CVector2f knotPoint(knot->GetTime(), knot->GetAmplitude());
@@ -1120,10 +1129,24 @@ void CMayaSpline::CalculateHermiteCoefficients(
   coefs[3] = controlPoints[0].GetY();
 }
 
+static inline bool WithinIntersectionTolerance(float a, float b); // Guessed name
+
+// Guessed name
+static inline float* CompactAdjacentIntersections(
+    rstl::reserved_vector< float, 8 >& intersections, bool (&equivalent)(float, float)) {
+  float* last = intersections.begin();
+  for (float* next = intersections.begin() + 1; next <= intersections.end() - 1; ++next) {
+    if (!equivalent(*next, *last)) {
+      *++last = *next;
+    }
+  }
+  return last;
+}
+
 void CMayaSpline::FindSegmentIntersections(float amplitude, int knotIndex,
                                            rstl::reserved_vector< float, 3 >& intersections) const {
   if (mKnots[knotIndex].GetTangentModeB() == 3) {
-    if (CMath::IsEpsilon(mKnots[knotIndex].GetAmplitude(), amplitude, 0.002f)) {
+    if (WithinIntersectionTolerance(mKnots[knotIndex].GetAmplitude(), amplitude)) {
       intersections.push_back(mKnots[knotIndex].GetTime());
       intersections.push_back(mKnots[knotIndex + 1].GetTime());
     }
@@ -1139,7 +1162,7 @@ void CMayaSpline::FindSegmentIntersections(float amplitude, int knotIndex,
   int count = CMath::SolveCubicDouble(coefs[3], coefs[2], coefs[1], coefs[0], FLT_EPSILON, roots);
   const float start = mKnots[knotIndex].GetTime();
   const float end = mKnots[knotIndex + 1].GetTime();
-  if (count < 0 && CMath::IsEpsilon(mKnots[knotIndex].GetAmplitude(), amplitude, 0.002f)) {
+  if (count < 0 && WithinIntersectionTolerance(mKnots[knotIndex].GetAmplitude(), amplitude)) {
     count = 2;
     roots[0] = 0.0;
     roots[1] = end - start;
@@ -1147,10 +1170,10 @@ void CMayaSpline::FindSegmentIntersections(float amplitude, int knotIndex,
   if (count > 0 && intersections.size() != 3) {
     for (int i = 0; i < count; ++i) {
       float time = start + float(roots[i]);
-      if (CMath::IsEpsilon(time, start, 0.002f)) {
+      if (WithinIntersectionTolerance(time, start)) {
         time = start;
       }
-      if (CMath::IsEpsilon(time, end, 0.002f)) {
+      if (WithinIntersectionTolerance(time, end)) {
         time = end;
       }
       if (time >= start && time <= end) {
@@ -1179,12 +1202,7 @@ void CMayaSpline::FindIntersections(float amplitude,
     }
   }
 
-  float* last = intersections.begin();
-  for (float* next = intersections.begin() + 1; next <= intersections.end() - 1; ++next) {
-    if (!CMath::IsEpsilon(*next, *last, 0.002f)) {
-      *++last = *next;
-    }
-  }
+  float* last = CompactAdjacentIntersections(intersections, WithinIntersectionTolerance);
   const int count = last - intersections.begin() + 1;
   intersections.resize(count, 0.f);
 }
@@ -1196,8 +1214,8 @@ CMayaSpline::FilterLeftIntersections(const rstl::reserved_vector< float, 8 >& in
     const float time = intersections[i];
     for (int j = 0; j < mKnots.size() - 1; ++j) {
       bool atEndpoint = false;
-      if (CMath::IsEpsilon(time, mKnots[j].GetTime(), 0.002f) ||
-          CMath::IsEpsilon(time, mKnots[j + 1].GetTime(), 0.002f)) {
+      if (WithinIntersectionTolerance(time, mKnots[j].GetTime()) ||
+          WithinIntersectionTolerance(time, mKnots[j + 1].GetTime())) {
         atEndpoint = true;
       }
       if (atEndpoint || (time >= mKnots[j].GetTime() && time <= mKnots[j + 1].GetTime())) {
@@ -1227,7 +1245,7 @@ CMayaSpline::FilterLeftIntersections(const rstl::reserved_vector< float, 8 >& in
             (CMath::IsEpsilon(mKnots[j].GetAmplitude(), mKnots[j + 1].GetAmplitude(), 1.e-5f) &&
              CMath::IsEpsilon(tangentB.GetY(), 0.f, 1.e-5f) &&
              CMath::IsEpsilon(nextTangentA.GetY(), 0.f, 1.e-5f))) {
-          if (!CMath::IsEpsilon(time, mKnots[j].GetTime(), 0.002f)) {
+          if (!WithinIntersectionTolerance(time, mKnots[j].GetTime())) {
             break;
           }
           result.push_back(time);
@@ -1251,13 +1269,13 @@ rstl::reserved_vector< float, 8 > CMayaSpline::FilterRightIntersections(
     const float time = intersections[i];
     for (int j = mKnots.size() - 2; j >= 0; --j) {
       bool atEndpoint = false;
-      if (CMath::IsEpsilon(time, mKnots[j].GetTime(), 0.002f) ||
-          CMath::IsEpsilon(time, mKnots[j + 1].GetTime(), 0.002f)) {
+      if (WithinIntersectionTolerance(time, mKnots[j].GetTime()) ||
+          WithinIntersectionTolerance(time, mKnots[j + 1].GetTime())) {
         atEndpoint = true;
       }
       if (atEndpoint || (time >= mKnots[j].GetTime() && time <= mKnots[j + 1].GetTime())) {
         if (IsSegmentConstant(j)) {
-          if (!CMath::IsEpsilon(time, mKnots[j + 1].GetTime(), 0.002f)) {
+          if (!WithinIntersectionTolerance(time, mKnots[j + 1].GetTime())) {
             break;
           }
           result.push_back(time);
@@ -1330,10 +1348,10 @@ void CMayaSpline::FindSegmentExtrema(
     for (uint i = 0; i < count; ++i) {
       float time = roots[i];
       time += start;
-      if (CMath::IsEpsilon(time, start, 0.002f)) {
+      if (WithinIntersectionTolerance(time, start)) {
         time = start;
       }
-      if (CMath::IsEpsilon(time, end, 0.002f)) {
+      if (WithinIntersectionTolerance(time, end)) {
         time = end;
       }
       if (time >= start && time <= end) {
@@ -1349,16 +1367,16 @@ void CMayaSpline::FindSegmentExtrema(
     if (found) {
       rootA += start;
       rootB += start;
-      if (CMath::IsEpsilon(rootA, start, 0.002f)) {
+      if (WithinIntersectionTolerance(rootA, start)) {
         rootA = start;
       }
-      if (CMath::IsEpsilon(rootA, end, 0.002f)) {
+      if (WithinIntersectionTolerance(rootA, end)) {
         rootA = end;
       }
-      if (CMath::IsEpsilon(rootB, start, 0.002f)) {
+      if (WithinIntersectionTolerance(rootB, start)) {
         rootB = start;
       }
-      if (CMath::IsEpsilon(rootB, end, 0.002f)) {
+      if (WithinIntersectionTolerance(rootB, end)) {
         rootB = end;
       }
       if (rootA >= start && rootA <= end) {
@@ -1371,6 +1389,10 @@ void CMayaSpline::FindSegmentExtrema(
 #endif
     rstl::sort(extrema.begin(), extrema.end());
   }
+}
+
+static inline bool WithinIntersectionTolerance(float a, float b) {
+  return CMath::IsEpsilon(a, b, 0.002f);
 }
 
 float CMayaSpline::FindFirstIntersection(float amplitude) const {
@@ -1424,5 +1446,6 @@ rstl::pair< float, float > CMayaSpline::FindMaximumAmplitude() const {
   }
   return result;
 }
+
 #endif
 
