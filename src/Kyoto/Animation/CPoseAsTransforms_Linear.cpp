@@ -41,14 +41,15 @@ CTransform4f CPoseAsTransforms_Linear::GetTransform(const CSegId& seg) {
 void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
   x40_24_ = false;
-  const uchar* rotations = data.GetRotations();
   const uchar* translations = data.GetTranslations();
-  const uchar* scales = data.GetScales();
+  const CQuaternion* rotations = &data.Rotation(0);
+  const CVector3f* scales = &data.Scale(0);
   int stride = data.GetStride();
 
+  const CSegId* parent;
   if (mScales.size() != 0) {
     rstl::vector< CElementType >::iterator elem = mElements.begin();
-    rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
+    parent = layout.GetLinearParents().data();
     rstl::vector< CMatrix3f >::iterator unscaled = mUnscaledRotations.begin();
     rstl::vector< CVector3f >::iterator scale = mScales.begin();
 
@@ -58,57 +59,68 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     *scale++ = CVector3f::One();
 
     const uchar* scaleBase = data.GetScales();
-    rotations += stride;
-    translations += stride;
-    scales += stride;
-    ++elem;
-    ++unscaled;
     ++parent;
+    long i = 1;
+    const long count = mElements.size();
+    translations += stride;
+    rotations = reinterpret_cast< const CQuaternion* >(
+        reinterpret_cast< const uchar* >(rotations) + stride);
+    ++unscaled;
+    ++elem;
+    scales = reinterpret_cast< const CVector3f* >(
+        reinterpret_cast< const uchar* >(scales) + stride);
 
-    int count = mElements.size();
-    for (int i = 1; i < count; ++i) {
-      uchar parentId = parent->val();
+    for (; i < count; ++i) {
+      const int parentId = parent->val();
       const CElementType& parentElem = mElements[parentId];
       const CMatrix3f& parentRotation = mUnscaledRotations[parentId];
-      *scale = *reinterpret_cast< const CVector3f* >(scales);
+      *scale = *scales;
       *unscaled =
-          parentRotation * reinterpret_cast< const CQuaternion* >(rotations)->BuildTransform();
+          parentRotation * rotations->BuildTransform();
       elem->mRotation = *unscaled * CMatrix3f::Scale(scale->GetX(), scale->GetY(), scale->GetZ());
-      elem->mLocalOffset = *reinterpret_cast< const CVector3f* >(translations);
+      const CVector3f& localOffset = *reinterpret_cast< const CVector3f* >(translations);
+      elem->mLocalOffset = localOffset;
+      const CVector3f& parentScale =
+          *reinterpret_cast< const CVector3f* >(scaleBase + stride * parentId);
       elem->mOffset = parentElem.mOffset +
                       parentRotation *
                           CVector3f::ByElementMultiply(
                               elem->mLocalOffset,
-                              *reinterpret_cast< const CVector3f* >(scaleBase + stride * parentId));
+                              parentScale);
 
-      rotations += stride;
+      rotations = reinterpret_cast< const CQuaternion* >(
+        reinterpret_cast< const uchar* >(rotations) + stride);
       translations += stride;
-      scales += stride;
+      scales = reinterpret_cast< const CVector3f* >(
+        reinterpret_cast< const uchar* >(scales) + stride);
       ++parent;
       ++unscaled;
       ++scale;
       ++elem;
     }
   } else {
-    rstl::vector< CElementType >::iterator elem = mElements.begin();
-    rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
+    CElementType* elem = mElements.data();
+    parent = layout.GetLinearParents().data();
 
     elem->mRotation = CMatrix3f::Identity();
     elem->mOffset = CVector3f::Zero();
-    rotations += stride;
     translations += stride;
-    ++parent;
+    rotations = reinterpret_cast< const CQuaternion* >(
+        reinterpret_cast< const uchar* >(rotations) + stride);
+    const long count = mElements.size();
+    long i = 1;
     ++elem;
+    parent = rstl::advance_iterator(parent, 1);
 
-    int count = mElements.size();
-    for (int i = 1; i < count; ++i) {
+    for (; i < count; ++i) {
       const CElementType& parentElem = mElements[parent->val()];
       elem->mRotation = parentElem.mRotation *
-                        reinterpret_cast< const CQuaternion* >(rotations)->BuildTransform();
+                        rotations->BuildTransform();
       elem->mLocalOffset = *reinterpret_cast< const CVector3f* >(translations);
       elem->mOffset = parentElem.mOffset + parentElem.mRotation * elem->mLocalOffset;
 
-      rotations += stride;
+      rotations = reinterpret_cast< const CQuaternion* >(
+        reinterpret_cast< const uchar* >(rotations) + stride);
       translations += stride;
       ++parent;
       ++elem;
