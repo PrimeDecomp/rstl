@@ -1,3 +1,5 @@
+#include "rstl/list.hpp"
+
 #include "Kyoto/Text/CGuiTextSupport.hpp"
 
 #include "Kyoto/Graphics/CGraphics.hpp"
@@ -196,6 +198,25 @@ void CGuiTextSupport::CheckAndRebuildTextBuffer() const {
   mExecuteBuffer.EndBlock();
 }
 
+typedef rstl::list< CTextRenderBuffer > CRenderPages;
+
+static inline void InsertRenderPages(
+    CRenderPages& pages, const CRenderPages::iterator& position, CRenderPages::const_iterator first,
+    CRenderPages::const_iterator last) {
+  for (CRenderPages::const_iterator it = first; it != last; ++it) {
+    pages.insert(position, *it);
+  }
+}
+
+static inline CRenderPages& AssignRenderPages(CRenderPages& destination, const CRenderPages& source) {
+  if (&destination == &source) {
+    return destination;
+  }
+  destination.clear();
+  InsertRenderPages(destination, destination.end(), source.begin(), source.end());
+  return destination;
+}
+
 bool CGuiTextSupport::CheckAndRebuildRenderBuffer() const {
   if ((!mMultipage && !mRenderBuffer) || (mMultipage && mPages.empty())) {
     CheckAndRebuildTextBuffer();
@@ -203,7 +224,7 @@ bool CGuiTextSupport::CheckAndRebuildRenderBuffer() const {
     if (_GetIsTextSupportFinishedLoading()) {
       CheckAndRebuildTextBuffer();
       if (mMultipage) {
-        mPages = mExecuteBuffer.BuildRenderBufferPages(CVector2i(mExtentX, mExtentY));
+        AssignRenderPages(mPages, mExecuteBuffer.BuildRenderBufferPages(CVector2i(mExtentX, mExtentY)));
       } else {
         mRenderBuffer = mExecuteBuffer.BuildRenderBuffer();
         mBounds = mRenderBuffer->GetTextBounds();
@@ -219,13 +240,16 @@ bool CGuiTextSupport::CheckAndRebuildRenderBuffer() const {
 
 void CGuiTextSupport::ClearRenderBuffer() {
   mRenderBuffer.clear();
-  mPages = rstl::list< CTextRenderBuffer >();
+  AssignRenderPages(mPages, CRenderPages());
+}
+
+static inline CTextRenderBuffer* GetTypewriterPage(const CGuiTextSupport& support) {
+  return support.GetCurrentPageRenderBuffer();
 }
 
 void CGuiTextSupport::Update(float dt) {
   if (mTypewriterEnabled) {
-    CTextRenderBuffer* buffer = GetCurrentPageRenderBuffer();
-    if (buffer != nullptr) {
+    if (CTextRenderBuffer* buffer = GetTypewriterPage(*this)) {
       float characterStartTime = 0.f;
       for (int i = 0; i < buffer->GetNumPrimitives(); ++i) {
         for (int j = 0; j < mPrimitiveStartTimes.size(); ++j) {
@@ -337,12 +361,15 @@ const rstl::pair< CVector2i, CVector2i >& CGuiTextSupport::GetBounds() {
 }
 
 void ScreenText::DrawExecuteBuffer(const CTextExecuteBuffer& buffer) {
-  const CViewport viewport = CGraphics::GetViewport();
+  const CViewport& current = CGraphics::GetViewport();
+  const CViewport viewport = current;
+  const float top = static_cast< float >(current.mTop);
+  const float bottom = static_cast< float >(current.mTop + current.mHeight);
+  const int height = current.mHeight;
   CGraphics::SetViewPointMatrix(CTransform4f::Identity());
   CGraphics::SetOrtho(static_cast< float >(viewport.mLeft),
                       static_cast< float >(viewport.mLeft + viewport.mWidth),
-                      static_cast< float >(viewport.mTop + viewport.mHeight),
-                      static_cast< float >(viewport.mTop), -4096.f, 4096.f);
+                      bottom, top, -4096.f, 4096.f);
   CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
   CGraphics::SetCullMode(kCM_None);
   CGraphics::SetDepthWriteMode(true, kE_Always, false);
@@ -350,7 +377,7 @@ void ScreenText::DrawExecuteBuffer(const CTextExecuteBuffer& buffer) {
 
   const CTransform4f transform =
       CTransform4f::FromColumns(CVector3f::Right(), CVector3f::Forward(), CVector3f::Down(),
-                                CVector3f(0.f, 0.f, static_cast< float >(viewport.mHeight)));
+                                CVector3f(0.f, 0.f, static_cast< float >(height)));
   CGraphics::SetModelMatrix(transform);
 
   buffer.BuildRenderBuffer().Render(CColor::White(), 0.f);
