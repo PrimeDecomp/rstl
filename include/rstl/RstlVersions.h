@@ -561,6 +561,10 @@
 #define RSTL_KYOTO_PVS_PROTO_TRAVERSAL (RSTL_VERSION == RSTL_G2MEAB)
 // The prototype's CMath solver and noise forms.
 #define RSTL_KYOTO_MATH_PROTO_SOLVERS (RSTL_VERSION == RSTL_G2MEAB)
+// The GameCube Echoes and Corruption prototype cubic solvers validate the computed roots.
+#define RSTL_KYOTO_MATH_CUBIC_VALIDATION (RSTL_ECHOES_GC || RSTL_KYOTO_MATH_PROTO_SOLVERS)
+// The tween base owns the blend-root flags in Prime and all GameCube Echoes builds.
+#define RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE (RSTL_PRIME1 || RSTL_ECHOES_GC)
 // The GameCube electric particle loop advances the straight-segment accumulator by component.
 #define RSTL_KYOTO_ELECTRIC_COMPONENT_STEP (RSTL_VERSION < RSTL_RM3E)
 // The prototype's TTokenSet exact-compare case order, lower-cased locals and by-value const char.

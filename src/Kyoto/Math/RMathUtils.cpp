@@ -791,17 +791,15 @@ uint CMath::SolveCubic(const float* coefficients, float* roots) {
     count = 1;
 #endif
   }
+#if RSTL_KYOTO_MATH_CUBIC_VALIDATION
   for (uint i = 0; i < count; ++i) {
-#if RSTL_KYOTO_MATH_PROTO_SOLVERS
     const float x = roots[i];
     const float value = x * ((coefficients[3] * x + coefficients[2]) * x + coefficients[1]);
     if (fabsf(coefficients[0] + value) > 0.0002f) {
-      rs_debugger_printf("Cubic solver inaccurate!\n");
+      RS_DEBUGGER_PRINT("Cubic solver inaccurate!\n");
     }
-#else
-    // Native retains a pass over the roots; its original purpose is unresolved.
-#endif
   }
+#endif
   return count;
 }
 

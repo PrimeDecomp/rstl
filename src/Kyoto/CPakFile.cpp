@@ -511,10 +511,13 @@ void CPakFile::RebuildResourceLists(const ResListType& sortedResources) {
 
   for (ResListType::const_iterator it = sortedResources.begin(); it != sortedResources.end();
        ++it) {
-    const uint bucket = GetBucketForId(it->GetId());
-    const uint index = mBucketOffsets[bucket] + bucketCounts[bucket];
-    mResInfoBuckets[index] = *it;
-    ++bucketCounts[bucket];
+    uint* counts = bucketCounts.data();
+    const int* offsets = mBucketOffsets.data();
+    const CResInfo& resource = *it;
+    const uint bucket = GetBucketForId(resource.GetId());
+    const uint index = offsets[bucket] + counts[bucket];
+    mResInfoBuckets[index] = resource;
+    ++counts[bucket];
   }
 
 #if RSTL_KYOTO_DEBUG_BUILD
