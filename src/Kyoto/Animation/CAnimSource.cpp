@@ -504,7 +504,7 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
   UJointCursor rotations = data.GetRotations();
   UJointCursor offsets = data.GetTranslations();
   UJointCursor scales = data.GetScales();
-  const s32 stride = data.GetStride();
+  const unsigned int stride = data.GetStride();
   if (inverseWeight < CAnimMathUtils::kInterpolationThreshold) {
     copyFrame = nextFrame;
   } else if (weight < CAnimMathUtils::kInterpolationThreshold) {
