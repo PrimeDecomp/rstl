@@ -51,8 +51,8 @@
 #define RSTL_ECHOES_DEMO (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_D84P)
 // Every GameCube Echoes build, demos included.
 #define RSTL_ECHOES_GC (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_G2MJ)
-// The Echoes-era library: GameCube Echoes and Corruption (prototype and retail).
-#define RSTL_ECHOES (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION < RSTL_R3IJ)
+// Every Corruption build before Trilogy, including the GameCube prototype.
+#define RSTL_STANDALONE_CORRUPTION (RSTL_VERSION >= RSTL_G2MEAB && RSTL_VERSION <= RSTL_RM3J)
 // The Corruption component of Trilogy.
 #if defined(PRIME3) && (RSTL_VERSION == RSTL_R3ME_00 || RSTL_VERSION == RSTL_R3MP_00)
 #define RSTL_TRILOGY_CORRUPTION 1
@@ -60,14 +60,19 @@
 #define RSTL_TRILOGY_CORRUPTION 0
 #endif
 // Metroid Prime 3: Corruption, including its prototype and its component of Trilogy.
-#define RSTL_CORRUPTION                                                                            \
-  ((RSTL_VERSION >= RSTL_G2MEAB && RSTL_VERSION <= RSTL_RM3J) || RSTL_TRILOGY_CORRUPTION)
+#define RSTL_CORRUPTION (RSTL_STANDALONE_CORRUPTION || RSTL_TRILOGY_CORRUPTION)
 // CAABox::GetEdgeIndices looks its corners up in a static table and returns a reference (retail
 // Corruption and Trilogy); the other builds return the pair from a switch.
 #define RSTL_CAABOX_EDGE_TABLE                                                                     \
   ((RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J) || RSTL_VERSION >= RSTL_R3ME_00)
-// Trilogy as built for Echoes, whose fill and `reserved_vector` details are Echoes-era.
-#define RSTL_TRILOGY_ECHOES (RSTL_VERSION >= RSTL_R3ME_00 && !RSTL_PRIME1)
+// The Echoes component of Trilogy.
+#if defined(PRIME2) && RSTL_VERSION >= RSTL_R3ME_00
+#define RSTL_TRILOGY_ECHOES 1
+#else
+#define RSTL_TRILOGY_ECHOES 0
+#endif
+// Every Echoes build, including the GameCube demos and Wii releases.
+#define RSTL_ECHOES (RSTL_ECHOES_GC || RSTL_VERSION == RSTL_R32J || RSTL_TRILOGY_ECHOES)
 
 // ============================================================================================
 // rstl: all containers
@@ -76,13 +81,13 @@
 // Containers and strings derive privately from `Alloc` instead of holding an `Alloc mAllocator`.
 #define RSTL_ALLOCATOR_BASE_CLASS (RSTL_VERSION >= RSTL_RM3E)
 // Containers allocate through the allocator instance instead of static `Alloc::` calls.
-#define RSTL_ALLOCATOR_INSTANCE RSTL_ECHOES
+#define RSTL_ALLOCATOR_INSTANCE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Stream constructors read element counts with `ReadInt32` instead of `Get(TGetType(0))`.
 #define RSTL_STREAM_READ_INT32 (!RSTL_PRIME1)
 // Preconditions are the empty `RSTL_PRECONDITION` statements instead of `RS_ASSERT` or no-op stubs.
 #define RSTL_PRECONDITION_MACRO (RSTL_VERSION >= RSTL_P2ME)
 // `vector::operator[]` and non-const `reserved_vector::operator[]` carry the index precondition.
-#define RSTL_INDEX_PRECONDITION (RSTL_ECHOES && !RSTL_CORRUPTION)
+#define RSTL_INDEX_PRECONDITION RSTL_ECHOES_GC
 
 // ============================================================================================
 // rstl: allocators (rmemory_allocator, locked_cache_allocator, RstlExtras)
@@ -109,9 +114,9 @@
 // ============================================================================================
 
 // `construct` and `destroy(T*)` go through `construction_policy` / `destruction_policy`.
-#define RSTL_CONSTRUCTION_POLICY RSTL_ECHOES
+#define RSTL_CONSTRUCTION_POLICY (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `construct`, `destroy` and `destroy_impl` are external `inline` instead of `static inline`.
-#define RSTL_EXTERN_CONSTRUCT_FUNCTIONS RSTL_ECHOES
+#define RSTL_EXTERN_CONSTRUCT_FUNCTIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `construct` also takes a mutable `T&`, and the placement-new policy has no null precondition.
 #define RSTL_CONSTRUCT_MUTABLE_OVERLOAD                                                            \
   (RSTL_CORRUPTION || (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J))
@@ -123,10 +128,10 @@
 // `reserved_vector_traits` has scalar fill/push fast paths.
 #define RSTL_SCALAR_TRAITS (RSTL_VERSION >= RSTL_R32J)
 // Arithmetic types and pointers are trivially destructible and copied by assignment.
-#define RSTL_TRIVIAL_SCALARS RSTL_ECHOES
+#define RSTL_TRIVIAL_SCALARS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Pointer trivial-destructor traits (the prototype gets them from RSTL_SCALAR_TYPE_TRAITS).
 #define RSTL_TRIVIAL_POINTERS                                                                      \
-  ((RSTL_ECHOES && !RSTL_CORRUPTION) || RSTL_VERSION >= RSTL_R32J)
+  (RSTL_ECHOES_GC || RSTL_VERSION >= RSTL_R32J)
 // `uint` destruction is trivial; kept apart from the pointer traits it currently follows.
 #define RSTL_TRIVIAL_UINT_DESTRUCTION RSTL_TRIVIAL_POINTERS
 // `float` destruction is trivial (every build except Prime).
@@ -139,7 +144,7 @@
 // `range_destruction_checks` and the destruction loop that consults it exist.
 #define RSTL_RANGE_DESTRUCTION_CHECKS (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // The direct `destroy(T*)` takes a `T* const`.
-#define RSTL_DESTROY_CONST_PARAM (!RSTL_ECHOES)
+#define RSTL_DESTROY_CONST_PARAM (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // The direct `destroy(T*)` carries the (empty) null precondition.
 #define RSTL_DESTROY_PRECONDITION (RSTL_VERSION < RSTL_GM8P_00)
 // `destroy(T*)` and `destroy(begin, end)` forward to `destroy_impl`.
@@ -149,22 +154,22 @@
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
 #define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_R3IJ)
 // `destroy(T*, T*)` is a separate overload over pointer ranges.
-#define RSTL_POINTER_RANGE_OVERLOADS (RSTL_ECHOES || RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_POINTER_RANGE_OVERLOADS (RSTL_VERSION >= RSTL_P2ME)
 // Range algorithms check `begin <= end` and `n >= 0`, and `uninitialized_copy` has an unchecked
 // pointer overload.
-#define RSTL_RANGE_PRECONDITIONS RSTL_ECHOES
+#define RSTL_RANGE_PRECONDITIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The pointer overload of `uninitialized_copy` also checks `begin <= end`.
 #define RSTL_POINTER_COPY_PRECONDITION (RSTL_CORRUPTION)
 // `uninitialized_copy` steps `++cur, ++tmp` and `uninitialized_copy_n` pre-increments.
-#define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_ECHOES || RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `uninitialized_copy_n` counts down a `remaining` variable.
-#define RSTL_COUNTED_COPY_N_LOOP (RSTL_ECHOES || RSTL_VERSION >= RSTL_R32J)
+#define RSTL_COUNTED_COPY_N_LOOP (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION || RSTL_VERSION >= RSTL_R32J)
 // `uninitialized_copy_n` starts with the `n >= 0` precondition.
 #define RSTL_COPY_N_PRECONDITION (RSTL_CORRUPTION)
 // Counted copies cast to a const source before dispatching to `construct`.
 #define RSTL_COPY_N_CONST_SOURCE (!RSTL_CORRUPTION)
 // `uninitialized_fill_n` fills through `construct` instead of a placement new.
-#define RSTL_FILL_USES_CONSTRUCT RSTL_ECHOES
+#define RSTL_FILL_USES_CONSTRUCT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `uninitialized_fill_n` has a pointer overload that assigns the elements.
 #define RSTL_POINTER_FILL_OVERLOAD (RSTL_VERSION >= RSTL_R3IJ)
 // `uninitialized_fill_n` takes builtin values by value and assigns them.
@@ -208,7 +213,7 @@
 // `single_ptr::operator->` returns a plain `T*` and const `operator*` returns `const T&`.
 #define RSTL_SINGLE_PTR_PLAIN_ACCESS (RSTL_CORRUPTION)
 // `rc_ptr` is the standalone implementation counting through `rc_ptr_private::sNull`.
-#define RSTL_RC_PTR_PRIVATE_COUNT RSTL_ECHOES
+#define RSTL_RC_PTR_PRIVATE_COUNT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `rc_ptr` keeps `const T* mPtr` and an `int* mCount`, and has converting copies and `Cast<U>()`.
 #define RSTL_RC_PTR_INLINE_COUNT (RSTL_VERSION >= RSTL_R3IJ)
 // `~rc_ptr` carries the (empty) count precondition.
@@ -245,7 +250,7 @@
 // `__insertion_sort` takes a non-const `first` and the partition loop is `for (;;)`.
 #define RSTL_SORT_ECHOES_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `__insertion_sort` computes `t1 = next - 1` (Wii steps `t1 = next; --t1;`).
-#define RSTL_INSERTION_SORT_NEXT_MINUS_ONE RSTL_ECHOES
+#define RSTL_INSERTION_SORT_NEXT_MINUS_ONE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `lower_bound` advances `start` itself with a loop-local iterator.
 #define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_P2ME)
 // `lower_bound` declares `halfDist` before its loop.
@@ -280,7 +285,7 @@
 // ...which carries the (empty) allocation precondition after allocating.
 #define RSTL_VECTOR_FILL_CTOR_PRECONDITION (RSTL_CORRUPTION)
 // `vector(int)` sets the count and leaves the elements uninitialized.
-#define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR RSTL_ECHOES
+#define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `vector(int)` only reserves, assigning `mCount` in the body.
 #define RSTL_VECTOR_RESERVE_CTOR (RSTL_VERSION >= RSTL_R3ME_00)
 // `vector(int)` keeps a positive-count check (retail Corruption profiles only).
@@ -297,7 +302,7 @@
 // `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
 #define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
 // `resize_uninitialized` compares against `mCount` in a braced block.
-#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION || RSTL_ECHOES)
+#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION || RSTL_ECHOES_GC)
 // The `erase` move loop declares its destination iterator before the source.
 #define RSTL_VECTOR_ERASE_DEST_FIRST (RSTL_VERSION >= RSTL_R32J)
 
@@ -312,7 +317,7 @@
 // `reserved_vector_traits< int >` and `< u32 >` fill by value.
 #define RSTL_RESERVED_VECTOR_INT_FILLS (RSTL_VERSION >= RSTL_R3ME_00)
 // Destroys through `destroy_elements` and defines `operator=` out of class.
-#define RSTL_RESERVED_VECTOR_OUT_OF_CLASS RSTL_ECHOES
+#define RSTL_RESERVED_VECTOR_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The out-of-line `operator=` is `inline` unless `RSTL_DONT_INLINE_RESERVED_VECTOR` is defined.
 #define RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION (RSTL_CORRUPTION)
 // Storage is an aligned `uchar` array (the prototype's is unaligned).
@@ -403,7 +408,7 @@
 // `node::mValue` carries `ALIGNAS`.
 #define RSTL_RBTREE_NODE_ALIGNED (!RSTL_CORRUPTION)
 // The tree has `destroy()` and a destroy-based destructor instead of going through `clear()`.
-#define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES)
+#define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // `find_node` returns through a ternary instead of a `noResult` flag.
 #define RSTL_RBTREE_TERNARY_FIND (RSTL_VERSION >= RSTL_P2ME)
 // ...directly, without a `result` local.
@@ -415,7 +420,7 @@
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
 #define RSTL_RBTREE_STATIC_ROTATIONS RSTL_PRIME1
 // Members are declared in the class and defined outside it.
-#define RSTL_SET_OUT_OF_CLASS RSTL_ECHOES
+#define RSTL_SET_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The copy constructor is `inline`.
 #define RSTL_SET_INLINE_COPY_CTOR (RSTL_VERSION < RSTL_GM8P_00 || RSTL_PRIME1)
 // `set` wraps a `red_black_tree` member (`inner`) instead of deriving from it.
@@ -457,7 +462,7 @@
 // Typedefs and comparisons precede the out-of-line specializations; `substr` is out of line.
 #define RSTL_STRING_PREDECLARED_SPECIALIZATIONS (RSTL_VERSION >= RSTL_P2ME)
 // `operator+(const string&, const string&)` is inline.
-#define RSTL_STRING_INLINE_CONCAT RSTL_ECHOES
+#define RSTL_STRING_INLINE_CONCAT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Characters are read with `ReadInt8()` instead of `Get< schar >()`.
 #define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
 // The stream constructor reads each character into an `int` (otherwise a `char`).
