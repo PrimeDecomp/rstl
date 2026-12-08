@@ -511,8 +511,8 @@ void CPakFile::RebuildResourceLists(const ResListType& sortedResources) {
 
   for (ResListType::const_iterator it = sortedResources.begin(); it != sortedResources.end();
        ++it) {
-    uint* const counts = bucketCounts.data();
-    const int* const offsets = mBucketOffsets.data();
+    uint* counts = bucketCounts.data();
+    const int* offsets = mBucketOffsets.data();
     const CResInfo& resource = *it;
     const uint bucket = GetBucketForId(resource.GetId());
     const uint index = offsets[bucket] + counts[bucket];
