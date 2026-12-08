@@ -22,30 +22,17 @@ class CAnimPOIData;
 
 class CAnimFormatUnion {
 public:
-#if !RSTL_PRIME1
   // Format names reconstructed from the concrete classes selected by the target.
   enum EFormat { kF_AnimSource = 0, kF_FBStreamedCompression = 2 };
-#endif
 
   CAnimFormatUnion(CInputStream& in, IObjectStore& store);
   ~CAnimFormatUnion();
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  int GetType() const { return mFormatType; }
-  CAnimSource& AsCAnimSource() { return *reinterpret_cast< CAnimSource* >(mFormatData); }
-#else
   uint GetType() const { return mFormatType; }
-#endif
 
   const CAnimSource& AsCAnimSource() const {
     return *reinterpret_cast< const CAnimSource* >(mFormatData);
   }
-#if RSTL_PRIME1
-  CFBStreamedCompression& AsCFBStreamedCompression() {
-    return *reinterpret_cast< CFBStreamedCompression* >(mFormatData);
-  }
-#endif
   const CFBStreamedCompression& AsCFBStreamedCompression() const {
     return *reinterpret_cast< const CFBStreamedCompression* >(mFormatData);
   }
@@ -54,16 +41,9 @@ public:
 
 private:
   uint mFormatType;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   ALIGNAS(CAnimSource) ALIGNAS(CFBStreamedCompression)
   uchar mFormatData[sizeof(CAnimSource) > sizeof(CFBStreamedCompression)
                         ? sizeof(CAnimSource) : sizeof(CFBStreamedCompression)];
-#else
-  ATTRIBUTE_ALIGN_DECL(4, uchar mFormatData[sizeof(CAnimSource) > sizeof(CFBStreamedCompression)
-                                                ? sizeof(CAnimSource)
-                                                : sizeof(CFBStreamedCompression)]);
-#endif
 };
 CHECK_SIZEOF(CAnimFormatUnion, RSTL_PRIME1 ? 0x68 : 0x88)
 
@@ -72,28 +52,13 @@ public:
   CAllFormatsAnimSource(CInputStream& in, IObjectStore& store, const SObjectTag& tag);
   ~CAllFormatsAnimSource();
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  int GetType() const { return mFormatUnion.GetType(); }
-#else
   uint GetType() const { return mFormatUnion.GetType(); }
-#endif
 
   CCharAnimTime GetAnimationDuration() const {
     switch (GetType()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    case 0:
-#else
     case CAnimFormatUnion::kF_AnimSource:
-#endif
       return AsCAnimSource().GetAnimationDuration();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    case 2:
-#else
     case CAnimFormatUnion::kF_FBStreamedCompression:
-#endif
       return AsCFBStreamedCompression().GetAnimationDuration();
     default:
       return AsCAnimSource().GetAnimationDuration();
@@ -101,19 +66,9 @@ public:
   }
   float GetAverageVelocity() const {
     switch (GetType()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    case 0:
-#else
     case CAnimFormatUnion::kF_AnimSource:
-#endif
       return AsCAnimSource().GetAverageVelocity();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    case 2:
-#else
     case CAnimFormatUnion::kF_FBStreamedCompression:
-#endif
       return AsCFBStreamedCompression().GetAverageVelocity();
     default:
       return AsCAnimSource().GetAverageVelocity();
@@ -138,12 +93,7 @@ public:
 
 private:
   CAnimFormatUnion mFormatUnion;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CVector3f x68_;
-#else
-  CVector3f x88_;
-#endif
+  CVector3f mUnknownVector; // Guessed name
 
   SObjectTag mTag;
 };
