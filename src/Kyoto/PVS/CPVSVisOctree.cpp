@@ -26,17 +26,18 @@ int CPVSVisOctree::IterateSearch(uchar octant, const CVector3f& pos) const {
   const CVector3f& center = halfExtent + mMin;
 #endif
 
+  const float* const centerCoords = center.GetArrayPtr();
   float minX, maxX;
   float minY, maxY;
   float minZ, maxZ;
   bool highX, highY, highZ;
 #if RSTL_KYOTO_PVS_PROTO_TRAVERSAL
-  const float centerX = center[0];
+  const float centerX = centerCoords[0];
   if (pos[0] > centerX) {
     minX = centerX;
 #else
-  if (pos[0] > center[0]) {
-    minX = center[0];
+  if (pos[0] > centerCoords[0]) {
+    minX = centerCoords[0];
 #endif
     maxX = mMax[0];
     highX = true;
@@ -44,26 +45,26 @@ int CPVSVisOctree::IterateSearch(uchar octant, const CVector3f& pos) const {
 #if RSTL_KYOTO_PVS_PROTO_TRAVERSAL
     maxX = centerX;
 #else
-    maxX = center[0];
+    maxX = centerCoords[0];
 #endif
     minX = mMin[0];
     highX = false;
   }
-  if (pos[1] > center[1]) {
-    minY = center[1];
+  if (pos[1] > centerCoords[1]) {
+    minY = centerCoords[1];
     maxY = mMax[1];
     highY = true;
   } else {
-    maxY = center[1];
+    maxY = centerCoords[1];
     minY = mMin[1];
     highY = false;
   }
-  if (pos[2] > center[2]) {
-    minZ = center[2];
+  if (pos[2] > centerCoords[2]) {
+    minZ = centerCoords[2];
     maxZ = mMax[2];
     highZ = true;
   } else {
-    maxZ = center[2];
+    maxZ = centerCoords[2];
     minZ = mMin[2];
     highZ = false;
   }
