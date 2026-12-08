@@ -5,16 +5,17 @@
 #include "Kyoto/Math/CTransform4f.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "WorldFormat/CCollisionPrimitiveData.hpp"
-#include "rstl/locked_cache_allocator_impl.hpp"
 #include <string.h>
 
 namespace {
+typedef rstl::vector< ushort, rstl::locked_cache_allocator > TCacheWords;
+
 // How many words a pointer occupies in the halfword stream.
 const int kPointerWords = sizeof(void*) / sizeof(ushort);
 
 // Guessed names for the shared stream helpers.
 // Packed halfwords have no destructors; do not zero-fill the retained payload.
-inline void Truncate(rstl::vector< ushort, rstl::locked_cache_allocator >& data, int size) {
+inline void Truncate(TCacheWords& data, int size) {
   if (size > data.size()) {
     data.reserve(size);
   }
@@ -24,7 +25,7 @@ inline void Truncate(rstl::vector< ushort, rstl::locked_cache_allocator >& data,
 #ifdef TARGET_PC
 // Geometry commands contain packed values that can start on any halfword.
 template < typename T >
-inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data, const T& value) {
+inline void PushWord(TCacheWords& data, const T& value) {
   const int offset = data.size();
   data.resize_uninitialized(offset + sizeof(T) / sizeof(ushort));
   memcpy(data.data() + offset, &value, sizeof(T));
@@ -35,14 +36,13 @@ inline int AlignTriangleOffset(int offset) {
   return (offset + alignment - 1) & ~(alignment - 1);
 }
 #else
-inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data, const uint& word) {
+inline void PushWord(TCacheWords& data, const uint& word) {
   data.push_back_unsafe(0);
   data.push_back_unsafe(0);
   *reinterpret_cast< uint* >(&data[data.size() - 2]) = word;
 }
 
-inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data,
-                     const void* const& word) {
+inline void PushWord(TCacheWords& data, const void* const& word) {
   if (kPointerWords == 2) {
     PushWord(data, *reinterpret_cast< const uint* >(&word));
   } else {
@@ -132,7 +132,7 @@ CCollisionCacheIterator::CCollisionCacheIterator() {
 CCollisionCache::CCollisionCache(const CAABox& bounds, EGeometryMode dynamicGeometryMode,
                                  EStorageMode storageMode, ushort ownerId)
 : mBounds(bounds)
-, mData(rstl::vector< ushort, rstl::locked_cache_allocator >(rstl::locked_cache_allocator(
+, mData(TCacheWords(rstl::locked_cache_allocator(
       storageMode == kSM_PreferHeap ? rstl::locked_cache_allocator::kM_HeapOnly
                                     : rstl::locked_cache_allocator::kM_CacheThenHeap)))
 , mMetadataWords(0)
@@ -149,7 +149,7 @@ void CCollisionCache::SetBounds(const CAABox& bounds) { mBounds = bounds; }
 
 void CCollisionCache::Reset() {
   mData.clear();
-  mData = rstl::vector< ushort, rstl::locked_cache_allocator >(rstl::locked_cache_allocator(
+  mData = TCacheWords(rstl::locked_cache_allocator(
       mStorageMode == kSM_PreferHeap ? rstl::locked_cache_allocator::kM_HeapOnly
                                      : rstl::locked_cache_allocator::kM_CacheThenHeap));
   mMetadataWords = 0;
@@ -311,15 +311,16 @@ inline void CCollisionCacheWriter::ReserveWords(int count) {
   }
 }
 
-void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData& geometry,
+void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData* const geometry,
                                           const CTransform4f* transform, ushort id, u64 flags) {
   FinishLeaf();
   mGeometryStart = mCache.mData.size();
   ReserveWords(38 + kPointerWords);
   mCache.mData.push_back_unsafe(kCC_Geometry);
-  PushWord(mCache.mData, &geometry);
-  mCache.mData.push_back_unsafe(geometry.GetCacheId());
-  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(geometry.GetCacheId()));
+  PushWord(mCache.mData, geometry);
+  const ushort cacheId = geometry->GetCacheId();
+  mCache.mData.push_back_unsafe(cacheId);
+  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(cacheId));
   mCache.mMetadataWords += 3 + kPointerWords;
   if (transform != 0) {
     if ((mCache.mData.size() & 1) == 0) {

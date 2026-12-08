@@ -210,7 +210,7 @@ public:
   void FinishLeaf(); // Guessed names
   void BeginLeaf(const CAABox& bounds);
   void ReserveWords(int count);
-  void BeginGeometry(const CCollisionPrimitiveData& geometry, const CTransform4f* transform,
+  void BeginGeometry(const CCollisionPrimitiveData* geometry, const CTransform4f* transform,
                      ushort id, u64 flags);
 
 private:
