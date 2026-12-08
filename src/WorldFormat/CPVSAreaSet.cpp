@@ -25,12 +25,12 @@ CPVSAreaSet::CPVSAreaSet(int numFeatures, int numLights, int num2ndLights, int n
 rstl::auto_ptr< CPVSAreaSet > CPVSAreaSet::MakeAreaSet(const char* data, int length) {
   CMemoryInStream in(data, length);
 #if !RSTL_PRIME1
-  const int numFeatures = in.ReadInt32();
-  const int numLights = in.ReadInt32();
-  const int num2ndLights = in.ReadInt32();
-  const int numActors = in.ReadInt32();
-  const int leafSize = in.ReadInt32();
-  const int lightIndexCount = in.ReadInt32();
+  const int numFeatures = in.ReadUint32();
+  const int numLights = in.ReadUint32();
+  const int num2ndLights = in.ReadUint32();
+  const int numActors = in.ReadUint32();
+  const int leafSize = in.ReadUint32();
+  const int lightIndexCount = in.ReadUint32();
 #else
   const int numFeatures = in.ReadLong();
   const int numLights = in.ReadLong();
