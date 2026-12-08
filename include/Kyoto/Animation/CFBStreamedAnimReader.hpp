@@ -14,10 +14,7 @@
 
 #include "Kyoto/Animation/CTimeRemainderAndFraction.hpp"
 #include "Kyoto/Basics/CCast.hpp"
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
-#endif
 
 #include "rstl/math.hpp"
 

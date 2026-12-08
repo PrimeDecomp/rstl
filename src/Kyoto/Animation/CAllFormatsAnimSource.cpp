@@ -104,11 +104,7 @@ CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >&
   case CAnimFormatUnion::kF_AnimSource:
 #endif
     return rs_new CAnimSourceReader(
-#if RSTL_PRIME1
-        tok
-#else
         TSubAnimTypeToken< CAnimSource >(tok)
-#endif
         , time
 #if !RSTL_PRIME1
         , poiData
@@ -121,11 +117,7 @@ CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >&
   case CAnimFormatUnion::kF_FBStreamedCompression:
 #endif
     return rs_new CFBStreamedAnimReader(
-#if RSTL_PRIME1
-        tok
-#else
         TSubAnimTypeToken< CFBStreamedCompression >(tok)
-#endif
         , time
 #if !RSTL_PRIME1
         , poiData
@@ -134,11 +126,7 @@ CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >&
 
   default:
     return rs_new CFBStreamedAnimReader(
-#if RSTL_PRIME1
-        tok
-#else
         TSubAnimTypeToken< CFBStreamedCompression >(tok)
-#endif
         , time
 #if !RSTL_PRIME1
         , poiData

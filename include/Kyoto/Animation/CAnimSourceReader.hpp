@@ -7,9 +7,7 @@
 #include "Kyoto/Animation/CAnimSource.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
-#endif
 
 class CAnimSourceInfo : public IAnimSourceInfo {
 public:
