@@ -25,35 +25,12 @@ public:
 #endif
   {
   }
-#if RSTL_PRIME1
-  CQuaternion GetOrientation() const { return Orientation(); }
-  CVector3f GetOffset() const { return Offset(); }
   CQuaternion& Orientation() { return mRotation; }
-#endif
-
   const CQuaternion& Orientation() const { return mRotation; }
-#if RSTL_PRIME1
-  CVector3f& Offset() { return mOffset; }
-#endif
-
-  const CVector3f& Offset() const { return mOffset; }
+  CQuaternion GetOrientation() const { return Orientation(); }
 #if !RSTL_PRIME1
-  const CVector3f& Scale() const { return mScale; }
   bool RotationValid() const { return mRotationValid; }
 #endif
-  bool OffsetValid() const {
-#if RSTL_PRIME1
-    return mStatus != 0;
-#else
-    return mOffsetValid;
-#endif
-  }
-#if RSTL_PRIME1
-  void SetStatus(uint status) { mStatus = status; }
-#else
-  bool ScaleValid() const { return mScaleValid; }
-#endif
-
   void Set(const CQuaternion& rotation) {
 #if RSTL_PRIME1
     Orientation() = rotation;
@@ -62,33 +39,46 @@ public:
     mRotationValid = true;
 #endif
   }
-
+  
+  CVector3f& Offset() { return mOffset; }
+  const CVector3f& Offset() const { return mOffset; }
+  CVector3f GetOffset() const { return Offset(); }
+  bool OffsetValid() const {
+#if RSTL_PRIME1
+    return mStatus != 0;
+#else
+    return mOffsetValid;
+#endif
+  }
   void Set(const CVector3f& offset) {
     mOffset = offset;
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     mStatus = 1;
 #else
     mOffsetValid = true;
 #endif
   }
+
+#if RSTL_PRIME1
+  void SetStatus(uint status) { mStatus = status; }
+#endif
+
 #if !RSTL_PRIME1
+  bool ScaleValid() const { return mScaleValid; }
+  const CVector3f& Scale() const { return mScale; }
   void SetScale(const CVector3f& scale) {
     mScale = scale;
     mScaleValid = true;
   }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-public:
-#else
+// FIXME: forcing public for prime 1
+#if !RSTL_PRIME1
 private:
 #endif
 
   CQuaternion mRotation;
   CVector3f mOffset;
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   uint mStatus; // 0 free, 1 used
 #else

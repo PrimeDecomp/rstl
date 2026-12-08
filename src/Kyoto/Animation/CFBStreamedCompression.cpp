@@ -1,11 +1,10 @@
-#include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CFBStreamedCompression.hpp"
+#include "rstl/RstlVersions.h"
 
+#include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
 #include "Kyoto/Animation/CAnimPOIData.hpp"
-
 #include "Kyoto/Animation/CFBStreamedAnimReader.hpp"
 #include "Kyoto/IObjectStore.hpp"
-
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "Kyoto/SObjectTag.hpp"
 
@@ -76,13 +75,7 @@ CFBStreamedCompression::CFBStreamedCompression(CInputStream& in, IObjectStore& s
   uint rootIndex = 0;
   for (CFBStreamedPerChannelHeaderList::const_iterator channel(firstChannel, channels.size());
        channel != channels.end(); ++channel) {
-    if (channel->GetSegId() ==
-#if RSTL_PRIME1
-        CSegId::Root()
-#else
-        CSegId(0)
-#endif
-    ) {
+    if (channel->GetSegId() == CSegId::Root()) {
       break;
     }
     ++rootIndex;
@@ -106,7 +99,7 @@ CFBStreamedCompression::CFBStreamedCompression(CInputStream& in, IObjectStore& s
   mAverageVelocity = distance / GetAnimationDuration().GetSeconds();
 }
 #if !RSTL_PRIME1
-  CCharAnimMemoryMetrics::AddToTotalSize(mScratchSize, CCharAnimMemoryMetrics::kASS_Two);
+CCharAnimMemoryMetrics::AddToTotalSize(mScratchSize, CCharAnimMemoryMetrics::kASS_Two);
 }
 #endif
 
@@ -119,4 +112,3 @@ CFBStreamedCompression::~CFBStreamedCompression() {
 CCharAnimTime CFBStreamedCompression::GetAnimationDuration() const {
   return MainHeader().GetMaxTime();
 }
-
