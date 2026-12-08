@@ -542,7 +542,7 @@ void CCollidableOBBTreeGroup::CacheTree(CCollisionCache& cache, const CTransform
 
   for (int i = 0; i < mContainer->NumTrees(); ++i) {
     CCollidableOBBTree tree(GetOBBTree(i), CMaterialList(material));
-    writer.BeginGeometry(tree.GetOBBTree(), &xf, ownerId, material);
+    writer.BeginGeometry(&tree.GetOBBTree(), &xf, ownerId, material);
     tree.CacheTree(writer, tree.GetOBBTree().GetRootNode(), xf, center, halfExtent, obb);
   }
 }

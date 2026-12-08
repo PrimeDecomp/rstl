@@ -601,7 +601,7 @@ void CCollidableOBBTree::CacheSphere(CCollisionCache& cache, const CTransform4f&
   CVector3f worldCenter = cache.GetBounds().GetCenterPoint();
   CVector3f halfExtent = (cache.GetBounds().GetMaxPoint() - cache.GetBounds().GetMinPoint()) * 0.5f;
   CCollisionCacheWriter writer(cache);
-  writer.BeginGeometry(*tree, &xf, ownerId, material);
+  writer.BeginGeometry(tree, &xf, ownerId, material);
   primitive.CacheTree(writer, *tree->GetRoot(), xf, worldCenter, halfExtent, obb);
 }
 
@@ -609,7 +609,7 @@ void CCollidableOBBTree::CacheAABox(CCollisionCache& cache, const CTransform4f& 
                                     u64 material) {
   COBBTree* tree = COBBTree::GetPrebuiltTree(COBBTree::kPBT_UnitCube);
   CCollisionCacheWriter writer(cache);
-  writer.BeginGeometry(*tree, &xf, ownerId, material);
+  writer.BeginGeometry(tree, &xf, ownerId, material);
   writer.ReserveTriangles(tree->GetTriangleCount());
   CVector3f center = cache.GetBounds().GetCenterPoint();
   CVector3f halfExtent = (cache.GetBounds().GetMaxPoint() - cache.GetBounds().GetMinPoint()) * 0.5f;
