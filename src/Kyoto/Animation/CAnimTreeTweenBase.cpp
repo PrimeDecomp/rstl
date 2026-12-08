@@ -16,7 +16,7 @@
 #include "rstl/auto_ptr.hpp"
 #include "rstl/optional_object.hpp"
 
-#if RSTL_PRIME1
+#if RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE
 const int CAnimTreeTweenBase::kBlendRoot_Offset = 1;
 const int CAnimTreeTweenBase::kBlendRoot_Rotation = 2;
 #endif
