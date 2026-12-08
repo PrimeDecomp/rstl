@@ -356,8 +356,12 @@ void CParticleSpawnSystem::ForceSetGlobalTranslation(const CVector3f& translatio
   UpdateGlobalTranslation(false, true, &translation);
 }
 
-void CParticleSpawnSystem::SetParticleEmission(bool emission) {
+inline void CParticleSpawnSystem::SetLocalParticleEmission(const bool emission) {
   mParticleEmission = emission;
+}
+
+void CParticleSpawnSystem::SetParticleEmission(bool emission) {
+  SetLocalParticleEmission(emission);
   for (rstl::vector< CParticleGen* >::iterator it = mChildren.begin(); it != mChildren.end();
        ++it) {
     (*it)->SetParticleEmission(emission);
