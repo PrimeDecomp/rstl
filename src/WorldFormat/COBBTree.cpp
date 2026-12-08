@@ -3,10 +3,12 @@
 #include "rstl/RstlVersions.h"
 
 #include "Collision/CMaterialList.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "WorldFormat/CCollisionSurface.hpp"
 #include "rstl/algorithm.hpp"
+
 
 COBBTree::CSimpleAllocator* COBBTree::CNode::spAllocator = nullptr;
 #if !RSTL_PRIME1
@@ -23,13 +25,11 @@ COBBTree::SIndexData::SIndexData(CInputStream& in)
 #if !RSTL_PRIME1
 , x60_(in)
 #endif
-, mVertices(in) {}
+, mVertices(in) {
+}
 
 COBBTree::COBBTree(const SIndexData& indexData, const CNode* root)
-: mMemsize(root->GetMemoryUsage())
-, mAllocator(0)
-, mIndexData(indexData)
-, mRoot(root) {
+: mMemsize(root->GetMemoryUsage()), mAllocator(0), mIndexData(indexData), mRoot(root) {
 #if !RSTL_PRIME1
   mMaterialCount = mIndexData.mMaterials.size();
   mVertexCount = mIndexData.mVertices.size();
@@ -55,7 +55,12 @@ COBBTree::COBBTree(CInputStream& in)
 : mMagic(verify_deaf_babe(in))
 , mVersion(verify_version(in))
 , mMemsize(in.Get< uint >())
+#if defined(TARGET_PC)
+// The serialized size assumes structs sizes of the GC build
+, mAllocator(0)
+#else
 , mAllocator(mMemsize)
+#endif
 , mIndexData(in)
 , mRoot(nullptr) {
 #if !RSTL_PRIME1
@@ -73,8 +78,11 @@ COBBTree::COBBTree(CInputStream& in)
   mVertices = mIndexData.mVertices.data();
   mOwnsArrays = false;
 #endif
-  CNode::SetAllocator(&mAllocator);
-
+  if (!NONMATCHING || mAllocator.GetPoolMemSize() != 0) {
+    CNode::SetAllocator(&mAllocator);
+  } else {
+    CNode::SetAllocator(nullptr);
+  }
   mRoot = rs_new CNode(in);
 }
 
@@ -259,7 +267,8 @@ COBBTree::CNode::CNode(const CTransform4f& xf, const CVector3f& extents, const C
 #if RSTL_PRIME1 && (NONMATCHING || defined(ENABLE_DEBUG_TOOLS))
 , mHit(false)
 #endif
-{}
+{
+}
 
 COBBTree::CNode::CNode(CInputStream& in)
 : mObb(in)
@@ -270,7 +279,8 @@ COBBTree::CNode::CNode(CInputStream& in)
 #if RSTL_PRIME1 && (NONMATCHING || defined(ENABLE_DEBUG_TOOLS))
 , mHit(false)
 #endif
-{}
+{
+}
 
 COBBTree::CNode::~CNode() {
   delete mLeft;
@@ -336,9 +346,7 @@ uint COBBTree::CLeafData::GetMemoryUsage() const {
 }
 
 COBBTree::CSimpleAllocator::CSimpleAllocator(uint size)
-: mBuffer(rs_new char[size])
-, mSize(size)
-, mOffset(0) {}
+: mBuffer(rs_new char[size]), mSize(size), mOffset(0) {}
 
 COBBTree::CSimpleAllocator::~CSimpleAllocator() {
   if (mBuffer) {
@@ -347,6 +355,8 @@ COBBTree::CSimpleAllocator::~CSimpleAllocator() {
 }
 
 void* COBBTree::CSimpleAllocator::Alloc(const size_t size) {
+  RS_VERIFY_THROW(0, mOffset + size <= mSize, false, "CSimpleAllocator: Out of memory");
+
   void* ret = mBuffer + mOffset;
   mOffset += size;
   if (mOffset & 3) {
