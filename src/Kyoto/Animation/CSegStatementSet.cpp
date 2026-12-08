@@ -9,19 +9,11 @@
 namespace {
 const int kSegmentCount = RSTL_KYOTO_SEGMENT_COUNT;
 const int kCacheSlotCount = RSTL_KYOTO_SEGMENT_SLOT_COUNT;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 enum { kSegmentSetSize = kSegmentCount * sizeof(CSegStatement) };
 volatile int sFreeSegments = (1 << kCacheSlotCount) - 1;
-#else
-const int kSegmentSetSize = kSegmentCount * sizeof(CSegStatement);
-int sFreeSegments = (1 << kCacheSlotCount) - 1;
-#endif
 
 inline void* AllocateSegment() {
   LCQueueWait(0);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const int freeMask = sFreeSegments;
   if (freeMask) {
     for (__REGISTER uint i = 0; i < kCacheSlotCount; ++i) {
@@ -46,31 +38,14 @@ inline void* AllocateSegment() {
       }
     }
   }
-#else
-  if (sFreeSegments) {
-    for (uint i = 0; i < kCacheSlotCount; ++i) {
-      if ((sFreeSegments & (1 << i)) != 0) {
-        sFreeSegments ^= 1 << i;
-        char* base = static_cast< char* >(LCGetBase());
-        base += i * kSegmentSetSize;
-        return base;
-      }
-    }
-  }
-#endif
   return CMemory::Alloc(kSegmentSetSize, IAllocator::kHI_None, IAllocator::kSC_Unk1,
                         IAllocator::kTP_Heap, rs_callstack_line(213));
 }
 
 inline void FreeSegment(CSegStatement* seg) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #ifdef __MWERKS__
   __REGISTER char* base;
   asm { lis base, LC_BASE_PREFIX }
-#else
-  char* base = static_cast< char* >(LCGetBase());
-#endif
 #else
   char* base = static_cast< char* >(LCGetBase());
 #endif
@@ -91,7 +66,6 @@ CSegStatementSet::CSegStatementSet(void* storage)
   }
 }
 
-#if RSTL_PRIME1
 void CSegStatementSet::Add(const CSegIdList& list, const CCharLayoutInfo& info,
                            const CSegStatementSet& set, float weight) {
   const int count = list.size();
@@ -108,7 +82,6 @@ void CSegStatementSet::Add(const CSegIdList& list, const CCharLayoutInfo& info,
     Set(id, result);
   }
 }
-#endif
 
 CStackSegStatementSet::CStackSegStatementSet() : CSegStatementSet(AllocateSegment()) {}
 
