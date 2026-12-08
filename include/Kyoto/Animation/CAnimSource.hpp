@@ -74,10 +74,22 @@ public:
     return *reinterpret_cast< const CVector3f* >(start + offset);
   }
 #if !RSTL_PRIME1
+  const CVector3f* GetOffsetsForFrame(uint frame) const {
+    const uint offset = GetFrameWordOffset(frame) + mRotationsPerFrame * 4;
+    return reinterpret_cast< const CVector3f* >(mStorage.get() + offset);
+  }
   uint GetOffsetCount() const { return mOffsetsPerFrame; }
 #endif
 
 private:
+#if !RSTL_PRIME1
+  uint GetFrameWordOffset(uint frame) const {
+    frame = rstl::min_val(frame, mNumFrames - 1);
+    const uint wordsPerFrame = mRotationsPerFrame * 4 + mOffsetsPerFrame * 3;
+    return wordsPerFrame * frame;
+  }
+#endif
+
   rstl::auto_ptr< uint > mStorage;
   uint mNumFrames;
   uint mRotationsPerFrame;
