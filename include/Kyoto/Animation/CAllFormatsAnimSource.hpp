@@ -11,9 +11,7 @@
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/TToken.hpp"
 #include "Kyoto/SObjectTag.hpp"
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
-#endif
 
 #include "Kyoto/CFactoryFnReturn.hpp"
 
@@ -152,27 +150,10 @@ private:
 CHECK_SIZEOF(CAllFormatsAnimSource, RSTL_PRIME1 ? 0x7c : 0x9c)
 
 template < typename T >
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-class TSubAnimTypeToken {
-public:
-  TSubAnimTypeToken(const TLockedToken< CAllFormatsAnimSource >& tok)
-#else
-inline TSubAnimTypeToken< T >::TSubAnimTypeToken(const TLockedToken< CAllFormatsAnimSource >& tok)
-#endif
-  : mToken(tok) {
-    mToken->GetFormatPointer(mSource);
-  }
-#if RSTL_PRIME1
-  const T* const& GetSource() const { return mSource; }
-  const T* operator->() const { return mSource; }
-  const T& operator*() const { return *mSource; }
-
-private:
-  TLockedToken< CAllFormatsAnimSource > mToken;
-  const T* mSource;
-};
-#endif
+inline TSubAnimTypeToken< T >::TSubAnimTypeToken(const TLockedToken< CAllFormatsAnimSource >& token)
+: mToken(token) {
+  mToken->GetFormatPointer(mSource);
+}
 
 RSTL_PRIME1_CONST CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, CInputStream& in,
                                                      const CVParamTransfer& param);
