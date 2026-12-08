@@ -254,10 +254,21 @@ void CParticleElectric::CalculatePoints() {
     const CVector3f segDelta = (fpos - pos) * segDiv;
 #endif
 
+#if RSTL_KYOTO_ELECTRIC_COMPONENT_STEP
+    const float stepX = segDelta.GetX();
+    const float stepY = segDelta.GetY();
+    const float stepZ = segDelta.GetZ();
+#endif
     for (i = 1; i < segments; ++i) {
       const float r = mRandState.Range(-0.45f, 0.45f);
       mCalculatedVerts[i] = accum + segDelta * r;
+#if RSTL_KYOTO_ELECTRIC_COMPONENT_STEP
+      accum[kDX] += stepX;
+      accum[kDY] += stepY;
+      accum[kDZ] += stepZ;
+#else
       accum += segDelta;
+#endif
     }
     mCalculatedVerts[segments] = fpos;
   }
