@@ -1,5 +1,6 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CFBStreamedAnimReader.hpp"
+#include "Kyoto/Animation/CFBStreamedCompression.hpp"
 
 #include "Kyoto/Animation/CAnimMathUtils.hpp"
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
@@ -20,10 +21,6 @@
 const uchar CFBStreamedAnimReaderTotals::kRotationValueCount = 4;
 const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
 
-bool CFBStreamedCompression::HasScaleData() const {
-  return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
-}
-
 bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetOffsetBitStorage().GetWidth() != 0) {
@@ -33,14 +30,6 @@ bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   return false;
 }
 
-bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
-  for (const_iterator it = begin(); it != end(); ++it) {
-    if (it->GetScaleBitStorage().GetWidth() != 0) {
-      return true;
-    }
-  }
-  return false;
-}
 #endif
 
 CFBStreamedAnimReaderTotals::CFBStreamedAnimReaderTotals(const CFBStreamedCompression& source)
@@ -982,4 +971,3 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   VGetJointData_Linear(layout, data, mCurTime);
 }
 #endif
-
