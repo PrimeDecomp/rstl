@@ -15,20 +15,10 @@ CAnimFormatUnion::CAnimFormatUnion(CInputStream& in, IObjectStore& store) {
 
 CAnimFormatUnion::~CAnimFormatUnion() {
   switch (mFormatType) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 0:
-#else
   case kF_AnimSource:
-#endif
     reinterpret_cast< CAnimSource* >(mFormatData)->~CAnimSource();
     break;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 2:
-#else
   case kF_FBStreamedCompression:
-#endif
     reinterpret_cast< CFBStreamedCompression* >(mFormatData)->~CFBStreamedCompression();
     break;
   default:
@@ -39,24 +29,14 @@ CAnimFormatUnion::~CAnimFormatUnion() {
 void CAnimFormatUnion::SubConstruct(uchar* ptr, const uint format, CInputStream& in,
                                     IObjectStore& store) {
   switch (format) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 0:
-#else
   case kF_AnimSource:
-#endif
     new (ptr) CAnimSource(in
 #if RSTL_PRIME1
                           , store
 #endif
     );
     break;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 2:
-#else
   case kF_FBStreamedCompression:
-#endif
     new (ptr) CFBStreamedCompression(in, store);
     break;
   default:
@@ -67,12 +47,7 @@ void CAnimFormatUnion::SubConstruct(uchar* ptr, const uint format, CInputStream&
 CAllFormatsAnimSource::CAllFormatsAnimSource(CInputStream& in, IObjectStore& store,
                                              const SObjectTag& tag)
 : mFormatUnion(in, store)
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-, x68_(0.f, 0.f, 0.f)
-#else
-, x88_(0.f, 0.f, 0.f)
-#endif
+, mUnknownVector(0.f, 0.f, 0.f)
 , mTag(tag) {}
 
 RSTL_PRIME1_CONST CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, CInputStream& in,
@@ -97,12 +72,7 @@ CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >&
 #endif
                                     ) {
   switch (tok->GetType()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 0:
-#else
   case CAnimFormatUnion::kF_AnimSource:
-#endif
     return rs_new CAnimSourceReader(
         TSubAnimTypeToken< CAnimSource >(tok)
         , time
@@ -110,12 +80,7 @@ CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >&
         , poiData
 #endif
     );
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  case 2:
-#else
   case CAnimFormatUnion::kF_FBStreamedCompression:
-#endif
     return rs_new CFBStreamedAnimReader(
         TSubAnimTypeToken< CFBStreamedCompression >(tok)
         , time
