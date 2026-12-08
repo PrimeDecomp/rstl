@@ -55,6 +55,8 @@ public:
   static void SetGlobalSeed(ushort seed) { sSeed = seed; }
 
 private:
+  void SetLocalParticleEmission(const bool emission); // Guessed name
+
   // Guessed names, based on native keyframe spawning and child bounds aggregation.
   void UpdateChildParticleSystems(double dt);
   void BuildParticleSystemBounds();

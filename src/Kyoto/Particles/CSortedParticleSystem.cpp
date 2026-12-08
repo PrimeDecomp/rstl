@@ -102,8 +102,12 @@ void CSortedParticleSystem::SetLocalScale(const CVector3f& scale) {
   }
 }
 
-void CSortedParticleSystem::SetParticleEmission(bool emission) {
+inline void CSortedParticleSystem::SetLocalParticleEmission(const bool emission) {
   mParticleEmission = emission;
+}
+
+void CSortedParticleSystem::SetParticleEmission(bool emission) {
+  SetLocalParticleEmission(emission);
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->SetParticleEmission(emission);
