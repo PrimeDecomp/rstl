@@ -478,6 +478,12 @@
 #define RSTL_STRING_WRITABLE_INDEX (RSTL_CORRUPTION)
 // The `literal_t` constructor measures with a plain `end` pointer loop.
 #define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
+// Echoes and later declare substr inline.
+#if RSTL_PRIME1
+#define RSTL_STRING_SUBSTR_INLINE
+#else
+#define RSTL_STRING_SUBSTR_INLINE inline
+#endif
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()
