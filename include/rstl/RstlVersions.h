@@ -555,6 +555,8 @@
 #define RSTL_KYOTO_PVS_PROTO_TRAVERSAL (RSTL_VERSION == RSTL_G2MEAB)
 // The prototype's CMath solver and noise forms.
 #define RSTL_KYOTO_MATH_PROTO_SOLVERS (RSTL_VERSION == RSTL_G2MEAB)
+// The GameCube electric particle loop advances the straight-segment accumulator by component.
+#define RSTL_KYOTO_ELECTRIC_COMPONENT_STEP (RSTL_VERSION < RSTL_RM3E)
 // The prototype's TTokenSet exact-compare case order, lower-cased locals and by-value const char.
 #define RSTL_KYOTO_TOKEN_SET_PROTO_FORMS (RSTL_VERSION == RSTL_G2MEAB)
 // Small value types declare their rstl container copy policies.
