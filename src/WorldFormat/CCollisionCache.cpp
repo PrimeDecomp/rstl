@@ -68,6 +68,10 @@ enum ECacheCommand {
 };
 } // namespace
 
+namespace rstl {
+template void locked_cache_allocator::allocate< ushort >(ushort*& out, int size);
+}
+
 void CCollisionCacheIterator::Reset() {
   mObjectId = -1;
   mTransform = 0;
@@ -317,9 +321,12 @@ void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData& geometr
   mGeometryStart = mCache.mData.size();
   ReserveWords(38 + kPointerWords);
   mCache.mData.push_back_unsafe(kCC_Geometry);
-  PushWord(mCache.mData, &geometry);
-  mCache.mData.push_back_unsafe(geometry.GetCacheId());
-  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(geometry.GetCacheId()));
+  const CCollisionPrimitiveData* const& geometryPointer = &geometry;
+  PushWord(mCache.mData, geometryPointer);
+  const CCollisionPrimitiveData* primitive = geometryPointer;
+  const ushort cacheId = primitive->GetCacheId();
+  mCache.mData.push_back_unsafe(cacheId);
+  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(cacheId));
   mCache.mMetadataWords += 3 + kPointerWords;
   if (transform != 0) {
     if ((mCache.mData.size() & 1) == 0) {
