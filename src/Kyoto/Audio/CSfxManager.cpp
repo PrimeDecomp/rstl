@@ -82,6 +82,13 @@ CAuxEffectManager CSfxManager::mAuxEffectManager;
 rstl::pair< int, bool > CSfxManager::mStudioState(-1, false);
 #endif
 
+#if !RSTL_PRIME1
+static inline uchar LookupStudio(int index) {
+  static const uchar studios[] = {1, 2};
+  return studios[index];
+}
+#endif
+
 const short CSfxManager::kMaxPriority = 255;
 const short CSfxManager::kMedPriority = 127;
 #if RSTL_PRIME1
@@ -93,9 +100,9 @@ const ushort CSfxManager::kInternalInvalidSfxId = 0xffff;
 const int CSfxManager::kAllAreas = -1;
 
 #if !RSTL_PRIME1
-CSfxManager::CSfxChannel::CSfxChannel() : mListeners(4, SListener()) {}
+inline CSfxManager::CSfxChannel::CSfxChannel() : mListeners(4, SListener()) {}
 
-CSfxManager::SListener::SListener() : mActive(false) {}
+inline CSfxManager::SListener::SListener() : mActive(false) {}
 
 CSfxManager::ESfxWrapperType CSfxManager::CSfxEmitterWrapper::GetType() const {
   return kSWT_Emitter;
@@ -600,9 +607,9 @@ void CSfxManager::UpdateEmitter(CSfxHandle handle, const CVector3f& pos, const C
 #endif
 
 #if !RSTL_PRIME1
-CSfxManager::CSfxListener::CSfxListener(CVector3f position, CVector3f direction, CVector3f heading,
-                                        CVector3f up, float frontSur, float backSur,
-                                        float soundSpeed, uint flags, const uchar maxVolume)
+inline CSfxManager::CSfxListener::CSfxListener(
+    CVector3f position, CVector3f direction, CVector3f heading, CVector3f up, float frontSur,
+    float backSur, float soundSpeed, uint flags, const uchar maxVolume)
 : mPosition(position)
 , mDirection(direction)
 , mHeading(heading)
@@ -1128,6 +1135,18 @@ CSfxHandle CSfxManager::LocateHandle(int) {
 }
 #endif
 
+#if !RSTL_PRIME1
+static inline CSfxManager::CBaseSfxWrapper*& GetSoundSlot(
+    CSfxManager::CBaseSfxWrapper** slots, int index) {
+  return slots[index];
+}
+
+static inline CSfxManager::CBaseSfxWrapper*& GetSoundSlot(
+    CSfxManager::CSfxChannel& channel, int index) {
+  return channel.mSounds[index];
+}
+#endif
+
 void CSfxManager::Update(float dt) {
 #if RSTL_PRIME1
   short i;
@@ -1241,14 +1260,19 @@ void CSfxManager::Update(float dt) {
   short i;
   ushort count = 0;
   CSfxChannel& channel = mChannels[mCurrentChannel];
+#if RSTL_ECHOES_GC
+  CBaseSfxWrapper** sounds = channel.mSounds.data();
+#else
+  CSfxChannel& sounds = channel;
+#endif
   for (i = 0; i < channel.mSounds.size(); ++i) {
-    if (channel.mSounds[i] == nullptr || channel.mSounds[i]->IsLooped()) {
+    if (GetSoundSlot(sounds, i) == nullptr || GetSoundSlot(sounds, i)->IsLooped()) {
       continue;
     }
-    const float remaining = channel.mSounds[i]->GetTimeRemaining();
-    channel.mSounds[i]->SetTimeRemaining(remaining - dt);
+    const float remaining = GetSoundSlot(sounds, i)->GetTimeRemaining();
+    GetSoundSlot(sounds, i)->SetTimeRemaining(remaining - dt);
     if (remaining < 0.f) {
-      channel.mSounds[i]->Stop();
+      GetSoundSlot(sounds, i)->Stop();
 
       mDoUpdate = true;
     }
@@ -1257,15 +1281,24 @@ void CSfxManager::Update(float dt) {
 
   if (mDoUpdate) {
     for (i = 0; i < channel.mSounds.size(); ++i) {
-      if (channel.mSounds[i] != nullptr) {
+      if (GetSoundSlot(sounds, i) != nullptr) {
         ranked[count++] = i;
-        channel.mSounds[i]->SetRank(GetRank(channel.mSounds[i]));
+        GetSoundSlot(sounds, i)->SetRank(GetRank(GetSoundSlot(sounds, i)));
       }
     }
     for (i = 0; i < count; ++i) {
       bool done = true;
       for (int j = 0; j < count - 1; ++j) {
-        if (channel.mSounds[ranked[j]]->GetRank() < channel.mSounds[ranked[j + 1]]->GetRank()) {
+#if RSTL_ECHOES_GC
+        CBaseSfxWrapper** const currentSlot = sounds + ranked[j];
+#endif
+        if (
+#if RSTL_ECHOES_GC
+            (*currentSlot)->GetRank() <
+#else
+            GetSoundSlot(sounds, ranked[j])->GetRank() <
+#endif
+            GetSoundSlot(sounds, ranked[j + 1])->GetRank()) {
           done = false;
           rstl::swap(ranked[j], ranked[j + 1]);
         }
@@ -1275,14 +1308,16 @@ void CSfxManager::Update(float dt) {
       }
     }
     for (i = 48; i < count; ++i) {
-      if (channel.mSounds[ranked[i]] != nullptr && channel.mSounds[ranked[i]]->IsPlaying()) {
-        channel.mSounds[ranked[i]]->Stop();
+      if (GetSoundSlot(sounds, ranked[i]) != nullptr &&
+          GetSoundSlot(sounds, ranked[i])->IsPlaying()) {
+        GetSoundSlot(sounds, ranked[i])->Stop();
       }
     }
     for (i = 0; i < count; ++i) {
-      if (channel.mSounds[ranked[i]] != nullptr && channel.mSounds[ranked[i]]->IsPlaying() &&
-          !channel.mSounds[ranked[i]]->IsInArea()) {
-        channel.mSounds[ranked[i]]->Stop();
+      if (GetSoundSlot(sounds, ranked[i]) != nullptr &&
+          GetSoundSlot(sounds, ranked[i])->IsPlaying() &&
+          !GetSoundSlot(sounds, ranked[i])->IsInArea()) {
+        GetSoundSlot(sounds, ranked[i])->Stop();
       }
     }
   }
@@ -1290,23 +1325,24 @@ void CSfxManager::Update(float dt) {
   CAudioSys::S3dFlushUnusedEmitters();
   if (mDoUpdate && !mMuted) {
     for (int available = 48, j = 0; j < count && available != 0; ++j) {
-      if (channel.mSounds[ranked[j]] == nullptr) {
+      if (GetSoundSlot(sounds, ranked[j]) == nullptr) {
         continue;
       }
-      if (channel.mSounds[ranked[j]]->IsPlaying()) {
+      if (GetSoundSlot(sounds, ranked[j])->IsPlaying()) {
         --available;
-      } else if (channel.mSounds[ranked[j]]->Ready() && channel.mSounds[ranked[j]]->IsInArea()) {
-        channel.mSounds[ranked[j]]->Play();
+      } else if (GetSoundSlot(sounds, ranked[j])->Ready() &&
+                 GetSoundSlot(sounds, ranked[j])->IsInArea()) {
+        GetSoundSlot(sounds, ranked[j])->Play();
         --available;
       }
     }
     mDoUpdate = false;
   }
   for (int j = 0; j < channel.mSounds.size(); ++j) {
-    if (channel.mSounds[j] != nullptr && !channel.mSounds[j]->IsPlaying() &&
-        !channel.mSounds[j]->IsLooped()) {
-      channel.mSounds[j]->Release();
-      channel.mSounds[j] = nullptr;
+    if (GetSoundSlot(sounds, j) != nullptr && !GetSoundSlot(sounds, j)->IsPlaying() &&
+        !GetSoundSlot(sounds, j)->IsLooped()) {
+      GetSoundSlot(sounds, j)->Release();
+      GetSoundSlot(sounds, j) = nullptr;
       mDoUpdate = true;
     }
   }
@@ -1346,7 +1382,7 @@ void CSfxManager::Update(float dt) {
     const CVector3f& primaryUp = listener.mUp;
     const CVector3f& primaryRight = rightVectors[primary];
     for (int j = 0; j < channel.mSounds.size(); ++j) {
-      CBaseSfxWrapper* sound = channel.mSounds[j];
+      CBaseSfxWrapper* sound = GetSoundSlot(sounds, j);
       if (sound == nullptr || sound->GetType() != kSWT_Emitter) {
         continue;
       }
@@ -2054,11 +2090,10 @@ void CSfxManager::RemoveAuxEffect(int id) {
 }
 
 uchar CSfxManager::GetStudio(int area) {
-  static const uchar studios[] = {1, 2};
   if (area == kAllAreas || area == mStudioState.first) {
-    return studios[mStudioState.second];
+    return LookupStudio(mStudioState.second);
   }
-  return studios[mStudioState.second ? 0 : 1];
+  return LookupStudio(mStudioState.second ? 0 : 1);
 }
 
 void CSfxManager::UpdatePitchBends(float dt) {
@@ -2250,5 +2285,5 @@ RSTL_PRIME1_CONST CFactoryFnReturn FAudioTranslationTableFactory(const SObjectTa
 }
 
 #if !RSTL_PRIME1
-CSfxManager::ESfxWrapperType CSfxManager::CSfxWrapper::GetType() const { return kSWT_Sound; }
+inline CSfxManager::ESfxWrapperType CSfxManager::CSfxWrapper::GetType() const { return kSWT_Sound; }
 #endif

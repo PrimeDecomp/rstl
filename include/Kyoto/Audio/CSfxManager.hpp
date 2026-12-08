@@ -216,8 +216,6 @@ public:
                 RSTL_PRIME1_CONST bool useAcoustics, RSTL_PRIME1_CONST int area);
 
     // CBaseSfxWrapper
-    ~CSfxWrapper() {}
-
     bool IsPlaying() const override;
 #if !RSTL_PRIME1
     ESfxWrapperType GetType() const override;
@@ -239,6 +237,7 @@ public:
     void UpdateEmitter() override;
     void SetReverb(RSTL_PRIME1_CONST char reverb) override;
     void SetVolume(short volume);
+    ~CSfxWrapper() {}
 
   private:
 // TODO: verify that this Prime/Echoes difference is real
