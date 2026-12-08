@@ -542,7 +542,8 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
   GXAdjustForOverscan(mode, &mRenderModeObj, 0, is60Hz ? 16 : 0);
   mPixelAspectRatio = is60Hz ? 1.f : 1.1785715f;
   sIs50Hz = !is60Hz;
-  mRenderModeObj.viWidth += 20;
+  const u16 width = mRenderModeObj.viWidth + 20;
+  mRenderModeObj.viWidth = width;
   mRenderModeObj.viXOrigin -= 10;
 #else
   GXRenderModeObj* mode = nullptr;
