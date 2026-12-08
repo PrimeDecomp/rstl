@@ -27,27 +27,14 @@ public:
   class const_iterator {
   public:
     const_iterator(const T* ptr, int count) : mPtr(ptr), mCount(count) {}
-#if RSTL_PRIME1
-    const_iterator(const const_iterator& other) : mPtr(other.mPtr), mCount(other.mCount) {}
-#endif
 
     const_iterator& operator++() {
       --mCount;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mPtr = reinterpret_cast< const T* >(mPtr->AfterEnd());
-#else
       mPtr = mPtr->AfterEnd();
-#endif
       return *this;
     }
     const T& operator*() const { return *mPtr; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00
-    const T* operator->() const { return &**this; }
-#else
-    const T* operator->() const { return mPtr; }
-#endif
+    const T* operator->() const { return &operator*(); }
 
     bool operator==(const const_iterator& other) const { return mCount == other.mCount; }
     bool operator!=(const const_iterator& other) const { return !(*this == other); }
@@ -57,14 +44,7 @@ public:
     int mCount;
   };
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  template < typename Stream >
-  TVectorOfVaryingLengthItems(Stream& in)
-#else
-  explicit TVectorOfVaryingLengthItems(CInputStream& in)
-#endif
-  {
+  explicit TVectorOfVaryingLengthItems(CInputStream& in) {
     this->LoadSize(this->mSize, in);
     int count = this->size();
     const T* ptr = reinterpret_cast< const T* >(this->GetFirstAddress());

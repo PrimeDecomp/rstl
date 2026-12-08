@@ -12,12 +12,13 @@ class TLoadedVal {
 public:
   TLoadedVal() {}
   TLoadedVal(T value) { Write(mValue, value); }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && defined(__MWERKS__)
-  const T& operator*() const { return *reinterpret_cast< const T* >(mValue); }
+  T operator*() const {
+#ifdef __MWERKS__
+    return *reinterpret_cast< const T* >(mValue);
 #else
-  T operator*() const { return Read(mValue); }
+    return Read(mValue);
 #endif
+  }
 
   static T Read(const void* data) {
 #ifdef __MWERKS__
