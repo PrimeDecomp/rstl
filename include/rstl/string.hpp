@@ -230,15 +230,12 @@ public:
     const int len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
-#if RSTL_PRIME1
     for (It it = first; it != last; ++it) {
       Traits::assign(const_cast< _CharTp& >(mPtr[i++]), *it);
     }
+#if RSTL_PRIME1
     Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());
 #else
-    for (It it = first; it != last; it = it + 1, ++i) {
-      const_cast< _CharTp& >(mPtr[i]) = *it;
-    }
     const_cast< _CharTp& >(mPtr[i]) = RSTL_STRING_RANGE_CTOR_EOS;
 #endif
     mSize = len;
