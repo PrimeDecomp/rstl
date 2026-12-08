@@ -307,7 +307,7 @@ public:
   int find_last_not_of(const basic_string& other, int pos = -1) const;
   const_iterator position_iterator(int pos) const;
   pair< const_iterator, const_iterator > range_iterator(int pos, int count) const;
-  basic_string substr(int pos = 0, int count = -1) const;
+  inline basic_string substr(int pos = 0, int count = -1) const;
   int get_real_pos_for_begin(int pos) const {
     if (pos == -1 || pos >= static_cast< int >(size())) {
       return size();
