@@ -494,7 +494,7 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
   const uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
   const bool hasOffsets = mStorage.GetOffsetCount() != 0;
   const bool hasScales = !mScales.empty();
-  const uint count = mRotationChannels.size();
+  const int count = mRotationChannels.size();
   if (!hasScales && data.HasScales()) {
     data.ResetScales();
   }
@@ -504,7 +504,7 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
   UJointCursor rotations = data.GetRotations();
   UJointCursor offsets = data.GetTranslations();
   UJointCursor scales = data.GetScales();
-  const int stride = data.GetStride();
+  const unsigned int stride = data.GetStride();
   if (inverseWeight < CAnimMathUtils::kInterpolationThreshold) {
     copyFrame = nextFrame;
   } else if (weight < CAnimMathUtils::kInterpolationThreshold) {
@@ -518,7 +518,7 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
   if (copyFrame != ~0u) {
     const CQuaternion* sourceRotations =
         reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(copyFrame));
-    const CVector3f* sourceOffsets = &mStorage.GetOffset(0, copyFrame);
+    const CVector3f* sourceOffsets = mStorage.GetOffsetsForFrame(copyFrame);
     if (!hasScales && !hasOffsets) {
       for (uint i = 0; i < count; ++i) {
         if (*rotationChannels != -1) {
@@ -584,56 +584,68 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
   } else {
     const CQuaternion* priorRotations =
         reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(frame));
-    const CVector3f* priorOffsets = &mStorage.GetOffset(0, frame);
+    const CVector3f* priorOffsets = mStorage.GetOffsetsForFrame(frame);
     const CQuaternion* nextRotations =
         reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(nextFrame));
-    const CVector3f* nextOffsets = &mStorage.GetOffset(0, nextFrame);
+    const CVector3f* nextOffsets = mStorage.GetOffsetsForFrame(nextFrame);
     if (!hasScales && !hasOffsets) {
-      for (uint i = 0; i < count; ++i) {
+      for (uint i = 0; i < count;) {
         if (*rotationChannels != -1) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations++, *nextRotations++, weight);
+          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
         rotations.mBytes += stride;
+        ++i;
         ++rotationChannels;
       }
     } else if (!hasScales && hasOffsets) {
       data.SetHasOffsets(true);
-      for (uint i = 0; i < count; ++i) {
+      for (uint i = 0; i < count;) {
         if (*rotationChannels != -1) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations++, *nextRotations++, weight);
+          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
         rotations.mBytes += stride;
         ++rotationChannels;
         if (*offsetChannels != -1) {
-          *offsets.mVector = CVector3f::Lerp(*priorOffsets++, *nextOffsets++, weight);
+          *offsets.mVector = CVector3f::Lerp(*priorOffsets, *nextOffsets, weight);
+          ++nextOffsets;
+          ++priorOffsets;
         } else if (data.UsesZeroOffsets()) {
           *offsets.mVector = CVector3f::Zero();
         } else {
           *offsets.mVector = *referenceOffsets;
         }
         offsets.mBytes += stride;
+        ++i;
         ++referenceOffsets;
         ++offsetChannels;
       }
     } else {
       data.SetHasOffsets(true);
       data.SetHasScales(true);
-      const CVector3f* priorScales = mScales.data() + frame * mScalesPerFrame;
-      const CVector3f* nextScales = mScales.data() + nextFrame * mScalesPerFrame;
-      for (uint i = 0; i < count; ++i) {
+      const CVector3f* priorScales = &mScales[mScalesPerFrame * frame];
+      const CVector3f* nextScales = &mScales[mScalesPerFrame * nextFrame];
+      for (uint i = 0; i < count;) {
         if (*rotationChannels != -1) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations++, *nextRotations++, weight);
+          *rotations.mRotation = CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
         rotations.mBytes += stride;
         ++rotationChannels;
         if (*offsetChannels != -1) {
-          *offsets.mVector = CVector3f::Lerp(*priorOffsets++, *nextOffsets++, weight);
+          *offsets.mVector = CVector3f::Lerp(*priorOffsets, *nextOffsets, weight);
+          ++priorOffsets;
+          ++nextOffsets;
         } else if (data.UsesZeroOffsets()) {
           *offsets.mVector = CVector3f::Zero();
         } else {
@@ -643,11 +655,14 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_
         ++referenceOffsets;
         ++offsetChannels;
         if (*scaleChannels != -1) {
-          *scales.mVector = CVector3f::Lerp(*priorScales++, *nextScales++, weight);
+          *scales.mVector = CVector3f::Lerp(*priorScales, *nextScales, weight);
+          ++priorScales;
+          ++nextScales;
         } else {
           *scales.mVector = CVector3f::One();
         }
         scales.mBytes += stride;
+        ++i;
         ++scaleChannels;
       }
     }
