@@ -136,12 +136,11 @@ public:
       return surface;
     }
     // The existing reader declarations are nonconst, but only advance the iterator.
-    CCollisionCache* cache = const_cast< CCollisionCache* >(this);
     if (iterator.mLeavesRemaining == 0) {
-      cache->ReadGeometry(iterator);
+      const_cast< CCollisionCache* >(this)->ReadGeometry(iterator);
     }
     --iterator.mLeavesRemaining;
-    cache->ReadLeaf(iterator);
+    const_cast< CCollisionCache* >(this)->ReadLeaf(iterator);
     return NextTriangle(iterator);
   }
   // Weak copies are emitted in CMorphBall.
@@ -195,7 +194,7 @@ private:
   EGeometryMode mGeometryMode; // Guessed role; the full mode domain remains unresolved.
   int mStorageMode;
   ushort mOwnerId; // Packed TUniqueId storage; constructor API remains ushort.
-  uint mGeometryRevision;
+  mutable uint mGeometryRevision;
 };
 CHECK_SIZEOF(CCollisionCache, 0x3c)
 
