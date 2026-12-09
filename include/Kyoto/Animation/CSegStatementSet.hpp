@@ -39,7 +39,18 @@ public:
 
   // CSegStatementSet
   ~CStackSegStatementSet() override;
+
+#if RSTL_ECHOES
+private:
+  // The two sets in CAnimTreeTweenBase::BlendSegStatementSet are 0xC bytes apart. The
+  // constructor and destructor only use the base members, so the extra word is unnamed.
+  u32 x8_;
+#endif
 };
+#if RSTL_ECHOES
+CHECK_CHILD_SIZEOF(CStackSegStatementSet, CSegStatementSet, 0x4)
+#else
 CHECK_CHILD_SIZEOF(CStackSegStatementSet, CSegStatementSet, 0x0)
+#endif
 
 #endif // _CSEGSTATEMENTSET
