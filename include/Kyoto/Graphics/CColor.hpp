@@ -88,16 +88,7 @@ public:
 #endif
 
   void SetAlpha(float a) { mA = CCast::ToUint8(a * 255.f); }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   void SetAlpha(uchar a) { mA = a; }
-#else
-#ifdef __MWERKS__
-  void SetAlpha(uchar a) { mRgba = (mRgba & ~0xff) | a; }
-#else
-  void SetAlpha(uchar a) { mA = a; }
-#endif
-#endif
 
   void SetRed(uchar r) { mR = r; }
   void SetGreen(uchar g) { mG = g; }
