@@ -105,6 +105,7 @@ bool CCollisionCacheIterator::MatchesGeometry(ushort id, const CCollisionPrimiti
 CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
   Reset();
   mEnd = cache.mData.size();
+#if !RSTL_ECHOES_DEMO
   if (cache.mGeometryRevision != CollisionPrimitiveDataCache::gGeometryRevision) {
     CCollisionCacheIterator iterator;
     uint id;
@@ -116,6 +117,7 @@ CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
     }
     cache.mGeometryRevision = CollisionPrimitiveDataCache::gGeometryRevision;
   }
+#endif
   if (cache.GetNumTriangles() != 0) {
     cache.ReadGeometry(*this);
     cache.ReadLeaf(*this);
@@ -139,7 +141,10 @@ CCollisionCache::CCollisionCache(const CAABox& bounds, EGeometryMode dynamicGeom
 , mGeometryMode(dynamicGeometryMode)
 , mStorageMode(storageMode)
 , mOwnerId(ownerId)
-, mGeometryRevision(CollisionPrimitiveDataCache::gGeometryRevision) {
+#if !RSTL_ECHOES_DEMO
+, mGeometryRevision(CollisionPrimitiveDataCache::gGeometryRevision)
+#endif
+{
   mData.reserve(storageMode == kSM_PreferHeap            ? 0x400
                 : storageMode == kSM_LockedCacheThenHeap ? 0x1000
                                                          : 0x800);
@@ -156,7 +161,9 @@ void CCollisionCache::Reset() {
   mData.reserve(mStorageMode == kSM_PreferHeap            ? 0x400
                 : mStorageMode == kSM_LockedCacheThenHeap ? 0x1000
                                                           : 0x800);
+#if !RSTL_ECHOES_DEMO
   mGeometryRevision = CollisionPrimitiveDataCache::gGeometryRevision;
+#endif
 }
 
 void CCollisionCache::ReadLeaf(CCollisionCacheIterator& iterator) {

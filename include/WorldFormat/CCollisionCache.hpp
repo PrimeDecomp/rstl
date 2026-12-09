@@ -112,7 +112,11 @@ public:
   , mGeometryMode(other.mGeometryMode)
   , mStorageMode(other.mStorageMode)
   , mOwnerId(other.mOwnerId)
-  , mGeometryRevision(other.mGeometryRevision) {}
+#if !RSTL_ECHOES_DEMO
+  , mGeometryRevision(other.mGeometryRevision)
+#endif
+  {
+  }
   void Reset(); // Guessed names
   void SetBounds(const CAABox& bounds);
   const CAABox& GetBounds() const { return mBounds; }
@@ -136,12 +140,11 @@ public:
       return surface;
     }
     // The existing reader declarations are nonconst, but only advance the iterator.
-    CCollisionCache* cache = const_cast< CCollisionCache* >(this);
     if (iterator.mLeavesRemaining == 0) {
-      cache->ReadGeometry(iterator);
+      const_cast< CCollisionCache* >(this)->ReadGeometry(iterator);
     }
     --iterator.mLeavesRemaining;
-    cache->ReadLeaf(iterator);
+    const_cast< CCollisionCache* >(this)->ReadLeaf(iterator);
     return NextTriangle(iterator);
   }
   // Weak copies are emitted in CMorphBall.
@@ -195,9 +198,11 @@ private:
   EGeometryMode mGeometryMode; // Guessed role; the full mode domain remains unresolved.
   int mStorageMode;
   ushort mOwnerId; // Packed TUniqueId storage; constructor API remains ushort.
-  uint mGeometryRevision;
+#if !RSTL_ECHOES_DEMO
+  mutable uint mGeometryRevision;
+#endif
 };
-CHECK_SIZEOF(CCollisionCache, 0x3c)
+CHECK_SIZEOF(CCollisionCache, RSTL_ECHOES_DEMO ? 0x38 : 0x3c)
 
 // Guessed name
 class CCollisionCacheWriter {
