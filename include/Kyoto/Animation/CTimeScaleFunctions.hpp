@@ -58,13 +58,28 @@ public:
   VGetFunctionMirrored(const float& value) const override;
 
   CLinearAnimationTimeScale(const CCharAnimTime& t1, float y1, const CCharAnimTime& t2, float y2)
+#if RSTL_VERSION >= RSTL_GM8P_00
+  : mDesc(y1, y2, (t2 - t1).GetSeconds(), t1.GetSeconds(), (t2 - t1).GetSeconds(),
+          t1.GetSeconds(), t2.GetSeconds()) {}
+#else
   : mDesc((y2 - y1) / (t2 - t1).GetSeconds(),
           y1 - (y2 - y1) / (t2 - t1).GetSeconds() * t1.GetSeconds(), t1.GetSeconds(),
           t2.GetSeconds()) {}
+#endif
 
 private:
   class CFunctionDescription {
   public:
+#if RSTL_VERSION >= RSTL_GM8P_00
+    static float Intercept(float y, float slope, float x) { return y - slope * x; }
+
+    CFunctionDescription(float y1, float y2, float slopeRun, float x, float interceptRun, float t1,
+                         float t2)
+    : mSlope((y2 - y1) / slopeRun)
+    , mYIntercept(Intercept(y1, (y2 - y1) / interceptRun, x))
+    , mT1(t1)
+    , mT2(t2) {}
+#endif
     CFunctionDescription(float slope, const float& yIntercept, const float& t1, const float& t2)
     : mSlope(slope), mYIntercept(yIntercept), mT1(t1), mT2(t2) {}
 
