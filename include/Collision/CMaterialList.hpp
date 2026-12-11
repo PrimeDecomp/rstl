@@ -103,10 +103,8 @@ enum EMaterialTypes {
 #endif
 };
 
-#if RSTL_PRIME1
 // TODO: how else would they end up in .data?
 static EMaterialTypes SolidMaterial = kMT_Solid;
-#endif
 
 class CMaterialList {
 public:
