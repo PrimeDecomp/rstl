@@ -109,18 +109,24 @@ public:
   uint GetTextureCount() const {
     return CBasics::SwapBytes(*static_cast< const uint* >(GetMaterialPointer()));
   }
+  // Guessed name.
+  struct SMaterialCursor {
+    const uchar* mData;
+  };
+
   CCubeMaterial GetMaterialByIndex(uint textureCount, uint index) const {
-    const uchar* data = static_cast< const uchar* >(GetMaterialPointer());
-    data += (textureCount + 1) * sizeof(uint);
-    const uint count = CBasics::SwapBytes(*reinterpret_cast< const uint* >(data));
-    data += sizeof(uint);
+    SMaterialCursor cursor;
+    cursor.mData = static_cast< const uchar* >(GetMaterialPointer());
+    cursor.mData += (textureCount + 1) * sizeof(uint);
+    const uint count = CBasics::SwapBytes(*reinterpret_cast< const uint* >(cursor.mData));
+    cursor.mData += sizeof(uint);
     uint offset = 0;
     if (index != 0) {
-      offset = CBasics::SwapBytes(reinterpret_cast< const uint* >(data)[index - 1]);
+      offset = CBasics::SwapBytes(reinterpret_cast< const uint* >(cursor.mData)[index - 1]);
     }
-    data += count * sizeof(uint);
-    data += offset;
-    return CCubeMaterial(data);
+    cursor.mData += count * sizeof(uint);
+    cursor.mData += offset;
+    return CCubeMaterial(cursor.mData);
   }
 
   CCubeMaterial GetMaterialByIndex(uint index) const {
