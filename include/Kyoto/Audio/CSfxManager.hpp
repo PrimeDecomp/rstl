@@ -381,7 +381,7 @@ public:
 #endif
   static void Update(float dt);
 #if !RSTL_PRIME1
-  static CSfxHandle SfxStart(ushort id, short volume, short pan, int area = kAllAreas,
+  static CSfxHandle SfxStart(const ushort id, short volume, short pan, int area = kAllAreas,
                              bool useAcoustics = false, bool looped = false,
                              const short priority = kMedPriority);
   static CSfxHandle AddEmitter(const ushort id, const CVector3f& position, int area = kAllAreas,
