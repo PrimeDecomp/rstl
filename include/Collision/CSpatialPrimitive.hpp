@@ -17,6 +17,8 @@ public:
     explicit SSphere(CInputStream& in)
     : mFirstSegment(in), mSecondSegment(in), mMaterial(in), mSphere(in) {}
 
+    const CSphere& GetSphere() const { return mSphere; }
+
     CSegId mFirstSegment;
     CSegId mSecondSegment;
     // Guessed name: material mask applied to the collision actor.
