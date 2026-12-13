@@ -32,7 +32,7 @@ public:
     // Prime-derived record layout; internal field names remain cross-game hypotheses.
     SSwooshData(const CVector3f& translation = CVector3f::Zero(),
                 const CVector3f& offset = CVector3f::Zero(), float irot = 0.f, float rotm = 0.f,
-                int startFrame = 0, bool active = false,
+                int startFrame = 0, RSTL_PARTICLE_SWOOSH_ACTIVE_CONST bool active = false,
 
                 const CTransform4f& orient = CTransform4f::Identity(),
                 const CVector3f& velocity = CVector3f::Zero(), float leftRadius = 0.f,
@@ -171,7 +171,7 @@ private:
   int mLENG;
   int mSIDE;
   GXPrimitive mPrim;
-  CRandom16 mRand;
+  RSTL_PARTICLE_RANDOM_MUTABLE CRandom16 mRand;
   float mUpdateTime; // Guessed name
   float mRenderTime; // Guessed name
 

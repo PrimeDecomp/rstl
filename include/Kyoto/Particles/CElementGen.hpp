@@ -106,7 +106,11 @@ public:
     : mPos(CVector3f::Zero())
     , mPrevPos(mPos)
     , mVel(mPrevPos)
+#if RSTL_PARTICLE_PACKED_DEFAULT_COLOR
     , mColor(0xffff00ff) {}
+#else
+    , mColor(static_cast< uchar >(255), 0, 255, 255) {}
+#endif
 
   };
   // Guessed type name, based on Prime; Echoes adds ADV9 and VAV1/VAV2/VAV3.

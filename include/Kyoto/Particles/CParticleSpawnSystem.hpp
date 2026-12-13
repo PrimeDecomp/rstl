@@ -21,7 +21,7 @@ public:
   // CParticleGen
   ~CParticleSpawnSystem() override;
 
-  bool Update(double dt) override;
+  RSTL_KYOTO_SCALAR_PARAM_CONST bool Update(double dt) override;
   void Render() override;
   void SetOrientation(const CTransform4f& orientation) override;
   void SetTranslation(const CVector3f& translation) override;

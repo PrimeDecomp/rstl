@@ -176,7 +176,7 @@ private:
   float x150_;
 #endif
 
-  CRandom16 mRandState;
+  RSTL_PARTICLE_RANDOM_MUTABLE CRandom16 mRandState;
   int mSSEG;
   int mSCNT;
 #if RSTL_PRIME1

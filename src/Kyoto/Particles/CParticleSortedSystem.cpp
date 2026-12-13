@@ -38,7 +38,7 @@ CParticleSortedSystem::~CParticleSortedSystem() {
   }
 }
 
-bool CParticleSortedSystem::Update(double dt) {
+RSTL_KYOTO_SCALAR_PARAM_CONST bool CParticleSortedSystem::Update(double dt) {
   CGlobalRandom random(mRandom);
   bool updated = false;
   double frameTime = mCurFrame * (1.0 / 60.0);

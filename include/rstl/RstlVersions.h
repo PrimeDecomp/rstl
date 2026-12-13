@@ -556,7 +556,8 @@
 #else
 #define RSTL_KYOTO_CAN_BE_NORMALIZED(v) (v).CanBeNormalized()
 #endif
-// `const` by-value scalar parameters that Prime and Echoes declare and the prototype does not.
+// `const` by-value scalar parameters and returns that Prime and Echoes declare and the prototype
+// does not.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_SCALAR_PARAM_CONST
 #else
@@ -956,6 +957,22 @@
 
 // Element generator behaviour confined to CElementGen.cpp that the Echoes demo discs lack.
 #define RSTL_PARTICLE_ELEMENT_GEN_RETAIL (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
+// Element generator behaviour confined to CElementGen.cpp that Corruption changed.
+#define RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION (RSTL_CORRUPTION)
+// CElementGen::CParticle builds its default colour from one packed value in Corruption.
+#define RSTL_PARTICLE_PACKED_DEFAULT_COLOR (RSTL_CORRUPTION)
+// The swoosh and electric generators' random state is `mutable` before Corruption.
+#if RSTL_CORRUPTION
+#define RSTL_PARTICLE_RANDOM_MUTABLE
+#else
+#define RSTL_PARTICLE_RANDOM_MUTABLE mutable
+#endif
+// `const` on the swoosh record constructor's `active` parameter, which only Echoes declares.
+#if RSTL_ECHOES
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST const
+#else
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST
+#endif
 // Fixed (FXBR/FXBO) and dynamic bounds modes.
 #define RSTL_PARTICLE_BOUNDS_MODES (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
 // Spawn and sorted systems store the child flags enum, not just the OPTS bit.
