@@ -2,6 +2,9 @@
 #define _CGENDESCRIPTION
 
 #include "Kyoto/CToken.hpp"
+#include "Kyoto/Graphics/CModel.hpp"
+#include "Kyoto/Particles/CSpawnSystemKeyframeData.hpp"
+#include "Kyoto/Particles/CSwooshDescription.hpp"
 #include "Kyoto/Particles/IElement.hpp"
 #include "Kyoto/TToken.hpp"
 #include "rstl/RstlVersions.h"
@@ -13,7 +16,6 @@
 class CElectricDescription;
 class CModel;
 class CSpawnSystemKeyframeData;
-class CSwooshDescription;
 
 class CGenDescription {
 public:
