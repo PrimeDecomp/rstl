@@ -41,6 +41,7 @@
 
 #include <rstl/alloca.hpp>
 #include "math.h"
+#include <string.h>
 #include "dolphin/gx.h"
 
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
@@ -528,6 +529,7 @@ void CElementGen::Initialize() {
   if (sStaticListInitialized) {
     return;
   }
+  RS_DEBUGGER_PRINT("Initialize - Static Particle List - ");
   mParticleAliveCount = 0;
   mParticleSystemAliveCount = 0;
   sStaticListInitialized = true;
@@ -1507,7 +1509,7 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
       return nullptr;
     }
 #if RSTL_PARTICLE_BOUNDS_MODES
-    CElementGen* particles = rs_new CElementGen(particleDescription, kMOT_Normal, flags);
+    CElementGen* particles = rs_new_line(1332) CElementGen(particleDescription, kMOT_Normal, flags);
 #else
     CElementGen* particles = rs_new CElementGen(particleDescription, kMOT_Normal,
                                                 optsEnabled ? kOSF_Two : kOSF_One);
@@ -1519,7 +1521,7 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
   }
   case 'SWHC': {
     TToken< CSwooshDescription > swooshDescription(description);
-    child = rs_new CParticleSwoosh(swooshDescription, 0);
+    child = rs_new_line(1342) CParticleSwoosh(swooshDescription, 0);
     break;
   }
   case 'ELSC': {
@@ -1528,7 +1530,7 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
       CParticleElectric::SetGlobalSeed(seed);
     }
     TToken< CElectricDescription > electricDescription(description);
-    child = rs_new CParticleElectric(electricDescription);
+    child = rs_new_line(1354) CParticleElectric(electricDescription);
     CParticleElectric::SetGlobalSeed(backupSeed);
     break;
   }
@@ -1541,7 +1543,7 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
     const EOptionalSystemFlags flags = optsEnabled ? kOSF_Two : kOSF_One;
 #endif
     TToken< CSpawnSystemDescription > spawnDescription(description);
-    child = rs_new CParticleSpawnSystem(spawnDescription, flags, modelsUseLights);
+    child = rs_new_line(1368) CParticleSpawnSystem(spawnDescription, flags, modelsUseLights);
     CParticleSpawnSystem::SetGlobalSeed(backupSeed);
     break;
   }
@@ -1554,11 +1556,12 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
     const EOptionalSystemFlags flags = optsEnabled ? kOSF_Two : kOSF_One;
 #endif
     TToken< CSortedParticleSystemDescription > spawnDescription(description);
-    child = rs_new CParticleSortedSystem(spawnDescription, flags, modelsUseLights);
+    child = rs_new_line(1382) CParticleSortedSystem(spawnDescription, flags, modelsUseLights);
     CParticleSortedSystem::SetGlobalSeed(backupSeed);
     break;
   }
   default:
+    RS_WARNING_PRINT("Unsupported spawned particle asset type %d\n", type);
     return nullptr;
   }
 
@@ -1595,15 +1598,26 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(const CToken& descriptio
 #else
   const bool flags = mEnableOPTS;
 #endif
-  return ConstructChildParticleSystem(
+  CParticleGen* child = ConstructChildParticleSystem(
       description, type, seed, flags, mModelsUseLights, mParticleEmission, mTranslation,
       mOrientation, mGlobalTranslation, mGlobalOrientation, mGlobalScale, mModuColor, mLocalScale);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  if (child) {
+    switch (child->Get4CharId()) {
+    case 'PART':
+      memcpy(static_cast< CElementGen* >(child)->mExternalVars, mExternalVars,
+             sizeof(mExternalVars));
+      break;
+    }
+  }
+#endif
+  return child;
 }
 #endif
 
 void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (close_enough(dt, 0.0, 1e-7)) {
     return;
   }
@@ -1635,6 +1649,8 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(icsToken));
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      mActivePartChildren.push_back(ConstructChildParticleSystem(icsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(icsToken, 'PART', sSeed));
 #endif
@@ -1651,6 +1667,8 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(iitsToken));
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      mActivePartChildren.push_back(ConstructChildParticleSystem(iitsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(iitsToken, 'PART', sSeed));
 #endif
@@ -1668,8 +1686,12 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
     rstl::vector< CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo >& spawns =
         mLoadedGenDesc->mKSSM->GetSpawnedSystemsAtFrame(mCurFrame);
 #if !RSTL_PRIME1
-      if (spawns.size() != 0) {
+      if (!spawns.empty()) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        ushort backupSeed = sSeed;
+#else
         const ushort backupSeed = sSeed;
+#endif
 #endif
 
     mActivePartChildren.reserve(spawns.size() + mActivePartChildren.size());
@@ -1686,7 +1708,11 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
           CParticleGen* child =
               ConstructChildParticleSystem(*info.GetToken(), info.GetType(), seed);
           if (child) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+            mActivePartChildren.push_back(child);
+#else
             mActivePartChildren.push_back_unsafe(child);
+#endif
 #endif
       }
 #if RSTL_PRIME1
@@ -1722,6 +1748,8 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(idtsToken));
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      mActivePartChildren.push_back(ConstructChildParticleSystem(idtsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(idtsToken, 'PART', sSeed));
 #endif
@@ -1734,7 +1762,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 #if RSTL_PRIME1
     CParticleSwoosh* swoosh = rs_new CParticleSwoosh(*mLoadedGenDesc->mSSWH, 0);
 #else
-      CParticleGen* swoosh = rs_new CParticleSwoosh(*mLoadedGenDesc->mSSWH, 0);
+      CParticleGen* swoosh = rs_new_line(1571) CParticleSwoosh(*mLoadedGenDesc->mSSWH, 0);
 #endif
 
     swoosh->SetGlobalTranslation(mGlobalTranslation);
@@ -1742,11 +1770,15 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
     swoosh->SetLocalScale(mLocalScale);
     swoosh->SetTranslation(mTranslation + mSSPO);
     swoosh->SetOrientation(mOrientation);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    swoosh->SetParticleEmission(mParticleEmission);
+#else
     const bool emission = mParticleEmission;
     swoosh->SetParticleEmission(emission);
+#endif
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     mActivePartChildren.push_back(swoosh);
 #else
       mActivePartChildren.push_back_unsafe(swoosh);
@@ -1759,7 +1791,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 #if RSTL_PRIME1
     CParticleElectric* electric = rs_new CParticleElectric(*mLoadedGenDesc->mSELC);
 #else
-      CParticleGen* electric = rs_new CParticleElectric(*mLoadedGenDesc->mSELC);
+      CParticleGen* electric = rs_new_line(1590) CParticleElectric(*mLoadedGenDesc->mSELC);
 #endif
 
     electric->SetGlobalTranslation(mGlobalTranslation);
@@ -1768,7 +1800,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
     electric->SetTranslation(mTranslation + mSEPO);
     electric->SetOrientation(mOrientation);
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     electric->SetParticleEmission(mParticleEmission);
 #else
       const bool emission = mParticleEmission;
@@ -1777,7 +1809,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     mActivePartChildren.push_back(electric);
 #else
       mActivePartChildren.push_back_unsafe(electric);
@@ -1798,12 +1830,17 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
   }
 
   mPrevFrame = mCurFrame;
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   }
 #endif
 }
 
 void CElementGen::SetParticleEmission(bool emission) {
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  if (mParticleEmission != emission && emission) {
+    mPreviousTranslation.clear();
+  }
+#endif
   mParticleEmission = emission;
   for (AUTO(it, mActivePartChildren.begin()); it != mActivePartChildren.end(); ++it) {
     (*it)->SetParticleEmission(emission);
@@ -1879,10 +1916,19 @@ void CElementGen::Render() {
   if (!DEBUG_TOOLS_GET_BOOL(kDO_RenderParticles, true)) {
     return;
   }
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
+  if (sDisableRendering) {
+    return;
+  }
 #endif
   CStopwatch timer;
   mBackupLightActive = CGraphics::GetLightMask();
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::SetLightingMode(0);
+#else
   CGraphics::DisableAllLights();
+#endif
   for (AUTO(it, mActivePartChildren.begin()); it != mActivePartChildren.end(); ++it) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -2600,7 +2646,8 @@ void CElementGen::RenderParticles() {
 #if RSTL_PARTICLE_ELEMENT_GEN_RETAIL
     else {
       sortItems = static_cast< CParticleListItem* >(
-          CMemory::Alloc(particleCount * sizeof(CParticleListItem)));
+          CMemory::Alloc(particleCount * sizeof(CParticleListItem), IAllocator::kHI_None,
+                         IAllocator::kSC_Unk1, IAllocator::kTP_Heap, rs_callstack_line(2722)));
       heapItems = sortItems;
     }
 #endif
@@ -2652,7 +2699,12 @@ void CElementGen::RenderParticles() {
       }
     } else if (!mORNT) {
       for (int i = 0; i < particleCount; ++i) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        int particleIdx = SORT ? sortItems[i].mPartIdx : i;
+        CParticle& particle = mParticles[particleIdx];
+#else
         CParticle& particle = SORT ? mParticles[sortItems[i].mPartIdx] : mParticles[i];
+#endif
         CVector3f viewPoint =
             systemCameraCopy *
             ((particle.mPos - particle.mPrevPos) * mTimeDeltaScale + particle.mPrevPos);
@@ -2663,6 +2715,10 @@ void CElementGen::RenderParticles() {
           int partFrame = mCurFrame - particle.mStartFrame - 1;
           CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
           CParticleGlobals::UpdateParticleLifetimeTweenValues(partFrame);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+          CParticleGlobals::SetCurrentParticle(&particle);
+          CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(particleIdx));
+#endif
           mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
 
           if (noRota) {
@@ -2700,27 +2756,23 @@ void CElementGen::RenderParticles() {
             float negSinPlusCos = -sinT + cosT;
             float negCosMinusSin = -cosT - sinT;
 
-            GXPosition3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
-                           cosMinusSin + viewPoint.GetZ());
+            float vpX = viewPoint.GetX();
+            float vpY = viewPoint.GetY();
+            float vpZ = viewPoint.GetZ();
 
+            GXPosition3f32(sinPlusCos + vpX, vpY, cosMinusSin + vpZ);
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMax, uvs.yMax);
 
-            GXPosition3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
-                           sinPlusCos + viewPoint.GetZ());
-
+            GXPosition3f32(sinMinusCos + vpX, vpY, sinPlusCos + vpZ);
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMin, uvs.yMax);
 
-            GXPosition3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
-                           viewPoint.GetZ() - cosMinusSin);
-
+            GXPosition3f32(vpX - sinPlusCos, vpY, vpZ - cosMinusSin);
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMin, uvs.yMin);
 
-            GXPosition3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
-                           negCosMinusSin + viewPoint.GetZ());
-
+            GXPosition3f32(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ);
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMax, uvs.yMin);
           }
@@ -2779,17 +2831,24 @@ void CElementGen::RenderParticles() {
       }
     } else {
       // ORNT
-      const CVector3f fwd = systemViewCopy.GetForward();
-      const CVector3f origin = systemViewCopy.GetTranslation();
+      CVector3f fwd = systemViewCopy.GetForward();
+      CVector3f origin = systemViewCopy.GetTranslation();
 
       float canBeNormEps = FLT_EPSILON;
 #if RSTL_PRIME1
       CVector3f dir = CVector3f::Zero();
 #endif
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
       CVector3f right = CVector3f::Zero();
+#endif
 
       for (int i = 0; i < particleCount; ++i) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        int particleIdx = SORT ? sortItems[i].mPartIdx : i;
+        CParticle* particle = &mParticles[particleIdx];
+#else
         CParticle* particle = SORT ? &mParticles[sortItems[i].mPartIdx] : &mParticles[i];
+#endif
 
 #if !RSTL_PRIME1
         uint color = CColor::Modulate(particle->mColor, mModuColor).GetColor_u32();
@@ -2808,9 +2867,10 @@ void CElementGen::RenderParticles() {
         if (velMagSq > canBeNormEps) {
           dir = particle->mVel * INVERSE_SQRT(velMagSq);
         } else {
-          float dMagSq = (particle->mPos - particle->mPrevPos).MagSquared();
+          const CVector3f& dv = particle->mPos - particle->mPrevPos;
+          float dMagSq = dv.MagSquared();
           if (dMagSq > canBeNormEps) {
-            dir = (particle->mPos - particle->mPrevPos) * INVERSE_SQRT(dMagSq);
+            dir = dv * INVERSE_SQRT(dMagSq);
           } else {
             dir = IF_RSTL_PRIME1_ELSE(CVector3f(0.f, 0.f, 1.f), CVector3f::Up());
           }
@@ -2818,6 +2878,9 @@ void CElementGen::RenderParticles() {
 
         CVector3f fore = dir * particle->mLineLengthOrSize;
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        CVector3f right;
+#endif
         if (mLoadedGenDesc->mRSOP) {
           right = CVector3f::Cross(dir, fwd);
           float crMagSq = right.MagSquared();
@@ -2840,63 +2903,57 @@ void CElementGen::RenderParticles() {
           right = CVector3f::Cross(fore, fwd) * rota;
         }
 
-#if !RSTL_PRIME1
         const CVector3f& vertex = pos;
-#endif
 
         if (!constUVs) {
           int partFrame = mCurFrame - particle->mStartFrame - 1;
           CParticleGlobals::SetParticleLifetime(particle->mEndFrame - particle->mStartFrame);
           CParticleGlobals::UpdateParticleLifetimeTweenValues(partFrame);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+          CParticleGlobals::SetCurrentParticle(particle);
+          CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(particleIdx));
+#endif
           mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
 
-          pos += right * 0.5f;
-          pos += fore * 0.5f;
-          GXPositionVector3f(pos);
-
+          pos += 0.5f * right;
+          pos += 0.5f * fore;
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMax, uvs.yMax);
 
           pos -= fore;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMin, uvs.yMax);
 
           pos -= right;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMin, uvs.yMin);
 
           pos += fore;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMax, uvs.yMin);
         } else {
-          pos += right * 0.5f;
-          pos += fore * 0.5f;
-          GXPositionVector3f(pos);
-
+          pos += 0.5f * right;
+          pos += 0.5f * fore;
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord1s16(0x0202);
 
           pos -= fore;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord1s16(0x0002);
 
           pos -= right;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord1s16(0x0000);
 
           pos += fore;
-          GXPositionVector3f(pos);
-
+          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
           GXColor1u32(color);
           GXTexCoord1s16(0x0200);
         }
@@ -2919,6 +2976,10 @@ void CElementGen::RenderParticles() {
         int partFrame = mCurFrame - particle->mStartFrame - 1;
         CParticleGlobals::SetParticleLifetime(particle->mEndFrame - particle->mStartFrame);
         CParticleGlobals::UpdateParticleLifetimeTweenValues(partFrame);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        CParticleGlobals::SetCurrentParticle(particle);
+        CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(i));
+#endif
         mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
 
         if (noRota) {
@@ -3222,10 +3283,18 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
   for (int i = 0; i < count; ++i) {
     CElementGen* gen = gens[i];
-    const int numParts = gen->GetParticleCount();
+    const int numParticles = gen->GetParticleCount();
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    const float timeDelta = gen->mTimeDeltaScale;
+#else
     const float timeDelta = gen->GetTimeDeltaScale();
-    for (int j = 0; j < numParts; ++j) {
+#endif
+    for (int j = 0; j < numParticles; ++j) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      CParticle& particle = gen->mParticles[j];
+#else
       CParticle& particle = gen->mParticles[static_cast< uint >(j)];
+#endif
       if (particle.mEndFrame == -1) {
         continue;
       }
@@ -3245,7 +3314,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
   rstl::sort(sortItems, sortItems + activeCount, CTexturedParticleListItemViewPointComp());
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  uint lastMap = -1;
+#else
   ushort lastMap = 0xFFFF;
+#endif
   CElementGen* gen = nullptr;
   CGenDescription* genDesc = nullptr;
   int emitterTime = 0;
@@ -3266,7 +3339,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
   for (int i = 0; i < activeCount; ++i) {
     const CTexturedParticleListItem& item = sortItems[i];
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    int map = item.mTexMapIdx;
+#else
     const ushort map = item.mTexMapIdx;
+#endif
 
     if (lastMap != map) {
       gen = gens[map];
@@ -3904,8 +3981,8 @@ void CElementGen::RenderParticlesIndirectTexture() {
         GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
                            GX_TF_RGB565, GX_FALSE, 0);
     if (texBufSize > bufSize) {
-      rs_console_printf("Ind particle %d by %d too big - not drawn.\n", clipRect.GetWidth(),
-                        clipRect.GetHeight());
+      RS_WARNING_PRINT("Ind particle %d by %d too big - not drawn.\n", clipRect.GetWidth(),
+                       clipRect.GetHeight());
 #else
     if (GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
                            GX_TF_RGB565, GX_FALSE, 0) > bufSize) {
@@ -4711,8 +4788,8 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
   const size_t textureSize = GXGetTexBufferSize(
       clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565, false, 0);
   if (textureSize > bufferSize) {
-    rs_console_printf("Ind particle %d by %d too big - not drawn.\n", clip.GetWidth(),
-                      clip.GetHeight());
+    RS_WARNING_PRINT("Ind particle %d by %d too big - not drawn.\n", clip.GetWidth(),
+                     clip.GetHeight());
     return;
   }
 #else
@@ -4790,9 +4867,26 @@ void CElementGen::EndIndirectModelRender(const SModelRenderState& state) {
 }
 
 void CElementGen::RenderModels() {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
+#endif
   CGlobalRandom gr(mRandState);
   CParticleGlobals::SetParticleAccessParameters(nullptr);
   SModelRenderState state;
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  state.mConstantUV = true;
+  state.mConstantIndirectUV = true;
+  state.mBlendMode = 0;
+  mLoadedGenDesc->mPBDM->GetValue(mCurFrame, state.mBlendMode);
+  state.mUV.xMax = 1.f;
+  state.mUV.yMax = 1.f;
+  state.mUV.xMin = 0.f;
+  state.mUV.yMin = 0.f;
+  state.mIndirectUV.xMax = 1.f;
+  state.mIndirectUV.yMax = 1.f;
+  state.mIndirectUV.xMin = 0.f;
+  state.mIndirectUV.yMin = 0.f;
+#endif
   if (!IsIndirectTextured()) {
     BeginModelRender(state);
   } else {
@@ -4808,9 +4902,9 @@ void CElementGen::RenderModels() {
     orientation = mOrientation;
   }
   orientation = orientation * mGlobalOrientation;
-  bool constantRotation =
+  const bool constantRotation =
       mLoadedGenDesc->mPMRT != nullptr && mLoadedGenDesc->mPMRT->IsFastConstant();
-  CVector3f translation =
+  const CVector3f translation =
       (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mGlobalTranslation;
   CTransform4f rotation(CTransform4f::Identity());
   if (constantRotation) {
@@ -4830,10 +4924,10 @@ void CElementGen::RenderModels() {
     CTransform4f view(CGraphics::GetViewMatrix());
     view.SetTranslation(CVector3f::Zero());
     CTransform4f camera(view.GetQuickInverse() * mGlobalOrientation);
-    int count = mParticles.size();
+    const int count = mParticles.size();
     sortItems = static_cast< CParticleListItem* >(alloca(count * sizeof(CParticleListItem)));
     for (int i = 0; i < count; ++i) {
-      CParticle& particle = mParticles[i];
+      const CParticle& particle = mParticles[i];
       sortItems[i].mViewPoint =
           camera * (mTimeDeltaScale * (particle.mPos - particle.mPrevPos) + particle.mPrevPos);
       sortItems[i].mPartIdx = static_cast< ushort >(i);
@@ -4852,9 +4946,13 @@ void CElementGen::RenderModels() {
     CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
     CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
     CParticleGlobals::SetCurrentParticle(&particle);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(index));
+#else
     if (mEnableADV) {
       CParticleGlobals::SetParticleAccessParameters(mAdvValues[index].mValues);
     }
+#endif
     if (mLoadedGenDesc->mPMOP != nullptr) {
       mLoadedGenDesc->mPMOP->GetValue(frame, offset);
     }
@@ -5023,6 +5121,11 @@ void CElementGen::BuildParticleSystemBounds() {
         CVector3f(halfSize, halfSize, halfSize),
 #endif
         mGlobalScale);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    const CAABox box = CAABox(mAabbMin, mAabbMax)
+                           .GetTransformedAABox((mGlobalScaleTransform * mGlobalOrientation) *
+                                                mLocalScaleTransform);
+#else
 #if RSTL_PRIME1
     const
 #endif
@@ -5030,6 +5133,7 @@ void CElementGen::BuildParticleSystemBounds() {
             .GetTransformedAABox((mGlobalScaleTransform * mGlobalOrientation) *
                                  mLocalScaleTransform);
     const CAABox box = transformed;
+#endif
     mSystemBounds = CAABox(box.GetMinPoint() + mGlobalTranslation - extent,
                            box.GetMaxPoint() + mGlobalTranslation + extent);
   } else {
