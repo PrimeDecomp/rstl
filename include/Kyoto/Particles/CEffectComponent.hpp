@@ -53,7 +53,7 @@ private:
   uint mFlags;
 };
 #if !RSTL_PRIME1
-CHECK_SIZEOF(CEffectComponent, 0x1c)
+CHECK_SIZEOF(CEffectComponent, RSTL_CORRUPTION ? 0x28 : 0x1c)
 #endif
 
 #endif // _CEFFECTCOMPONENT

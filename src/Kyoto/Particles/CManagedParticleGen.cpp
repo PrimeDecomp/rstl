@@ -9,7 +9,7 @@
 
 CManagedParticleGen::CManagedParticleGen(const CToken& effect, const CDependencyGroupToken& group)
 : mEffect(effect)
-, mTag(mEffect.GetTag())
+, mAssetTag(mEffect.GetTag())
 , mDependencies(group)
 , mGenerator(nullptr)
 , mMaxIdleTime(0.2f)
@@ -102,7 +102,7 @@ void CManagedParticleGen::Unload() {
 
 void CManagedParticleGen::CreateGenerator() {
   CParticleGen* gen;
-  switch (mTag.type) {
+  switch (mAssetTag.type) {
   case 'PART': {
     TLockedToken< CGenDescription > desc(mEffect);
     gen = rs_new CElementGen(desc, CElementGen::kMOT_Normal, CElementGen::kOSF_One);
