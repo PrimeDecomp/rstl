@@ -6,6 +6,7 @@
 #endif
 
 #include "rstl/RstlVersions.h"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Basics/CStopwatch.hpp"
 #include "Kyoto/CRandom16.hpp"
 #include "Kyoto/Graphics/CGX.hpp"
@@ -41,6 +42,14 @@
 #include <rstl/alloca.hpp>
 #include "math.h"
 #include "dolphin/gx.h"
+
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+#define PARTICLE_VTX_ATTR_FMT CGX::SetVtxAttrFmt
+#define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (corruption)
+#else
+#define PARTICLE_VTX_ATTR_FMT GXSetVtxAttrFmt
+#define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (other)
+#endif
 
 #if RSTL_PRIME1
 #ifdef __MWERKS__
@@ -84,7 +93,7 @@ int CElementGen::mParticleSystemAliveCount;
 #if RSTL_PRIME1
 
 bool CElementGen::sMoveRedToAlphaBuffer;
-#else
+#elif !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
 bool CElementGen::sEnableAlphaModulation;
 #endif
 
@@ -92,9 +101,15 @@ bool CElementGen::sSubtractBlend;
 #if RSTL_PRIME1
 double CElementGen::kTickTime = 1 / 60.0;
 ushort CElementGen::sSeed = 99;
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+bool CElementGen::sDisableRendering;
+bool CElementGen::sLogSlowWarmup = true;
 #endif
 
 static bool sStaticListInitialized;
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+bool CElementGen::sMoveRedToAlphaBuffer;
+#endif
 
 // Guessed name, correlated with Prime's back-to-front particle ordering.
 struct CParticleListItemViewPointComp {
@@ -144,6 +159,9 @@ CElementGen::CElementGen(TToken< CGenDescription > description, EModelOrientatio
 , mRandomSeed(sSeed)
 , mGeneratorRate(1.f)
 , mTranslation(CVector3f::Zero())
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+, mTranslationVelocity(CVector3f::Zero())
+#endif
 , mGlobalTranslation(CVector3f::Zero())
 , mPOFS(CVector3f::Zero())
 // TODO: verify that this Prime/Echoes difference is real
@@ -234,7 +252,9 @@ CElementGen::CElementGen(TToken< CGenDescription > description, EModelOrientatio
   mRandState.SetSeed(mRandomSeed);
   ++mParticleSystemAliveCount;
   mLIT_ = mLoadedGenDesc->mLIT_;
+#if RSTL_PARTICLE_AAPH
   mAAPH = mLoadedGenDesc->mAAPH;
+#endif
   mZBUF = mLoadedGenDesc->mZBUF;
   mORNT = mLoadedGenDesc->mORNT;
   mMBLR = mORNT ? false : mLoadedGenDesc->mMBLR;
@@ -625,11 +645,31 @@ void CElementGen::SetGlobalOrientAndTrans(const CTransform4f& xf) {
   SetGlobalTranslation(xf.GetTranslation());
 }
 
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+void CElementGen::SetEmitterVelocity(const CVector3f& velocity) {
+  mPreviousTranslation = rstl::optional_object< CVector3f >();
+  mTranslationVelocity = velocity;
+}
+#endif
+
 const bool CElementGen::Update(double dt) {
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  if (dt > FLT_EPSILON) {
+    if (mPreviousTranslation.valid()) {
+      const float inverseTime = 1.f / static_cast< float >(dt);
+      mTranslationVelocity = inverseTime * (mTranslation - *mPreviousTranslation);
+      mTranslationVelocity *= 1.f / 60.f;
+    }
+    mPreviousTranslation = mTranslation;
+  }
+#endif
   CParticleGlobals::SParticleSystem thisSystem('PART', this);
   if (mLoadedGenDesc->mPSWT && !mWarmedUp) {
     int pswt = 0;
     mLoadedGenDesc->mPSWT->GetValue(mCurFrame, pswt);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    CStopwatch sw;
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     InternalUpdate(kTickTime * pswt);
@@ -637,6 +677,17 @@ const bool CElementGen::Update(double dt) {
     InternalUpdate(skTickTime * pswt);
 #endif
     mWarmedUp = true;
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    if (sLogSlowWarmup) {
+      const int micros = sw.GetElapsedMicros();
+      if (micros >= 250) {
+        const TToken< CGenDescription >& description = mGenDesc;
+        RS_WARNING_DEBUGGER_PRINT(
+            "BUG THIS! Warmup on particle system %s for %d ticks; took %d us.\n",
+            description.GetTag().id.ToHexString().c_str(), pswt, micros);
+      }
+    }
+#endif
   }
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
@@ -729,7 +780,11 @@ bool CElementGen::InternalUpdate(double dt) {
       if (mLoadedGenDesc->mMAXP) {
         mLoadedGenDesc->mMAXP->GetValue(mCurFrame, mMAXP);
       }
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+      CreateNewParticles(genCount, mTranslationVelocity);
+#else
       CreateNewParticles(genCount);
+#endif
     }
 
     if (mTranslationDirty) {
@@ -1080,7 +1135,12 @@ void CElementGen::UpdateExistingParticles() {
   }
 }
 
-void CElementGen::CreateNewParticles(int count) {
+void CElementGen::CreateNewParticles(int count
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+                                     ,
+                                     const CVector3f& emitterVelocity
+#endif
+) {
   if (!sStaticListInitialized) {
     Initialize();
   }
@@ -1101,9 +1161,15 @@ void CElementGen::CreateNewParticles(int count) {
     genCount = mMAXP - mParticles.size();
   }
 #endif
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  if (genCount + mParticleAliveCount > 0x1000) {
+    genCount = 0x1000 - mParticleAliveCount;
+  }
+#else
   if (genCount + mParticleAliveCount > 0xa00) {
     genCount = 0xa00 - mParticleAliveCount;
   }
+#endif
 
   CGlobalRandom gr(mRandState);
   mParticles.reserve(genCount + mParticles.size());
@@ -1118,7 +1184,7 @@ void CElementGen::CreateNewParticles(int count) {
 #endif
     while (mAdvValues.size() < mAdvValues.capacity()) {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
       mAdvValues.push_back(CAdvancedValues());
 #else
       mAdvValues.push_back_unsafe(CAdvancedValues());
@@ -1134,6 +1200,10 @@ void CElementGen::CreateNewParticles(int count) {
 #if RSTL_PARTICLE_VELOCITY_SCALED_TRANSLATION
   const CVector3f scaledTranslation =
       (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation;
+#endif
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+
+  const CVector3f velocityStep = (1.f / count) * emitterVelocity;
 #endif
 
   for (int i = 0; i < genCount; ++i) {
@@ -1187,6 +1257,17 @@ void CElementGen::CreateNewParticles(int count) {
 #endif
 
     particle.mEndFrame += mCurFrame;
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+    float inheritedVelocity = 0.f;
+    if (mLoadedGenDesc->mISVF) {
+      mLoadedGenDesc->mISVF->GetValue(0, inheritedVelocity);
+    }
+    float velocityOffset = 0.f;
+    if (mLoadedGenDesc->mSVEO) {
+      mLoadedGenDesc->mSVEO->GetValue(0, velocityOffset);
+    }
+    velocityOffset *= -1.f;
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     if (CColorElement* colr = mLoadedGenDesc->mCOLR) {
@@ -1202,6 +1283,18 @@ void CElementGen::CreateNewParticles(int count) {
         mLoadedGenDesc->mEMTR->GetValue(mCurFrame, particle.mPos, particle.mVel);
 #endif
 
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+      particle.mPos += i * (velocityOffset * velocityStep);
+      particle.mVel += inheritedVelocity * emitterVelocity;
+    } else {
+      particle.mPos = i * (velocityOffset * velocityStep);
+      particle.mVel = inheritedVelocity * emitterVelocity;
+    }
+    particle.mPos = mOrientation.Rotate(particle.mPos) +
+                    (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation +
+                    mPOFS;
+    particle.mVel = mOrientation.Rotate(particle.mVel);
+#else
       particle.mPos =
           mOrientation.Rotate(particle.mPos) +
           (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation + mPOFS;
@@ -1219,6 +1312,7 @@ void CElementGen::CreateNewParticles(int count) {
 
       particle.mVel = CVector3f::Zero();
     }
+#endif
 
     particle.mPrevPos = particle.mPos;
 #if !RSTL_PRIME1
@@ -1719,7 +1813,11 @@ void CElementGen::SetParticleEmission(bool emission) {
 void CElementGen::ForceParticleCreation(int count) {
   CParticleGlobals::SParticleSystem thisSystem('PART', this);
   CParticleGlobals::SetEmitterTime(mCurFrame);
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  CreateNewParticles(count, mTranslationVelocity);
+#else
   CreateNewParticles(count);
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
   CParticleGlobals::SetCurrentParticleSystem(thisSystem.mPrev);
@@ -2197,7 +2295,54 @@ static inline void SetParticleTevScale(CTevCombiners::ETevScale scale) {
 }
 #endif
 
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+void CElementGen::SetParticleBlendMode(int mode) {
+  if (mode == 1) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (!mode) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 2) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 3) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_One, kLO_Clear);
+  } else if (mode == 4) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 5) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 6) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 7) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_None, kBF_One, kBF_Zero, kLO_Clear);
+  } else if (mode == 8) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 9) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 10) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  }
+  if (mode == 2) {
+    CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
+  } else {
+    CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+  }
+}
+
+#endif
 void CElementGen::RenderParticles() {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
+#endif
   CGlobalRandom gr(mRandState);
 #if RSTL_PRIME1
   if (IsIndirectTextured()) {
@@ -2236,7 +2381,9 @@ void CElementGen::RenderParticles() {
     CGraphics::SetModelMatrix(systemModelMatrix);
   }
 
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+#endif
 
   bool constUVs = true;
 
@@ -2301,8 +2448,15 @@ void CElementGen::RenderParticles() {
     }
 #endif
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+    if (constUVs) {
+      mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
+    }
+#else
     mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
     constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+#endif
   } else {
     CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvPassthru);
 #if RSTL_PRIME1
@@ -2316,6 +2470,32 @@ void CElementGen::RenderParticles() {
       {GX_VA_TEX0, GX_DIRECT},
       {GX_VA_NULL, GX_NONE},
   };
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  int blendMode = 0;
+  mLoadedGenDesc->mPBDM->GetValue(mCurFrame, blendMode);
+  CGraphics::SetDepthWriteMode(mZTest, kE_LEqual, mZBUF);
+  CGX::SetVtxDescv(sVtxDescList);
+  if (sSubtractBlend) {
+    CGX::SetBlendMode(GX_BM_SUBTRACT, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+  } else {
+    SetParticleBlendMode(blendMode);
+  }
+
+  CGX::SetNumTevStages(1);
+  CGX::SetNumTexGens(1);
+  CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+  CGX::SetNumChans(1);
+  CGraphics::SetLightingModeAndColor(3, CColor(0u));
+  CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
+
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+  if (constUVs) {
+    CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
+  } else {
+    CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+  }
+#else
   CGX::SetVtxDescv(sVtxDescList);
 
 #if RSTL_PRIME1
@@ -2387,6 +2567,7 @@ void CElementGen::RenderParticles() {
   } else {
     GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   }
+#endif
 
   int particleCount = mParticles.size();
   int mbspVal = rstl::max_val(1, mMBSP);
@@ -2872,10 +3053,12 @@ void CElementGen::RenderParticles() {
   }
 
   CGX::End();
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (modulateAlpha) {
     GXSetTevSwapMode(static_cast< GXTevStageID >(nextStage - 1), GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
-#if !RSTL_PRIME1
+#endif
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_TRUE);
   }
@@ -2893,6 +3076,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
                                               const CTransform4f* localScale
 #endif
 ) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
+#endif
   CTransform4f viewCopy(CGraphics::GetViewMatrix());
   CTransform4f systemModelMatrix(viewCopy);
   systemModelMatrix.SetTranslation(CVector3f::Zero());
@@ -2911,7 +3097,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   CGraphics::SetModelMatrix(systemModelMatrix);
   CGraphics::SetCullMode(kCM_None);
   CGraphics::SetDepthWriteMode(true, kE_LEqual, false);
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+#endif
   CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvModulate);
   CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
 
@@ -2919,7 +3107,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #if RSTL_PRIME1
   const bool modulateAlpha = sMoveRedToAlphaBuffer;
   SUVElementSet uvs;
-#else
+#elif !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   const bool modulateAlpha = sEnableAlphaModulation;
 #endif
 
@@ -2940,6 +3128,16 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       {GX_VA_NULL, GX_NONE},
   };
   CGX::SetVtxDescv(sVtxDescList);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGX::SetNumChans(1);
+  CGX::SetNumTevStages(1);
+  CGX::SetNumTexGens(1);
+  CGraphics::SetLightingMode(3);
+  CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+#else
 #if RSTL_PRIME1
   int activeCount;
 #endif
@@ -2971,10 +3169,14 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
   GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
   GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+#endif
 
   int totalParticles = 0;
 #if !RSTL_PRIME1
   CTevCombiners::ETevScale scales[8];
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  int blendModes[8];
+#endif
   rstl::reserved_vector< CColor, 8 > colors;
 #endif
 
@@ -3002,6 +3204,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
     } else {
       scales[i] = CTevCombiners::kTS_Scale1;
     }
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    desc->mPBDM->GetValue(gen->GetEmitterTime(), blendModes[i]);
+#endif
     colors.push_back(gen->GetModulationColor());
 #endif
   }
@@ -3070,9 +3275,14 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #if RSTL_PRIME1
       CGenDescription* desc = gens[map]->mLoadedGenDesc;
       genDesc = desc;
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      genDesc = gen->mLoadedGenDesc;
 #else
       genDesc = gens[map]->mLoadedGenDesc;
 #endif
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      SetParticleBlendMode(blendModes[i]);
+#else
       if (!modulateAlpha) {
         if (genDesc->mAAPH) {
           CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
@@ -3082,6 +3292,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       } else {
         CGX::SetTevOrder(stage, GX_TEXCOORD0, static_cast< GXTexMapID >(map), GX_COLOR_NULL);
       }
+#endif
 
       CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, static_cast< GXTexMapID >(map), GX_COLOR0A0);
       lastMap = map;
@@ -3109,12 +3320,16 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
     CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
     CParticleGlobals::UpdateParticleLifetimeTweenValues(elapsed);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    CParticleGlobals::SetCurrentParticle(&particle);
+    CParticleGlobals::SetParticleAccessParameters(gen->ParticleAdditionalData(item.mPartIdx));
+#endif
 
 #if !RSTL_PRIME1
     if (!oriented) {
       if (packedUV) {
         packedUV = false;
-        GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+        PARTICLE_VTX_ATTR_FMT(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
       }
 #endif
 
@@ -3135,7 +3350,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       GXColor1u32(color);
       GXTexCoord2f32(uvs.xMax, uvs.yMax);
       GXPosition3f32(viewPoint.GetX() + (sinT - cosT), viewPoint.GetY(),
-                     viewPoint.GetZ() + (cosT + sinT));
+                     viewPoint.GetZ() + IF_PARTICLE_CORRUPTION_ELSE(sinT + cosT, cosT + sinT));
       GXColor1u32(color);
       GXTexCoord2f32(uvs.xMin, uvs.yMax);
       GXPosition3f32(viewPoint.GetX() - (sinT + cosT), viewPoint.GetY(),
@@ -3152,8 +3367,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       const bool constantUV = genDesc->mTEXR && genDesc->mTEXR->HasConstantUV();
       if (constantUV && !packedUV) {
         packedUV = true;
-        GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
+        PARTICLE_VTX_ATTR_FMT(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
       }
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      int particleIdx = item.mPartIdx;
+#endif
 #endif
 
     CGX::Begin(GX_QUADS, GX_VTXFMT6, 4);
@@ -3219,6 +3437,10 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
         const int frame = gen->GetEmitterTime() - particle.mStartFrame - 1;
         CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
         CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+        CParticleGlobals::SetCurrentParticle(&particle);
+        CParticleGlobals::SetParticleAccessParameters(gen->ParticleAdditionalData(particleIdx));
+#endif
         gen->mLoadedGenDesc->mTEXR->GetValueUV(frame, uvs);
         position += 0.5f * width;
         position += 0.5f * length;
@@ -3288,10 +3510,12 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   }
 #endif
 
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (modulateAlpha) {
     GXSetTevSwapMode(stage, GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
-#if !RSTL_PRIME1
+#endif
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_TRUE);
   }
@@ -3301,11 +3525,18 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 }
 
 void CElementGen::RenderParticlesIndirectTexture() {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
+#endif
 #if !RSTL_PRIME1
   CGlobalRandom gr(mRandState);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::DisableAlphaUpdate(0);
+#else
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_FALSE);
   }
+#endif
 #endif
 
   CTransform4f systemViewCopy(CGraphics::GetViewMatrix());
@@ -3315,6 +3546,12 @@ void CElementGen::RenderParticlesIndirectTexture() {
                    systemViewCopy * mLocalScaleTransform;
   CGraphics::SetModelMatrix(systemViewCopy);
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  int blendMode = 0;
+  mLoadedGenDesc->mPBDM->GetValue(mCurFrame, blendMode);
+  CGX::SetZMode(mZTest, GX_LEQUAL, mZBUF);
+  SetParticleBlendMode(blendMode);
+#else
   CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
 
   if (mAAPH) {
@@ -3324,6 +3561,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
     CGX::SetZMode(true, GX_LEQUAL, mZBUF);
     CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   }
+#endif
 
   SUVElementSet uvs;
   uvs.xMin = 0.f;
@@ -3342,8 +3580,15 @@ void CElementGen::RenderParticlesIndirectTexture() {
   CTexture* cachedTex = *texToken;
 
   bool constTexr = mLoadedGenDesc->mTEXR->HasConstantTexture();
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  bool constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+  if (constUVs) {
+    mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
+  }
+#else
   mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
   bool constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+#endif
 
   TToken< CTexture > indTexToken =
       mLoadedGenDesc->mTIND->GetValueTexture(mCurFrame - mParticles[0].mStartFrame);
@@ -3352,7 +3597,13 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
   bool constIndTexr = mLoadedGenDesc->mTIND->HasConstantTexture();
   bool constIndUVs = mLoadedGenDesc->mTIND->HasConstantUV();
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  if (constIndUVs) {
+    mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvsInd);
+  }
+#else
   mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvsInd);
+#endif
 
   CGX::SetNumTexGens(3);
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
@@ -3392,8 +3643,12 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
   CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   CGX::SetNumChans(1);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::SetLightingMode(3);
+#else
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
 
   CParticleListItem* sortItems = nullptr;
   int particleCount = mParticles.size();
@@ -3426,7 +3681,12 @@ void CElementGen::RenderParticlesIndirectTexture() {
   CGX::SetVtxDescv(skIndVtxDescList);
 
   for (int i = 0; i < particleCount; ++i) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    int particleIdx = SORT ? sortItems[i].mPartIdx : i;
+    CParticle* particle = &mParticles[particleIdx];
+#else
     CParticle* particle = SORT ? &mParticles[sortItems[i].mPartIdx] : &mParticles[i];
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
     const CVector3f viewPoint =
@@ -3464,6 +3724,21 @@ void CElementGen::RenderParticlesIndirectTexture() {
       }
     }
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    if (!constUVs || !constIndUVs) {
+      int partFrame = mCurFrame - particle->mStartFrame - 1;
+      CParticleGlobals::SetParticleLifetime(particle->mEndFrame - particle->mStartFrame);
+      CParticleGlobals::UpdateParticleLifetimeTweenValues(partFrame);
+      CParticleGlobals::SetCurrentParticle(particle);
+      CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(particleIdx));
+      if (!constUVs) {
+        mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle->mStartFrame, uvs);
+      }
+      if (!constIndUVs) {
+        mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - particle->mStartFrame, uvsInd);
+      }
+    }
+#else
     if (!constUVs) {
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[i].mStartFrame, uvs);
     }
@@ -3471,6 +3746,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
     if (!constIndUVs) {
       mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - mParticles[i].mStartFrame, uvsInd);
     }
+#endif
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -3623,8 +3899,17 @@ void CElementGen::RenderParticlesIndirectTexture() {
 #endif
 #else
     int bufSize = CGraphics::GetSpareBufferSize();
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    size_t texBufSize =
+        GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale,
+                           clipRect.GetHeight() >> indScale, GX_TF_RGB565, GX_FALSE, 0);
+    if (texBufSize > bufSize) {
+      rs_console_printf("Ind particle %d by %d too big - not drawn.\n", clipRect.GetWidth(),
+                        clipRect.GetHeight());
+#else
     if (GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
                            GX_TF_RGB565, GX_FALSE, 0) > bufSize) {
+#endif
       continue;
 #endif
       }
@@ -3675,7 +3960,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
   CGX::SetNumIndStages(0);
   CGX::SetTevDirect(GX_TEVSTAGE1);
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_TRUE);
   }
@@ -3685,6 +3970,8 @@ void CElementGen::RenderParticlesIndirectTexture() {
 void CElementGen::RenderLines() {
 #if RSTL_PRIME1
   bool hasModuColor = mModuColor.GetColor_u32() != 0xFFFFFFFF;
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGraphics::CAlphaContextsGuard alphaGuard;
 #endif
 
   CGlobalRandom gr(mRandState);
@@ -3698,6 +3985,12 @@ void CElementGen::RenderLines() {
   systemViewPointMatrix = CTransform4f::Translate(mGlobalTranslation) * mGlobalScaleTransform *
                           systemViewPointMatrix * mLocalScaleTransform;
   CGraphics::SetModelMatrix(systemViewPointMatrix);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  int blendMode = 0;
+  mLoadedGenDesc->mPBDM->GetValue(mCurFrame, blendMode);
+  CGraphics::SetDepthWriteMode(mZTest, kE_LEqual, mZBUF);
+  SetParticleBlendMode(blendMode);
+#else
 
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
 
@@ -3708,6 +4001,7 @@ void CElementGen::RenderLines() {
     CGraphics::SetDepthWriteMode(true, kE_LEqual, true);
     CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
   }
+#endif
 
   bool constUVs = true;
   SUVElementSet uvs;
@@ -3739,15 +4033,33 @@ void CElementGen::RenderLines() {
           CTevCombiners::AlphaPass(CTevCombiners::kAS_Zero, CTevCombiners::kAS_PreviousAlpha,
                                    CTevCombiners::kAS_RasterAlpha, CTevCombiners::kAS_Zero));
       CGraphics::SetTevOp(kTS_Stage1, ModulatePreviousTEVWithRasColor);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      CGX::SetNumTevStages(2);
+#endif
     } else {
       CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      CGX::SetNumTevStages(1);
+#endif
     }
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    CGX::SetNumTexGens(1);
+    constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+    if (constUVs) {
+      mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
+    }
+#else
     mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, uvs);
     constUVs = mLoadedGenDesc->mTEXR->HasConstantUV();
+#endif
   } else {
     CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvPassthru);
     CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    CGX::SetNumTevStages(1);
+    CGX::SetNumTexGens(0);
+#endif
   }
 
   static const GXVtxDescList skDescList[] = {
@@ -3768,10 +4080,15 @@ void CElementGen::RenderLines() {
     CGX::SetNumChans(1);
   }
 
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+  CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP0, GX_COLOR0A0);
+  CGraphics::SetLightingMode(3);
+#else
   CGX::SetNumTexGens(1);
   CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
 
   if (widtConst) {
@@ -3790,6 +4107,13 @@ void CElementGen::RenderLines() {
     CParticle& particle = mParticles[i];
 
     if (!constUVs) {
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      int partFrame = mCurFrame - particle.mStartFrame - 1;
+      CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
+      CParticleGlobals::UpdateParticleLifetimeTweenValues(partFrame);
+      CParticleGlobals::SetCurrentParticle(&particle);
+      CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(i));
+#endif
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame, uvs);
     }
 
@@ -4070,30 +4394,47 @@ void CElementGen::RenderModels() {
 }
 #else
 void CElementGen::BeginModelRender(SModelRenderState& state) {
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  CGraphics::DisableAlphaUpdate(0);
+#else
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_FALSE);
   }
 
+#endif
   if (mModelsUseLights) {
     CGraphics::SetLightState(mBackupLightActive);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+    CGraphics::SetLightingMode(1);
+  } else {
+    CGraphics::SetLightingMode(0);
+#else
   } else {
     CGraphics::SetAmbientColor(CColor::White());
+#endif
   }
   if (!mLoadedGenDesc->mPMUS) {
     return;
   }
+#if !RSTL_PARTICLE_MODEL_BLEND_MODE
 
   state.mModulateAlpha =
       sEnableAlphaModulation && mLoadedGenDesc->mPMAB && mLoadedGenDesc->mTEXR != nullptr;
+#endif
 
   if (mLoadedGenDesc->mPMAB) {
     CGraphics::SetDepthWriteMode(true, kE_LEqual, false);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+    CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+#else
     if (state.mModulateAlpha) {
       CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_One, kLO_Clear);
     } else {
       CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
       CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
     }
+#endif
   } else {
     CGraphics::SetDepthWriteMode(true, kE_LEqual, mZBUF);
 
@@ -4109,6 +4450,13 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
     texture->Load(GX_TEXMAP0, CTexture::kCM_Repeat);
 
     CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvModulate);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+    CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
+    state.mConstantUV = mLoadedGenDesc->mTEXR->HasConstantUV();
+    if (state.mConstantUV) {
+      mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mUV);
+    }
+#else
     if (state.mModulateAlpha) {
       CGX::SetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_CPREV, GX_CC_APREV, GX_CC_ZERO);
       CGX::SetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
@@ -4136,6 +4484,7 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
     }
     mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mUV);
     state.mConstantUV = mLoadedGenDesc->mTEXR->HasConstantUV();
+#endif
   } else {
     CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvPassthru);
     CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
@@ -4143,10 +4492,18 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
 }
 
 void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  CGraphics::DisableAlphaUpdate(0);
+#else
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_FALSE);
   }
+#endif
   CGraphics::SetCullMode(kCM_None);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  CGX::SetZMode(mZTest, GX_LEQUAL, mZBUF);
+  SetParticleBlendMode(state.mBlendMode);
+#else
   CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
   if (mAAPH) {
     CGX::SetZMode(true, GX_LEQUAL, false);
@@ -4155,17 +4512,31 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
     CGX::SetZMode(true, GX_LEQUAL, mZBUF);
     CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   }
+#endif
 
   TToken< CTexture > texture =
       mLoadedGenDesc->mTEXR->GetValueTexture(mCurFrame - mParticles[0].mStartFrame);
   texture->Load(GX_TEXMAP0, CTexture::kCM_Repeat);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  state.mConstantUV = mLoadedGenDesc->mTEXR->HasConstantUV();
+  if (state.mConstantUV) {
+    mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mUV);
+  }
+#else
   mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mUV);
   state.mConstantUV = mLoadedGenDesc->mTEXR->HasConstantUV();
+#endif
   TToken< CTexture > indirectTexture =
       mLoadedGenDesc->mTIND->GetValueTexture(mCurFrame - mParticles[0].mStartFrame);
   indirectTexture->Load(GX_TEXMAP2, CTexture::kCM_Repeat);
   state.mConstantIndirectUV = mLoadedGenDesc->mTIND->HasConstantUV();
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  if (state.mConstantIndirectUV) {
+    mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mIndirectUV);
+  }
+#else
   mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - mParticles[0].mStartFrame, state.mIndirectUV);
+#endif
 
   CGX::SetNumTexGens(3);
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
@@ -4194,9 +4565,13 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
   CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE1);
   CGX::SetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_APREV, GX_CA_RASA, GX_CA_ZERO);
   CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  CGraphics::SetLightingMode(3);
+#else
   CGX::SetNumChans(1);
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
   static const GXVtxDescList skDescList[] = {
       {GX_VA_POS, GX_DIRECT},  {GX_VA_CLR0, GX_DIRECT}, {GX_VA_TEX0, GX_DIRECT},
       {GX_VA_TEX1, GX_DIRECT}, {GX_VA_TEX2, GX_DIRECT}, {GX_VA_NULL, GX_NONE},
@@ -4209,8 +4584,19 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
   if (mLoadedGenDesc->mPMUS) {
     SUVElementSet& uvs = state.mUV;
     if (!state.mConstantUV) {
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+      const int frame = mCurFrame - particle.mStartFrame - 1;
+      CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
+      CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
+      CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
+      CParticleGlobals::SetParticleAccessParameters(
+          ParticleAdditionalData(&particle - mParticles.data()));
+      mLoadedGenDesc->mTEXR->GetValueUV(frame, uvs);
+#else
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame - 1, uvs);
+#endif
     }
+#if !RSTL_PARTICLE_MODEL_BLEND_MODE
     if (state.mModulateAlpha) {
       CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
       GXPosition3f32(0.5f, 0.f, 0.5f);
@@ -4231,7 +4617,9 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
 
       GXTexCoord2f32(uvs.xMax, uvs.yMin);
       CGX::End();
-    } else {
+    } else
+#endif
+    {
       CGraphics::StreamBegin(kP_Quads);
       CGraphics::StreamColor(color.GetColor_u32());
 
@@ -4247,6 +4635,18 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
     }
   } else {
     CModel* model = mLoadedGenDesc->mPMDL->GetObject();
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+    CGraphics::DisableDestinationAlpha(0);
+    if (sSubtractBlend) {
+      model->Draw(CModelFlags::AlphaBlended(0.5f));
+    } else if (mLoadedGenDesc->mPMAB) {
+      model->Draw(CModelFlags::Additive(color));
+    } else if (color.GetAlpha() == 1.f) {
+      model->Draw(CModelFlags(CModelFlags::kT_One, color));
+    } else {
+      model->Draw(CModelFlags(CModelFlags::kT_Blend, color));
+    }
+#else
     if (sSubtractBlend) {
       model->Draw(CModelFlags::AlphaBlended(0.5f).DepthCompareUpdate(true, false));
     } else if (mLoadedGenDesc->mPMAB) {
@@ -4262,12 +4662,30 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
                               color)
                       .DepthCompareUpdate(true, false));
     }
+#endif
   }
 }
 
 void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CColor& color,
                                               const CParticle& particle) {
   SUVElementSet& uvs = state.mUV;
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  SUVElementSet& indirectUVs = state.mIndirectUV;
+  if (!state.mConstantUV || !state.mConstantIndirectUV) {
+    const int frame = mCurFrame - particle.mStartFrame - 1;
+    CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
+    CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
+    CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
+    CParticleGlobals::SetParticleAccessParameters(
+        ParticleAdditionalData(&particle - mParticles.data()));
+    if (!state.mConstantUV) {
+      mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame, uvs);
+    }
+    if (!state.mConstantIndirectUV) {
+      mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - particle.mStartFrame, indirectUVs);
+    }
+  }
+#else
   if (!state.mConstantUV) {
     mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame, uvs);
   }
@@ -4275,6 +4693,7 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
   if (!state.mConstantIndirectUV) {
     mLoadedGenDesc->mTIND->GetValueUV(mCurFrame - particle.mStartFrame, indirectUVs);
   }
+#endif
 
   CGraphics::CClippedScreenQuad clip = CGraphics::ClipScreenQuadFromMS(
       CVector3f(0.5f, 0.f, 0.5f), CVector3f(-0.5f, 0.f, 0.5f), CVector3f(-0.5f, 0.f, -0.5f),
@@ -4288,10 +4707,20 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
   GXSetTexCopyDst(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565,
                   halfSize != 0 ? GX_TRUE : GX_FALSE);
   int bufferSize = CGraphics::GetSpareBufferSize();
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  const size_t textureSize = GXGetTexBufferSize(
+      clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565, false, 0);
+  if (textureSize > bufferSize) {
+    rs_console_printf("Ind particle %d by %d too big - not drawn.\n", clip.GetWidth(),
+                      clip.GetHeight());
+    return;
+  }
+#else
   if (GXGetTexBufferSize(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565,
                          GX_FALSE, 0) > bufferSize) {
     return;
   }
+#endif
   bool useVideoFilter = CGraphics::GetUseVideoFilter();
   CGraphics::SetUseVideoFilter(false);
   GXCopyTex(dest, GX_FALSE);
@@ -4327,27 +4756,37 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
 
 void CElementGen::EndModelRender(const SModelRenderState& state) const {
   if (mModelsUseLights) {
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+    CGraphics::SetLightingMode(0);
+#else
     CGraphics::DisableAllLights();
+#endif
   }
 
   CGraphics::SetCullMode(kCM_Front);
   CTevCombiners::ResetStates();
+#if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (state.mModulateAlpha) {
     GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
+#endif
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
+#if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_TRUE);
   }
+#endif
 }
 
 void CElementGen::EndIndirectModelRender(const SModelRenderState& state) {
   CGraphics::SetCullMode(kCM_Front);
   CGX::SetNumIndStages(0);
   CGX::SetTevDirect(GX_TEVSTAGE1);
+#if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (sMoveRedToAlphaBuffer) {
     GXSetAlphaUpdate(GX_TRUE);
   }
+#endif
 }
 
 void CElementGen::RenderModels() {
@@ -4740,7 +5179,7 @@ bool CElementGen::IsIndirectTextured() const {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 bool CElementGen::GetParticleEmission() const { return mParticleEmission; }
-#else
+#elif !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
 float* CElementGen::ParticleAdditionalData(uint index) {
   return mEnableADV ? mAdvValues[index].mValues : nullptr;
 }
@@ -4755,4 +5194,16 @@ const CVector3f& CElementGen::GetGlobalTranslation() const { return mGlobalTrans
 const CElementGen::CAdvancedValues* CElementGen::GetParticleAdditionalData(uint index) const {
   return mEnableADV ? &mAdvValues[index] : nullptr;
 }
+#endif
+#if RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
+
+float* CElementGen::ParticleAdditionalData(uint index) {
+  return mEnableADV ? mAdvValues[index].mValues : nullptr;
+}
+
+uint CElementGen::Get4CharId() const { return 'PART'; }
+
+const CVector3f& CElementGen::GetGlobalScale() const { return mGlobalScale; }
+
+const CTransform4f& CElementGen::GetOrientation() const { return mOrientation; }
 #endif
