@@ -7,7 +7,7 @@
 
 #include "Kyoto/Graphics/CColor.hpp"
 
-#if defined(__MWERKS__) && RSTL_KYOTO_MODEL_FLAGS_CPP_EXTENSIONS
+#ifdef __MWERKS__
 #pragma cpp_extensions on
 #endif
 
@@ -330,7 +330,7 @@ inline CModelFlags::CModelFlags(RSTL_PRIME1_CONST ETrans trans, RSTL_PRIME1_CONS
 #endif
 , mColor(1.f, 1.f, 1.f, rgba) {
 }
-#if defined(__MWERKS__) && RSTL_KYOTO_MODEL_FLAGS_CPP_EXTENSIONS
+#ifdef __MWERKS__
 #pragma cpp_extensions reset
 #endif
 

@@ -1186,7 +1186,7 @@ void CElementGen::CreateNewParticles(int count
 #endif
     while (mAdvValues.size() < mAdvValues.capacity()) {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+#if RSTL_PRIME1
       mAdvValues.push_back(CAdvancedValues());
 #else
       mAdvValues.push_back_unsafe(CAdvancedValues());
@@ -1649,8 +1649,6 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(icsToken));
-#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      mActivePartChildren.push_back(ConstructChildParticleSystem(icsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(icsToken, 'PART', sSeed));
 #endif
@@ -1667,8 +1665,6 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(iitsToken));
-#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      mActivePartChildren.push_back(ConstructChildParticleSystem(iitsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(iitsToken, 'PART', sSeed));
 #endif
@@ -1708,11 +1704,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
           CParticleGen* child =
               ConstructChildParticleSystem(*info.GetToken(), info.GetType(), seed);
           if (child) {
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-            mActivePartChildren.push_back(child);
-#else
             mActivePartChildren.push_back_unsafe(child);
-#endif
 #endif
       }
 #if RSTL_PRIME1
@@ -1748,8 +1740,6 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       mActivePartChildren.push_back(ConstructChildParticleSystem(idtsToken));
-#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      mActivePartChildren.push_back(ConstructChildParticleSystem(idtsToken, 'PART', sSeed));
 #else
       mActivePartChildren.push_back_unsafe(ConstructChildParticleSystem(idtsToken, 'PART', sSeed));
 #endif
@@ -1778,7 +1768,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 #endif
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+#if RSTL_PRIME1
     mActivePartChildren.push_back(swoosh);
 #else
       mActivePartChildren.push_back_unsafe(swoosh);
@@ -1809,7 +1799,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 || RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+#if RSTL_PRIME1
     mActivePartChildren.push_back(electric);
 #else
       mActivePartChildren.push_back_unsafe(electric);
@@ -3284,17 +3274,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   for (int i = 0; i < count; ++i) {
     CElementGen* gen = gens[i];
     const int numParticles = gen->GetParticleCount();
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-    const float timeDelta = gen->mTimeDeltaScale;
-#else
     const float timeDelta = gen->GetTimeDeltaScale();
-#endif
     for (int j = 0; j < numParticles; ++j) {
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      CParticle& particle = gen->mParticles[j];
-#else
       CParticle& particle = gen->mParticles[static_cast< uint >(j)];
-#endif
       if (particle.mEndFrame == -1) {
         continue;
       }
@@ -3339,11 +3321,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
   for (int i = 0; i < activeCount; ++i) {
     const CTexturedParticleListItem& item = sortItems[i];
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-    int map = item.mTexMapIdx;
-#else
     const ushort map = item.mTexMapIdx;
-#endif
 
     if (lastMap != map) {
       gen = gens[map];
@@ -3352,8 +3330,6 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #if RSTL_PRIME1
       CGenDescription* desc = gens[map]->mLoadedGenDesc;
       genDesc = desc;
-#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-          genDesc = gen->mLoadedGenDesc;
 #else
       genDesc = gens[map]->mLoadedGenDesc;
 #endif
@@ -5121,11 +5097,6 @@ void CElementGen::BuildParticleSystemBounds() {
         CVector3f(halfSize, halfSize, halfSize),
 #endif
         mGlobalScale);
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-    const CAABox box = CAABox(mAabbMin, mAabbMax)
-                           .GetTransformedAABox((mGlobalScaleTransform * mGlobalOrientation) *
-                                                mLocalScaleTransform);
-#else
 #if RSTL_PRIME1
     const
 #endif
@@ -5133,7 +5104,6 @@ void CElementGen::BuildParticleSystemBounds() {
             .GetTransformedAABox((mGlobalScaleTransform * mGlobalOrientation) *
                                  mLocalScaleTransform);
     const CAABox box = transformed;
-#endif
     mSystemBounds = CAABox(box.GetMinPoint() + mGlobalTranslation - extent,
                            box.GetMaxPoint() + mGlobalTranslation + extent);
   } else {

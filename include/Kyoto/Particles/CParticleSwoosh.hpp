@@ -171,7 +171,7 @@ private:
   int mLENG;
   int mSIDE;
   GXPrimitive mPrim;
-  RSTL_PARTICLE_RANDOM_MUTABLE CRandom16 mRand;
+  mutable CRandom16 mRand;
   float mUpdateTime; // Guessed name
   float mRenderTime; // Guessed name
 

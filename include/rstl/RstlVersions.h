@@ -614,8 +614,6 @@
 // Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
 // and the disabled/enabled visibility masks.
 #define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
-// CModelFlags' inline functions are compiled with cpp_extensions on, except in Corruption.
-#define RSTL_KYOTO_MODEL_FLAGS_CPP_EXTENSIONS (!RSTL_CORRUPTION)
 // CModel keeps a texture list per material set (SShader); the Corruption prototype's keeps none.
 #define RSTL_KYOTO_MODEL_SHADER_SETS (RSTL_VERSION != RSTL_G2MEAB)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
@@ -961,12 +959,6 @@
 #define RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION (RSTL_CORRUPTION)
 // CElementGen::CParticle builds its default colour from one packed value in Corruption.
 #define RSTL_PARTICLE_PACKED_DEFAULT_COLOR (RSTL_CORRUPTION)
-// The swoosh and electric generators' random state is `mutable` before Corruption.
-#if RSTL_CORRUPTION
-#define RSTL_PARTICLE_RANDOM_MUTABLE
-#else
-#define RSTL_PARTICLE_RANDOM_MUTABLE mutable
-#endif
 // `const` on the swoosh record constructor's `active` parameter, which only Echoes declares.
 #if RSTL_ECHOES
 #define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST const
