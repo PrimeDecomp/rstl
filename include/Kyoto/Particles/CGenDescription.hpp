@@ -152,9 +152,9 @@ public:
   int mDFLG;
 #endif
 };
-CHECK_SIZEOF(CGenDescription, RSTL_PRIME1                          ? 0x12c
-                               : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x15c
-                               : RSTL_PARTICLE_BOUNDS_MODES        ? 0x150
-                                                                   : 0x148)
+CHECK_SIZEOF(CGenDescription, RSTL_PRIME1                         ? 0x12c
+                              : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x15c
+                              : RSTL_PARTICLE_BOUNDS_MODES        ? 0x150
+                                                                  : 0x148)
 
 #endif // _CGENDESCRIPTION

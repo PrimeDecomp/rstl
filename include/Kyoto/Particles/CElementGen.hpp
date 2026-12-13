@@ -107,7 +107,7 @@ public:
     , mPrevPos(mPos)
     , mVel(mPrevPos)
 #if RSTL_PARTICLE_PACKED_DEFAULT_COLOR
-    , mColor(0xffff00ff) {}
+    , mColor(0xffff00ff){}
 #else
     , mColor(static_cast< uchar >(255), 0, 255, 255) {}
 #endif
@@ -482,7 +482,7 @@ public:
 #endif
 
 };
-CHECK_SIZEOF(CElementGen, RSTL_PRIME1                      ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : 0x340)
+CHECK_SIZEOF(CElementGen, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : 0x340)
                           : RSTL_PARTICLE_EMITTER_VELOCITY ? 0x350
                                                            : 0x338)
 

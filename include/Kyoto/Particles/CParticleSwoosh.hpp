@@ -205,7 +205,7 @@ private:
   static uint mSwooshAliveCount;
 };
 
-CHECK_SIZEOF(CParticleSwoosh, RSTL_PRIME1                          ? (RSTL_VERSION >= RSTL_R3IJ ? 0x200 : 0x210)
+CHECK_SIZEOF(CParticleSwoosh, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x200 : 0x210)
                               : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x288
                                                                   : 0x218)
 

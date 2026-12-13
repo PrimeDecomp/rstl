@@ -29,7 +29,8 @@ CParticleSortedSystem::CParticleSortedSystem(TToken< CSortedParticleSystemDescri
 , mGlobalTranslation(CVector3f::Zero())
 , mGlobalScale(CVector3f::Zero())
 , mGlobalOrientation(CTransform4f::Identity())
-, mBounds(CAABox::MakeMaxInvertedBox()) {}
+, mBounds(CAABox::MakeMaxInvertedBox()) {
+}
 
 CParticleSortedSystem::~CParticleSortedSystem() {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
@@ -275,4 +276,3 @@ int CParticleSortedSystem::GetEmitterTime() const { return mCurFrame; }
 int CParticleSortedSystem::GetParticleCount() const { return mParticleCount; }
 
 bool CParticleSortedSystem::GetParticleEmission() const { return mParticleEmission; }
-

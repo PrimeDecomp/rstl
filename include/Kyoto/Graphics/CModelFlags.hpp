@@ -206,9 +206,9 @@ public:
   CModelFlags DepthForwards() const {
     return CModelFlags(*this, (GetOtherFlags() & ~(
 #if RSTL_KYOTO_MODEL_FLAGS_VISIBILITY
-                                                      kF_NoDepthCompare |
+                                                     kF_NoDepthCompare |
 #endif
-                                                      kF_DepthGreater | kF_DepthNonInclusive)) |
+                                                     kF_DepthGreater | kF_DepthNonInclusive)) |
                                   kF_Unknown100 | kF_Unknown200);
   }
   CModelFlags DrawNormal(bool draw) const {
@@ -316,9 +316,7 @@ public:
 #endif
   CColor mColor;
 };
-CHECK_SIZEOF(CModelFlags, RSTL_PRIME1                         ? 0x8
-                          : RSTL_KYOTO_MODEL_FLAGS_VISIBILITY ? 0x10
-                                                              : 0xc)
+CHECK_SIZEOF(CModelFlags, RSTL_PRIME1 ? 0x8 : RSTL_KYOTO_MODEL_FLAGS_VISIBILITY ? 0x10 : 0xc)
 
 inline CModelFlags::CModelFlags(RSTL_PRIME1_CONST ETrans trans, RSTL_PRIME1_CONST float rgba)
 : mBlendMode(trans)

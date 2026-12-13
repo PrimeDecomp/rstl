@@ -53,7 +53,7 @@ public:
   rstl::optional_object< TCachedToken< CGenDescription > > mEPSM;
   bool mZERY;
 };
-CHECK_SIZEOF(CElectricDescription, RSTL_PRIME1                          ? 0x74
+CHECK_SIZEOF(CElectricDescription, RSTL_PRIME1                         ? 0x74
                                    : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x80
                                                                        : 0x7c)
 

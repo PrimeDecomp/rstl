@@ -21,10 +21,12 @@ private:
 };
 
 #if RSTL_KYOTO_BUFFER_FACTORIES
-CFactoryFnReturn FParticleElectricDataFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
-                                              int size, const CVParamTransfer& transfer);
+CFactoryFnReturn FParticleElectricDataFactory(const SObjectTag& tag,
+                                              const rstl::auto_ptr< uchar >& buffer, int size,
+                                              const CVParamTransfer& transfer);
 #else
-RSTL_PRIME1_CONST CFactoryFnReturn FParticleElectricDataFactory(const SObjectTag& tag, CInputStream& in,
+RSTL_PRIME1_CONST CFactoryFnReturn FParticleElectricDataFactory(const SObjectTag& tag,
+                                                                CInputStream& in,
                                                                 const CVParamTransfer& transfer);
 #endif
 

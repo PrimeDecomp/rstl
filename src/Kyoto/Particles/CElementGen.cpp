@@ -1166,9 +1166,9 @@ void CElementGen::CreateNewParticles(int count
     genCount = 0x1000 - mParticleAliveCount;
   }
 #else
-  if (genCount + mParticleAliveCount > 0xa00) {
-    genCount = 0xa00 - mParticleAliveCount;
-  }
+    if (genCount + mParticleAliveCount > 0xa00) {
+      genCount = 0xa00 - mParticleAliveCount;
+    }
 #endif
 
   CGlobalRandom gr(mRandState);
@@ -1295,11 +1295,11 @@ void CElementGen::CreateNewParticles(int count
                     mPOFS;
     particle.mVel = mOrientation.Rotate(particle.mVel);
 #else
-      particle.mPos =
-          mOrientation.Rotate(particle.mPos) +
-          (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation + mPOFS;
-      particle.mVel = mOrientation.Rotate(particle.mVel);
-    } else {
+        particle.mPos =
+            mOrientation.Rotate(particle.mPos) +
+            (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation + mPOFS;
+        particle.mVel = mOrientation.Rotate(particle.mVel);
+      } else {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       const CVector3f& compPos =
@@ -1430,7 +1430,7 @@ void CElementGen::CreateNewParticles(int count
 #endif
     }
 #endif
-  }
+}
 }
 
 void CElementGen::UpdatePSTranslationAndOrientation() {
@@ -3108,7 +3108,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   const bool modulateAlpha = sMoveRedToAlphaBuffer;
   SUVElementSet uvs;
 #elif !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-  const bool modulateAlpha = sEnableAlphaModulation;
+      const bool modulateAlpha = sEnableAlphaModulation;
 #endif
 
   for (int i = 0; i < count; ++i) {
@@ -3276,22 +3276,22 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       CGenDescription* desc = gens[map]->mLoadedGenDesc;
       genDesc = desc;
 #elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      genDesc = gen->mLoadedGenDesc;
+          genDesc = gen->mLoadedGenDesc;
 #else
       genDesc = gens[map]->mLoadedGenDesc;
 #endif
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
       SetParticleBlendMode(blendModes[i]);
 #else
-      if (!modulateAlpha) {
-        if (genDesc->mAAPH) {
-          CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
-        } else {
-          CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-        }
-      } else {
-        CGX::SetTevOrder(stage, GX_TEXCOORD0, static_cast< GXTexMapID >(map), GX_COLOR_NULL);
-      }
+          if (!modulateAlpha) {
+            if (genDesc->mAAPH) {
+              CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+            } else {
+              CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+            }
+          } else {
+            CGX::SetTevOrder(stage, GX_TEXCOORD0, static_cast< GXTexMapID >(map), GX_COLOR_NULL);
+          }
 #endif
 
       CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, static_cast< GXTexMapID >(map), GX_COLOR0A0);
@@ -3901,8 +3901,8 @@ void CElementGen::RenderParticlesIndirectTexture() {
     int bufSize = CGraphics::GetSpareBufferSize();
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     size_t texBufSize =
-        GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale,
-                           clipRect.GetHeight() >> indScale, GX_TF_RGB565, GX_FALSE, 0);
+        GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
+                           GX_TF_RGB565, GX_FALSE, 0);
     if (texBufSize > bufSize) {
       rs_console_printf("Ind particle %d by %d too big - not drawn.\n", clipRect.GetWidth(),
                         clipRect.GetHeight());
@@ -4084,10 +4084,10 @@ void CElementGen::RenderLines() {
   CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP0, GX_COLOR0A0);
   CGraphics::SetLightingMode(3);
 #else
-  CGX::SetNumTexGens(1);
-  CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-  CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
-                   GX_AF_NONE);
+        CGX::SetNumTexGens(1);
+        CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
+                         GX_AF_NONE);
 #endif
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
 
@@ -5180,9 +5180,9 @@ bool CElementGen::IsIndirectTextured() const {
 #if RSTL_PRIME1
 bool CElementGen::GetParticleEmission() const { return mParticleEmission; }
 #elif !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
-float* CElementGen::ParticleAdditionalData(uint index) {
-  return mEnableADV ? mAdvValues[index].mValues : nullptr;
-}
+      float* CElementGen::ParticleAdditionalData(uint index) {
+        return mEnableADV ? mAdvValues[index].mValues : nullptr;
+      }
 #endif
 
 // TODO: verify that this Prime/Echoes difference is real
