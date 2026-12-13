@@ -610,6 +610,11 @@
 #define RSTL_KYOTO_OBJECT_REFERENCE_PACKED_COUNTS (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
 // The demo discs' CModelFlags::DepthBackwards only sets the greater-depth flag, as Prime's does.
 #define RSTL_KYOTO_MODEL_FLAGS_DEPTH_BACKWARDS_SET_ONLY (RSTL_ECHOES_DEMO)
+// Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
+// and the disabled/enabled visibility masks.
+#define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
+// CModelFlags' inline functions are compiled with cpp_extensions on, except in Corruption.
+#define RSTL_KYOTO_MODEL_FLAGS_CPP_EXTENSIONS (!RSTL_CORRUPTION)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.
