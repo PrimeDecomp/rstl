@@ -2198,10 +2198,6 @@ static inline void SetParticleTevScale(CTevCombiners::ETevScale scale) {
 #endif
 
 void CElementGen::RenderParticles() {
-#if !RSTL_PRIME1
-  bool noRota;
-  bool constUVs;
-#endif
   CGlobalRandom gr(mRandState);
 #if RSTL_PRIME1
   if (IsIndirectTextured()) {
@@ -2242,11 +2238,7 @@ void CElementGen::RenderParticles() {
 
   CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
 
-#if RSTL_PRIME1
   bool constUVs = true;
-#else
-  constUVs = true;
-#endif
 
   SUVElementSet uvs;
   uvs.xMin = 0.f;
@@ -2254,11 +2246,7 @@ void CElementGen::RenderParticles() {
   uvs.yMin = 0.f;
   uvs.yMax = 1.f;
 
-#if RSTL_PRIME1
   bool noRota = mLoadedGenDesc->mROTA == nullptr;
-#else
-  noRota = mLoadedGenDesc->mROTA == nullptr;
-#endif
 
   if (mLoadedGenDesc->mROTA != nullptr && mLoadedGenDesc->mROTA->IsConstant()) {
     float value = 1.f;
@@ -2400,16 +2388,8 @@ void CElementGen::RenderParticles() {
     GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   }
 
-#if RSTL_PRIME1
   int particleCount = mParticles.size();
   int mbspVal = rstl::max_val(1, mMBSP);
-#else
-  int mbspVal = 1;
-  int particleCount = static_cast< int >(mParticles.size());
-  if (mbspVal < mMBSP) {
-    mbspVal = mMBSP;
-  }
-#endif
 
   if (!mMBLR) {
     CGX::Begin(GX_QUADS, GX_VTXFMT6, static_cast< ushort >(particleCount * 4));
@@ -2624,8 +2604,8 @@ void CElementGen::RenderParticles() {
       float canBeNormEps = FLT_EPSILON;
 #if RSTL_PRIME1
       CVector3f dir = CVector3f::Zero();
-      CVector3f right = CVector3f::Zero();
 #endif
+      CVector3f right = CVector3f::Zero();
 
       for (int i = 0; i < particleCount; ++i) {
         CParticle* particle = SORT ? &mParticles[sortItems[i].mPartIdx] : &mParticles[i];
@@ -2633,7 +2613,6 @@ void CElementGen::RenderParticles() {
 #if !RSTL_PRIME1
         uint color = CColor::Modulate(particle->mColor, mModuColor).GetColor_u32();
         CVector3f dir = CVector3f::Zero();
-        CVector3f right = CVector3f::Zero();
 #endif
 
         CVector3f pos =
