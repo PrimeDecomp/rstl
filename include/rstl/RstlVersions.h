@@ -615,6 +615,8 @@
 #define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
 // CModelFlags' inline functions are compiled with cpp_extensions on, except in Corruption.
 #define RSTL_KYOTO_MODEL_FLAGS_CPP_EXTENSIONS (!RSTL_CORRUPTION)
+// CModel keeps a texture list per material set (SShader); Corruption's keeps none.
+#define RSTL_KYOTO_MODEL_SHADER_SETS (!RSTL_CORRUPTION)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.
