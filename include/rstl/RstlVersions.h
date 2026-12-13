@@ -964,7 +964,8 @@
 #define RSTL_PARTICLE_SWOOSH_GEN_CLEAR RSTL_ECHOES_GC
 // The AAPH description flag and its generator bit (dropped by Corruption).
 #define RSTL_PARTICLE_AAPH (!RSTL_CORRUPTION)
-// Corruption's ISVF/SVEO size-velocity and PBDM description elements.
+// Description elements Corruption adds (PART ISVF/SVEO/PBDM, ELSC BLDM, SWHC XROT/YROT/ZROT) and
+// the generator state they drive.
 #define RSTL_PARTICLE_CORRUPTION_ELEMENTS (RSTL_CORRUPTION)
 // The generator tracks its emitter's velocity and passes it to new particles.
 #define RSTL_PARTICLE_EMITTER_VELOCITY (RSTL_CORRUPTION)

@@ -42,6 +42,9 @@ public:
   CColorElement* mLCL3;
 #if !RSTL_PRIME1
   CUVElement* mTEXR;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  CIntElement* mBLDM;
+#endif
   int mDFLG;
 #endif
 
@@ -50,6 +53,8 @@ public:
   rstl::optional_object< TCachedToken< CGenDescription > > mEPSM;
   bool mZERY;
 };
-CHECK_SIZEOF(CElectricDescription, RSTL_PRIME1 ? 0x74 : 0x7c)
+CHECK_SIZEOF(CElectricDescription, RSTL_PRIME1                          ? 0x74
+                                   : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x80
+                                                                       : 0x7c)
 
 #endif // _CELECTRICDESCRIPTION

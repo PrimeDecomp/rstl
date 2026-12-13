@@ -1,5 +1,5 @@
-#ifndef _CSORTEDPARTICLESYSTEM
-#define _CSORTEDPARTICLESYSTEM
+#ifndef _CPARTICLESORTEDSYSTEM
+#define _CPARTICLESORTEDSYSTEM
 
 #include "rstl/static_assert.hpp"
 #include "Kyoto/Particles/CElementGen.hpp"
@@ -13,14 +13,16 @@ class CSortedParticleSystemDescription;
 
 // Guessed name; SRSC batches up to eight PART children for sorted rendering.
 // Its descriptor contains only SPWN, unlike CSpawnSystemDescription.
-class CSortedParticleSystem : public CParticleGen {
+class CParticleSortedSystem : public CParticleGen {
 public:
-  CSortedParticleSystem(TToken< CSortedParticleSystemDescription > desc,
+  static FourCC ResType() { return 'SRSC'; }
+
+  CParticleSortedSystem(TToken< CSortedParticleSystemDescription > desc,
                         CElementGen::EOptionalSystemFlags flags, bool modelsUseLights);
   // CParticleGen
-  ~CSortedParticleSystem() override;
+  ~CParticleSortedSystem() override;
 
-  const bool Update(double dt) override;
+  bool Update(double dt) override;
   void Render() override;
   void SetOrientation(const CTransform4f& orientation) override;
   void SetTranslation(const CVector3f& translation) override;
@@ -83,6 +85,6 @@ private:
   CTransform4f mGlobalOrientation;
   CAABox mBounds;
 };
-CHECK_SIZEOF(CSortedParticleSystem, RSTL_PARTICLE_SPAWN_OPTIONAL_FLAGS ? 0xd8 : 0xd0)
+CHECK_SIZEOF(CParticleSortedSystem, RSTL_PARTICLE_SPAWN_OPTIONAL_FLAGS ? 0xd8 : 0xd0)
 
-#endif // _CSORTEDPARTICLESYSTEM
+#endif // _CPARTICLESORTEDSYSTEM

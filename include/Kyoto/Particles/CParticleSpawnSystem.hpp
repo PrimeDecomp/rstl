@@ -14,12 +14,14 @@ class CSpawnSystemDescription;
 // Constructor signature from the Echoes Wii SEL export; runtime layout is target-derived.
 class CParticleSpawnSystem : public CParticleGen {
 public:
+  static FourCC ResType() { return 'SPSC'; }
+
   CParticleSpawnSystem(TToken< CSpawnSystemDescription > desc,
                        CElementGen::EOptionalSystemFlags flags, bool modelsUseLights);
   // CParticleGen
   ~CParticleSpawnSystem() override;
 
-  const bool Update(double dt) override;
+  bool Update(double dt) override;
   void Render() override;
   void SetOrientation(const CTransform4f& orientation) override;
   void SetTranslation(const CVector3f& translation) override;

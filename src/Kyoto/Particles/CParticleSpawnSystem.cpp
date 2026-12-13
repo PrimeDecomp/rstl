@@ -90,7 +90,7 @@ CParticleSpawnSystem::~CParticleSpawnSystem() {
   }
 }
 
-const bool CParticleSpawnSystem::Update(double dt) {
+bool CParticleSpawnSystem::Update(double dt) {
   CGlobalRandom random(mRandom);
   if (mCurFrame > mLifetime && !mChildren.empty()) {
     if (mDescription->mDEOL) {
