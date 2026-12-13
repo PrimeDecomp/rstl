@@ -962,6 +962,17 @@
   (!RSTL_PRIME1 && RSTL_VERSION != RSTL_G2ME && !RSTL_ECHOES_DEMO)
 // CParticleSwoosh.cpp keeps its weak `vector< CParticleGen* >::clear` copy.
 #define RSTL_PARTICLE_SWOOSH_GEN_CLEAR RSTL_ECHOES_GC
+// The AAPH description flag and its generator bit (dropped by Corruption).
+#define RSTL_PARTICLE_AAPH (!RSTL_CORRUPTION)
+// Corruption's ISVF/SVEO size-velocity and PBDM description elements.
+#define RSTL_PARTICLE_CORRUPTION_ELEMENTS (RSTL_CORRUPTION)
+// The generator tracks its emitter's velocity and passes it to new particles.
+#define RSTL_PARTICLE_EMITTER_VELOCITY (RSTL_CORRUPTION)
+// The model-render state carries the blend mode, set through `SetParticleBlendMode`.
+#define RSTL_PARTICLE_MODEL_BLEND_MODE (RSTL_CORRUPTION)
+// `GetOrientation`, `GetGlobalScale`, `GetEmitterTime` and `Get4CharId` are out of line, and
+// `GetGlobalOrientation` precedes `GetGlobalTranslation` among the inline accessors.
+#define RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS (RSTL_CORRUPTION)
 // CParticleData holds only tag, scale and parented mode, read inline.
 #define RSTL_KYOTO_PARTICLE_DATA_PROTOTYPE (RSTL_CORRUPTION)
 // CParticleGen has an extra word (retail Corruption, and Trilogy without PRIME1 or PRIME2).

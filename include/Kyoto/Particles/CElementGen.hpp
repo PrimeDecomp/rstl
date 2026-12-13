@@ -40,6 +40,8 @@ class CModVectorElement;
 
 class CElementGen : public CParticleGen {
 public:
+  static FourCC ResType() { return 'PART'; }
+
 #if RSTL_PRIME1
   struct CParticleListItem {
     ushort mPartIdx;
@@ -104,12 +106,7 @@ public:
     : mPos(CVector3f::Zero())
     , mPrevPos(mPos)
     , mVel(mPrevPos)
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    , mColor(static_cast< u8 >(0xFF), 0x00, 0xFF, 0xFF) {}
-#else
-    , mColor(static_cast< uchar >(255), 0, 255, 255) {}
-#endif
+    , mColor(0xffff00ff) {}
 
   };
   // Guessed type name, based on Prime; Echoes adds ADV9 and VAV1/VAV2/VAV3.
@@ -138,6 +135,15 @@ public:
     ushort mPartIdx;
     CVector3f mViewPoint;
   };
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  struct SModelRenderState {
+    SUVElementSet mUV;
+    SUVElementSet mIndirectUV;
+    int mBlendMode; // Guessed name
+    bool mConstantUV;
+    bool mConstantIndirectUV;
+  };
+#else
   struct SModelRenderState {
     bool mModulateAlpha;
     bool mConstantUV;
@@ -157,6 +163,7 @@ public:
       mIndirectUV.yMin = 0.f;
     }
   };
+#endif
 #endif
 
   CElementGen(TToken< CGenDescription >, EModelOrientationType = kMOT_Normal,
@@ -179,14 +186,19 @@ public:
 #if !RSTL_PRIME1
   virtual const CVector3f& GetTranslation() const override { return mTranslation; }
 #endif
+#if !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
   virtual const CVector3f& GetGlobalTranslation() const override;
-  virtual const CTransform4f& GetOrientation() const override { return mOrientation; }
+#endif
+  virtual const CTransform4f& GetOrientation() const override;
 #if RSTL_PRIME1
   virtual const CVector3f& GetTranslation() const override { return mTranslation; }
 #endif
   virtual const CTransform4f& GetGlobalOrientation() const override;
+#if RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
+  virtual const CVector3f& GetGlobalTranslation() const override;
+#endif
 
-  virtual const CVector3f& GetGlobalScale() const override { return mGlobalScale; }
+  virtual const CVector3f& GetGlobalScale() const override;
   virtual bool GetParticleEmission() const override;
 
   virtual const CColor& GetModulationColor() const override;
@@ -220,7 +232,15 @@ public:
 #endif
   );
   void UpdateExistingParticles();
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  void CreateNewParticles(int count, const CVector3f& emitterVelocity);
+  void SetEmitterVelocity(const CVector3f& velocity); // Guessed name
+#else
   void CreateNewParticles(int count);
+#endif
+#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  static void SetParticleBlendMode(int mode); // Guessed name
+#endif
   void UpdatePSTranslationAndOrientation();
 #if RSTL_PRIME1
   CElementGen* ConstructChildParticleSystem(TToken< CGenDescription >) const;
@@ -296,7 +316,7 @@ public:
   float GetGenerationRate();
   int GetNumSpawnedParticleSystems() const;
   CParticleGen* SpawnedParticleSystem(int index);
-  CAdvancedValues* ParticleAdditionalData(uint index);
+  float* ParticleAdditionalData(uint index);
   const CAdvancedValues* GetParticleAdditionalData(uint index) const;
 
   static void Initialize();
@@ -343,7 +363,13 @@ public:
   short mRandomSeed;
   float mGeneratorRate;
   float mExternalVars[16];
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  rstl::optional_object< CVector3f > mPreviousTranslation; // Guessed name
+#endif
   CVector3f mTranslation;
+#if RSTL_PARTICLE_EMITTER_VELOCITY
+  CVector3f mTranslationVelocity; // Guessed name; displacement per 60 Hz frame
+#endif
   CVector3f mGlobalTranslation;
   CVector3f mPOFS;
   CVector3f mGlobalScale;
@@ -361,7 +387,9 @@ public:
   int mPSLT;
   bool mTranslationDirty : 1;
   bool mLIT_ : 1;
+#if RSTL_PARTICLE_AAPH
   bool mAAPH : 1;
+#endif
   bool mZBUF : 1;
   bool mZTest : 1;
   bool mORNT : 1;
@@ -445,15 +473,25 @@ public:
   static bool sMoveRedToAlphaBuffer;
 #if !RSTL_PRIME1
   static bool sEnableAlphaModulation; // Guessed name; distinct from sMoveRedToAlphaBuffer.
+  static bool sDisableRendering;      // Guessed name
+  static bool sLogSlowWarmup;         // Guessed name
 #endif
 
 };
-CHECK_SIZEOF(CElementGen, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : 0x340) : 0x338)
+CHECK_SIZEOF(CElementGen, RSTL_PRIME1                      ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : 0x340)
+                          : RSTL_PARTICLE_EMITTER_VELOCITY ? 0x350
+                                                           : 0x338)
 
+#if !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
+inline const CTransform4f& CElementGen::GetOrientation() const { return mOrientation; }
+inline const CVector3f& CElementGen::GetGlobalScale() const { return mGlobalScale; }
+#endif
 #if !RSTL_PRIME1
 inline const CVector3f& CElementGen::GetGlobalTranslation() const { return mGlobalTranslation; }
 inline const CTransform4f& CElementGen::GetGlobalOrientation() const { return mGlobalOrientation; }
 inline bool CElementGen::GetParticleEmission() const { return mParticleEmission; }
+#endif
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
 inline int CElementGen::GetEmitterTime() const { return mCurFrame; }
 inline uint CElementGen::Get4CharId() const { return 'PART'; }
 #endif

@@ -4741,8 +4741,8 @@ bool CElementGen::IsIndirectTextured() const {
 #if RSTL_PRIME1
 bool CElementGen::GetParticleEmission() const { return mParticleEmission; }
 #else
-CElementGen::CAdvancedValues* CElementGen::ParticleAdditionalData(uint index) {
-  return mEnableADV ? &mAdvValues[index] : nullptr;
+float* CElementGen::ParticleAdditionalData(uint index) {
+  return mEnableADV ? mAdvValues[index].mValues : nullptr;
 }
 #endif
 
