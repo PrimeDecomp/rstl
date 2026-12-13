@@ -45,6 +45,10 @@ CParticleSwoosh::CParticleSwoosh(const TToken< CSwooshDescription > desc, const 
 #endif
 
 , mOrientation(CTransform4f::Identity())
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mRotation(CTransform4f::Identity())
+, mBaseOrientation(CTransform4f::Identity())
+#endif
 , mInvOrientation(CTransform4f::Identity())
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1

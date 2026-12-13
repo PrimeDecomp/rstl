@@ -90,7 +90,7 @@ CParticleSpawnSystem::~CParticleSpawnSystem() {
   }
 }
 
-const bool CParticleSpawnSystem::Update(double dt) {
+RSTL_KYOTO_SCALAR_PARAM_CONST bool CParticleSpawnSystem::Update(double dt) {
   CGlobalRandom random(mRandom);
   if (mCurFrame > mLifetime && !mChildren.empty()) {
     if (mDescription->mDEOL) {

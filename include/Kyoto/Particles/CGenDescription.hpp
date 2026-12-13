@@ -41,7 +41,9 @@ public:
   CEmitterElement* mEMTR;
   bool mLINE : 1;
   bool mFXLL : 1;
+#if RSTL_PARTICLE_AAPH
   bool mAAPH : 1;
+#endif
   bool mZBUF : 1;
   bool mSORT : 1;
   bool mLIT_ : 1;
@@ -70,9 +72,16 @@ public:
 
   CIntElement* mMBSP;
   CRealElement* mSIZE;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  CRealElement* mISVF;
+  CRealElement* mSVEO;
+#endif
   CRealElement* mROTA;
   CUVElement* mTEXR;
   CUVElement* mTIND;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  CIntElement* mPBDM;
+#endif
 #if !RSTL_PRIME1
   CIntElement* mXTAD;
 #endif
@@ -143,6 +152,9 @@ public:
   int mDFLG;
 #endif
 };
-CHECK_SIZEOF(CGenDescription, RSTL_PRIME1 ? 0x12c : RSTL_PARTICLE_BOUNDS_MODES ? 0x150 : 0x148)
+CHECK_SIZEOF(CGenDescription, RSTL_PRIME1                         ? 0x12c
+                              : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x15c
+                              : RSTL_PARTICLE_BOUNDS_MODES        ? 0x150
+                                                                  : 0x148)
 
 #endif // _CGENDESCRIPTION

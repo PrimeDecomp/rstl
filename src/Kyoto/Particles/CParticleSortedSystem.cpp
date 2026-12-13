@@ -1,15 +1,15 @@
-#include "Kyoto/Particles/CSortedParticleSystem.hpp"
+#include "Kyoto/Particles/CParticleSortedSystem.hpp"
 
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "Kyoto/Particles/CParticleGlobals.hpp"
 #include "Kyoto/Particles/CSortedParticleSystemDescription.hpp"
 #include "Kyoto/Particles/CSpawnSystemKeyframeData.hpp"
 
-ushort CSortedParticleSystem::sSeed = 99;
+ushort CParticleSortedSystem::sSeed = 99;
 
 static const CVector3f skOne(1.f, 1.f, 1.f);
 
-CSortedParticleSystem::CSortedParticleSystem(TToken< CSortedParticleSystemDescription > description,
+CParticleSortedSystem::CParticleSortedSystem(TToken< CSortedParticleSystemDescription > description,
                                              CElementGen::EOptionalSystemFlags flags,
                                              const bool modelsUseLights)
 : mDescription(description)
@@ -29,16 +29,17 @@ CSortedParticleSystem::CSortedParticleSystem(TToken< CSortedParticleSystemDescri
 , mGlobalTranslation(CVector3f::Zero())
 , mGlobalScale(CVector3f::Zero())
 , mGlobalOrientation(CTransform4f::Identity())
-, mBounds(CAABox::MakeMaxInvertedBox()) {}
+, mBounds(CAABox::MakeMaxInvertedBox()) {
+}
 
-CSortedParticleSystem::~CSortedParticleSystem() {
+CParticleSortedSystem::~CParticleSortedSystem() {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     delete *it;
   }
 }
 
-const bool CSortedParticleSystem::Update(double dt) {
+RSTL_KYOTO_SCALAR_PARAM_CONST bool CParticleSortedSystem::Update(double dt) {
   CGlobalRandom random(mRandom);
   bool updated = false;
   double frameTime = mCurFrame * (1.0 / 60.0);
@@ -56,7 +57,7 @@ const bool CSortedParticleSystem::Update(double dt) {
   return updated;
 }
 
-void CSortedParticleSystem::Render() {
+void CParticleSortedSystem::Render() {
   if (!mChildren.empty()) {
     CElementGen* visible[8];
     int count = 0;
@@ -71,42 +72,42 @@ void CSortedParticleSystem::Render() {
   }
 }
 
-void CSortedParticleSystem::SetOrientation(const CTransform4f& orientation) {
+void CParticleSortedSystem::SetOrientation(const CTransform4f& orientation) {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->SetOrientation(orientation);
   }
 }
 
-void CSortedParticleSystem::SetTranslation(const CVector3f& translation) {
+void CParticleSortedSystem::SetTranslation(const CVector3f& translation) {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->SetTranslation(translation);
   }
 }
 
-void CSortedParticleSystem::SetGlobalOrientation(const CTransform4f& orientation) {
+void CParticleSortedSystem::SetGlobalOrientation(const CTransform4f& orientation) {
   mGlobalOrientation = orientation;
 }
 
-void CSortedParticleSystem::SetGlobalTranslation(const CVector3f& translation) {
+void CParticleSortedSystem::SetGlobalTranslation(const CVector3f& translation) {
   mGlobalTranslation = translation;
 }
 
-void CSortedParticleSystem::SetGlobalScale(const CVector3f& scale) { mGlobalScale = scale; }
+void CParticleSortedSystem::SetGlobalScale(const CVector3f& scale) { mGlobalScale = scale; }
 
-void CSortedParticleSystem::SetLocalScale(const CVector3f& scale) {
+void CParticleSortedSystem::SetLocalScale(const CVector3f& scale) {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->SetLocalScale(scale);
   }
 }
 
-inline void CSortedParticleSystem::SetLocalParticleEmission(const bool emission) {
+inline void CParticleSortedSystem::SetLocalParticleEmission(const bool emission) {
   mParticleEmission = emission;
 }
 
-void CSortedParticleSystem::SetParticleEmission(bool emission) {
+void CParticleSortedSystem::SetParticleEmission(bool emission) {
   SetLocalParticleEmission(emission);
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
@@ -114,14 +115,14 @@ void CSortedParticleSystem::SetParticleEmission(bool emission) {
   }
 }
 
-void CSortedParticleSystem::SetModulationColor(const CColor& color) {
+void CParticleSortedSystem::SetModulationColor(const CColor& color) {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->SetModulationColor(color);
   }
 }
 
-void CSortedParticleSystem::SetGeneratorRate(float rate) {
+void CParticleSortedSystem::SetGeneratorRate(float rate) {
   mGeneratorRate = rate;
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
@@ -129,38 +130,38 @@ void CSortedParticleSystem::SetGeneratorRate(float rate) {
   }
 }
 
-const CTransform4f& CSortedParticleSystem::GetOrientation() const {
+const CTransform4f& CParticleSortedSystem::GetOrientation() const {
   if (mChildren.empty()) {
     return CTransform4f::Identity();
   }
   return mChildren.front()->GetOrientation();
 }
 
-const CVector3f& CSortedParticleSystem::GetTranslation() const {
+const CVector3f& CParticleSortedSystem::GetTranslation() const {
   if (mChildren.empty()) {
     return CVector3f::Zero();
   }
   return mChildren.front()->GetTranslation();
 }
 
-const CTransform4f& CSortedParticleSystem::GetGlobalOrientation() const {
+const CTransform4f& CParticleSortedSystem::GetGlobalOrientation() const {
   return mGlobalOrientation;
 }
 
-const CVector3f& CSortedParticleSystem::GetGlobalTranslation() const { return mGlobalTranslation; }
+const CVector3f& CParticleSortedSystem::GetGlobalTranslation() const { return mGlobalTranslation; }
 
-const CVector3f& CSortedParticleSystem::GetGlobalScale() const { return mGlobalScale; }
+const CVector3f& CParticleSortedSystem::GetGlobalScale() const { return mGlobalScale; }
 
-const CColor& CSortedParticleSystem::GetModulationColor() const {
+const CColor& CParticleSortedSystem::GetModulationColor() const {
   if (mChildren.empty()) {
     return CColor::White();
   }
   return mChildren.front()->GetModulationColor();
 }
 
-float CSortedParticleSystem::GetGeneratorRate() const { return mGeneratorRate; }
+float CParticleSortedSystem::GetGeneratorRate() const { return mGeneratorRate; }
 
-bool CSortedParticleSystem::IsSystemDeletable() const {
+bool CParticleSortedSystem::IsSystemDeletable() const {
   for (rstl::reserved_vector< CParticleGen*, 8 >::const_iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     if (!(*it)->IsSystemDeletable()) {
@@ -170,14 +171,14 @@ bool CSortedParticleSystem::IsSystemDeletable() const {
   return true;
 }
 
-rstl::optional_object< CAABox > CSortedParticleSystem::GetBounds() const {
+rstl::optional_object< CAABox > CParticleSortedSystem::GetBounds() const {
   if (GetParticleCount() <= 0) {
     return rstl::optional_object< CAABox >();
   }
   return mBounds;
 }
 
-int CSortedParticleSystem::GetSystemCount() const {
+int CParticleSortedSystem::GetSystemCount() const {
   int count = GetParticleCount() > 0 ? 1 : 0;
   for (rstl::reserved_vector< CParticleGen*, 8 >::const_iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
@@ -186,20 +187,20 @@ int CSortedParticleSystem::GetSystemCount() const {
   return count;
 }
 
-bool CSortedParticleSystem::SystemHasLight() const { return false; }
+bool CParticleSortedSystem::SystemHasLight() const { return false; }
 
-CLight CSortedParticleSystem::GetLight() const {
+CLight CParticleSortedSystem::GetLight() const {
   return CLight::BuildLocalAmbient(CVector3f::Zero(), CColor::White());
 }
 
-void CSortedParticleSystem::DestroyParticles() {
+void CParticleSortedSystem::DestroyParticles() {
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
     (*it)->DestroyParticles();
   }
 }
 
-void CSortedParticleSystem::BuildParticleSystemBounds() {
+void CParticleSortedSystem::BuildParticleSystemBounds() {
   mParticleCount = 0;
   for (rstl::reserved_vector< CParticleGen*, 8 >::iterator it = mChildren.begin();
        it != mChildren.end(); ++it) {
@@ -220,7 +221,7 @@ void CSortedParticleSystem::BuildParticleSystemBounds() {
   }
 }
 
-void CSortedParticleSystem::UpdateChildParticleSystems(double dt) {
+void CParticleSortedSystem::UpdateChildParticleSystems(double dt) {
   if (close_enough(dt, 0.0, 1e-7)) {
     return;
   }
@@ -268,11 +269,10 @@ void CSortedParticleSystem::UpdateChildParticleSystems(double dt) {
   mPrevFrame = mCurFrame;
 }
 
-uint CSortedParticleSystem::Get4CharId() const { return 'SRSC'; }
+uint CParticleSortedSystem::Get4CharId() const { return 'SRSC'; }
 
-int CSortedParticleSystem::GetEmitterTime() const { return mCurFrame; }
+int CParticleSortedSystem::GetEmitterTime() const { return mCurFrame; }
 
-int CSortedParticleSystem::GetParticleCount() const { return mParticleCount; }
+int CParticleSortedSystem::GetParticleCount() const { return mParticleCount; }
 
-bool CSortedParticleSystem::GetParticleEmission() const { return mParticleEmission; }
-
+bool CParticleSortedSystem::GetParticleEmission() const { return mParticleEmission; }

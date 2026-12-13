@@ -556,7 +556,8 @@
 #else
 #define RSTL_KYOTO_CAN_BE_NORMALIZED(v) (v).CanBeNormalized()
 #endif
-// `const` by-value scalar parameters that Prime and Echoes declare and the prototype does not.
+// `const` by-value scalar parameters and returns that Prime and Echoes declare and the prototype
+// does not.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_SCALAR_PARAM_CONST
 #else
@@ -610,6 +611,11 @@
 #define RSTL_KYOTO_OBJECT_REFERENCE_PACKED_COUNTS (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
 // The demo discs' CModelFlags::DepthBackwards only sets the greater-depth flag, as Prime's does.
 #define RSTL_KYOTO_MODEL_FLAGS_DEPTH_BACKWARDS_SET_ONLY (RSTL_ECHOES_DEMO)
+// Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
+// and the disabled/enabled visibility masks.
+#define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
+// CModel keeps a texture list per material set (SShader); the Corruption prototype's keeps none.
+#define RSTL_KYOTO_MODEL_SHADER_SETS (RSTL_VERSION != RSTL_G2MEAB)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.
@@ -949,6 +955,16 @@
 
 // Element generator behaviour confined to CElementGen.cpp that the Echoes demo discs lack.
 #define RSTL_PARTICLE_ELEMENT_GEN_RETAIL (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
+// Element generator behaviour confined to CElementGen.cpp that Corruption changed.
+#define RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION (RSTL_CORRUPTION)
+// CElementGen::CParticle builds its default colour from one packed value in Corruption.
+#define RSTL_PARTICLE_PACKED_DEFAULT_COLOR (RSTL_CORRUPTION)
+// `const` on the swoosh record constructor's `active` parameter, which only Echoes declares.
+#if RSTL_ECHOES
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST const
+#else
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST
+#endif
 // Fixed (FXBR/FXBO) and dynamic bounds modes.
 #define RSTL_PARTICLE_BOUNDS_MODES (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
 // Spawn and sorted systems store the child flags enum, not just the OPTS bit.
@@ -962,6 +978,18 @@
   (!RSTL_PRIME1 && RSTL_VERSION != RSTL_G2ME && !RSTL_ECHOES_DEMO)
 // CParticleSwoosh.cpp keeps its weak `vector< CParticleGen* >::clear` copy.
 #define RSTL_PARTICLE_SWOOSH_GEN_CLEAR RSTL_ECHOES_GC
+// The AAPH description flag and its generator bit (dropped by Corruption).
+#define RSTL_PARTICLE_AAPH (!RSTL_CORRUPTION)
+// Description elements Corruption adds (PART ISVF/SVEO/PBDM, ELSC BLDM, SWHC XROT/YROT/ZROT) and
+// the generator state they drive.
+#define RSTL_PARTICLE_CORRUPTION_ELEMENTS (RSTL_CORRUPTION)
+// The generator tracks its emitter's velocity and passes it to new particles.
+#define RSTL_PARTICLE_EMITTER_VELOCITY (RSTL_CORRUPTION)
+// The model-render state carries the blend mode, set through `SetParticleBlendMode`.
+#define RSTL_PARTICLE_MODEL_BLEND_MODE (RSTL_CORRUPTION)
+// `GetOrientation`, `GetGlobalScale`, `GetEmitterTime` and `Get4CharId` are out of line, and
+// `GetGlobalOrientation` precedes `GetGlobalTranslation` among the inline accessors.
+#define RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS (RSTL_CORRUPTION)
 // CParticleData holds only tag, scale and parented mode, read inline.
 #define RSTL_KYOTO_PARTICLE_DATA_PROTOTYPE (RSTL_CORRUPTION)
 // CParticleGen has an extra word (retail Corruption, and Trilogy without PRIME1 or PRIME2).
