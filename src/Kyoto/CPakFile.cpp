@@ -362,7 +362,8 @@ const CPakFile::CResInfo* CPakFile::GetResInfo(CAssetId id) RSTL_PRIME1_CONST {
   return &*it;
 }
 
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) {
+const CPakFile::CResInfo*
+CPakFile::GetResInfoForLoadDirectionless(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1
@@ -401,7 +402,8 @@ const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) 
   return best;
 }
 
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadPreferForward(CAssetId id) {
+const CPakFile::CResInfo*
+CPakFile::GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1
