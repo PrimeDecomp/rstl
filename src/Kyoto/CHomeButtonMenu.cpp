@@ -1,4 +1,4 @@
-#include "MetroidPrime/CHomeButtonMenu.hpp"
+#include "Kyoto/CHomeButtonMenu.hpp"
 
 #include "Kyoto/CDvdRequest.hpp"
 #include "Kyoto/Graphics/CTexture.hpp"

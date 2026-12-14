@@ -38,7 +38,7 @@ private:
   int mErrorCode;
   EError mError;
 };
-#if RSTL_WII_MESSAGE_BOARD_LAYOUT
+#if RSTL_WII_LAYOUT_CHECKS
 CHECK_SIZEOF(CWiiMessageBoard, 0x20)
 #endif
 

@@ -1,4 +1,4 @@
-#include "MetroidPrime/CTrilogyAudioManager.hpp"
+#include "Trilogy/CTrilogyAudioManager.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Audio/CDSPStream.hpp"

@@ -1,4 +1,4 @@
-#include "MetroidPrime/Player/CTrilogyOptions.hpp"
+#include "Trilogy/CTrilogyOptions.hpp"
 
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Streams/COutputStream.hpp"

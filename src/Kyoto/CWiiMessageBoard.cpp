@@ -1,4 +1,4 @@
-#include "MetroidPrime/CWiiMessageBoard.hpp"
+#include "Kyoto/CWiiMessageBoard.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Text/CStringTable.hpp"
