@@ -362,11 +362,7 @@ const CPakFile::CResInfo* CPakFile::GetResInfo(CAssetId id) RSTL_PRIME1_CONST {
   return &*it;
 }
 
-#if RSTL_VERSION >= RSTL_GM8E_02 && RSTL_VERSION < RSTL_G2ME
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) const {
-#else
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) {
-#endif
+const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1
@@ -405,11 +401,7 @@ const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) 
   return best;
 }
 
-#if RSTL_VERSION >= RSTL_GM8E_02 && RSTL_VERSION < RSTL_G2ME
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadPreferForward(CAssetId id) const {
-#else
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadPreferForward(CAssetId id) {
-#endif
+const CPakFile::CResInfo* CPakFile::GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1

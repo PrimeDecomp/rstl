@@ -84,13 +84,8 @@ public:
   const rstl::vector< CAssetId >* GetDepList() const;
   const SObjectTag* GetResIdByName(const char* name) const;
   const CResInfo* GetResInfo(CAssetId id) RSTL_PRIME1_CONST;
-#if RSTL_VERSION >= RSTL_GM8E_02 && RSTL_VERSION < RSTL_G2ME
-  const CResInfo* GetResInfoForLoadDirectionless(CAssetId id) const;
-  const CResInfo* GetResInfoForLoadPreferForward(CAssetId id) const;
-#else
-  const CResInfo* GetResInfoForLoadDirectionless(CAssetId id);
-  const CResInfo* GetResInfoForLoadPreferForward(CAssetId id);
-#endif
+  const CResInfo* GetResInfoForLoadDirectionless(CAssetId id) RSTL_PAK_LOAD_CONST;
+  const CResInfo* GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST;
   int GetFakeStaticSize() const;
 
 private:
@@ -137,7 +132,7 @@ private:
 #if RSTL_KYOTO_PAK_FILE_CORRUPTION
   rstl::vector< rstl::pair< CAssetId, rstl::string > > x98_names; // Guessed name
 #endif
-#if !RSTL_PRIME1 || (RSTL_VERSION >= RSTL_GM8E_02 && RSTL_VERSION < RSTL_G2ME)
+#if !RSTL_PRIME1 || RSTL_KYOTO_PAK_LOAD_CONST_LOOKUP
   mutable
 #endif
   int mCurrentSeek;

@@ -531,6 +531,13 @@
 #else
 #define RSTL_PRIME1_CONST
 #endif
+// CPakFile's load lookups are `const`, so they search through const iterators.
+#define RSTL_KYOTO_PAK_LOAD_CONST_LOOKUP (RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8E_02)
+#if RSTL_KYOTO_PAK_LOAD_CONST_LOOKUP
+#define RSTL_PAK_LOAD_CONST const
+#else
+#define RSTL_PAK_LOAD_CONST
+#endif
 // `const` member functions only Echoes declares, and `inline` only Prime declares.
 #if RSTL_PRIME1
 #define RSTL_ECHOES_CONST
