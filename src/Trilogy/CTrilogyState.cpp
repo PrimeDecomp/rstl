@@ -169,7 +169,7 @@ static int GetBonusItemIndex(int item) {
   return -1;
 }
 
-bool CTrilogyState::IsBonusItemPurchased(int item) const {
+bool CTrilogyState::IsGalleryItemActive(int item) const {
   return mPurchasedBonusItems[GetBonusItemIndex(item)];
 }
 
@@ -177,7 +177,7 @@ void CTrilogyState::SetGalleryItemSelectable(int item) { mSelectableGalleryItems
 
 void CTrilogyState::SetGalleryItemPurchased(int item) { mPurchasedGalleryItems[item] = true; }
 
-void CTrilogyState::AddCredits(int type, uint count) { mCredits[type] += count; }
+void CTrilogyState::AddBonusCredit(EBonusCredit credit, uint count) { mCredits[credit] += count; }
 
 void CTrilogyState::SnapshotPurchases() {
   mSavedSelectableGalleryItems = mSelectableGalleryItems;
