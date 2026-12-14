@@ -14,10 +14,6 @@ static const int skAxes[] = {
 };
 #endif
 
-inline const CAreaRenderOctTree::Node* CAreaRenderOctTree::GetNode(int index) const {
-  return reinterpret_cast< const Node* >(mEntries + CBasics::SwapBytes(mIndirectionTable[index]));
-}
-
 CAreaRenderOctTree::CAreaRenderOctTree(const rstl::auto_ptr< const uchar >& buffer)
 : mBuffer(buffer)
 , mBitmapCount(CBasics::SwapBytes(*reinterpret_cast< const uint* >(buffer.get() + 8)))
