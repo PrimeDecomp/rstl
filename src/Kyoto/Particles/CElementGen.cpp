@@ -5193,11 +5193,6 @@ CLight CElementGen::GetLight() const {
   }
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-// Preserve the retained zero literal before GetLight; this helper is stripped.
-static float StrippedParticleZero() { return 0.f; }
-#else
 float CElementGen::GetGenerationRate() {
   float rate = 0.f;
   if (mLoadedGenDesc->mGRTE->GetValue(mCurFrame, rate)) {
@@ -5207,7 +5202,6 @@ float CElementGen::GetGenerationRate() {
     return rate;
   }
 }
-#endif
 
 void CElementGen::SetGeneratorRate(float rate) {
   mGeneratorRate = rstl::max_val(rate, 0.f);
