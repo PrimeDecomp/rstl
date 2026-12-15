@@ -4,7 +4,7 @@
 #include "Kyoto/Graphics/CGraphics.hpp"
 #include "Kyoto/Graphics/CTexture.hpp"
 
-#if RSTL_PRIME1 && defined(ENABLE_DEBUG_TOOLS)
+#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
 #include "Kyoto/Text/SystemFont.inc"
 
 int CFont::sNumInstances = 0;
@@ -62,7 +62,7 @@ CFont::~CFont() {}
 int CFont::CharWidth(char c) const { return mScale * 15.f; }
 
 void CFont::DrawString(const char* str, long x, long y, const CColor& col) const {
-#if RSTL_PRIME1 && defined(ENABLE_DEBUG_TOOLS)
+#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
   const bool lightsWereOn = CGraphics::BeginRender2D(*mpTexture);
   for (const uchar* chr = reinterpret_cast< const uchar* >(str); *chr; ++chr) {
     CGraphics::DoRender2D(*mpTexture, x, y, (*chr & 15) * 16, *chr & 0xf0,

@@ -27,6 +27,9 @@
 #endif
 
 class COsContext;
+#if RSTL_PRIME1
+extern bool sIs50Hz;
+#endif
 class IConnection;
 class TFunctor0;
 
@@ -684,7 +687,9 @@ private:
   static GXRenderModeObj mRenderModeObj;
 #endif
   static bool sIsPAL; // Guessed name.
+#if !RSTL_PRIME1
   static bool sIs50Hz; // Guessed name; shared video timing and splash-coordinate flag.
+#endif
 
   static Mtx mGXViewPointMatrix;
   static Mtx mGXModelMatrix;
