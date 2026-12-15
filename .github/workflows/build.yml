@@ -69,7 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 25f30951b4a74e51b66f427b989813aa6c92279f
+          ref: 7721db17b3071ae30cb49d670852d42e23631a18
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
@@ -151,10 +151,10 @@ jobs:
       - name: Verify CChozoGhost independently and with both enemy PRs
         run: |
           ver=${{ matrix.version }}
-          test "$(git rev-parse HEAD)" = "25f30951b4a74e51b66f427b989813aa6c92279f"
+          test "$(git rev-parse HEAD)" = "7721db17b3071ae30cb49d670852d42e23631a18"
           test "$(git rev-parse HEAD^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
           test -f build/$ver/ok
-          echo "Verified ghost $ver 25f30951b4a74e51b66f427b989813aa6c92279f"
+          echo "Verified ghost $ver 7721db17b3071ae30cb49d670852d42e23631a18"
           for other in 4f427c4245921f92a942c4dd73afd539243db34f b42b7adafaed78b8ea79839212645a6035a05be2; do
             test "$(git rev-parse $other^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
             git diff $other^ $other | git apply
