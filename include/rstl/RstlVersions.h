@@ -1097,10 +1097,10 @@
 #define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
 // CSaveRegion's buffer is 2000 bytes in the Wii de Asobu and Trilogy releases, 128 in the others.
 #define RSTL_SAVE_REGION_LARGE                                                                     \
-  (RSTL_VERSION >= RSTL_R3IJ || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
+  (RSTL_VERSION >= RSTL_R3IJ)
 // CHomeButtonMenu can open while blocked when a controller error is being reported.
 #define RSTL_HOME_MENU_CONTROLLER_ERROR                                                            \
-  (RSTL_VERSION >= RSTL_R3ME_00 || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
+  (RSTL_VERSION >= RSTL_R3ME_00)
 
 #include "rstl/macros.hpp"
 #include "Kyoto/Platform.h"
