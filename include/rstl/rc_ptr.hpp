@@ -297,7 +297,7 @@ public:
 };
 
 template < typename T >
-#if RSTL_RC_PTR_PRIVATE_COUNT
+#if RSTL_RC_PTR_INLINE_EQUALITY
 inline bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
 #else
 bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
