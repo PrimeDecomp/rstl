@@ -231,10 +231,6 @@ float CLight::CalculateLightRadius() const {
 
   return ret;
 }
-#if !RSTL_PRIME1 && !RSTL_KYOTO_LIGHT_CORRUPTION
-// Guessed; stands in for a function stripped from the link.
-static CVector3f StrippedDown() { return CVector3f(0.f, -1.f, 0.f); }
-#endif
 
 float CLight::GetIntensity() const {
   if (mIntensityDirty) {
@@ -256,20 +252,15 @@ float CLight::GetIntensity() const {
 
   }
   return mCachedIntensity;
-#if RSTL_PRIME1
-}
-// Hack for float ordering
-static void StrippedFunc() {
-  static float f1 = -1.f;
-  static float f2 = 0.f;
-#endif
-
 }
 
-#if RSTL_KYOTO_LIGHT_CORRUPTION
-// Guessed; stands in for a function stripped from the link.
-static CVector3f StrippedDown() { return CVector3f(0.f, -1.f, 0.f); }
-#endif
+static CVector3f GetDefaultDirection() {
+  CVector3f direction;
+  direction[1] = -1.f;
+  direction[0] = 0.f;
+  direction[2] = 0.f;
+  return direction;
+}
 
 #if RSTL_KYOTO_LIGHT_CORRUPTION
 CVector4f CLight::GetNormalIndependentLightingAtPoint(const CVector3f& point) const {
