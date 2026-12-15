@@ -190,7 +190,8 @@ public:
 #if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
     RSTL_PRECONDITION(count <= N);
 #endif
-    uninitialized_fill_n(data(), count, value);
+    T* dest = data();
+    uninitialized_fill_n(dest, count, value);
   };
 #endif
   reserved_vector(const reserved_vector& other) : mCount(other.mCount) {
