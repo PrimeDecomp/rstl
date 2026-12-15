@@ -69,7 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 7721db17b3071ae30cb49d670852d42e23631a18
+          ref: 359bbd587de8fe194e42450f4fe146d182f23ec1
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
@@ -148,21 +148,14 @@ jobs:
           .venv/bin/python configure.py --portable-build-ninja $MAP_FLAG --version ${{ matrix.version }}
           mwcc-tools run ninja all_source progress build/${{ matrix.version }}/report.json
 
-      - name: Verify CChozoGhost independently and with both enemy PRs
+      - name: Verify CWarWasp with the merged enemy changes
         run: |
           ver=${{ matrix.version }}
-          test "$(git rev-parse HEAD)" = "7721db17b3071ae30cb49d670852d42e23631a18"
-          test "$(git rev-parse HEAD^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
+          test "$(git rev-parse HEAD)" = "359bbd587de8fe194e42450f4fe146d182f23ec1"
+          test "$(git rev-parse HEAD^)" = "9de6011f24545696157499a6ea7345eff8d1e4ff"
           test -f build/$ver/ok
-          echo "Verified ghost $ver 7721db17b3071ae30cb49d670852d42e23631a18"
-          for other in 4f427c4245921f92a942c4dd73afd539243db34f b42b7adafaed78b8ea79839212645a6035a05be2; do
-            test "$(git rev-parse $other^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
-            git diff $other^ $other | git apply
-          done
-          git diff --check
-          rm -f "build/$ver/ok"
-          mwcc-tools run ninja all_source progress build/$ver/report.json
-          test -f build/$ver/ok
+          echo "Verified wasp $ver 359bbd587de8fe194e42450f4fe146d182f23ec1"
+          git diff --check HEAD^ HEAD
           echo "Verified combined $ver"
           if [ "$ver" = GM8E01_00 ]; then
             git grep -nE '(hack|StrippedFunc|StrippedFogColor|ReserveConnections)\(' -- src/Prime || true
