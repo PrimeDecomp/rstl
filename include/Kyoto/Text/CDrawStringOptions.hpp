@@ -16,25 +16,25 @@ public:
   uint GetPaletteEntry(int idx) const { return mColors[idx]; }
 
   void SetPaletteEntry(int idx, uint color) { mColors[idx] = color; }
-// TODO: verify that this Prime/Echoes difference is real
+#if RSTL_KYOTO_CHARACTER_SPACING
+  void SetCharacterExtraSpace(int spacing) { mExtraCharacterSpacing = spacing; }
+#endif
 #if RSTL_PRIME1
   int GetExtraCharacterSpacing() const {
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_KYOTO_CHARACTER_SPACING
     return mExtraCharacterSpacing;
 #else
     return 0;
 #endif
   }
 #else
-  // Guessed names
-  void SetCharacterExtraSpace(int spacing) { mExtraCharacterSpacing = spacing; }
   int GetCharacterExtraSpace() const { return mExtraCharacterSpacing; }
 #endif
 
 private:
   ETextDirection mDirection;
   rstl::reserved_vector< u32, 16 > mColors;
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_KYOTO_CHARACTER_SPACING
   int mExtraCharacterSpacing;
 #endif
 };

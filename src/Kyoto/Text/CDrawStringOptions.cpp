@@ -6,7 +6,7 @@ static const uint col = 0;
 CDrawStringOptions::CDrawStringOptions()
 : mDirection(kTD_Horizontal)
 , mColors(16, col)
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_KYOTO_CHARACTER_SPACING
 , mExtraCharacterSpacing(0)
 #endif
 {}
