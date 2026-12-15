@@ -327,6 +327,6 @@ void CRSFAudio::PushMute() { ++sMuteCount; }
 
 void CRSFAudio::PopMute() { --sMuteCount; }
 
-#if RSTL_RSF_AUDIO_INCLUDES_G721 || IS_TARGET_PC
+#if RSTL_RSF_AUDIO_INCLUDES_G721
 #include "g721.cpp"
 #endif
