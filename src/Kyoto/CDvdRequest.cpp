@@ -36,7 +36,7 @@ bool CRealDvdRequest::IsReady() {
 void CRealDvdRequest::PostCancelRequest() { DVDCancelAsync(&mFileInfo.cb, nullptr); }
 
 int CRealDvdRequest::GetMediaType() const {
-  return RSTL_KYOTO_DVD_REQUEST_MEDIA_TYPE_2 ? 2 : 1;
+  return kMT_DVD;
 }
 
 #if !defined(TARGET_PC)
@@ -65,5 +65,5 @@ bool CARAMDvdRequest::IsComplete() {
 
 void CARAMDvdRequest::PostCancelRequest() {}
 
-int CARAMDvdRequest::GetMediaType() const { return 0; }
+int CARAMDvdRequest::GetMediaType() const { return kMT_ARAM; }
 #endif

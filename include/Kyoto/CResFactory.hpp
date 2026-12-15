@@ -57,6 +57,7 @@ public:
   void BuildAsync(const SObjectTag&, const CVParamTransfer&, IObj**) override;
   void CancelBuild(const SObjectTag&) override;
 
+  bool IsLoading(const SObjectTag& tag) const;
   bool CanBuild(const SObjectTag& tag) override { return mResLoader.ResourceExists(tag); }
 
   const SObjectTag* GetResourceIdByName(const char* name) const override {
