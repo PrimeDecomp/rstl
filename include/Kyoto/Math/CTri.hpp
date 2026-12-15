@@ -32,7 +32,7 @@ private:
 };
 CHECK_SIZEOF(CTri, 0x34)
 
-#if RSTL_PRIME1
+#if RSTL_KYOTO_TRI_CTOR_IN_HEADER
 inline CTri::CTri(const CVector3f& a, const CVector3f& b, const CVector3f& c)
 : mPlane(a, b, c), mA(a), mB(b), mC(c) {}
 #endif
