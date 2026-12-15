@@ -67,7 +67,7 @@ struct CMoviePlayer::SIndexLoad {
   ~SIndexLoad() {}
 #endif
 
-  SIndexLoad() : mBuffer(static_cast< uchar* >(rs_aligned_new_line(64, 277))), mState(0) {}
+  SIndexLoad() : mBuffer(static_cast< uchar* >(rs_aligned_new_mem2_line(64, 277))), mState(0) {}
 };
 ATTRIBUTE_ALIGN_DECL(32, const unsigned char skInterlacePattern[32]) = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -454,10 +454,10 @@ void CMoviePlayer::InitializeTextures() {
   const uint uvSize = OSRoundUp32B(mVideoInfo.xSize * mVideoInfo.ySize / 4);
   const uint audioSize = mHeader.audioMaxSamples * 4;
   for (int i = 0; i < mTextures.capacity(); ++i) {
-    void* y = rs_aligned_new_line(ySize, 592);
-    void* u = rs_aligned_new_line(uvSize, 593);
-    void* v = rs_aligned_new_line(uvSize, 594);
-    void* audio = rs_aligned_new_line(audioSize, 595);
+    void* y = rs_aligned_new_mem2_line(ySize, 592);
+    void* u = rs_aligned_new_mem2_line(uvSize, 593);
+    void* v = rs_aligned_new_mem2_line(uvSize, 594);
+    void* audio = rs_aligned_new_mem2_line(audioSize, 595);
     DCFlushRangeNoSync(y, ySize);
     DCFlushRangeNoSync(u, uvSize);
     DCFlushRangeNoSync(v, uvSize);
@@ -483,7 +483,7 @@ void CMoviePlayer::PostDVDReadRequestIfNeeded() {
   if (mCurLoadFrame < mHeader.numFrames) {
 #if RSTL_PRIME1
     mRequestBuffer = rstl::auto_ptr< uchar >(
-        static_cast< uchar* >(CMemory::Alloc(mNextReadSize, IAllocator::kHI_RoundUpLen)));
+        static_cast< uchar* >(rs_aligned_new_mem2_line(mNextReadSize, 653)));
     mRequest = mDvdFile.AsyncSeekRead(mRequestBuffer.get(), mNextReadSize, kSO_Begin,
                                       static_cast< int >(mNextReadOff));
 #else
@@ -506,7 +506,7 @@ void CMoviePlayer::PostDVDReadRequestIfNeeded() {
     }
     if (!usedPrefetch) {
       mRequestBuffer =
-          rstl::auto_ptr< uchar >(static_cast< uchar* >(rs_aligned_new_line(mNextReadSize, 653)));
+          rstl::auto_ptr< uchar >(static_cast< uchar* >(rs_aligned_new_mem2_line(mNextReadSize, 653)));
       rstl::single_ptr< CRealDvdRequest > request(rs_new_line(655) CRealDvdRequest);
       DVDOpen(const_cast< char* >(mDvdFile.GetFilename().data()), &request->FileInfo());
       request->FileInfo().cb.userData = this;
@@ -540,7 +540,7 @@ void CMoviePlayer::PrefetchNextFrame() {
   if (mPrefetchFrame != mHeader.numFrames) {
     mPrefetchSize = CBasics::SwapBytes(*reinterpret_cast< const uint* >(mRequestBuffer.get()));
     mPrefetchOff = mNextReadOff + mNextReadSize;
-    mPrefetchBuffer = static_cast< uchar* >(rs_aligned_new_line(mPrefetchSize, 721));
+    mPrefetchBuffer = static_cast< uchar* >(rs_aligned_new_mem2_line(mPrefetchSize, 721));
     rstl::single_ptr< CRealDvdRequest > request(rs_new_line(722) CRealDvdRequest);
     DVDOpen(const_cast< char* >(mDvdFile.GetFilename().data()), &request->FileInfo());
     request->FileInfo().cb.userData = this;

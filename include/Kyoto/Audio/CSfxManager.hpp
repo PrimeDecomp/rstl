@@ -47,7 +47,12 @@ public:
     kSC_Game,
     kSC_PauseScreen,
 #if !RSTL_PRIME1
-    kSC_SoftPaused // Guessed name: selected by CStateManager while gameplay is soft-paused.
+    kSC_SoftPaused, // Guessed name: selected by CStateManager while gameplay is soft-paused.
+#endif
+#if RSTL_SFX_EXTRA_CHANNELS
+    kSC_Count = RSTL_PRIME1 ? 6 : 5
+#else
+    kSC_Count = 4
 #endif
   };
 // TODO: verify that this Prime/Echoes difference is real
@@ -496,7 +501,7 @@ private:
   static rstl::pair< int, bool > mStudioState;
 #endif
 
-  static CSfxChannel mChannels[4];
+  static CSfxChannel mChannels[kSC_Count];
   static ESfxChannels mCurrentChannel;
   static bool mDoUpdate;
 #if RSTL_PRIME1

@@ -450,7 +450,7 @@ void CTexture::CDumpedBitmapDataReloader::BeginReloadBitmapData(CResFactory& fac
   }
   SObjectTag tag('TXTR', mTextureId);
   mResourceSize = factory.ResourceSize(tag);
-  mData = static_cast< uchar* >(rs_aligned_new_line(mResourceSize, 488));
+  mData = static_cast< uchar* >(rs_aligned_new_mem2_line(mResourceSize, 488));
   mRequest = factory.GetResLoader().LoadResourceAsync(tag, reinterpret_cast< char* >(mData.get()));
 
   mState = 1;
@@ -509,7 +509,7 @@ void* CTexture::CDumpedBitmapDataReloader::TryBuildReloadedBitmapData(CResFactor
       bufLen += (page * bitsPerPixel) >> 3;
     }
 
-    void* ptr = rs_aligned_new_line(mBitmapSize, 540);
+    void* ptr = rs_aligned_new_mem2_line(mBitmapSize, 540);
 
     for (int off = 0, len = 0; off < bufLen; off += len) {
       len = bufLen - off;
@@ -658,7 +658,7 @@ void CTexture::InitBitmapBuffers(ETexelFormat fmt, short width, short height, in
   mCanLoadObj = true;
 #endif
 
-  mARAMToken.PostConstruct(rs_aligned_new_line(mMemoryAllocated, 732), mMemoryAllocated, 1);
+  mARAMToken.PostConstruct(rs_aligned_new_mem2_line(mMemoryAllocated, 732), mMemoryAllocated, 1);
   CountMemory();
 }
 
