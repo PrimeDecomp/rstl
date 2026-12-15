@@ -32,7 +32,7 @@ float CSfxManager::mReverbAmount = 1.f;
 float CSfxManager::mReverbScale = 0.1f;
 CSfxManager::EAuxEffect CSfxManager::mCurrentAuxEffect = kAE_None;
 CSfxManager::EAuxEffect CSfxManager::mRequestedAuxEffect = kAE_None;
-CSfxManager::CSfxChannel CSfxManager::mChannels[4];
+CSfxManager::CSfxChannel CSfxManager::mChannels[kSC_Count];
 #endif
 
 CSfxManager::ESfxChannels CSfxManager::mCurrentChannel = kSC_Default;
@@ -52,7 +52,7 @@ int CSfxManager::mAreaLowPassFrequency = 16000;
 int CSfxManager::mLowPassFrequency = 16000;
 int CSfxManager::mCurrentArea = -1;
 
-CSfxManager::CSfxChannel CSfxManager::mChannels[4];
+CSfxManager::CSfxChannel CSfxManager::mChannels[kSC_Count];
 rstl::reserved_vector< CSfxManager::SLowPassFilter, 8 > CSfxManager::mAreaLowPassFilters;
 rstl::reserved_vector< CSfxManager::SLowPassFilter, 8 > CSfxManager::mLowPassFilters;
 #endif
@@ -486,7 +486,7 @@ void CSfxManager::Shutdown() {
 }
 
 void CSfxManager::StopAndRemoveAllEmitters() {
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < kSC_Count; ++i) {
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1

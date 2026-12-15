@@ -21,7 +21,7 @@ ushort* CGraphicsPalette::AllocateEntries(int numEntries, int useGPUMemory) {
     return static_cast< ushort* >(GPUMemory::EnsureAllocation(numEntries * sizeof(ushort)));
   }
 
-  return static_cast< ushort* >(rs_aligned_new_line(numEntries * sizeof(ushort), 32));
+  return static_cast< ushort* >(rs_aligned_new_mem2_line(numEntries * sizeof(ushort), 32));
 }
 
 CGraphicsPalette::CGraphicsPalette(EPaletteFormat format, int numEntries, int useGPUMemory)
@@ -36,15 +36,13 @@ CGraphicsPalette::CGraphicsPalette(EPaletteFormat format, int numEntries)
 #endif
 
 , mEntryCount(numEntries)
-#if RSTL_PRIME1
-, mEntries((ushort*)CMemory::Alloc(numEntries * sizeof(ushort), IAllocator::kHI_RoundUpLen))
-#if NONMATCHING
-, mTlutObj()
-#endif
-#elif RSTL_KYOTO_PALETTE_GPU_MEMORY
+#if RSTL_KYOTO_PALETTE_GPU_MEMORY
 , mEntries(AllocateEntries(numEntries, useGPUMemory))
 #else
-, mEntries(static_cast< ushort* >(rs_aligned_new_line(numEntries * sizeof(ushort), 32)))
+, mEntries(static_cast< ushort* >(rs_aligned_new_mem2_line(numEntries * sizeof(ushort), 32)))
+#endif
+#if RSTL_PRIME1 && NONMATCHING
+, mTlutObj()
 #endif
 
 , mLocked(false)
@@ -62,14 +60,13 @@ CGraphicsPalette::CGraphicsPalette(CInputStream& in)
 , mFrameLoaded(0)
 #endif
 , mEntryCount(in.Get< short >() * in.Get< short >())
-, mEntries((ushort*)CMemory::Alloc(mEntryCount * sizeof(ushort), IAllocator::kHI_RoundUpLen))
-#if NONMATCHING
-, mTlutObj()
-#endif
 #else
 : mFmt(EPaletteFormat(in.ReadInt32()))
 , mEntryCount(in.ReadInt16() * in.ReadInt16())
-, mEntries(static_cast< ushort* >(rs_aligned_new_line(mEntryCount * sizeof(ushort), 57)))
+#endif
+, mEntries(static_cast< ushort* >(rs_aligned_new_mem2_line(mEntryCount * sizeof(ushort), 57)))
+#if RSTL_PRIME1 && NONMATCHING
+, mTlutObj()
 #endif
 
 , mLocked(false)

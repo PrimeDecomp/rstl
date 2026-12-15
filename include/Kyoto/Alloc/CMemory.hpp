@@ -98,6 +98,14 @@ void operator delete[](void* ptr) {
 #define rs_aligned_new_line_in(file, line, size) rs_aligned_new(size)
 #endif
 
+// Texture, palette and movie buffers use MEM2 when the second heap is available.
+#if RSTL_KYOTO_ALLOCATOR_MULTIPLE_HEAPS
+#define rs_aligned_new_mem2_line(size, line)                                                      \
+  CMemory::Alloc(size, IAllocator::EHint(IAllocator::kHI_RoundUpLen | IAllocator::kHI_MEM2))
+#else
+#define rs_aligned_new_mem2_line(size, line) rs_aligned_new_line(size, line)
+#endif
+
 // The call stack an explicit CMemory::Alloc records at a source position.
 #define rs_callstack_line(line) rs_callstack_line_in(__FILE__, line)
 #define rs_new_line(line) rs_new_line_in(__FILE__, line)

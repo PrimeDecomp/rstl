@@ -742,6 +742,8 @@
 // Kyoto/Audio
 // ============================================================================================
 
+// The sound channel array and cleanup loop grow in the Wii ports of Prime and Echoes.
+#define RSTL_SFX_EXTRA_CHANNELS (RSTL_VERSION >= RSTL_R3IJ && (RSTL_PRIME1 || RSTL_ECHOES))
 // The MusyX audio system gates the console DMA callback while it is being replaced.
 #define RSTL_AI_CALLBACK_USES_AUDIO_SYS (!RSTL_CORRUPTION)
 // Wii Echoes zeroes the audio effect with CBasics and defines the name methods out of line.
