@@ -2,6 +2,7 @@
 #include "Kyoto/Alloc/Assert.hpp"
 
 #include <ctype.h>
+#include <string.h>
 #include "rstl/types.h"
 
 static const unsigned int kAssetTypes[] = {
@@ -425,14 +426,48 @@ STypeDescriptor skEditorTypes[] = {
 };
 
 static const uint32 kNumAssetTypes = sizeof(kAssetTypes) / sizeof(kAssetTypes[0]);
-void hack() {
-  static const char* const unused1 = "";
-  static const char* const unused2 = "/\\:";
-  static const char* const unusedAssert1 = "CAssetTypesList.cpp(190) : ";
-  static const char* const unusedAssertMsg1 = "pFileExtensList != NULL";
-  static const char* const unusedAssertMsg2 = "can't init from NULL pointer";
-  static const char* const unusedAssert2 = "CAssetTypesList.cpp(191) : ";
-  static const char* const unusedAssertMsg3 = "pDescript != NULL";
+static inline const char* GetFileExtension(const char* fileName) {
+  const char* extension = "";
+  for (const char* p = fileName; *p; ++p) {
+    if (strchr("/\\:", *p))
+      extension = "";
+    else if (*p == '.')
+      extension = p + 1;
+  }
+  return extension;
+}
+
+static const STypeDescriptor* FindEditorTypeForFileName(const char* fileName) {
+  if (!fileName)
+    return nullptr;
+  const char* extension = GetFileExtension(fileName);
+  for (uint i = 0; i < sizeof(skEditorTypes) / sizeof(skEditorTypes[0]); ++i) {
+    const STypeDescriptor& descriptor = skEditorTypes[i];
+    const char* pFileExtensList = descriptor.extension;
+    const char* pDescript = descriptor.description;
+    RS_VERIFY_THROW(190, pFileExtensList != NULL, false, "can't init from NULL pointer");
+    RS_VERIFY_THROW(191, pDescript != NULL, false, "can't init from NULL pointer");
+    if (!pFileExtensList || !pDescript)
+      continue;
+    const char* entry = pFileExtensList;
+    do {
+      const char* p = entry;
+      const char* e = extension;
+      while (*p && *p != ':' && *e &&
+             tolower(static_cast<unsigned char>(*p)) == tolower(static_cast<unsigned char>(*e))) {
+        ++p;
+        ++e;
+      }
+      if ((*p == ':' || *p == 0) && *e == 0)
+        return &descriptor;
+      while (*entry && *entry != ':')
+        ++entry;
+      if (*entry == 0)
+        break;
+      ++entry;
+    } while (true);
+  }
+  return nullptr;
 }
 unsigned int CAssetTypesList::GetFourCCForIndex(unsigned int index) {
   RS_VERIFY_THROW(419, ((uint32)index) < kNumAssetTypes, false,
