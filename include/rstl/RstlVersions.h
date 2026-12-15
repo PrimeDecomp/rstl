@@ -218,6 +218,8 @@
 #define RSTL_RC_PTR_PRIVATE_COUNT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `rc_ptr` keeps `const T* mPtr` and an `int* mCount`, and has converting copies and `Cast<U>()`.
 #define RSTL_RC_PTR_INLINE_COUNT (RSTL_VERSION >= RSTL_R3IJ)
+// rc_ptr equality is inline from the Echoes bonus disc onward.
+#define RSTL_RC_PTR_INLINE_EQUALITY (RSTL_VERSION >= RSTL_P2ME)
 // `~rc_ptr` carries the (empty) count precondition.
 #define RSTL_RC_PTR_DTOR_PRECONDITION (!RSTL_CORRUPTION)
 // `rc_ptr` accessors go through `GetPtr()` and `ReleaseData` deletes `mRefCount` directly.
