@@ -849,6 +849,8 @@
 #define RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS (RSTL_CORRUPTION)
 // CDrawStringOptions stores extra character spacing from PAL onward.
 #define RSTL_KYOTO_CHARACTER_SPACING (RSTL_VERSION >= RSTL_GM8P_00)
+// GameCube Prime retains the unused frame-delayed allocation statistics in .data.
+#define RSTL_KYOTO_FRAME_DELAYED_KILLER_STATS (RSTL_VERSION < RSTL_P2ME)
 // From PAL on, CSaveableState passes an allocator when constructing its text color vector.
 #define RSTL_KYOTO_TEXT_COLOR_ALLOCATOR (RSTL_VERSION >= RSTL_GM8P_00)
 // CGraphicsPalette can keep its entries in GPU memory (otherwise UnLock stores the entry range).
