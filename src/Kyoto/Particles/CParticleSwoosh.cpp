@@ -413,7 +413,7 @@ void CParticleSwoosh::Render() {
   ) {
 #if !RSTL_PRIME1
     if (CElementGen::sMoveRedToAlphaBuffer) {
-      GXSetAlphaUpdate(GX_FALSE);
+      CGX::SetAlphaUpdate(GX_FALSE);
     }
 #endif
 
@@ -492,7 +492,7 @@ void CParticleSwoosh::Render() {
     CGraphics::SetCullMode(kCM_Front);
 #if !RSTL_PRIME1
     if (CElementGen::sMoveRedToAlphaBuffer) {
-      GXSetAlphaUpdate(GX_TRUE);
+      CGX::SetAlphaUpdate(GX_TRUE);
     }
 #endif
 
@@ -947,42 +947,42 @@ void CParticleSwoosh::Render3SidedSolidNoSplineNoGaps() {
       const float prevUv = uv;
       uv += mUvSpan;
       CGX::Begin(GX_QUADS, GX_VTXFMT0, 12);
-      GXPosition3f32(p0[cur].GetX(), p0[cur].GetY(), p0[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMin);
-      GXPosition3f32(p1[cur].GetX(), p1[cur].GetY(), p1[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMax);
-      GXPosition3f32(p1[prev].GetX(), p1[prev].GetY(), p1[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMax);
-      GXPosition3f32(p0[prev].GetX(), p0[prev].GetY(), p0[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMin);
-      GXPosition3f32(p1[cur].GetX(), p1[cur].GetY(), p1[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMin);
-      GXPosition3f32(p2[cur].GetX(), p2[cur].GetY(), p2[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMax);
-      GXPosition3f32(p2[prev].GetX(), p2[prev].GetY(), p2[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMax);
-      GXPosition3f32(p1[prev].GetX(), p1[prev].GetY(), p1[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMin);
-      GXPosition3f32(p2[cur].GetX(), p2[cur].GetY(), p2[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMin);
-      GXPosition3f32(p0[cur].GetX(), p0[cur].GetY(), p0[cur].GetZ());
-      GXColor1u32(color);
-      GXTexCoord2f32(uv, mVMax);
-      GXPosition3f32(p0[prev].GetX(), p0[prev].GetY(), p0[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMax);
-      GXPosition3f32(p2[prev].GetX(), p2[prev].GetY(), p2[prev].GetZ());
-      GXColor1u32(prevColor);
-      GXTexCoord2f32(prevUv, mVMin);
+      CGX::Position3f32(p0[cur].GetX(), p0[cur].GetY(), p0[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMin);
+      CGX::Position3f32(p1[cur].GetX(), p1[cur].GetY(), p1[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMax);
+      CGX::Position3f32(p1[prev].GetX(), p1[prev].GetY(), p1[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMax);
+      CGX::Position3f32(p0[prev].GetX(), p0[prev].GetY(), p0[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMin);
+      CGX::Position3f32(p1[cur].GetX(), p1[cur].GetY(), p1[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMin);
+      CGX::Position3f32(p2[cur].GetX(), p2[cur].GetY(), p2[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMax);
+      CGX::Position3f32(p2[prev].GetX(), p2[prev].GetY(), p2[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMax);
+      CGX::Position3f32(p1[prev].GetX(), p1[prev].GetY(), p1[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMin);
+      CGX::Position3f32(p2[cur].GetX(), p2[cur].GetY(), p2[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMin);
+      CGX::Position3f32(p0[cur].GetX(), p0[cur].GetY(), p0[cur].GetZ());
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uv, mVMax);
+      CGX::Position3f32(p0[prev].GetX(), p0[prev].GetY(), p0[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMax);
+      CGX::Position3f32(p2[prev].GetX(), p2[prev].GetY(), p2[prev].GetZ());
+      CGX::Color1u32(prevColor);
+      CGX::TexCoord2f32(prevUv, mVMin);
       CGX::End();
     }
     ++cur;
@@ -1097,42 +1097,42 @@ void CParticleSwoosh::Render3SidedSolidSpline() {
           v21 = GetSplinePoint(mP0[2], mP1[2], mP2[2], mP3[2], t1);
           c1 = CColor::Lerp(prevColor, priorColor, t1);
           uv1 = t1 * uvDelta + curUvSpan;
-          GXPosition3f32(v00.GetX(), v00.GetY(), v00.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMin);
-          GXPosition3f32(v10.GetX(), v10.GetY(), v10.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMax);
-          GXPosition3f32(v11.GetX(), v11.GetY(), v11.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMax);
-          GXPosition3f32(v01.GetX(), v01.GetY(), v01.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMin);
-          GXPosition3f32(v10.GetX(), v10.GetY(), v10.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMin);
-          GXPosition3f32(v20.GetX(), v20.GetY(), v20.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMax);
-          GXPosition3f32(v21.GetX(), v21.GetY(), v21.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMax);
-          GXPosition3f32(v11.GetX(), v11.GetY(), v11.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMin);
-          GXPosition3f32(v20.GetX(), v20.GetY(), v20.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMin);
-          GXPosition3f32(v00.GetX(), v00.GetY(), v00.GetZ());
-          GXColor1u32(c0);
-          GXTexCoord2f32(uv0, mVMax);
-          GXPosition3f32(v01.GetX(), v01.GetY(), v01.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMax);
-          GXPosition3f32(v21.GetX(), v21.GetY(), v21.GetZ());
-          GXColor1u32(c1);
-          GXTexCoord2f32(uv1, mVMin);
+          CGX::Position3f32(v00.GetX(), v00.GetY(), v00.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMin);
+          CGX::Position3f32(v10.GetX(), v10.GetY(), v10.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMax);
+          CGX::Position3f32(v11.GetX(), v11.GetY(), v11.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMax);
+          CGX::Position3f32(v01.GetX(), v01.GetY(), v01.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMin);
+          CGX::Position3f32(v10.GetX(), v10.GetY(), v10.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMin);
+          CGX::Position3f32(v20.GetX(), v20.GetY(), v20.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMax);
+          CGX::Position3f32(v21.GetX(), v21.GetY(), v21.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMax);
+          CGX::Position3f32(v11.GetX(), v11.GetY(), v11.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMin);
+          CGX::Position3f32(v20.GetX(), v20.GetY(), v20.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMin);
+          CGX::Position3f32(v00.GetX(), v00.GetY(), v00.GetZ());
+          CGX::Color1u32(c0);
+          CGX::TexCoord2f32(uv0, mVMax);
+          CGX::Position3f32(v01.GetX(), v01.GetY(), v01.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMax);
+          CGX::Position3f32(v21.GetX(), v21.GetY(), v21.GetZ());
+          CGX::Color1u32(c1);
+          CGX::TexCoord2f32(uv1, mVMin);
         }
         CGX::End();
       }

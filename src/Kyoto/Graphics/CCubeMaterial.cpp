@@ -525,8 +525,8 @@ static void HandleAlphaMask(uint vtxDesc, uint& tevCount, uint& texCount, uint& 
   GXTexObj texObj;
   GXInitTexObj(&texObj, const_cast< void* >(texture.GetConstBitMapData(0)), texture.GetWidth(),
                texture.GetHeight(), GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
-  GXInitTexObjLOD(&texObj, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, GX_FALSE, GX_FALSE, GX_ANISO_1);
-  GXLoadTexObj(&texObj, texMap);
+  CGX::InitTexObjLOD(&texObj, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, GX_FALSE, GX_FALSE, GX_ANISO_1);
+  CGX::LoadTexObj(&texObj, texMap);
   CTexture::InvalidateTexmap(texMap);
 
   CGX::SetNumTevStages(tevCount + 1);
@@ -788,7 +788,7 @@ uint CCubeMaterial::HandleReflection(const GXTexMapID indTexSlot, const int indM
   GXTexCoordID texCoord;
   if (indTexSlot != GX_TEXMAP_NULL) {
     texCoord = static_cast< GXTexCoordID >(tcgCount + 1);
-    GXSetIndTexOrder(GX_INDTEXSTAGE0, static_cast< GXTexCoordID >(tcgCount), indTexSlot);
+    CGX::SetIndTexOrder(GX_INDTEXSTAGE0, static_cast< GXTexCoordID >(tcgCount), indTexSlot);
     CGX::SetTexCoordGen(static_cast< GXTexCoordID >(tcgCount), GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX6,
                         GX_TRUE, GX_PTTEXMTX6);
     CGX::SetTevIndWarp(finalTevCount, GX_INDTEXSTAGE0, 1, 0, GX_ITM_0);

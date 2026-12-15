@@ -329,10 +329,10 @@ void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
     }
 
     CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 4);
-    GXPosition1x16(proxy_to_uint(dispList));
-    GXPosition1x16(proxy_to_uint(dispList + attrCountTimes2));
-    GXPosition1x16(proxy_to_uint(dispList + attrCountTimes2 * 2));
-    GXPosition1x16(proxy_to_uint(dispList));
+    CGX::Position1x16(proxy_to_uint(dispList));
+    CGX::Position1x16(proxy_to_uint(dispList + attrCountTimes2));
+    CGX::Position1x16(proxy_to_uint(dispList + attrCountTimes2 * 2));
+    CGX::Position1x16(proxy_to_uint(dispList));
     bytesRead += elementCount * attrCountTimes2;
     dispList += attrCountTimes2 * 3;
     CGX::End();
@@ -344,10 +344,10 @@ void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
 #endif
       for (int j = 0; j < IF_RSTL_PRIME1_ELSE(elementCount, remaining); j += 3) {
         CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 4);
-        GXPosition1x16(proxy_to_uint(dispList));
-        GXPosition1x16(proxy_to_uint(dispList + attrCountTimes2));
-        GXPosition1x16(proxy_to_uint(dispList + attrCountTimes2 * 2));
-        GXPosition1x16(proxy_to_uint(dispList));
+        CGX::Position1x16(proxy_to_uint(dispList));
+        CGX::Position1x16(proxy_to_uint(dispList + attrCountTimes2));
+        CGX::Position1x16(proxy_to_uint(dispList + attrCountTimes2 * 2));
+        CGX::Position1x16(proxy_to_uint(dispList));
         dispList += attrCountTimes2 * 3;
         CGX::End();
       }
@@ -364,10 +364,10 @@ void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
         const uchar* last = dispList - attrCountTimes2 * ((winding ^ 1) + 1);
         const uchar* first = dispList - attrCountTimes2 * (winding + 1);
         winding ^= 1;
-        GXPosition1x16(proxy_to_uint(first));
-        GXPosition1x16(proxy_to_uint(dispList));
+        CGX::Position1x16(proxy_to_uint(first));
+        CGX::Position1x16(proxy_to_uint(dispList));
         dispList += attrCountTimes2;
-        GXPosition1x16(proxy_to_uint(last));
+        CGX::Position1x16(proxy_to_uint(last));
         CGX::End();
       }
     } else {
@@ -385,10 +385,10 @@ void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
       for (int j = 0; j < IF_RSTL_PRIME1_ELSE(elementCount, remaining); ++j) {
         const uchar* previous = dispList - attrCountTimes2;
         CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 3);
-        GXPosition1x16(proxy_to_uint(previous));
-        GXPosition1x16(proxy_to_uint(dispList));
+        CGX::Position1x16(proxy_to_uint(previous));
+        CGX::Position1x16(proxy_to_uint(dispList));
         dispList += attrCountTimes2;
-        GXPosition1x16(proxy_to_uint(indices));
+        CGX::Position1x16(proxy_to_uint(indices));
         CGX::End();
       }
     }

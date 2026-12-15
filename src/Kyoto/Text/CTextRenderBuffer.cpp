@@ -487,22 +487,22 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
 #endif
 
             CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
-            GXPosition3f32(x, 0.f, y);
-            GXTexCoord2f32(glyph->GetStartU(), glyph->GetStartV());
+            CGX::Position3f32(x, 0.f, y);
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetStartV());
 #if !RSTL_PRIME1
-            GXPosition3f32(x, 0.f, y + glyph->GetCellHeight());
-            GXTexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
+            CGX::Position3f32(x, 0.f, y + glyph->GetCellHeight());
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
 #endif
 
-            GXPosition3f32(x + glyph->GetCellWidth(), 0.f, y);
-            GXTexCoord2f32(glyph->GetEndU(), glyph->GetStartV());
+            CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y);
+            CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetStartV());
 #if RSTL_PRIME1
-            GXPosition3f32(x, 0.f, y + glyph->GetCellHeight());
-            GXTexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
+            CGX::Position3f32(x, 0.f, y + glyph->GetCellHeight());
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
 #endif
 
-            GXPosition3f32(x + glyph->GetCellWidth(), 0.f, y + glyph->GetCellHeight());
-            GXTexCoord2f32(glyph->GetEndU(), glyph->GetEndV());
+            CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y + glyph->GetCellHeight());
+            CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetEndV());
             CGX::End();
           }
         }
@@ -540,22 +540,22 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
                             GX_PTIDENTITY);
         CGX::SetTevKColor(GX_KCOLOR0, CColor::Modulate(CColor(imageColor), color).GetGXColor());
         CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
-        GXPosition3f32(x, 0.f, y);
-        GXTexCoord2f32(0.5f - cropXHalf, 0.5f + cropYHalf);
+        CGX::Position3f32(x, 0.f, y);
+        CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f + cropYHalf);
 #if !RSTL_PRIME1
-        GXPosition3f32(x, 0.f, y + height);
-        GXTexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
+        CGX::Position3f32(x, 0.f, y + height);
+        CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
 #endif
 
-        GXPosition3f32(x + width, 0.f, y);
-        GXTexCoord2f32(0.5f + cropXHalf, 0.5f + cropYHalf);
+        CGX::Position3f32(x + width, 0.f, y);
+        CGX::TexCoord2f32(0.5f + cropXHalf, 0.5f + cropYHalf);
 #if RSTL_PRIME1
-        GXPosition3f32(x, 0.f, y + height);
-        GXTexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
+        CGX::Position3f32(x, 0.f, y + height);
+        CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
 #endif
 
-        GXPosition3f32(x + width, 0.f, y + height);
-        GXTexCoord2f32(0.5f + cropXHalf, 0.5f - cropYHalf);
+        CGX::Position3f32(x + width, 0.f, y + height);
+        CGX::TexCoord2f32(0.5f + cropXHalf, 0.5f - cropYHalf);
         CGX::End();
         mQueuedFont = mActiveFont;
         mQueuedPalette = mActivePalette;

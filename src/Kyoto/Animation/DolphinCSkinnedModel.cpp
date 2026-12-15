@@ -89,8 +89,8 @@ void Skinning::AddSkinnedRef() {
     ++sNumSkinnedObjects;
   } else {
     if (!sSkinningInitialized) {
-      GXSetDrawSync(0xFFFF);
-      while (GXReadDrawSync() != 0xFFFF) {
+      CGX::SetDrawSync(0xFFFF);
+      while (CGX::ReadDrawSync() != 0xFFFF) {
       }
       skCurrentToken = 1;
       sSkinningInitialized = true;
@@ -250,7 +250,7 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
     }
   }
 
-  GXSetCurrentMtx(GX_PNMTX0);
+  CGX::SetCurrentMtx(GX_PNMTX0);
   const int extraCoord = CCubeMaterial::GetExtraTexCoord();
   if (extraCoord != GX_TEXCOORD_NULL) {
     CGX::SetTexCoordGen(static_cast< GXTexCoordID >(extraCoord), GX_TG_MTX3x4, GX_TG_POS,
@@ -422,7 +422,7 @@ void CSkinnedModel::Calculate(const CPoseAsTransforms& pose,
     }
 
     mSkinRules->BuildNormals(pipe);
-    GXRestoreWriteGatherPipe();
+    CGX::RestoreWriteGatherPipe();
     OSRestoreInterrupts(interruptState);
   #endif
 
@@ -451,7 +451,7 @@ void CSkinnedModel::CalculateDefault() {
 
 void CSkinnedModel::TickAllocations() {
   if (!IS_TARGET_PC) {
-    int syncVal = GXReadDrawSync();
+    int syncVal = CGX::ReadDrawSync();
     if (syncVal > static_cast< int >(Skinning::skCurrentToken)) {
       syncVal -= 0x10000;
     }
@@ -487,12 +487,12 @@ void* CSkinnedModel::EnsureAllocation(int size) {
         s32 currentTick = OSGetTick();
         if (OSTicksToMilliseconds(static_cast< uint >(currentTick - startTick)) > 60) {
 #if RSTL_VERSION == RSTL_GM8J_00
-          ushort token = GXReadDrawSync();
+          ushort token = CGX::ReadDrawSync();
           for (AUTO(it, Skinning::sAllocations.begin()); it != Skinning::sAllocations.end(); ++it) {
           }
           Skinning::skCurrentToken = token;
           startTick = currentTick;
-          GXSetDrawSync(token);
+          CGX::SetDrawSync(token);
           int numSkinned = Skinning::sNumSkinnedObjects;
           for (int i = 0; i < numSkinned; ++i) {
             Skinning::DelSkinnedRef();
@@ -501,11 +501,11 @@ void* CSkinnedModel::EnsureAllocation(int size) {
             Skinning::AddSkinnedRef();
           }
 #else
-          GXReadDrawSync();
+          CGX::ReadDrawSync();
           for (AUTO(it, Skinning::sAllocations.begin()); it != Skinning::sAllocations.end(); ++it) {
           }
           startTick = currentTick;
-          GXSetDrawSync(Skinning::skCurrentToken);
+          CGX::SetDrawSync(Skinning::skCurrentToken);
           ++Skinning::skCurrentToken;
 #endif
         }
@@ -534,7 +534,7 @@ void CSkinnedModel::AllocateStorage() {
       int totalSize = vertSize + normSize + 32;
       void* ptr = EnsureAllocation(totalSize);
       if (ptr == Skinning::sStaticSkinningData) {
-        GXInvalidateVtxCache();
+        CGX::InvalidateVtxCache();
       }
       mVertWorkspace = rstl::auto_ptr< float >(static_cast< float* >(ptr));
       mNormalWorkspace =
@@ -557,7 +557,7 @@ void CSkinnedModel::PostDrawFunc() const {
     } else {
       mVertWorkspace = rstl::auto_ptr< float >();
       mNormalWorkspace = rstl::auto_ptr< float >();
-      GXSetDrawSync(Skinning::skCurrentToken);
+      CGX::SetDrawSync(Skinning::skCurrentToken);
       ++Skinning::skCurrentToken;
     }
   }

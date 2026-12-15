@@ -65,7 +65,7 @@ public:
   ~CSkinMatricesGuard() {
     if (mActive) {
       GPUMemory::ReleaseAllocation();
-      GXSetCurrentMtx(GX_PNMTX0);
+      CGX::SetCurrentMtx(GX_PNMTX0);
     }
   }
 
@@ -342,7 +342,7 @@ void* CModel::SetupSkinMatrices() const {
   CGX_SET_ARRAY(GX_NRM_MTX_ARRAY, normal, sizeof(SSkinMatrices),
                 sizeof(SSkinMatrices) - offsetof(SSkinMatrices, mNormal), true);
   for (int i = 1; i < 10; ++i) {
-    GXLoadPosMtxIndx(0, i * 3);
+    CGX::LoadPosMtxIndx(0, i * 3);
     CGX::LoadNrmMtxIndx3x3(0, i * 3);
   }
   return matrices;
@@ -464,7 +464,7 @@ RSTL_PRIME1_CONST CFactoryFnReturn FModelFactory(const SObjectTag& tag,
                                                  const CVParamTransfer& xfer) {
   rstl::rc_ptr< IVParamObj > obj = xfer.GetObj();
   CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
-  GXInvalidateVtxCache();
+  CGX::InvalidateVtxCache();
   return rs_new CModel(ptr, len, *pool);
 }
 

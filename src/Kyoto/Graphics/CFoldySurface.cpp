@@ -147,9 +147,9 @@ void CFoldySurface::SetSegmentTransforms(int matrixGroup, const CTransform4f& lo
   PSMTXConcat(CGraphics::GetCameraMtx(), middle.GetCStyleMatrix(), middleModelView);
   PSMTXConcat(CGraphics::GetCameraMtx(), upper.GetCStyleMatrix(), upperModelView);
   const int firstMatrix = matrixGroup * kS_Count * 3;
-  GXLoadPosMtxImm(lowerModelView, firstMatrix + GX_PNMTX1);
-  GXLoadPosMtxImm(middleModelView, firstMatrix + GX_PNMTX2);
-  GXLoadPosMtxImm(upperModelView, firstMatrix + GX_PNMTX3);
+  CGX::LoadPosMtxImmUncached(lowerModelView, firstMatrix + GX_PNMTX1);
+  CGX::LoadPosMtxImmUncached(middleModelView, firstMatrix + GX_PNMTX2);
+  CGX::LoadPosMtxImmUncached(upperModelView, firstMatrix + GX_PNMTX3);
 }
 
 void CFoldySurface::DrawDisplayList(int index) const {
@@ -171,5 +171,5 @@ void CFoldySurface::SetMaterialCurrent(const CModelFlags& flags) const {
 
 void CFoldySurface::ResetRenderState() const {
   CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_NONE);
-  GXSetCurrentMtx(GX_PNMTX0);
+  CGX::SetCurrentMtx(GX_PNMTX0);
 }

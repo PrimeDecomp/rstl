@@ -108,13 +108,13 @@ static void MyTHPGXYuv2RgbSetup(bool field, bool deinterlace) {
 
     float n = field ? 0.25f : 0.f;
     float mtx[8] = {0.125f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.25f, n};
-    GXLoadTexMtxImm(reinterpret_cast< MtxPtr >(mtx), GX_TEXMTX0, GX_MTX2x4);
+    CGX::LoadTexMtxImm(reinterpret_cast< MtxPtr >(mtx), GX_TEXMTX0, GX_MTX2x4);
     GXTexObj obj;
-    GXInitTexObj(&obj, skInterlacePattern, 8, 4, GX_TF_I8, GX_REPEAT, GX_REPEAT, FALSE);
-    GXInitTexObjLOD(&obj, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
-    GXLoadTexObj(&obj, GX_TEXMAP3);
+    CGX::InitTexObj(&obj, skInterlacePattern, 8, 4, GX_TF_I8, GX_REPEAT, GX_REPEAT, FALSE);
+    CGX::InitTexObjLOD(&obj, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
+    CGX::LoadTexObj(&obj, GX_TEXMAP3);
 #if defined(TARGET_PC)
-    GXDestroyTexObj(&obj);
+    CGX::DestroyTexObj(&obj);
 #endif
     CTexture::InvalidateTexmap(GX_TEXMAP3);
     CGX::SetTevOrder(GX_TEVSTAGE4, GX_TEXCOORD2, GX_TEXMAP3, GX_COLOR_NULL);
@@ -126,9 +126,9 @@ static void MyTHPGXYuv2RgbSetup(bool field, bool deinterlace) {
   }
 
   CGX::SetVtxDescv(attr);
-  GXSetColorUpdate(TRUE);
-  GXSetAlphaUpdate(FALSE);
-  GXInvalidateTexAll();
+  CGX::SetColorUpdate(TRUE);
+  CGX::SetAlphaUpdate(FALSE);
+  CGX::InvalidateTexAll();
   CGX::SetVtxAttrFmt(GX_VTXFMT7, GX_VA_POS, GX_CLR_RGBA, GX_F32, 0);
   CGX::SetVtxAttrFmt(GX_VTXFMT7, GX_VA_TEX0, GX_CLR_RGBA, GX_RGBX8, 0);
   CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR_NULL);
@@ -157,7 +157,7 @@ static void MyTHPGXYuv2RgbSetup(bool field, bool deinterlace) {
   CGX::SetTevAlphaOp(GX_TEVSTAGE3, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, true, GX_TEVPREV);
   CGX::SetTevKColorSel(GX_TEVSTAGE3, GX_TEV_KCSEL_K2);
   const GXColorS10 color = {-90, 0, -114, 135};
-  GXSetTevColorS10(GX_TEVREG0, color);
+  CGX::SetTevColorS10(GX_TEVREG0, color);
   const GXColor kColor0 = {0, 0, 226, 88};
   CGX::SetTevKColor(GX_KCOLOR0, kColor0);
   const GXColor kColor1 = {179, 0, 0, 182};
@@ -168,25 +168,25 @@ static void MyTHPGXYuv2RgbSetup(bool field, bool deinterlace) {
 
 static void MyTHPYuv2RgbTextureSetup(void* y, void* u, void* v, ushort width, ushort height) {
   GXTexObj yTex;
-  GXInitTexObj(&yTex, y, width, height, GX_TF_I8, GX_CLAMP, GX_CLAMP, FALSE);
-  GXInitTexObjLOD(&yTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
-  GXLoadTexObj(&yTex, GX_TEXMAP0);
+  CGX::InitTexObj(&yTex, y, width, height, GX_TF_I8, GX_CLAMP, GX_CLAMP, FALSE);
+  CGX::InitTexObjLOD(&yTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
+  CGX::LoadTexObj(&yTex, GX_TEXMAP0);
 
   GXTexObj uTex;
-  GXInitTexObj(&uTex, u, width / 2, height / 2, GX_TF_I8, GX_CLAMP, GX_CLAMP, FALSE);
-  GXInitTexObjLOD(&uTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
-  GXLoadTexObj(&uTex, GX_TEXMAP1);
+  CGX::InitTexObj(&uTex, u, width / 2, height / 2, GX_TF_I8, GX_CLAMP, GX_CLAMP, FALSE);
+  CGX::InitTexObjLOD(&uTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
+  CGX::LoadTexObj(&uTex, GX_TEXMAP1);
 
   GXTexObj vTex;
-  GXInitTexObj(&vTex, v, static_cast< s16 >(width / 2), height / 2, GX_TF_I8, GX_CLAMP, GX_CLAMP,
+  CGX::InitTexObj(&vTex, v, static_cast< s16 >(width / 2), height / 2, GX_TF_I8, GX_CLAMP, GX_CLAMP,
                FALSE);
-  GXInitTexObjLOD(&vTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
-  GXLoadTexObj(&vTex, GX_TEXMAP2);
+  CGX::InitTexObjLOD(&vTex, GX_NEAR, GX_NEAR, 0.f, 0.f, 0.f, FALSE, FALSE, GX_ANISO_1);
+  CGX::LoadTexObj(&vTex, GX_TEXMAP2);
 
 #if defined(TARGET_PC)
-  GXDestroyTexObj(&yTex);
-  GXDestroyTexObj(&uTex);
-  GXDestroyTexObj(&vTex);
+  CGX::DestroyTexObj(&yTex);
+  CGX::DestroyTexObj(&uTex);
+  CGX::DestroyTexObj(&vTex);
 #endif
 
   CTexture::InvalidateTexmap(GX_TEXMAP0);
@@ -787,14 +787,14 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   MyTHPYuv2RgbTextureSetup(texture.Y(), texture.U(), texture.V(), mVideoInfo.xSize,
                            mVideoInfo.ySize);
   CGX::Begin(GX_TRIANGLEFAN, GX_VTXFMT7, 4);
-  GXPosition3f32(v1.GetX(), v1.GetY(), v1.GetZ());
-  GXTexCoord2u16(0, 0);
-  GXPosition3f32(v3.GetX(), v3.GetY(), v3.GetZ());
-  GXTexCoord2u16(0, 1);
-  GXPosition3f32(v4.GetX(), v4.GetY(), v4.GetZ());
-  GXTexCoord2u16(1, 1);
-  GXPosition3f32(v2.GetX(), v2.GetY(), v2.GetZ());
-  GXTexCoord2u16(1, 0);
+  CGX::Position3f32(v1.GetX(), v1.GetY(), v1.GetZ());
+  CGX::TexCoord2u16(0, 0);
+  CGX::Position3f32(v3.GetX(), v3.GetY(), v3.GetZ());
+  CGX::TexCoord2u16(0, 1);
+  CGX::Position3f32(v4.GetX(), v4.GetY(), v4.GetZ());
+  CGX::TexCoord2u16(1, 1);
+  CGX::Position3f32(v2.GetX(), v2.GetY(), v2.GetZ());
+  CGX::TexCoord2u16(1, 0);
   CGX::End();
   MyTHPGXRestore();
   // On PC, `field` is always false, causing it to never flip and audio to stagger.

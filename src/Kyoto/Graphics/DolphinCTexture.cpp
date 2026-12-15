@@ -1,3 +1,4 @@
+#include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CTexture.hpp"
 
 #include "Kyoto/Alloc/Assert.hpp"
@@ -228,7 +229,7 @@ CTexture::~CTexture() {
 
 void CTexture::InitTextureObjects() {
 #if IS_TARGET_PC
-  GXDestroyTexObj(&mTexObj);
+  CGX::DestroyTexObj(&mTexObj);
 #endif
 
   mIsPowerOfTwo =
@@ -246,9 +247,9 @@ void CTexture::InitTextureObjects() {
   CountMemory();
 
   if (IsCITextureFormat(mTexelFormat)) {
-    GXInitTexObjCI(&mTexObj, buf, width, height, mNativeCIFormat, wrap, wrap, hasMips, 0);
+    CGX::InitTexObjCI(&mTexObj, buf, width, height, mNativeCIFormat, wrap, wrap, hasMips, 0);
   } else {
-    GXInitTexObj(&mTexObj, buf, width, height, mNativeFormat, wrap, wrap, hasMips);
+    CGX::InitTexObj(&mTexObj, buf, width, height, mNativeFormat, wrap, wrap, hasMips);
     GXInitTexObjLOD(&mTexObj, mNumMips > 1 ? GX_LIN_MIP_LIN : GX_LINEAR, GX_LINEAR, 0.f,
                     mNumMips - 1.f, 0.f, false, false, mNumMips > 1 ? GX_ANISO_4 : GX_ANISO_1);
   }
@@ -283,7 +284,7 @@ void CTexture::Load(GXTexMapID tex, EClampMode clamp) const {
       else {
         mCanLoadObj = false;
       }
-      IF_NOT_TARGET_PC(GXInitTexObjData(&mTexObj, ptr));
+      IF_NOT_TARGET_PC(CGX::InitTexObjData(&mTexObj, ptr));
 #endif
     }
     IF_RSTL_PRIME1(mCanLoadObj = false);
@@ -295,18 +296,18 @@ void CTexture::Load(GXTexMapID tex, EClampMode clamp) const {
       } else {
         mClampMode = clamp;
       }
-      GXInitTexObjWrapMode(&mTexObj, GXTexWrapMode(mClampMode), GXTexWrapMode(mClampMode));
+      CGX::InitTexObjWrapMode(&mTexObj, GXTexWrapMode(mClampMode), GXTexWrapMode(mClampMode));
     }
-    IF_NOT_TARGET_PC(GXInitTexObjData(&mTexObj, ptr));
-    GXLoadTexObj(&mTexObj, tex);
+    IF_NOT_TARGET_PC(CGX::InitTexObjData(&mTexObj, ptr));
+    CGX::LoadTexObj(&mTexObj, tex);
     sLoadedTextures[tex] = this;
     mFrameAllocated = sCurrentFrameCount;
 #else
     if (mClampMode != clamp && mIsPowerOfTwo) {
       mClampMode = clamp;
-      GXInitTexObjWrapMode(&mTexObj, GXTexWrapMode(mClampMode), GXTexWrapMode(mClampMode));
+      CGX::InitTexObjWrapMode(&mTexObj, GXTexWrapMode(mClampMode), GXTexWrapMode(mClampMode));
     }
-    GXLoadTexObj(&mTexObj, tex);
+    CGX::LoadTexObj(&mTexObj, tex);
     sLoadedTextures[tex] = reinterpret_cast< uintptr_t >(this) + clamp;
     mFrameAllocated = sCurrentFrameCount;
     ++sTextureLoadCount;
@@ -335,8 +336,8 @@ void CTexture::LoadMipLevel(int mip, GXTexMapID tex, EClampMode clamp) const {
     height /= 2;
   }
 
-  GXInitTexObj(&obj, ptr + offset, width, height, mNativeFormat, wrap, wrap, false);
-  GXInitTexObjLOD(&obj, GX_LINEAR, GX_LINEAR, 0.f, 0.f, 0.f, false, false, GX_ANISO_1);
+  CGX::InitTexObj(&obj, ptr + offset, width, height, mNativeFormat, wrap, wrap, false);
+  CGX::InitTexObjLOD(&obj, GX_LINEAR, GX_LINEAR, 0.f, 0.f, 0.f, false, false, GX_ANISO_1);
   if (!mGraphicsPalette.null()) {
     mGraphicsPalette->Load();
 #if RSTL_PRIME1
@@ -344,7 +345,7 @@ void CTexture::LoadMipLevel(int mip, GXTexMapID tex, EClampMode clamp) const {
 #endif
   }
 
-  GXLoadTexObj(&obj, tex);
+  CGX::LoadTexObj(&obj, tex);
   sLoadedTextures[tex] = 0;
 
   mFrameAllocated = sCurrentFrameCount;
@@ -666,7 +667,7 @@ void CTexture::InitBitmapBuffers(ETexelFormat fmt, short width, short height, in
 void* CTexture::Lock() {
   // AuroraGXSync();
   void* data = GetBitMapData(0);
-  GXDestroyCopyTex(data);
+  CGX::DestroyCopyTex(data);
   mLocked = true;
   return data;
 }
@@ -679,7 +680,7 @@ void CTexture::UnLock() {
 #endif
   CountMemory();
 #if defined(TARGET_PC)
-  GXInitTexObjData(&mTexObj, mARAMToken.GetMRAMSafe());
+  CGX::InitTexObjData(&mTexObj, mARAMToken.GetMRAMSafe());
   mCanLoadObj = true;
 #endif
   DCFlushRange(mARAMToken.GetMRAMSafe(), OSRoundUp32B(mMemoryAllocated));
@@ -814,7 +815,7 @@ void CTexture::InvalidateTexmap(GXTexMapID texmap) { sLoadedTextures[texmap] = 0
 
 void CTexture::ScheduleDeletion() {
 #if IS_TARGET_PC
-  GXDestroyTexObj(&mTexObj);
+  CGX::DestroyTexObj(&mTexObj);
   for (int i = 0; i < GX_MAX_TEXMAP; ++i) {
     auto& tex = const_cast<CTexture*&>(reinterpret_cast<const CTexture*&>(sLoadedTextures[i]));
     if (tex == this) {
@@ -824,7 +825,7 @@ void CTexture::ScheduleDeletion() {
 #endif
 
   if (mARAMToken.GetStatus() != CARAMToken::kStatus_Unowned) {
-    IF_TARGET_PC(GXDestroyCopyTex(mARAMToken.GetMRAMSafe()));
+    IF_TARGET_PC(CGX::DestroyCopyTex(mARAMToken.GetMRAMSafe()));
     CFrameDelayedKiller::ScheduleDeletion(CFrameDelayedKiller::kWhichFrame_NextFrame,
                                           mARAMToken.ForceSyncMRAM());
   }

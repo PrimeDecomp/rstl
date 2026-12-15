@@ -294,8 +294,8 @@ void CSkinRules::LoadMatrixBank(int bank) const {
     const int index = mMatrixIndices[i];
     if (index != -1) {
       const int slot = (i - start) * 3;
-      GXLoadPosMtxIndx(index, slot);
-      GXLoadNrmMtxIndx3x3(index, slot);
+      CGX::LoadPosMtxIndx(index, slot);
+      CGX::LoadNrmMtxIndx3x3(index, slot);
     }
   }
 }

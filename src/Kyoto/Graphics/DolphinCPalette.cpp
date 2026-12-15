@@ -1,3 +1,4 @@
+#include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CGraphicsPalette.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
@@ -50,7 +51,7 @@ CGraphicsPalette::CGraphicsPalette(EPaletteFormat format, int numEntries)
 , mUsesGPUMemory(useGPUMemory == 1)
 #endif
 {
-  GXInitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
+  CGX::InitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
 }
 
 CGraphicsPalette::CGraphicsPalette(CInputStream& in)
@@ -75,7 +76,7 @@ CGraphicsPalette::CGraphicsPalette(CInputStream& in)
 #endif
 {
   in.Get(reinterpret_cast< uchar* >(mEntries.get()), mEntryCount * sizeof(ushort));
-  GXInitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
+  CGX::InitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
   DCFlushRange(mEntries.get(), mEntryCount * sizeof(ushort));
 }
 
@@ -83,7 +84,7 @@ CGraphicsPalette::~CGraphicsPalette() {
 #if RSTL_KYOTO_PALETTE_GPU_MEMORY
   ReleaseEntries();
 #elif defined(TARGET_PC)
-  GXDestroyTlutObj(&mTlutObj);
+  CGX::DestroyTlutObj(&mTlutObj);
   CFrameDelayedKiller::ScheduleDeletion(CFrameDelayedKiller::kWhichFrame_NextFrame,
                                         mEntries.release());
 #else
@@ -119,7 +120,7 @@ void CGraphicsPalette::ReleaseEntries() {
 #endif
 
 void CGraphicsPalette::Load() const {
-  GXLoadTlut(const_cast< GXTlutObj* >(&mTlutObj), GX_TLUT0);
+  CGX::LoadTlut(const_cast< GXTlutObj* >(&mTlutObj), GX_TLUT0);
   mFrameLoaded = sCurrentFrameCount;
 }
 
@@ -136,9 +137,9 @@ void CGraphicsPalette::UnLock() {
   DCStoreRange(mEntries.get(), mEntryCount * sizeof(ushort));
 #endif
 #if defined(TARGET_PC)
-  GXInitTlutObjData(&mTlutObj, mEntries.get());
+  CGX::InitTlutObjData(&mTlutObj, mEntries.get());
 #else
-  GXInitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
+  CGX::InitTlutObj(&mTlutObj, mEntries.get(), format_to_format(mFmt), mEntryCount);
 #endif
   DCFlushRange(mEntries.get(), mEntryCount * sizeof(ushort));
   mLocked = false;
