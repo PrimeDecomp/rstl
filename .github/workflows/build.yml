@@ -5,7 +5,7 @@ on:
     branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: gui10-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: all10-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   
 permissions:
@@ -69,7 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 8c05f39522db8e25dd93639a8a665c2523028998
+          ref: 5d4f196d4e298f8da47bf69f51e5e6ae74bcebe9
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 1
