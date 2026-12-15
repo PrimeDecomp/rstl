@@ -5,7 +5,7 @@ on:
     branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: all10-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: objects10-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.game }} (${{ matrix.version }})
+    name: ${{ matrix.label }} (${{ matrix.version }})
     # These jobs need private sources and original game files.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
@@ -25,29 +25,62 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Prime 1
-          - game: prime
-            version: GM8EAB_00
-          - game: prime
-            version: GM8E01_00
-          - game: prime
-            version: GM8E01_01
-          - game: prime
-            version: GM8E01_48
-          - game: prime
-            version: GM8E01_02
-          - game: prime
-            version: GM8P01_00
-          - game: prime
-            version: GM8J01_DD
-          - game: prime
-            version: GM8J01_00
           - game: prime
             version: R3IJ01_00
+            label: q10
+            rev: 7d52915f66bd66f8d1f18ed6daffeb4b5fc241cb
           - game: prime
             version: R3ME01_00
+            label: q10
+            rev: 7d52915f66bd66f8d1f18ed6daffeb4b5fc241cb
+          - game: prime
+            version: GM8E01_48
+            label: q10
+            rev: 7d52915f66bd66f8d1f18ed6daffeb4b5fc241cb
+          - game: prime
+            version: GM8J01_DD
+            label: q10
+            rev: 7d52915f66bd66f8d1f18ed6daffeb4b5fc241cb
+          - game: prime
+            version: GM8J01_00
+            label: q10
+            rev: 7d52915f66bd66f8d1f18ed6daffeb4b5fc241cb
           - game: prime
             version: R3MP01_00
+            label: e10
+            rev: 9b09a9b526b9f06435b5a64064df26364e2ea504
+          - game: prime
+            version: R3IJ01_00
+            label: e10
+            rev: 9b09a9b526b9f06435b5a64064df26364e2ea504
+          - game: prime
+            version: GM8EAB_00
+            label: e10
+            rev: 9b09a9b526b9f06435b5a64064df26364e2ea504
+          - game: prime
+            version: GM8J01_DD
+            label: e10
+            rev: 9b09a9b526b9f06435b5a64064df26364e2ea504
+          - game: prime
+            version: R3ME01_00
+            label: e10
+            rev: 9b09a9b526b9f06435b5a64064df26364e2ea504
+          - game: prime
+            version: GM8EAB_00
+            label: all10
+            rev: 5d4f196d4e298f8da47bf69f51e5e6ae74bcebe9
+          - game: prime
+            version: R3IJ01_00
+            label: all10
+            rev: 5d4f196d4e298f8da47bf69f51e5e6ae74bcebe9
+          - game: prime
+            version: R3ME01_00
+            label: guir10
+            rev: 402eb54978634371ef64cf134d761eb52a375e6a
+          - game: prime
+            version: GM8EAB_00
+            label: guir10
+            rev: 402eb54978634371ef64cf134d761eb52a375e6a
 
     defaults:
       run:
@@ -69,7 +102,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 5d4f196d4e298f8da47bf69f51e5e6ae74bcebe9
+          ref: ${{ matrix.rev }}
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 1
@@ -174,3 +207,24 @@ jobs:
             echo "No separate targets $ver"
           fi
           echo "Debug objects passed $ver"
+      - name: Identify changes in failing links
+        if: failure()
+        run: |
+          ver=${{ matrix.version }}
+          file=config/$ver/config.yml
+          head -n 7 "$file"
+          ls build/$ver | head -40
+          elf=$(find build/$ver -maxdepth 1 -name '*.elf' | head -1)
+          if [ -n "$elf" ]; then
+            build/tools/dtk dol diff "$file" "$elf" 2>&1 | head -48 | cut -c1-200
+          fi
+          if [ -f build/$ver/report.json ]; then
+            python3 - "$ver" <<'PY'
+          import json,sys
+          for u in json.load(open('build/'+sys.argv[1]+'/report.json'))['units']:
+           if u['name'].split('/')[-1] not in ['CGameArea','CEntity','CArchitectureQueue','CDecalDataFactory','CProjectileWeaponDataFactory','CGuiTextSupport']:continue
+           m=u['measures']
+           print('Unit totals',u['name'],m.get('matched_functions',0),m.get('total_functions',0),m.get('matched_code',0),m.get('total_code',0))
+           print('Miss',u['name'],[f['name'][:50] for f in u.get('functions',[]) if f.get('fuzzy_match_percent',0)<100][:7])
+          PY
+          fi
