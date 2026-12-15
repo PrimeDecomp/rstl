@@ -2,6 +2,7 @@
 #define _TSEGIDMAPVARIABLESIZE
 
 #include "Kyoto/Animation/CSegId.hpp"
+#include "rstl/RstlVersions.h"
 #include "rstl/pair.hpp"
 #include "rstl/reserved_vector.hpp"
 #include "rstl/single_ptr.hpp"
@@ -10,10 +11,7 @@ template < typename T >
 class TSegIdMapVariableSize {
 public:
   typedef rstl::pair< signed char, signed char > link_node;
-  TSegIdMapVariableSize(uchar count)
-  : mNextId(0), mCount(count), mLinks(link_node(0xFF, 0xFF)), mItems(nullptr), mLastInserted(0) {
-    mItems = reinterpret_cast< T* >(rs_new uchar[count * sizeof(T)]);
-  }
+  TSegIdMapVariableSize(uchar count);
   ~TSegIdMapVariableSize();
 
   void Clear();
@@ -41,6 +39,13 @@ private:
   T* mItems;
   char mLastInserted;
 };
+
+template < typename T >
+RSTL_KYOTO_SEGID_MAP_CTOR_INLINE
+TSegIdMapVariableSize< T >::TSegIdMapVariableSize(uchar count)
+: mNextId(0), mCount(count), mLinks(link_node(0xFF, 0xFF)), mItems(nullptr), mLastInserted(0) {
+  mItems = reinterpret_cast< T* >(rs_new uchar[count * sizeof(T)]);
+}
 
 template < typename T >
 TSegIdMapVariableSize< T >::~TSegIdMapVariableSize() {

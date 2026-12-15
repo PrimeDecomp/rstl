@@ -708,6 +708,12 @@
 #else
 #define RSTL_KYOTO_TIMESCALE_CONST
 #endif
+// PAL and Japanese GameCube Prime emit the segment map constructor after Insert and Clear.
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME
+#define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE
+#else
+#define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE inline
+#endif
 // CSegIdList's destructor is defined in CSegIdList.cpp.
 #define RSTL_KYOTO_SEGIDLIST_OUT_OF_LINE_DTOR (RSTL_CORRUPTION)
 // Statement count per set and number of locked-cache slots.
