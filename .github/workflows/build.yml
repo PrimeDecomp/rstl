@@ -69,7 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: f01049dc131da632a0cadb157b93ce041b7fd4bf
+          ref: 370ad569a75dc4e08cb04ffafd42b7f02e1f2511
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
@@ -79,6 +79,12 @@ jobs:
       - name: Record tested revisions
         run: |
           test "$(git -C extern/rstl rev-parse HEAD)" = "c036da7776ea03cdf37e9ad45f4b6bd453556d81"
+          test "$(git rev-parse HEAD)" = "370ad569a75dc4e08cb04ffafd42b7f02e1f2511"
+          test "$(git diff --name-only 720c5eb90c53971090280f22ae9ee91d32f60c2d^ 720c5eb90c53971090280f22ae9ee91d32f60c2d)" = src/Prime/GuiSys/CAuiMeter.cpp
+          git diff --exit-code HEAD 720c5eb90c53971090280f22ae9ee91d32f60c2d^ -- src/Prime/GuiSys/CAuiMeter.cpp
+          git restore --source=720c5eb90c53971090280f22ae9ee91d32f60c2d --staged --worktree -- src/Prime/GuiSys/CAuiMeter.cpp
+          git diff --exit-code 720c5eb90c53971090280f22ae9ee91d32f60c2d -- src/Prime/GuiSys/CAuiMeter.cpp
+          echo "Meter: 720c5eb90c53971090280f22ae9ee91d32f60c2d"
           echo "Game: $(git rev-parse HEAD)"
           echo "RSTL: $(git -C extern/rstl rev-parse HEAD)"
 
@@ -152,12 +158,12 @@ jobs:
         run: |
           test -f build/${{ matrix.version }}/ok
           echo "Verified ${{ matrix.game }} ${{ matrix.version }}"
-          grep -E "^# (MetroidPrime/(CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiEnergyBarT01|CGuiFactories))\\.cpp" build.ninja || true
+          grep -E "^# (MetroidPrime/(CMenu|CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiMeter|CAuiEnergyBarT01|CGuiFactories))\\.cpp" build.ninja || true
 
       - name: Compile debug sources present in this revision
         run: |
           .venv/bin/python configure.py --debug --portable-build-ninja --version ${{ matrix.version }}
-          units=$(ninja -t targets all | cut -d: -f1 | grep -E "/src/(MetroidPrime/(CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiEnergyBarT01|CGuiFactories))\\.o$")
+          units=$(ninja -t targets all | cut -d: -f1 | grep -E "/src/(MetroidPrime/(CMenu|CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiMeter|CAuiEnergyBarT01|CGuiFactories))\\.o$")
           echo "$units"
           mwcc-tools run ninja $units
           echo "Debug objects passed ${{ matrix.version }}"
