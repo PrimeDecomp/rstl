@@ -5,7 +5,7 @@ on:
     branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: final-regions-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: trilogy-regions-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.game }} (${{ matrix.version }})
+    name: ${{ matrix.game }} (${{ matrix.version }}) ${{ matrix.trial }}
     # These jobs need private sources and original game files.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
@@ -25,29 +25,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Prime 1
-          - game: prime
-            version: GM8EAB_00
-          - game: prime
-            version: GM8E01_00
-          - game: prime
-            version: GM8E01_01
-          - game: prime
-            version: GM8E01_48
-          - game: prime
-            version: GM8E01_02
-          - game: prime
-            version: GM8P01_00
-          - game: prime
-            version: GM8J01_DD
-          - game: prime
-            version: GM8J01_00
-          - game: prime
-            version: R3IJ01_00
           - game: prime
             version: R3ME01_00
+            trial: area
           - game: prime
-            version: R3MP01_00
+            version: R3ME01_00
+            trial: gui
+          - game: prime
+            version: R3ME01_00
+            trial: combined
 
     defaults:
       run:
@@ -69,7 +55,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: ce6d044d15c5159a52229fc8433634970f68fea2
+          ref: 5b3463295f53ed849f26054ccc0f73f9cbed2b89
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
@@ -174,7 +160,7 @@ jobs:
         run: |
           ver=${{ matrix.version }}
           test -f build/$ver/ok
-          for trial in area gui combined; do
+          for trial in ${{ matrix.trial }}; do
             git restore --source=HEAD^ -- .
             if [ "$trial" != gui ]; then
               git apply "$RUNNER_TEMP/area.patch"
