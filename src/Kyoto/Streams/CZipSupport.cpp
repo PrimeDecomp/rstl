@@ -2,6 +2,9 @@
 #include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "rstl/RstlVersions.h"
+#if RSTL_KYOTO_ZIP_LOCKED_CACHE
+#include "rstl/locked_cache_allocator.hpp"
+#endif
 
 #include <zlib.h>
 
@@ -14,12 +17,49 @@ void CZipSupport::Free(void* ptr1, void* ptr2) {
   delete[] static_cast< uchar* >(ptr2);
 }
 
+#if RSTL_KYOTO_ZIP_LOCKED_CACHE
+namespace {
+struct SDeflateWorkspace {
+  rstl::locked_cache_allocator mAllocator;
+  uchar* mDeflateState;
+
+  SDeflateWorkspace() : mDeflateState(nullptr) {}
+
+  static void* Alloc(void* opaque, uint count, uint size) {
+    SDeflateWorkspace* workspace = static_cast< SDeflateWorkspace* >(opaque);
+    if (!workspace->mDeflateState) {
+      workspace->mAllocator.allocate(workspace->mDeflateState, count * size);
+      return workspace->mDeflateState;
+    }
+    return CZipSupport::Alloc(nullptr, count, size);
+  }
+
+  static void Free(void* opaque, void* ptr) {
+    SDeflateWorkspace* workspace = static_cast< SDeflateWorkspace* >(opaque);
+    if (ptr == workspace->mDeflateState) {
+      workspace->mAllocator.deallocate(workspace->mDeflateState);
+      workspace->mDeflateState = nullptr;
+    } else {
+      CZipSupport::Free(nullptr, ptr);
+    }
+  }
+};
+} // namespace
+#endif
+
 void CZipSupport::DeflateMemory(const void* source, uint sourceLength, void* output,
                                 uint& outputLength) {
   z_stream stream;
+#if RSTL_KYOTO_ZIP_LOCKED_CACHE
+  SDeflateWorkspace workspace;
+  stream.zalloc = SDeflateWorkspace::Alloc;
+  stream.zfree = SDeflateWorkspace::Free;
+  stream.opaque = &workspace;
+#else
   stream.zalloc = Alloc;
   stream.zfree = Free;
   stream.opaque = nullptr;
+#endif
   if (deflateInit(&stream, Z_BEST_COMPRESSION) != Z_OK) {
     outputLength = 0;
     return;

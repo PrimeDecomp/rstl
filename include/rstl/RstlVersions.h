@@ -1054,6 +1054,8 @@
 #define RSTL_KYOTO_VOLATILE_SHIFT_OFFSET (!RSTL_CORRUPTION)
 // Out-of-line 64-bit bit stream reads and writes, low word first.
 #define RSTL_KYOTO_PROTO_STREAM_HELPERS (RSTL_CORRUPTION)
+// G2MEAB retains the locked-cache allocator tag in CZipSupport. Prime lacks the cache backend.
+#define RSTL_KYOTO_ZIP_LOCKED_CACHE (RSTL_VERSION == RSTL_G2MEAB)
 // CZipOutputStream has `Finish`, ends deflate in its destructor and checks deflate's result.
 #define RSTL_KYOTO_ZIP_OUTPUT_FINISH (RSTL_CORRUPTION)
 
