@@ -1,6 +1,7 @@
 #ifndef _DEBUGTOOLS_CDEBUGMENU
 #define _DEBUGTOOLS_CDEBUGMENU
 
+#include "DebugTools/DebugMenu.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
 #include "Kyoto/Input/CFinalInput.hpp"
 #include "Kyoto/Math/CMath.hpp"
@@ -36,14 +37,13 @@ public:
   enum { kInvalid = -1, kBack = -2 };
 
 private:
-  static float GetPulse(float t);
   rstl::string mTitle;
   const SMenuOption* mOptions;
   int mCount;
   int mSelection;
   float mTime;
   float mLastRepeatTime;
-  int mScrollDirection;
+  EMenuScrollDirection mScrollDirection;
   bool mInputArmed;
   CFont mFont;
   float mLineSpacing;
@@ -57,17 +57,13 @@ inline CDebugMenu::CDebugMenu(const rstl::string& title, const SMenuOption* opti
 , mSelection(count == 0 ? 0 : CMath::Clamp(0, selection, count - 1))
 , mTime(0.f)
 , mLastRepeatTime(-0.3f)
-, mScrollDirection(0)
+, mScrollDirection(kMenuScroll_None)
 , mInputArmed(false)
 , mFont(fontScale)
 , mLineSpacing(lineSpacing) {}
 
 inline void CDebugMenu::Update(float dt) {
-  mTime += dt;
-  if (mCount && mScrollDirection && mTime - mLastRepeatTime > 0.3f) {
-    mLastRepeatTime = mTime;
-    mSelection = (mSelection + mScrollDirection + mCount) % mCount;
-  }
+  UpdateMenuSelection(dt, mTime, mLastRepeatTime, mScrollDirection, mSelection, mCount);
 }
 
 inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input) {
@@ -79,26 +75,20 @@ inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input)
       return none;
     mInputArmed = true;
   }
-  int direction = 0;
-  if (input.DDPUp() || input.DLAUp())
-    direction = -1;
-  if (input.DDPDown() || input.DLADown())
-    direction = 1;
-  if (direction != mScrollDirection) {
-    // Corruption takes the first step on the next update.
-    mScrollDirection = direction;
-    mLastRepeatTime = mTime - 0.3f;
-  }
+  const bool up = input.DDPUp() || input.DLAUp();
+  const bool down = input.DDPDown() || input.DLADown();
+  if (up && mScrollDirection != kMenuScroll_Up)
+    ScrollMenu(kMenuScroll_Up, mScrollDirection, mTime, mLastRepeatTime);
+  if (down && mScrollDirection != kMenuScroll_Down)
+    ScrollMenu(kMenuScroll_Down, mScrollDirection, mTime, mLastRepeatTime);
+  if (!up && !down)
+    mScrollDirection = kMenuScroll_None;
   if (input.PB())
     return rstl::pair< int, int >(kBack, mSelection);
   if (input.PA() || input.PRALeft() || input.PRARight() || input.PDPLeft() || input.PDPRight() ||
       input.PLALeft() || input.PLARight())
     return rstl::pair< int, int >(mOptions[mSelection].mId, mSelection);
   return none;
-}
-
-inline float CDebugMenu::GetPulse(float t) {
-  return (1.f + static_cast< float >(sin(6.2831853f * fmod(t, 20.f) / 20.f))) * 0.25f;
 }
 
 template < class Renderer >
@@ -141,10 +131,10 @@ void CDebugMenu::Draw(Renderer& renderer) const {
 
   // Four corners pulsing out of phase.
   const float t = CGraphics::GetSecondsMod900();
-  const float bottomLeftPulse = GetPulse(t);
-  const float bottomRightPulse = GetPulse(5.f + t);
-  const float topRightPulse = GetPulse(10.f + t);
-  const float topLeftPulse = GetPulse(15.f + t);
+  const float bottomLeftPulse = GetDebugMenuPulse(t);
+  const float bottomRightPulse = GetDebugMenuPulse(5.f + t);
+  const float topRightPulse = GetDebugMenuPulse(10.f + t);
+  const float topLeftPulse = GetDebugMenuPulse(15.f + t);
 
   renderer.BeginTriangleStrip(4);
   renderer.PrimColor(bottomLeftPulse, bottomLeftPulse, bottomLeftPulse, 0.75f);

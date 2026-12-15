@@ -1,0 +1,46 @@
+#ifndef _DEBUGTOOLS_DEBUGMENU
+#define _DEBUGTOOLS_DEBUGMENU
+
+#include "Kyoto/Math/CAbsAngle.hpp"
+#include <math.h>
+
+enum EMenuScrollDirection { kMenuScroll_None, kMenuScroll_Up, kMenuScroll_Down };
+
+inline void UpdateMenuSelection(float dt, float& time, float& lastRepeatTime,
+                                const EMenuScrollDirection& direction, int& selection,
+                                const int& count) {
+  time += dt;
+  if (time - lastRepeatTime > 0.3f) {
+    lastRepeatTime = time;
+    switch (direction) {
+    case kMenuScroll_Up:
+      if (selection == 0) {
+        selection = count - 1;
+      } else {
+        selection = selection - 1;
+      }
+      break;
+    case kMenuScroll_Down:
+      if (selection == count - 1) {
+        selection = 0;
+      } else {
+        selection = selection + 1;
+      }
+      break;
+    }
+  }
+}
+
+inline void ScrollMenu(EMenuScrollDirection next, EMenuScrollDirection& direction,
+                       const float& time, float& lastRepeatTime) {
+  direction = next;
+  lastRepeatTime = time - 0.3f;
+}
+
+static inline float GetDebugMenuPulse(float t) {
+  const float wrappedTime = static_cast< float >(fmod(t, 20.0));
+  const CAbsAngle angle = CAbsAngle::FromDegrees(360.f * (wrappedTime / 20.f));
+  return (1.f + static_cast< float >(sin(angle.AsRadians()))) / 4.f;
+}
+
+#endif
