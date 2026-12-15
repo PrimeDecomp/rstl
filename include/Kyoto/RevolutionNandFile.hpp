@@ -32,11 +32,11 @@ public:
   CNandFileRequest(ENandFileOperation operation, CNandFile* file, void* buffer, uint length,
                    int seekMode, int offset);
   virtual ~CNandFileRequest();
-  virtual void Wait();
-  virtual bool V10(); // Unresolved slot.
+  virtual void WaitUntilComplete();
+  virtual bool IsReady();
   virtual bool IsComplete();
-  virtual void V18(); // Unresolved slot.
-  virtual bool V1C(); // Unresolved slot.
+  virtual void PostCancelRequest();
+  virtual int GetMediaType() const;
 
   void SetNext(CNandFileRequest* next);
   void SetPositioned(bool positioned);

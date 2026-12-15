@@ -8,7 +8,14 @@
 
 class CDvdRequest {
 public:
-  enum EMediaType { kMT_ARAM = 0, kMT_DVD = RSTL_KYOTO_DVD_REQUEST_MEDIA_TYPE_2 ? 2 : 1 };
+  enum EMediaType {
+    kMT_ARAM = 0,
+#if RSTL_KYOTO_DVD_REQUEST_READY
+    // Wii Prime and Echoes retain ARAM. Corruption numbers NAND first.
+    kMT_NAND = RSTL_KYOTO_DVD_REQUEST_MEDIA_TYPE_2 ? 1 : 0,
+#endif
+    kMT_DVD
+  };
 
   virtual ~CDvdRequest() = 0;           // 8
   virtual void WaitUntilComplete() = 0; // c
