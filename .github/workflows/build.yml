@@ -69,25 +69,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 4f427c4245921f92a942c4dd73afd539243db34f
+          ref: 2c62a620a358d6c5062b5799803c2d526db2f04d
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
           submodules: recursive
-          persist-credentials: false
-
-      - name: Checkout the CWarWasp revision
-        uses: actions/checkout@v7
-        with:
-          repository: PrimeDecomp/prime
-          ref: b42b7adafaed78b8ea79839212645a6035a05be2
-          token: ${{ steps.app-token.outputs.token }}
-          path: angle
-          fetch-depth: 2
-          sparse-checkout: |
-            src/Prime/MetroidPrime/Enemies
-            include/Prime/MetroidPrime/Enemies
-            config
           persist-credentials: false
 
       - name: Record tested revisions
@@ -162,30 +148,18 @@ jobs:
           .venv/bin/python configure.py --portable-build-ninja $MAP_FLAG --version ${{ matrix.version }}
           mwcc-tools run ninja all_source progress build/${{ matrix.version }}/report.json
 
-      - name: Verify each revision and both together
+      - name: Verify CChozoGhost independently and with both enemy PRs
         run: |
           ver=${{ matrix.version }}
-          test "$(git rev-parse HEAD)" = "4f427c4245921f92a942c4dd73afd539243db34f"
+          test "$(git rev-parse HEAD)" = "2c62a620a358d6c5062b5799803c2d526db2f04d"
           test "$(git rev-parse HEAD^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
-          test "$(git -C ../angle rev-parse HEAD)" = "b42b7adafaed78b8ea79839212645a6035a05be2"
-          test "$(git -C ../angle rev-parse HEAD^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
           test -f build/$ver/ok
-          echo "Verified swarm $ver 4f427c4245921f92a942c4dd73afd539243db34f"
-          swarm_src=src/Prime/MetroidPrime/Enemies/CWallCrawlerSwarm.cpp
-          swarm_hdr=include/Prime/MetroidPrime/Enemies/CWallCrawlerSwarm.hpp
-          wasp=src/Prime/MetroidPrime/Enemies/CWarWasp.cpp
-          git restore --source HEAD^ -- "$swarm_src" "$swarm_hdr"
-          hdr=include/Prime/MetroidPrime/Enemies/CWarWasp.hpp
-          cp "../angle/$wasp" "$wasp"
-          cp "../angle/$hdr" "$hdr"
-          case "$ver" in
-            GM8E01_*|GM8P01_00) cp "../angle/config/$ver/symbols.txt" "config/$ver/symbols.txt" ;;
-          esac
-          rm -f "build/$ver/ok"
-          mwcc-tools run ninja all_source progress build/$ver/report.json
-          test -f build/$ver/ok
-          echo "Verified wasp $ver b42b7adafaed78b8ea79839212645a6035a05be2"
-          git restore --source HEAD -- "$swarm_src" "$swarm_hdr"
+          echo "Verified ghost $ver 2c62a620a358d6c5062b5799803c2d526db2f04d"
+          for other in 4f427c4245921f92a942c4dd73afd539243db34f b42b7adafaed78b8ea79839212645a6035a05be2; do
+            test "$(git rev-parse $other^)" = "13ef56ccf0a010cec014eea439e5f2428df6ed61"
+            git diff $other^ $other | git apply
+          done
+          git diff --check
           rm -f "build/$ver/ok"
           mwcc-tools run ninja all_source progress build/$ver/report.json
           test -f build/$ver/ok
@@ -198,7 +172,7 @@ jobs:
         run: |
           ver=${{ matrix.version }}
           .venv/bin/python configure.py --debug --portable-build-ninja --version "$ver"
-          units=$(ninja -t targets all | cut -d: -f1 | grep -E '/src/MetroidPrime/Enemies/(CWarWasp|CWallCrawlerSwarm)\.o$' || true)
+          units=$(ninja -t targets all | cut -d: -f1 | grep -E '/src/MetroidPrime/Enemies/(CChozoGhost|CWarWasp|CWallCrawlerSwarm)\.o$' || true)
           if [ -n "$units" ]; then
             echo "$units"
             mwcc-tools run ninja $units
