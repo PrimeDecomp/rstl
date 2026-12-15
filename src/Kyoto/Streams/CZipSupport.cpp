@@ -5,7 +5,23 @@
 
 #include <zlib.h>
 
-static const char* hack() { return ZLIB_VERSION; }
+static bool DeflateMemory(const void* source, uint sourceLength, void* output, uint& outputLength) {
+  z_stream stream;
+  stream.zalloc = CZipSupport::Alloc;
+  stream.zfree = CZipSupport::Free;
+  stream.opaque = nullptr;
+  stream.next_in = static_cast< unsigned char* >(const_cast< void* >(source));
+  stream.avail_in = sourceLength;
+  stream.next_out = static_cast< unsigned char* >(output);
+  stream.avail_out = outputLength;
+  if (deflateInit(&stream, Z_DEFAULT_COMPRESSION) != Z_OK) {
+    return false;
+  }
+  const int result = deflate(&stream, Z_FINISH);
+  outputLength = stream.total_out;
+  deflateEnd(&stream);
+  return result == Z_STREAM_END;
+}
 
 void* CZipSupport::Alloc(void* ptr1, uint w1, uint w2) { return rs_new_line(19) uchar[w1 * w2]; }
 
@@ -26,7 +42,7 @@ bool CZipSupport::Decompress(const void* source, uint sourceLength, void* output
   stream.next_in = static_cast< unsigned char* >(const_cast< void* >(source));
   stream.avail_in = sourceLength;
 
-  int err = inflateInit_(&stream, "1.1.3", sizeof(z_stream));
+  int err = inflateInit(&stream);
   RS_VERIFY_THROW(67, err == Z_OK, false, "Error in inflateInit");
 
   stream.next_out = static_cast< unsigned char* >(output);
