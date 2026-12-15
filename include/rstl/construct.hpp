@@ -726,8 +726,11 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
   for (int i = 0; i < n; ++i, ++cur) {
 #if RSTL_FILL_USES_CONSTRUCT || RSTL_RESERVED_VECTOR_TRAITS
     construct(&*cur, value);
-#else
+#elif RSTL_FILL_DIRECT_PLACEMENT
     new (&*cur) S(value);
+#else
+    void* ptr = &*cur;
+    new (ptr) S(value);
 #endif
   }
 }

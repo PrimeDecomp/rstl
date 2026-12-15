@@ -155,8 +155,13 @@ public:
     mAllocator(alloc),
 #endif
     mCount(count), mCapacity(count) {
+#if RSTL_VECTOR_FILL_ACCESSORS
     Alloc::allocate(mItems, size());
     uninitialized_fill_n(data(), count, v);
+#else
+    Alloc::allocate(mItems, mCount);
+    uninitialized_fill_n(mItems, count, v);
+#endif
   }
 #endif
 
