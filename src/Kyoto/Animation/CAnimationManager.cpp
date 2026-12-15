@@ -15,17 +15,6 @@ rstl::rc_ptr< IMetaAnim > CAnimationManager::GetMetaAnimation(uint animIdx) cons
   return mAnimDB.NonConstCopy()->GetMetaAnim(animIdx);
 }
 
-#if !RSTL_PRIME1
 uint CAnimationManager::GetNumMetaAnims() const {
   return mAnimDB.NonConstCopy()->GetNumMetaAnims();
 }
-#endif
-
-#if RSTL_PRIME1
-#if RSTL_VERSION < RSTL_R3ME_00
-void CAnimationManager::ForceOrdering() {
-  mAnimDB.NonConstCopy();
-}
-#endif
-#endif
-

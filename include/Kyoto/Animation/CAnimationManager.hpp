@@ -26,8 +26,6 @@ public:
   uint GetNumMetaAnims() const; // Guessed name, stands in for a function stripped from the link.
 
 private:
-  void ForceOrdering();
-
   TToken< CAnimationDatabase > mAnimDB;
   CAnimSysContext mSysCtx;
 };
