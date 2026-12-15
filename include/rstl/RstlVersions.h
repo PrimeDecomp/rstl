@@ -717,15 +717,6 @@
 #else
 #define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE inline
 #endif
-// CLinearAnimationTimeScale's constructor passes its points to CFunctionDescription, which computes
-// the slope twice: the GameCube builds from GM8P on, the Corruption prototype included. The Wii
-// builds, compiled with the Wii compiler, spell it directly (Prime and Echoes match that way;
-// Corruption shows no difference).
-#define RSTL_KYOTO_TIMESCALE_SPLIT_CTOR (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_RM3E)
-// CFBStreamedCompression reads its channel list's first item through `begin()` where it needs it,
-// instead of keeping it in a local beforehand: every Wii build, with the Wii compiler (Prime,
-// Echoes and Corruption all match better that way).
-#define RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN (RSTL_VERSION >= RSTL_RM3E)
 // CSegIdList's destructor is defined in CSegIdList.cpp.
 #define RSTL_KYOTO_SEGIDLIST_OUT_OF_LINE_DTOR (RSTL_CORRUPTION)
 // Statement count per set and number of locked-cache slots.
@@ -1099,17 +1090,15 @@
 // (Echoes Wii de Asobu); later builds treat a full box as success when the send reports it.
 #define RSTL_WIICONNECT24_PRECHECK (RSTL_VERSION == RSTL_R32J)
 // Classes that only exist on the Wii, whose headers GameCube Echoes also compiles with different
-// sizes, check their size on the Wii only. Standalone Corruption uses the Trilogy code.
+// sizes, check their size on the Wii only.
 #define RSTL_WII_LAYOUT_CHECKS                                                                     \
   (RSTL_VERSION >= RSTL_R32J || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
 // The disc carries all of Trilogy, Corruption included, not just the Wii de Asobu releases.
 #define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
 // CSaveRegion's buffer is 2000 bytes in the Wii de Asobu and Trilogy releases, 128 in the others.
-// Standalone Corruption uses the Trilogy size.
 #define RSTL_SAVE_REGION_LARGE                                                                     \
   (RSTL_VERSION >= RSTL_R3IJ || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
-// CHomeButtonMenu can open while blocked when a controller error is being reported (Trilogy and
-// standalone Corruption).
+// CHomeButtonMenu can open while blocked when a controller error is being reported.
 #define RSTL_HOME_MENU_CONTROLLER_ERROR                                                            \
   (RSTL_VERSION >= RSTL_R3ME_00 || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
 
