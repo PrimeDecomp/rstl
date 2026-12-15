@@ -741,6 +741,8 @@
 #define RSTL_AI_CALLBACK_USES_AUDIO_SYS (!RSTL_CORRUPTION)
 // Wii Echoes zeroes the audio effect with CBasics and defines the name methods out of line.
 #define RSTL_AUDIO_EFFECT_WII (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
+// GameCube RSF audio and the G.721 decoder share one translation unit.
+#define RSTL_RSF_AUDIO_INCLUDES_G721 (RSTL_VERSION >= RSTL_GM8E_00 && RSTL_VERSION <= RSTL_G2MJ)
 // Wii Echoes passes the input mix through while RSF decoding is muted.
 #define RSTL_RSF_AUDIO_MUTE_PASSTHROUGH (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 
@@ -859,8 +861,6 @@
 #define RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS (RSTL_CORRUPTION)
 // CDrawStringOptions stores extra character spacing from PAL onward.
 #define RSTL_KYOTO_CHARACTER_SPACING (RSTL_VERSION >= RSTL_GM8P_00)
-// GameCube Prime retains the unused frame-delayed allocation statistics in .data.
-#define RSTL_KYOTO_FRAME_DELAYED_KILLER_STATS (RSTL_VERSION < RSTL_P2ME)
 // From PAL on, CSaveableState passes an allocator when constructing its text color vector.
 #define RSTL_KYOTO_TEXT_COLOR_ALLOCATOR (RSTL_VERSION >= RSTL_GM8P_00)
 // CGraphicsPalette can keep its entries in GPU memory (otherwise UnLock stores the entry range).
