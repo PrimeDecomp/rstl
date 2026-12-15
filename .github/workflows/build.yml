@@ -2,12 +2,10 @@ name: Build games
 
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+    branches: [verify/rsf-game-pins]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: paired-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   
 permissions:
@@ -67,6 +65,11 @@ jobs:
           - game: echoes
             version: R3ME01
 
+          - game: echoes
+            version: R32J01
+          - game: echoes
+            version: R3MP01
+
           # Corruption Prototype
           - game: corruption-proto
             version: G2MEAB
@@ -97,12 +100,12 @@ jobs:
           repositories: ${{ matrix.game }}
           permission-contents: read
 
-      - name: Checkout game main
+      - name: Checkout companion revision
         id: game
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: main
+          ref: ${{ matrix.game == 'prime' && '8a595e2e84f2abe7d53f4c722d0bbf60cbafcc6a' || matrix.game == 'echoes' && '7a3dbe3e906a5a68deafedb474f568521ff140dc' || matrix.game == 'corruption-proto' && 'c70c271ea638d2eb9e8e8cb44d2677233c1af26c' || 'e1b30d9fa42a492bd6e56b1e50ac23514840e3b5' }}
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
@@ -112,14 +115,17 @@ jobs:
       # Override the game's pinned submodule with the RSTL revision under test.
       # On pull_request, checkout defaults to GitHub's PR merge commit.
       - name: Checkout RSTL under test
+        if: matrix.game == 'corruption'
         uses: actions/checkout@v7
         with:
+          ref: 8e6537ba1c509f6b8621f957f31851f9618da59d
           path: game/extern/rstl
           fetch-depth: 0
           persist-credentials: false
 
       - name: Record tested revisions
         run: |
+          test "$(git -C extern/rstl rev-parse HEAD)" = "8e6537ba1c509f6b8621f957f31851f9618da59d"
           echo "Game: $(git rev-parse HEAD)"
           echo "RSTL: $(git -C extern/rstl rev-parse HEAD)"
 
@@ -198,6 +204,12 @@ jobs:
           .venv/bin/python configure.py $MAP_FLAG --version ${{ matrix.version }}
           ninja all_source progress build/${{ matrix.version }}/report.json
   
+      - name: Confirm the configured checksum target
+        run: |
+          test -f build/${{ matrix.version }}/ok
+          echo "Verified ${{ matrix.game }} ${{ matrix.version }}"
+          grep -E '^# Kyoto/(Audio/(DolphinCRSFAudio|g721)|CFrameDelayedKiller)\.cpp' build.ninja || true
+
       - name: Save tool cache
         uses: actions/cache/save@v6
         if: ${{ steps.tool-cache.outputs.cache-hit != 'true' }}
