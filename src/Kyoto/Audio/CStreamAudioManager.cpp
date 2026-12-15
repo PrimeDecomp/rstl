@@ -378,10 +378,6 @@ void CStreamAudioManager::SetSfxVolume(uint vol) {
   }
 }
 
-#if !RSTL_PRIME1
-bool rstl::operator!=(const rstl::string& lhs, const char* rhs) { return lhs.compare(rhs) != 0; }
-#endif
-
 void CStreamAudioManager::FadeBackIn(float fadeTime) {
   if (fadeTime == 0.f) {
     mVolumeIncrement2 = mCurrentVolume;
