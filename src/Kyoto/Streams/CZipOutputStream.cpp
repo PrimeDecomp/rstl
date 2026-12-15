@@ -23,15 +23,15 @@ CZipOutputStream::CZipOutputStream(COutputStream* out, int level)
     useLevel = level;
   }
   useLevel = useLevel < 0 ? 0 : useLevel;
-  deflateInit_(mZStream.get(), useLevel, "1.1.3", sizeof(z_stream));
+  deflateInit(mZStream.get(), useLevel);
 }
 
 bool CZipOutputStream::Process(bool finish) {
   unsigned char output[1024];
   mZStream->avail_out = sizeof(output);
   mZStream->next_out = output;
-  const int result = deflate(mZStream.get(), finish ? 4 : 0);
-  if (result != 0 && result != 1) {
+  const int result = deflate(mZStream.get(), finish ? Z_FINISH : Z_NO_FLUSH);
+  if (result != Z_OK && result != Z_STREAM_END) {
     RS_VERIFY_THROW(40, false, kException_OutputError, "kException_OutputError");
   }
   const unsigned int remaining = mZStream->avail_out;
@@ -39,7 +39,7 @@ bool CZipOutputStream::Process(bool finish) {
     mOutput->DoPut(output, sizeof(output) - mZStream->avail_out);
     mCompressedBytesWritten += sizeof(output) - mZStream->avail_out;
   }
-  if (result == 1) {
+  if (result == Z_STREAM_END) {
     return true;
   }
   return false;
