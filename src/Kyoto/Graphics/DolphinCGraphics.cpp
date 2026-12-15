@@ -3207,7 +3207,6 @@ void CGraphics::CRenderState::ResetFlushAll() {
   Flush();
 }
 
-#if RSTL_PRIME1
-// Preserve the signed conversion bias ordering left by stripped code.
-static float StrippedIntToFloat(int n) { return static_cast< float >(n); }
-#endif
+float CGraphics::GetViewportAspectRatio() {
+  return static_cast< float >(mViewport.mWidth) / static_cast< float >(mViewport.mHeight);
+}

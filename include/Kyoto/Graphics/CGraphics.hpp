@@ -493,6 +493,7 @@ public:
   static void VideoPostCallback(u32 retraceCount);
 
   static const CViewport& GetViewport() { return mViewport; }
+  static float GetViewportAspectRatio();
   static float GetPixelAspectRatio() { return mPixelAspectRatio; }
   static int GetViewportWidth() { return mViewport.mWidth; }
   static int GetViewportHeight() { return mViewport.mHeight; }
