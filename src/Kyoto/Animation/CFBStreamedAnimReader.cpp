@@ -149,7 +149,7 @@ void CFBStreamedAnimReaderTotals::SetToReadStart(const CFBStreamedCompression& s
 #if !RSTL_PRIME1
     mHasRotation[channel] = rotation->GetWidth() != 0;
 #endif
-    const CFBStreamedPerChannelHeader::OffsetHeader& offset = header.GetOffsetBitStorage();
+    const CFBStreamedPerChannelHeader::OffsetHeader& offset = it->GetOffsetBitStorage();
     for (uint i = 0; i < 3; ++i) {
       *values++ = offset.GetInitialValue(i);
     }

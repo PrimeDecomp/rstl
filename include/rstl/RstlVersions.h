@@ -717,6 +717,14 @@
 #else
 #define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE inline
 #endif
+// CLinearAnimationTimeScale's constructor passes its points to CFunctionDescription, which computes
+// the slope twice (GameCube from GM8P on; retail Corruption is unverified).
+#define RSTL_KYOTO_TIMESCALE_SPLIT_CTOR                                                            \
+  ((RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION <= RSTL_RM3J) || RSTL_TRILOGY_CORRUPTION)
+// CFBStreamedCompression reads its channel list's first item through `begin()` where it needs it,
+// instead of keeping it in a local beforehand (Wii; Trilogy Corruption is unverified).
+#define RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN                                                        \
+  (RSTL_VERSION >= RSTL_R3IJ && !RSTL_TRILOGY_CORRUPTION)
 // CSegIdList's destructor is defined in CSegIdList.cpp.
 #define RSTL_KYOTO_SEGIDLIST_OUT_OF_LINE_DTOR (RSTL_CORRUPTION)
 // Statement count per set and number of locked-cache slots.

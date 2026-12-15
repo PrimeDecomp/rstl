@@ -25,7 +25,9 @@ rstl::auto_ptr< uint > CFBStreamedCompression::GetRotationsAndOffsets(uint words
   CFBStreamedPerChannelHeaderList* channels =
       static_cast< CFBStreamedPerChannelHeaderList* >(cursor);
   new (channels) CFBStreamedPerChannelHeaderList(in);
+#if !RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN
   const CFBStreamedPerChannelHeader& first = *channels->begin();
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   cursor = const_cast< uchar* >(channels->AfterEnd());
@@ -34,8 +36,13 @@ rstl::auto_ptr< uint > CFBStreamedCompression::GetRotationsAndOffsets(uint words
   cursor = next;
 #endif
   uint wordCount = static_cast< uint >(
-      static_cast< float >(
-          channels->GetSumOfBitCounts() * first.GetRotationBitStorage().GetWidth() + 31) /
+      static_cast< float >(channels->GetSumOfBitCounts() *
+#if RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN
+                               (*channels->begin()).GetRotationBitStorage().GetWidth() +
+#else
+                               first.GetRotationBitStorage().GetWidth() +
+#endif
+                           31) /
       32.f);
   for (uint i = 0; i < wordCount; ++i) {
     TLoadedVal< uint >::Write(cursor, in.Get< uint >());
@@ -67,13 +74,19 @@ CFBStreamedCompression::CFBStreamedCompression(CInputStream& in, IObjectStore& s
   const CFBStreamedCompressionTimeHeader& timeHeader = TimeHeader(mainHeader);
   const CFBStreamedPerChannelHeaderList& channels = GetPerChannelHeaderList(timeHeader);
 
+#if !RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN
   const CFBStreamedPerChannelHeader* firstChannel = &*channels.begin();
+#endif
   const uint* bytes = GetBytes(channels);
   uint keyframes = GetNumKeyframes();
   CMemoryInputToBitLevelLoader input(bytes);
   CBitLevelLoader< CMemoryInputToBitLevelLoader > loader(input);
   uint rootIndex = 0;
+#if RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN
+  for (CFBStreamedPerChannelHeaderList::const_iterator channel = channels.begin();
+#else
   for (CFBStreamedPerChannelHeaderList::const_iterator channel(firstChannel, channels.size());
+#endif
        channel != channels.end(); ++channel) {
     if (channel->GetSegId() == CSegId::Root()) {
       break;

@@ -2746,23 +2746,23 @@ void CElementGen::RenderParticles() {
             float negSinPlusCos = -sinT + cosT;
             float negCosMinusSin = -cosT - sinT;
 
-            float vpX = viewPoint.GetX();
-            float vpY = viewPoint.GetY();
-            float vpZ = viewPoint.GetZ();
-
-            GXPosition3f32(sinPlusCos + vpX, vpY, cosMinusSin + vpZ);
+            GXPosition3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+                           cosMinusSin + viewPoint.GetZ());
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMax, uvs.yMax);
 
-            GXPosition3f32(sinMinusCos + vpX, vpY, sinPlusCos + vpZ);
+            GXPosition3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
+                           sinPlusCos + viewPoint.GetZ());
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMin, uvs.yMax);
 
-            GXPosition3f32(vpX - sinPlusCos, vpY, vpZ - cosMinusSin);
+            GXPosition3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
+                           viewPoint.GetZ() - cosMinusSin);
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMin, uvs.yMin);
 
-            GXPosition3f32(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ);
+            GXPosition3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+                           negCosMinusSin + viewPoint.GetZ());
             GXColor1u32(color);
             GXTexCoord2f32(uvs.xMax, uvs.yMin);
           }
@@ -2821,8 +2821,8 @@ void CElementGen::RenderParticles() {
       }
     } else {
       // ORNT
-      CVector3f fwd = systemViewCopy.GetForward();
-      CVector3f origin = systemViewCopy.GetTranslation();
+      const CVector3f fwd = systemViewCopy.GetForward();
+      const CVector3f origin = systemViewCopy.GetTranslation();
 
       float canBeNormEps = FLT_EPSILON;
 #if RSTL_PRIME1
@@ -2857,10 +2857,9 @@ void CElementGen::RenderParticles() {
         if (velMagSq > canBeNormEps) {
           dir = particle->mVel * INVERSE_SQRT(velMagSq);
         } else {
-          const CVector3f& dv = particle->mPos - particle->mPrevPos;
-          float dMagSq = dv.MagSquared();
+          float dMagSq = (particle->mPos - particle->mPrevPos).MagSquared();
           if (dMagSq > canBeNormEps) {
-            dir = dv * INVERSE_SQRT(dMagSq);
+            dir = (particle->mPos - particle->mPrevPos) * INVERSE_SQRT(dMagSq);
           } else {
             dir = IF_RSTL_PRIME1_ELSE(CVector3f(0.f, 0.f, 1.f), CVector3f::Up());
           }
@@ -2893,7 +2892,9 @@ void CElementGen::RenderParticles() {
           right = CVector3f::Cross(fore, fwd) * rota;
         }
 
+#if !RSTL_PRIME1
         const CVector3f& vertex = pos;
+#endif
 
         if (!constUVs) {
           int partFrame = mCurFrame - particle->mStartFrame - 1;
@@ -2907,43 +2908,43 @@ void CElementGen::RenderParticles() {
 
           pos += 0.5f * right;
           pos += 0.5f * fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMax, uvs.yMax);
 
           pos -= fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMin, uvs.yMax);
 
           pos -= right;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMin, uvs.yMin);
 
           pos += fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord2f32(uvs.xMax, uvs.yMin);
         } else {
           pos += 0.5f * right;
           pos += 0.5f * fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord1s16(0x0202);
 
           pos -= fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord1s16(0x0002);
 
           pos -= right;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord1s16(0x0000);
 
           pos += fore;
-          GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+          GXPositionVector3f(pos);
           GXColor1u32(color);
           GXTexCoord1s16(0x0200);
         }
