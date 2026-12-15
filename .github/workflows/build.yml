@@ -52,7 +52,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 1
-          submodules: false
+          submodules: recursive
           persist-credentials: false
 
       - name: Record tested revisions
