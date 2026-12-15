@@ -1056,6 +1056,26 @@
 // R3ME and R3MP and Prime Trilogy), not in the GameCube builds or R3IJ.
 #define RSTL_COLLISION_SURFACE_TYPE_FIRST (RSTL_VERSION >= RSTL_R32J)
 
+// ============================================================================================
+// Classes shared by the Wii releases
+// ============================================================================================
+
+// CTrilogyOptions defaults to the Standard control preset with lock-on free aim (every Metroid Prime
+// build and Echoes in Trilogy); Echoes Wii de Asobu defaults to Basic without free aim.
+#define RSTL_TRILOGY_OPTIONS_FREE_AIM (RSTL_PRIME1 || RSTL_VERSION >= RSTL_R3ME_00)
+// CWiiMessageBoard::SendScreenshot asks NWC24Check whether the message box is full before encoding
+// (Echoes Wii de Asobu); later builds treat a full box as success when the send reports it.
+#define RSTL_MESSAGE_BOARD_PRECHECK (RSTL_VERSION == RSTL_R32J)
+// Classes that only exist on the Wii, whose headers GameCube Echoes also compiles with different
+// sizes, check their size on the Wii only.
+#define RSTL_WII_LAYOUT_CHECKS (RSTL_VERSION >= RSTL_R32J)
+// The disc carries all of Trilogy, Corruption included, not just the Wii de Asobu releases.
+#define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
+// CSaveRegion's buffer is 2000 bytes in every Wii release, 128 on the GameCube.
+#define RSTL_SAVE_REGION_LARGE (RSTL_VERSION >= RSTL_R3IJ)
+// CHomeButtonMenu can open while blocked when a controller error is being reported (Trilogy).
+#define RSTL_HOME_MENU_CONTROLLER_ERROR (RSTL_VERSION >= RSTL_R3ME_00)
+
 #include "rstl/macros.hpp"
 #include "Kyoto/Platform.h"
 
