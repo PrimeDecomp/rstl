@@ -950,6 +950,10 @@
 #define RSTL_KYOTO_FRUSTUM_FAR_CONSTANT_INLINE (RSTL_CORRUPTION)
 // CSphere defines its bounding boxes.
 #define RSTL_KYOTO_SPHERE_BOUNDING_BOX (RSTL_CORRUPTION)
+// PAL and Japanese GameCube Prime use separate CLineSeg and CTri constructors.
+#define RSTL_KYOTO_OUT_OF_LINE_GEOMETRY_CTORS (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
+// Other Prime versions define the triangle constructor inline in the header.
+#define RSTL_KYOTO_TRI_CTOR_IN_HEADER (RSTL_PRIME1 && !RSTL_KYOTO_OUT_OF_LINE_GEOMETRY_CTORS)
 // CTri declares a copy constructor defined out of line.
 #define RSTL_KYOTO_TRI_OUT_OF_LINE_COPY (RSTL_CORRUPTION)
 
