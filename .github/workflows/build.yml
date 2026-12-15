@@ -154,10 +154,42 @@ jobs:
           echo "Verified ${{ matrix.game }} ${{ matrix.version }}"
           grep -E "^# MetroidPrime/(CEulerAngles|CGameDebug)\\.cpp" build.ninja || true
 
+      - name: Check CEulerAngles debug object where configured
+        run: |
+          ver=${{ matrix.version }}
+          .venv/bin/python configure.py --debug --portable-build-ninja --version "$ver"
+          if ninja -t targets all | grep -q "/src/MetroidPrime/CEulerAngles\.o:"; then
+            mwcc-tools run ninja "build/$ver/src/MetroidPrime/CEulerAngles.o"
+            echo "Euler debug object passed $ver"
+          else
+            echo "No separate CEulerAngles target for $ver"
+          fi
+
+      - name: Check the combined Prime PRs
+        run: |
+          ver=${{ matrix.version }}
+          for revision in 370ad569a75dc4e08cb04ffafd42b7f02e1f2511 720c5eb90c53971090280f22ae9ee91d32f60c2d; do
+            git rev-parse --verify "$revision^{commit}"
+            git diff "HEAD...$revision" -- src/Prime include/Prime > "$RUNNER_TEMP/prime.patch"
+            git apply "$RUNNER_TEMP/prime.patch"
+          done
+          git add -u -- src/Prime include/Prime
+          git diff --cached --stat
+          .venv/bin/python configure.py --portable-build-ninja --version "$ver"
+          mwcc-tools run ninja all_source progress build/$ver/report.json
+          test -f build/$ver/ok
+          echo "Combined builds passed $ver"
+          if [ "$ver" = GM8E01_00 ]; then
+            for commit in d6d2f250e50799a3b3c872fd7b9d854c82b0b889 0299c97f541af54dd9f6e258513a27d68fd2c2ff $(git write-tree); do
+              echo "Counting helpers $commit"
+              git grep -inE '(^[[:alnum:]_&*<> :]+[[:space:]])(hack[[:alnum:]_]*|stripped[[:alnum:]_]*|[[:alnum:]_]*hack|ReserveConnections|GetFrameRate)[[:space:]]*\(' "$commit" -- src/Prime include/Prime | cut -c42-190 || true
+            done
+          fi
+
       - name: Compile debug sources present in this revision
         run: |
           .venv/bin/python configure.py --debug --portable-build-ninja --version ${{ matrix.version }}
-          units=$(ninja -t targets all | cut -d: -f1 | grep -E "/src/MetroidPrime/(CEulerAngles|CGameDebug)\\.o$")
+          units=$(ninja -t targets all | cut -d: -f1 | grep -E "/src/(MetroidPrime/(CMenu|CEulerAngles|CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiMeter|CAuiEnergyBarT01|CGuiFactories))\\.o$")
           echo "$units"
           mwcc-tools run ninja $units
           echo "Debug objects passed ${{ matrix.version }}"
