@@ -1,15 +1,12 @@
 #ifndef _DEBUGTOOLS_CDEBUGMENU
 #define _DEBUGTOOLS_CDEBUGMENU
 
-#include "DebugTools/DebugMenu.hpp"
-#include "Kyoto/Graphics/CGraphics.hpp"
+#include "DebugTools/DebugMenuDraw.hpp"
 #include "Kyoto/Input/CFinalInput.hpp"
 #include "Kyoto/Math/CMath.hpp"
 #include "Kyoto/Text/CFont.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/string.hpp"
-#include <math.h>
-#include <string.h>
 
 struct SMenuOption {
   SMenuOption(const char* label, int id) : mLabel(label), mId(id) {}
@@ -103,29 +100,21 @@ void CDebugMenu::Draw(Renderer& renderer) const {
 
   const int fontSize = mFont.GetFontSize();
   const CViewport& viewport = CGraphics::GetViewport();
-  const int rowHeight = static_cast< int >(mLineSpacing * static_cast< float >(fontSize));
-  const int halfRow = rowHeight / 2;
-  const int totalHeight = rowHeight * (mCount + 2);
+  int rowHeight;
+  int halfRow;
+  int totalHeight;
+  GetDebugMenuRowSpacing(fontSize, mLineSpacing, mCount, rowHeight, halfRow, totalHeight);
   const int width = viewport.mWidth;
   int y = viewport.mHeight / 2 + totalHeight / 2 - halfRow;
 
   int maxLength = 0;
   for (int i = 0; i < mCount; ++i) {
-    const int length = strlen(mOptions[i].mLabel);
-    if (length > maxLength) {
-      maxLength = length;
-    }
+    MeasureDebugMenuItem(mOptions[i], maxLength);
   }
-  if (static_cast< int >(mTitle.size()) + 6 > maxLength) {
-    maxLength = mTitle.size() + 6;
-  }
+  MeasureDebugMenuTitle(mTitle, maxLength);
   const int x = width / 2 - (maxLength * fontSize) / 2;
 
-  CGraphics::SetOrtho(static_cast< float >(CGraphics::GetViewport().mLeft),
-                      static_cast< float >(CGraphics::GetViewport().mLeft + viewport.mWidth),
-                      static_cast< float >(CGraphics::GetViewport().mTop + viewport.mHeight),
-                      static_cast< float >(CGraphics::GetViewport().mTop), -1.f, 1.f);
-  CGraphics::SetViewPointMatrix(CTransform4f::Identity());
+  SetDebugMenuProjection(viewport);
   renderer.SetModelMatrix(CTransform4f::Identity());
   renderer.SetBlendMode_AlphaBlended();
 
@@ -137,20 +126,20 @@ void CDebugMenu::Draw(Renderer& renderer) const {
   const float topLeftPulse = GetDebugMenuPulse(15.f + t);
 
   renderer.BeginTriangleStrip(4);
-  renderer.PrimColor(bottomLeftPulse, bottomLeftPulse, bottomLeftPulse, 0.75f);
+  SetDebugMenuCornerColor(renderer, bottomLeftPulse);
   const int frameTop = y + rowHeight;
   const int frameLeft = x + fontSize;
   const float left = static_cast< float >(frameLeft) - static_cast< float >(fontSize * 3);
   const float bottom = static_cast< float >(frameTop) - static_cast< float >(totalHeight) -
                        static_cast< float >(halfRow);
   renderer.PrimVertex(CVector3f(left, 0.f, bottom));
-  renderer.PrimColor(bottomRightPulse, bottomRightPulse, bottomRightPulse, 0.75f);
+  SetDebugMenuCornerColor(renderer, bottomRightPulse);
   const float right =
       static_cast< float >(frameLeft + 10) + static_cast< float >(fontSize * maxLength);
   renderer.PrimVertex(CVector3f(right, 0.f, bottom));
-  renderer.PrimColor(topLeftPulse, topLeftPulse, topLeftPulse, 0.75f);
+  SetDebugMenuCornerColor(renderer, topLeftPulse);
   renderer.PrimVertex(CVector3f(left, 0.f, static_cast< float >(halfRow + frameTop)));
-  renderer.PrimColor(topRightPulse, topRightPulse, topRightPulse, 0.75f);
+  SetDebugMenuCornerColor(renderer, topRightPulse);
   renderer.PrimVertex(CVector3f(right, 0.f, static_cast< float >(halfRow + frameTop)));
   renderer.EndPrimitive();
 
@@ -158,9 +147,7 @@ void CDebugMenu::Draw(Renderer& renderer) const {
   for (int i = -1; i < mCount; ++i) {
     if (i == -1) {
       rstl::string title = rstl::string_l(" - ") + mTitle + rstl::string_l(" - ");
-      mFont.DrawString(title.data(), x, y, CColor::Black());
-      mFont.DrawString(title.data(), x + 1, y + 1, CColor::Grey());
-      mFont.DrawString(title.data(), x + 2, y + 2, CColor::White());
+      DrawDebugMenuTitle(mFont, title, x, y);
       y -= halfRow;
     } else if (i == mSelection) {
       mFont.DrawString(leftArrow, x - fontSize, y, sSelectedColor);
