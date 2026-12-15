@@ -79,7 +79,7 @@ private:
 };
 CHECK_CHILD_SIZEOF(CAnimTreeTimeScale, CAnimTreeSingleChild, 0x20)
 
-#if !RSTL_PRIME1
+#if RSTL_KYOTO_INLINE_TIMESCALE_CTOR
 inline CAnimTreeTimeScale::CAnimTreeTimeScale(
     const rstl::ncrc_ptr< CAnimTreeNode >& node,
     const rstl::ownership_transfer< IVaryingAnimationTimeScale >& timeScale,

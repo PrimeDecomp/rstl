@@ -62,7 +62,7 @@ CMetroidModelInstance::CMetroidModelInstance(
     TModelData header, TModelData materialData, const SModelArrays& arrays,
     const std::vector< TModelData >& surfaces IF_NOT_RSTL_PRIME1(, std::span< uchar > section1,
                                                                  std::span< uchar > section2))
-: mVisorFlags(read_bits< uint >(CheckedModelHeader(header)))
+: mFlags(read_bits< uint >(CheckedModelHeader(header)))
 , mWorldTransform(TransformFromData(header.data() + 4))
 , mWorldBounds(ReadModelBounds(header.subspan(52, 24)))
 , mMaterialData(materialData)
@@ -85,7 +85,7 @@ CMetroidModelInstance::CMetroidModelInstance(
     const void* colors, const void* texCoords, const void* packedTexCoords,
     const rstl::vector< TSurface >& surfaces IF_NOT_RSTL_PRIME1(, const void* const& section1,
                                                                 const void* const& section2))
-: mVisorFlags(CBasics::SwapBytes(*static_cast< const uint* >(header)))
+: mFlags(CBasics::SwapBytes(*static_cast< const uint* >(header)))
 , mWorldTransform(TransformFromData(static_cast< const uchar* >(header) + sizeof(uint)))
 , mWorldBounds(BoundingBoxFromData(static_cast< const uchar* >(header) + sizeof(CTransform4f) +
                                    sizeof(uint)))

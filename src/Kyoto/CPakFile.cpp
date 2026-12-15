@@ -362,7 +362,8 @@ const CPakFile::CResInfo* CPakFile::GetResInfo(CAssetId id) RSTL_PRIME1_CONST {
   return &*it;
 }
 
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) {
+const CPakFile::CResInfo*
+CPakFile::GetResInfoForLoadDirectionless(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1
@@ -401,7 +402,8 @@ const CPakFile::CResInfo* CPakFile::GetResInfoForLoadDirectionless(CAssetId id) 
   return best;
 }
 
-const CPakFile::CResInfo* CPakFile::GetResInfoForLoadPreferForward(CAssetId id) {
+const CPakFile::CResInfo*
+CPakFile::GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST {
   if (mStashedInARAM)
     return nullptr;
 #if RSTL_PRIME1
@@ -511,10 +513,13 @@ void CPakFile::RebuildResourceLists(const ResListType& sortedResources) {
 
   for (ResListType::const_iterator it = sortedResources.begin(); it != sortedResources.end();
        ++it) {
-    const uint bucket = GetBucketForId(it->GetId());
-    const uint index = mBucketOffsets[bucket] + bucketCounts[bucket];
-    mResInfoBuckets[index] = *it;
-    ++bucketCounts[bucket];
+    uint* counts = bucketCounts.data();
+    const int* offsets = mBucketOffsets.data();
+    const CResInfo& resource = *it;
+    const uint bucket = GetBucketForId(resource.GetId());
+    const uint index = offsets[bucket] + counts[bucket];
+    mResInfoBuckets[index] = resource;
+    ++counts[bucket];
   }
 
 #if RSTL_KYOTO_DEBUG_BUILD

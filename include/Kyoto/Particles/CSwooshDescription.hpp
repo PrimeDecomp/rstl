@@ -23,6 +23,11 @@ public:
   CIntElement* mLENG;
   CColorElement* mCOLR;
   CIntElement* mSIDE;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  CRealElement* mZROT;
+  CRealElement* mYROT;
+  CRealElement* mXROT;
+#endif
   CRealElement* mIROT;
   CRealElement* mROTM;
   CVectorElement* mPOFS;
@@ -54,7 +59,7 @@ public:
 
 };
 #if !RSTL_PRIME1
-CHECK_SIZEOF(CSwooshDescription, 0x4c)
+CHECK_SIZEOF(CSwooshDescription, RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x58 : 0x4c)
 #endif
 
 #endif // _CSWOOSHDESCRIPTION

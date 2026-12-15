@@ -5,6 +5,7 @@
 #include "rstl/types.h"
 
 #include "Kyoto/CToken.hpp"
+#include "Kyoto/SObjectTag.hpp"
 
 #include "rstl/optional_object.hpp"
 #include "rstl/pair.hpp"
@@ -31,7 +32,7 @@ public:
 #endif
 
   private:
-    uint mId;
+    CAssetId mId;
     uint mType;
     uint x8_;
     uint xc_;
@@ -57,6 +58,8 @@ private:
 };
 #if !RSTL_PRIME1
 CHECK_SIZEOF(CSpawnSystemKeyframeData, 0x20)
+NESTED_CHECK_SIZEOF(CSpawnSystemKeyframeData, CSpawnSystemKeyframeInfo,
+                    RSTL_KYOTO_ASSET_ID_CLASS ? 0x20 : 0x1c)
 #endif
 
 #endif // _CSPAWNSYSTEMKEYFRAMEDATA

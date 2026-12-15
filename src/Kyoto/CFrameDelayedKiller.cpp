@@ -20,12 +20,6 @@ static bool sInitialized = false;
 
 static rstl::list< void* > sFrameDelayedList[2];
 
-#if defined(__MWERKS__) && (RSTL_VERSION < RSTL_GM8P_00)
-#pragma force_active on
-CFrameDelayedKiller::Stats CFrameDelayedKiller::mUnusedStats = {0, 0, 0, 0, 0, 0};
-#pragma force_active reset
-#endif
-
 void CFrameDelayedKiller::Initialize() {
 #if !RSTL_PRIME1
   sInitialized = true;

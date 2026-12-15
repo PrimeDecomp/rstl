@@ -2,8 +2,13 @@
 
 #include "Kyoto/Math/CQuad.hpp"
 
-inline CTri::CTri(const CVector3f& a, const CVector3f& b, const CVector3f& c)
+#if !RSTL_KYOTO_TRI_CTOR_IN_HEADER
+#if !defined(TARGET_PC) && !RSTL_KYOTO_OUT_OF_LINE_GEOMETRY_CTORS
+inline
+#endif
+CTri::CTri(const CVector3f& a, const CVector3f& b, const CVector3f& c)
 : mPlane(a, b, c), mA(a), mB(b), mC(c) {}
+#endif
 
 CTri CQuad::GetTri(int index) const {
   switch (index) {

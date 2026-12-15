@@ -11,6 +11,7 @@
 #include "Kyoto/Animation/IMetaAnim.hpp"
 
 #if RSTL_PRIME1
+// Unused, but declaring it is required for Prime's object to match.
 template < class T >
 static inline T& GetOutputNode(T* list, uint idx) { return list[idx]; }
 #endif
@@ -29,18 +30,9 @@ uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iter
       break;
     if (node.GetTime() >= curTimeCopy) {
       T adjustedNode = T::CopyNodeMinusStartTime(node, curTimeCopy);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      uint idx = iterator + ret;
-      if (idx < capacity) {
-        ++ret;
-        GetOutputNode(listOut, idx) = adjustedNode;
-      }
-#else
       if (iterator + ret < capacity) {
         listOut[iterator + ret++] = adjustedNode;
       }
-#endif
     }
     ++it;
   }
@@ -135,7 +127,6 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
 
 CCharAnimTime CAnimTreeSequence::VGetTimeRemaining() const {
   if (mCurIdx == mSequence.size() - 1) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     return mChild->VGetTimeRemaining();
 #else

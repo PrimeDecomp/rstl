@@ -26,11 +26,13 @@ class CParticleSwoosh : public CParticleGen {
   friend class CParticleElectric;
 
 public:
+  static FourCC ResType() { return 'SWHC'; }
+
   struct SSwooshData {
     // Prime-derived record layout; internal field names remain cross-game hypotheses.
     SSwooshData(const CVector3f& translation = CVector3f::Zero(),
                 const CVector3f& offset = CVector3f::Zero(), float irot = 0.f, float rotm = 0.f,
-                int startFrame = 0, RSTL_ECHOES_CONST bool active = false,
+                int startFrame = 0, RSTL_PARTICLE_SWOOSH_ACTIVE_CONST bool active = false,
 
                 const CTransform4f& orient = CTransform4f::Identity(),
                 const CVector3f& velocity = CVector3f::Zero(), float leftRadius = 0.f,
@@ -123,10 +125,7 @@ public:
 #endif
 
   const int GetSwooshCount() const { return mSwooshes.size(); }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   int GetCurParticle() const { return mCurParticle; }
-#endif
   const rstl::vector< SSwooshData >& GetSwooshes() const { return mSwooshes; }
 
   rstl::vector< SSwooshData >& Swooshes() { return mSwooshes; }
@@ -150,6 +149,10 @@ private:
   double mCurTime;
   CVector3f mTranslation;
   CTransform4f mOrientation;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  CTransform4f mRotation;        // Guessed name
+  CTransform4f mBaseOrientation; // Guessed name
+#endif
   CTransform4f mInvOrientation;
   CVector3f mGlobalTranslation;
   CTransform4f mGlobalOrientation;
@@ -168,11 +171,16 @@ private:
   int mLENG;
   int mSIDE;
   GXPrimitive mPrim;
-  CRandom16 mRand;
+  mutable CRandom16 mRand;
   float mUpdateTime; // Guessed name
   float mRenderTime; // Guessed name
 
   float mTSPNFloat;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  float mXROT;
+  float mYROT;
+  float mZROT;
+#endif
   bool mEmitting : 1;
   bool mAALP : 1;
   bool mForceOneUpdate : 1;
@@ -197,7 +205,9 @@ private:
   static uint mSwooshAliveCount;
 };
 
-CHECK_SIZEOF(CParticleSwoosh, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x200 : 0x210) : 0x218)
+CHECK_SIZEOF(CParticleSwoosh, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x200 : 0x210)
+                              : RSTL_PARTICLE_CORRUPTION_ELEMENTS ? 0x288
+                                                                  : 0x218)
 
 NESTED_CHECK_SIZEOF(CParticleSwoosh, SSwooshData, 0x80)
 

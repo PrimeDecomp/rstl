@@ -217,6 +217,13 @@ public:
     return TransposeRotate(CVector3f(in.GetX() - m03, in.GetY() - m13, in.GetZ() - m23));
 #endif
   }
+  // Guessed name
+  CVector3f InverseTransformPoint(const CVector3f& point) const {
+    const float x = point.GetX();
+    const float y = point.GetY();
+    const float z = point.GetZ();
+    return TransposeRotate(CVector3f(x - m03, y - m13, z - m23));
+  }
   CVector3f TransposeRotate(const CVector3f& in) const;
 
   void SetTranslation(const CVector3f& vec) {
@@ -225,15 +232,14 @@ public:
     m23 = vec.GetZ();
   }
   void AddTranslation(const CVector3f& vec) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    m03 = GetCStyleMatrix()[0][3] + vec.GetX();
-    m13 = GetCStyleMatrix()[1][3] + vec.GetY();
-    m23 = GetCStyleMatrix()[2][3] + vec.GetZ();
-#else
+#if RSTL_KYOTO_TRANSFORM4F_DIRECT_ADD_TRANSLATION
     m03 += vec.GetX();
     m13 += vec.GetY();
     m23 += vec.GetZ();
+#else
+    m03 = GetCStyleMatrix()[0][3] + vec.GetX();
+    m13 = GetCStyleMatrix()[1][3] + vec.GetY();
+    m23 = GetCStyleMatrix()[2][3] + vec.GetZ();
 #endif
   }
 #if !RSTL_PRIME1

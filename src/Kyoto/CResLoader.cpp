@@ -578,7 +578,7 @@ CInputStream* CResLoader::LoadNewResourceSync(const SObjectTag& tag, char* extBu
     input->Get< uint >();
     return rs_new CZipInputStream(input);
 #else
-    const int length = input->ReadInt32();
+    const uint length = input->ReadUint32();
     return rs_new_line(824)
         CLZOInputStream(input, info->GetSize() - input->GetReadPosition(), length);
 #endif
@@ -650,7 +650,7 @@ CInputStream* CResLoader::LoadResourceFromMemorySync(const SObjectTag& tag, cons
     input->Get< uint >();
     return rs_new CZipInputStream(input);
 #else
-    const int length = input->ReadInt32();
+    const uint length = input->ReadUint32();
     return rs_new_line(961)
         CLZOInputStream(input, info->GetSize() - input->GetReadPosition(), length);
 #endif
@@ -842,29 +842,20 @@ bool CResLoader::ContainsResourceInAramPaks(const SObjectTag& tag) const {
 
   return false;
 }
-
 #endif
+
 int CResLoader::GetPakCount() const { return mAramList.size() + mPakLoadedList.size(); }
+
 RSTL_ECHOES_CONST CPakFile* CResLoader::GetPakFile(const int idx) const {
   int numAramPaks = mAramList.size();
   if (idx < numAramPaks) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     AUTO(it, mAramList.begin());
-#else
-    PakList::const_iterator it = mAramList.begin();
-#endif
     for (int i = 0; i < idx; ++it, ++i) {
     }
     return it->get();
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mPakLoadedList.begin());
-#else
-  PakList::const_iterator it = mPakLoadedList.begin();
-#endif
   for (int i = 0; i < idx - numAramPaks; ++it, ++i) {
   }
   return it->get();
@@ -874,12 +865,12 @@ RSTL_ECHOES_CONST CPakFile* CResLoader::GetPakFile(const int idx) const {
 CPakFile* CResLoader::GetPakFile(const int idx) {
   int numAramPaks = mAramList.size();
   if (idx < numAramPaks) {
-    PakList::const_iterator it = mAramList.begin();
+    AUTO(it, mAramList.begin());
     for (int i = 0; i < idx; ++it, ++i) {
     }
     return it->get();
   }
-  PakList::const_iterator it = mPakLoadedList.begin();
+  AUTO(it, mPakLoadedList.begin());
   for (int i = 0; i < idx - numAramPaks; ++it, ++i) {
   }
   return it->get();

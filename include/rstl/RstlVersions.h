@@ -51,8 +51,8 @@
 #define RSTL_ECHOES_DEMO (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_D84P)
 // Every GameCube Echoes build, demos included.
 #define RSTL_ECHOES_GC (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_G2MJ)
-// The Echoes-era library: GameCube Echoes and Corruption (prototype and retail).
-#define RSTL_ECHOES (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION < RSTL_R3IJ)
+// Every Corruption build before Trilogy, including the GameCube prototype.
+#define RSTL_STANDALONE_CORRUPTION (RSTL_VERSION >= RSTL_G2MEAB && RSTL_VERSION <= RSTL_RM3J)
 // The Corruption component of Trilogy.
 #if defined(PRIME3) && (RSTL_VERSION == RSTL_R3ME_00 || RSTL_VERSION == RSTL_R3MP_00)
 #define RSTL_TRILOGY_CORRUPTION 1
@@ -60,14 +60,19 @@
 #define RSTL_TRILOGY_CORRUPTION 0
 #endif
 // Metroid Prime 3: Corruption, including its prototype and its component of Trilogy.
-#define RSTL_CORRUPTION                                                                            \
-  ((RSTL_VERSION >= RSTL_G2MEAB && RSTL_VERSION <= RSTL_RM3J) || RSTL_TRILOGY_CORRUPTION)
+#define RSTL_CORRUPTION (RSTL_STANDALONE_CORRUPTION || RSTL_TRILOGY_CORRUPTION)
 // CAABox::GetEdgeIndices looks its corners up in a static table and returns a reference (retail
 // Corruption and Trilogy); the other builds return the pair from a switch.
 #define RSTL_CAABOX_EDGE_TABLE                                                                     \
   ((RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J) || RSTL_VERSION >= RSTL_R3ME_00)
-// Trilogy as built for Echoes, whose fill and `reserved_vector` details are Echoes-era.
-#define RSTL_TRILOGY_ECHOES (RSTL_VERSION >= RSTL_R3ME_00 && !RSTL_PRIME1)
+// The Echoes component of Trilogy.
+#if defined(PRIME2) && RSTL_VERSION >= RSTL_R3ME_00
+#define RSTL_TRILOGY_ECHOES 1
+#else
+#define RSTL_TRILOGY_ECHOES 0
+#endif
+// Every Echoes build, including the GameCube demos and Wii releases.
+#define RSTL_ECHOES (RSTL_ECHOES_GC || RSTL_VERSION == RSTL_R32J || RSTL_TRILOGY_ECHOES)
 
 // ============================================================================================
 // rstl: all containers
@@ -76,13 +81,13 @@
 // Containers and strings derive privately from `Alloc` instead of holding an `Alloc mAllocator`.
 #define RSTL_ALLOCATOR_BASE_CLASS (RSTL_VERSION >= RSTL_RM3E)
 // Containers allocate through the allocator instance instead of static `Alloc::` calls.
-#define RSTL_ALLOCATOR_INSTANCE RSTL_ECHOES
+#define RSTL_ALLOCATOR_INSTANCE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Stream constructors read element counts with `ReadInt32` instead of `Get(TGetType(0))`.
 #define RSTL_STREAM_READ_INT32 (!RSTL_PRIME1)
 // Preconditions are the empty `RSTL_PRECONDITION` statements instead of `RS_ASSERT` or no-op stubs.
 #define RSTL_PRECONDITION_MACRO (RSTL_VERSION >= RSTL_P2ME)
 // `vector::operator[]` and non-const `reserved_vector::operator[]` carry the index precondition.
-#define RSTL_INDEX_PRECONDITION (RSTL_ECHOES && !RSTL_CORRUPTION)
+#define RSTL_INDEX_PRECONDITION RSTL_ECHOES_GC
 
 // ============================================================================================
 // rstl: allocators (rmemory_allocator, locked_cache_allocator, RstlExtras)
@@ -109,9 +114,9 @@
 // ============================================================================================
 
 // `construct` and `destroy(T*)` go through `construction_policy` / `destruction_policy`.
-#define RSTL_CONSTRUCTION_POLICY RSTL_ECHOES
+#define RSTL_CONSTRUCTION_POLICY (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `construct`, `destroy` and `destroy_impl` are external `inline` instead of `static inline`.
-#define RSTL_EXTERN_CONSTRUCT_FUNCTIONS RSTL_ECHOES
+#define RSTL_EXTERN_CONSTRUCT_FUNCTIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `construct` also takes a mutable `T&`, and the placement-new policy has no null precondition.
 #define RSTL_CONSTRUCT_MUTABLE_OVERLOAD                                                            \
   (RSTL_CORRUPTION || (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J))
@@ -123,12 +128,12 @@
 // `reserved_vector_traits` has scalar fill/push fast paths.
 #define RSTL_SCALAR_TRAITS (RSTL_VERSION >= RSTL_R32J)
 // Arithmetic types and pointers are trivially destructible and copied by assignment.
-#define RSTL_TRIVIAL_SCALARS RSTL_ECHOES
+#define RSTL_TRIVIAL_SCALARS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Pointer trivial-destructor traits (the prototype gets them from RSTL_SCALAR_TYPE_TRAITS).
 #define RSTL_TRIVIAL_POINTERS                                                                      \
-  ((RSTL_ECHOES && !RSTL_CORRUPTION) || RSTL_VERSION >= RSTL_R32J)
-// `uint` destruction is trivial; kept apart from the pointer traits it currently follows.
-#define RSTL_TRIVIAL_UINT_DESTRUCTION RSTL_TRIVIAL_POINTERS
+  (RSTL_ECHOES_GC || RSTL_VERSION >= RSTL_R32J)
+// `uint` destruction is trivial from the Echoes bonus disc onward.
+#define RSTL_TRIVIAL_UINT_DESTRUCTION (RSTL_VERSION >= RSTL_P2ME)
 // `float` destruction is trivial (every build except Prime).
 #define RSTL_TRIVIAL_FLOAT_DESTRUCTION (!RSTL_PRIME1)
 // `int`/`bool`/`ushort` destruction traits for non-Prime builds without RSTL_TRIVIAL_SCALARS.
@@ -139,7 +144,7 @@
 // `range_destruction_checks` and the destruction loop that consults it exist.
 #define RSTL_RANGE_DESTRUCTION_CHECKS (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // The direct `destroy(T*)` takes a `T* const`.
-#define RSTL_DESTROY_CONST_PARAM (!RSTL_ECHOES)
+#define RSTL_DESTROY_CONST_PARAM (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // The direct `destroy(T*)` carries the (empty) null precondition.
 #define RSTL_DESTROY_PRECONDITION (RSTL_VERSION < RSTL_GM8P_00)
 // `destroy(T*)` and `destroy(begin, end)` forward to `destroy_impl`.
@@ -149,31 +154,34 @@
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
 #define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_R3IJ)
 // `destroy(T*, T*)` is a separate overload over pointer ranges.
-#define RSTL_POINTER_RANGE_OVERLOADS (RSTL_ECHOES || RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_POINTER_RANGE_OVERLOADS (RSTL_VERSION >= RSTL_P2ME)
 // Range algorithms check `begin <= end` and `n >= 0`, and `uninitialized_copy` has an unchecked
 // pointer overload.
-#define RSTL_RANGE_PRECONDITIONS RSTL_ECHOES
+#define RSTL_RANGE_PRECONDITIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The pointer overload of `uninitialized_copy` also checks `begin <= end`.
 #define RSTL_POINTER_COPY_PRECONDITION (RSTL_CORRUPTION)
 // `uninitialized_copy` steps `++cur, ++tmp` and `uninitialized_copy_n` pre-increments.
-#define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_ECHOES || RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `uninitialized_copy_n` counts down a `remaining` variable.
-#define RSTL_COUNTED_COPY_N_LOOP (RSTL_ECHOES || RSTL_VERSION >= RSTL_R32J)
+#define RSTL_COUNTED_COPY_N_LOOP (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION || RSTL_VERSION >= RSTL_R32J)
 // `uninitialized_copy_n` starts with the `n >= 0` precondition.
 #define RSTL_COPY_N_PRECONDITION (RSTL_CORRUPTION)
 // Counted copies cast to a const source before dispatching to `construct`.
 #define RSTL_COPY_N_CONST_SOURCE (!RSTL_CORRUPTION)
 // `uninitialized_fill_n` fills through `construct` instead of a placement new.
-#define RSTL_FILL_USES_CONSTRUCT RSTL_ECHOES
+#define RSTL_FILL_USES_CONSTRUCT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `uninitialized_fill_n` has a pointer overload that assigns the elements.
 #define RSTL_POINTER_FILL_OVERLOAD (RSTL_VERSION >= RSTL_R3IJ)
 // `uninitialized_fill_n` takes builtin values by value and assigns them.
 #define RSTL_SCALAR_FILL_HELPERS (RSTL_VERSION >= RSTL_R3IJ)
 // The prototype passes builtin fill values by value only for `signed char`.
 #define RSTL_BYTE_FILL_VALUE (RSTL_CORRUPTION)
-// `uninitialized_fill_n` advances `dest` itself, and `bit_vector::insert` uses counted loops.
+// PAL and Japanese GameCube Prime place each fill value directly at the iterator.
+#define RSTL_FILL_DIRECT_PLACEMENT (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
+// `uninitialized_fill_n` advances `dest` itself.
 #define RSTL_COUNTED_FILL_LOOPS (RSTL_VERSION >= RSTL_R3ME_00)
-// Container fills, `resize` and `assign` take builtin values and pointers by value.
+// Container fills, `resize`, `assign` and `push_back_unsafe` take builtin values and pointers by
+// value.
 #define RSTL_SCALAR_FILL_BY_VALUE (RSTL_VERSION >= RSTL_G2MEAB)
 // Fixed-capacity containers take signed long fill values by const reference.
 #define RSTL_RESERVED_VECTOR_LONG_FILL_BY_REFERENCE (RSTL_CORRUPTION)
@@ -189,7 +197,7 @@
 // Copy an optional `pair< int, float >` with placement construction.
 #define RSTL_OPTIONAL_PAIR_INT_FLOAT_PLACEMENT_COPY RSTL_CORRUPTION
 // `pair` also accepts a mutable second argument by reference.
-#define RSTL_PAIR_MUTABLE_SECOND (RSTL_CORRUPTION)
+#define RSTL_PAIR_MUTABLE_SECOND (!RSTL_PRIME1)
 // The `auto_ptr` pointer constructor defaults to null.
 #define RSTL_AUTO_PTR_CONSTRUCT_NULL (RSTL_CORRUPTION)
 // `auto_ptr` converts from `auto_ptr< U >` (the GameCube compiler rejects its template friend).
@@ -207,9 +215,11 @@
 // `single_ptr::operator->` returns a plain `T*` and const `operator*` returns `const T&`.
 #define RSTL_SINGLE_PTR_PLAIN_ACCESS (RSTL_CORRUPTION)
 // `rc_ptr` is the standalone implementation counting through `rc_ptr_private::sNull`.
-#define RSTL_RC_PTR_PRIVATE_COUNT RSTL_ECHOES
+#define RSTL_RC_PTR_PRIVATE_COUNT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `rc_ptr` keeps `const T* mPtr` and an `int* mCount`, and has converting copies and `Cast<U>()`.
 #define RSTL_RC_PTR_INLINE_COUNT (RSTL_VERSION >= RSTL_R3IJ)
+// rc_ptr equality is inline from the Echoes bonus disc onward.
+#define RSTL_RC_PTR_INLINE_EQUALITY (RSTL_VERSION >= RSTL_P2ME)
 // `~rc_ptr` carries the (empty) count precondition.
 #define RSTL_RC_PTR_DTOR_PRECONDITION (!RSTL_CORRUPTION)
 // `rc_ptr` accessors go through `GetPtr()` and `ReleaseData` deletes `mRefCount` directly.
@@ -244,7 +254,7 @@
 // `__insertion_sort` takes a non-const `first` and the partition loop is `for (;;)`.
 #define RSTL_SORT_ECHOES_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `__insertion_sort` computes `t1 = next - 1` (Wii steps `t1 = next; --t1;`).
-#define RSTL_INSERTION_SORT_NEXT_MINUS_ONE RSTL_ECHOES
+#define RSTL_INSERTION_SORT_NEXT_MINUS_ONE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `lower_bound` advances `start` itself with a loop-local iterator.
 #define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_P2ME)
 // `lower_bound` declares `halfDist` before its loop.
@@ -278,8 +288,10 @@
 #define RSTL_VECTOR_DEFAULT_ALLOC_FILL_CTOR (RSTL_VERSION >= RSTL_P2ME)
 // ...which carries the (empty) allocation precondition after allocating.
 #define RSTL_VECTOR_FILL_CTOR_PRECONDITION (RSTL_CORRUPTION)
+// The allocator-taking vector constructor uses size() and data() for the fill.
+#define RSTL_VECTOR_FILL_ACCESSORS (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
 // `vector(int)` sets the count and leaves the elements uninitialized.
-#define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR RSTL_ECHOES
+#define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `vector(int)` only reserves, assigning `mCount` in the body.
 #define RSTL_VECTOR_RESERVE_CTOR (RSTL_VERSION >= RSTL_R3ME_00)
 // `vector(int)` keeps a positive-count check (retail Corruption profiles only).
@@ -296,7 +308,7 @@
 // `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
 #define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
 // `resize_uninitialized` compares against `mCount` in a braced block.
-#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION)
+#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION || RSTL_ECHOES_GC)
 // The `erase` move loop declares its destination iterator before the source.
 #define RSTL_VECTOR_ERASE_DEST_FIRST (RSTL_VERSION >= RSTL_R32J)
 
@@ -311,7 +323,7 @@
 // `reserved_vector_traits< int >` and `< u32 >` fill by value.
 #define RSTL_RESERVED_VECTOR_INT_FILLS (RSTL_VERSION >= RSTL_R3ME_00)
 // Destroys through `destroy_elements` and defines `operator=` out of class.
-#define RSTL_RESERVED_VECTOR_OUT_OF_CLASS RSTL_ECHOES
+#define RSTL_RESERVED_VECTOR_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The out-of-line `operator=` is `inline` unless `RSTL_DONT_INLINE_RESERVED_VECTOR` is defined.
 #define RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION (RSTL_CORRUPTION)
 // Storage is an aligned `uchar` array (the prototype's is unaligned).
@@ -364,12 +376,14 @@
 // rstl: bit_vector
 // ============================================================================================
 
-// Members are declared in the class and defined outside it.
-#define RSTL_BIT_VECTOR_OUT_OF_CLASS RSTL_ECHOES
-// `make_room` grows with `push_back_unsafe`.
-#define RSTL_BIT_VECTOR_UNSAFE_GROW (RSTL_VERSION >= RSTL_R3ME_00)
-// Compact `reference`/iterator records, out-of-line `at` / `operator[]` and explicit growth.
-#define RSTL_BIT_VECTOR_COMPACT (RSTL_CORRUPTION)
+// `insert` counts up to `count`.
+#define RSTL_BIT_VECTOR_COUNTED_INSERT (RSTL_VERSION >= RSTL_P2ME)
+// `set_bit` takes its bit index as `const`.
+#if RSTL_ECHOES_GC
+#define RSTL_BIT_VECTOR_SET_BIT_CONST const
+#else
+#define RSTL_BIT_VECTOR_SET_BIT_CONST
+#endif
 
 // ============================================================================================
 // rstl: red_black_tree, set and map
@@ -400,7 +414,7 @@
 // `node::mValue` carries `ALIGNAS`.
 #define RSTL_RBTREE_NODE_ALIGNED (!RSTL_CORRUPTION)
 // The tree has `destroy()` and a destroy-based destructor instead of going through `clear()`.
-#define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES)
+#define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // `find_node` returns through a ternary instead of a `noResult` flag.
 #define RSTL_RBTREE_TERNARY_FIND (RSTL_VERSION >= RSTL_P2ME)
 // ...directly, without a `result` local.
@@ -412,7 +426,7 @@
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
 #define RSTL_RBTREE_STATIC_ROTATIONS RSTL_PRIME1
 // Members are declared in the class and defined outside it.
-#define RSTL_SET_OUT_OF_CLASS RSTL_ECHOES
+#define RSTL_SET_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The copy constructor is `inline`.
 #define RSTL_SET_INLINE_COPY_CTOR (RSTL_VERSION < RSTL_GM8P_00 || RSTL_PRIME1)
 // `set` wraps a `red_black_tree` member (`inner`) instead of deriving from it.
@@ -453,12 +467,10 @@
 #define RSTL_STRING_INLINE_CHAR_COMPARE 1
 // The tail declares the literal factories and uses out-of-line string specializations.
 #define RSTL_STRING_PREDECLARED_SPECIALIZATIONS (RSTL_VERSION >= RSTL_P2ME)
-// The comparison with a C string on the left is defined in the header.
-#define RSTL_STRING_INLINE_CSTR_LHS_EQUAL (!RSTL_CORRUPTION)
-// String-to-C-string inequality is defined in the header.
-#define RSTL_STRING_INLINE_CSTR_NOT_EQUAL (RSTL_VERSION < RSTL_P2ME)
+// All three mixed string comparisons are defined in string.hpp.
+#define RSTL_STRING_INLINE_CSTR_COMPARISONS 1
 // `operator+(const string&, const string&)` is inline.
-#define RSTL_STRING_INLINE_CONCAT RSTL_ECHOES
+#define RSTL_STRING_INLINE_CONCAT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Characters are read with `ReadInt8()` instead of `Get< schar >()`.
 #define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
 // The stream constructor reads each character into an `int` (otherwise a `char`).
@@ -479,6 +491,12 @@
 #define RSTL_STRING_WRITABLE_INDEX (RSTL_CORRUPTION)
 // The `literal_t` constructor measures with a plain `end` pointer loop.
 #define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
+// Echoes and later declare substr inline.
+#if RSTL_PRIME1
+#define RSTL_STRING_SUBSTR_INLINE
+#else
+#define RSTL_STRING_SUBSTR_INLINE inline
+#endif
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()
@@ -532,6 +550,13 @@
 #else
 #define RSTL_PRIME1_CONST
 #endif
+// CPakFile's load lookups are `const`, so they search through const iterators.
+#define RSTL_KYOTO_PAK_LOAD_CONST_LOOKUP (RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8E_02)
+#if RSTL_KYOTO_PAK_LOAD_CONST_LOOKUP
+#define RSTL_PAK_LOAD_CONST const
+#else
+#define RSTL_PAK_LOAD_CONST
+#endif
 // `const` member functions only Echoes declares, and `inline` only Prime declares.
 #if RSTL_PRIME1
 #define RSTL_ECHOES_CONST
@@ -546,7 +571,8 @@
 #else
 #define RSTL_KYOTO_CAN_BE_NORMALIZED(v) (v).CanBeNormalized()
 #endif
-// `const` by-value scalar parameters that Prime and Echoes declare and the prototype does not.
+// `const` by-value scalar parameters and returns that Prime and Echoes declare and the prototype
+// does not.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_SCALAR_PARAM_CONST
 #else
@@ -556,6 +582,12 @@
 #define RSTL_KYOTO_PVS_PROTO_TRAVERSAL (RSTL_VERSION == RSTL_G2MEAB)
 // The prototype's CMath solver and noise forms.
 #define RSTL_KYOTO_MATH_PROTO_SOLVERS (RSTL_VERSION == RSTL_G2MEAB)
+// The GameCube Echoes and Corruption prototype cubic solvers validate the computed roots.
+#define RSTL_KYOTO_MATH_CUBIC_VALIDATION (RSTL_ECHOES_GC || RSTL_KYOTO_MATH_PROTO_SOLVERS)
+// The tween base owns the blend-root flags in Prime and all GameCube Echoes builds.
+#define RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE (RSTL_PRIME1 || RSTL_ECHOES_GC)
+// The GameCube electric particle loop advances the straight-segment accumulator by component.
+#define RSTL_KYOTO_ELECTRIC_COMPONENT_STEP (RSTL_VERSION < RSTL_RM3E)
 // The prototype's TTokenSet exact-compare case order, lower-cased locals and by-value const char.
 #define RSTL_KYOTO_TOKEN_SET_PROTO_FORMS (RSTL_VERSION == RSTL_G2MEAB)
 // Small value types declare their rstl container copy policies.
@@ -594,6 +626,11 @@
 #define RSTL_KYOTO_OBJECT_REFERENCE_PACKED_COUNTS (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
 // The demo discs' CModelFlags::DepthBackwards only sets the greater-depth flag, as Prime's does.
 #define RSTL_KYOTO_MODEL_FLAGS_DEPTH_BACKWARDS_SET_ONLY (RSTL_ECHOES_DEMO)
+// Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
+// and the disabled/enabled visibility masks.
+#define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
+// CModel keeps a texture list per material set (SShader); the Corruption prototype's keeps none.
+#define RSTL_KYOTO_MODEL_SHADER_SETS (RSTL_VERSION != RSTL_G2MEAB)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.
@@ -609,8 +646,6 @@
 #define RSTL_KYOTO_PAK_FILE_CORRUPTION (RSTL_CORRUPTION)
 // CDependencyGroupToken is defined in CDependencyGroup.cpp.
 #define RSTL_KYOTO_DEPENDENCY_GROUP_TOKEN (!RSTL_PRIME1)
-// CDependencyGroup::ReadFromStream reads the tag type with `Get< FourCC >()`.
-#define RSTL_KYOTO_ECHOES_DEPENDENCY_GROUP (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // CDependencyGroup::ReadFromStream appends its tags with `push_back_unsafe`.
 #define RSTL_KYOTO_DEPENDENCY_PUSH_UNSAFE (!RSTL_PRIME1)
 // CRandom16::Float draws 28 bits from the seed directly and GetRandomNumber asserts a generator.
@@ -671,13 +706,20 @@
 // Kyoto/Animation
 // ============================================================================================
 
-// GameCube Echoes emits the streamed compression duration method in the reader unit.
-#define RSTL_CFB_ANIMATION_DURATION_IN_READER (!RSTL_PRIME1 && RSTL_ECHOES_GC)
 // CLinearAnimationTimeScale::CFunctionDescription members are const.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_TIMESCALE_CONST const
 #else
 #define RSTL_KYOTO_TIMESCALE_CONST
+#endif
+// PAL and Japanese GameCube Prime use the shared inline time-scale constructor.
+#define RSTL_KYOTO_INLINE_TIMESCALE_CTOR                                                           \
+  (!RSTL_PRIME1 || (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME))
+// PAL and Japanese GameCube Prime emit the segment map constructor after Insert and Clear.
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME
+#define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE
+#else
+#define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE inline
 #endif
 // CSegIdList's destructor is defined in CSegIdList.cpp.
 #define RSTL_KYOTO_SEGIDLIST_OUT_OF_LINE_DTOR (RSTL_CORRUPTION)
@@ -691,7 +733,7 @@
 #endif
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
-// 
+//
 #if RSTL_VERSION < RSTL_GM8P_00
 #define RSTL_KYOTO_ANIMATION_INLINE inline
 #else
@@ -706,6 +748,8 @@
 #define RSTL_AI_CALLBACK_USES_AUDIO_SYS (!RSTL_CORRUPTION)
 // Wii Echoes zeroes the audio effect with CBasics and defines the name methods out of line.
 #define RSTL_AUDIO_EFFECT_WII (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
+// GameCube RSF audio and the G.721 decoder share one translation unit.
+#define RSTL_RSF_AUDIO_INCLUDES_G721 (RSTL_VERSION >= RSTL_GM8E_00 && RSTL_VERSION <= RSTL_G2MJ)
 // Wii Echoes passes the input mix through while RSF decoding is muted.
 #define RSTL_RSF_AUDIO_MUTE_PASSTHROUGH (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 
@@ -747,6 +791,8 @@
 #define RSTL_KYOTO_ERROR_HANDLER_NEW_CONTEXT (RSTL_VERSION >= RSTL_GM8E_01)
 // Echoes' fatal error handler: halts audio and DVD, resets when idle, names REL addresses.
 #define RSTL_KYOTO_REL_ERROR_HANDLER (!RSTL_PRIME1)
+// The GameCube error renderer remains compiled independently of the debug assertion macros.
+#define RSTL_KYOTO_FATAL_GRAPHICS (RSTL_VERSION < RSTL_RM3E)
 // The fatal print entry reports through a stored OSContext when one is set, and only saves the
 // current context otherwise (Wii Echoes and MP3).
 #define RSTL_KYOTO_FATAL_STORED_CONTEXT (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
@@ -822,6 +868,10 @@
 #define RSTL_CCOLOR_INLINE_CONSTANTS (RSTL_VERSION >= RSTL_RM3E)
 // CColor::ToRGB5A3 widens its channels to `uint`.
 #define RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS (RSTL_CORRUPTION)
+// CDrawStringOptions stores extra character spacing from PAL onward.
+#define RSTL_KYOTO_CHARACTER_SPACING (RSTL_VERSION >= RSTL_GM8P_00)
+// From PAL on, CSaveableState passes an allocator when constructing its text color vector.
+#define RSTL_KYOTO_TEXT_COLOR_ALLOCATOR (RSTL_VERSION >= RSTL_GM8P_00)
 // CGraphicsPalette can keep its entries in GPU memory (otherwise UnLock stores the entry range).
 #define RSTL_KYOTO_PALETTE_GPU_MEMORY (RSTL_CORRUPTION)
 // GPUMemory::EnsureAllocation marks itself allocating once it has the memory.
@@ -837,6 +887,7 @@
 #define RSTL_KYOTO_SPARE_CI_TEXTURE_FILTER (RSTL_CORRUPTION)
 // CMoviePlayer::InitializeTextures appends its texture sets with `push_back_unsafe`.
 #define RSTL_KYOTO_MOVIE_TEXTURE_PUSH_UNSAFE (!RSTL_PRIME1 && !RSTL_CORRUPTION)
+#define RSTL_KYOTO_MOVIE_READ_BEFORE_DECODE (RSTL_VERSION >= RSTL_GM8E_01)
 // CMoviePlayer::DecodeFromRead warns separately about oversized 60fps and other frames.
 #define RSTL_KYOTO_MOVIE_FRAME_SIZE_WARNINGS (RSTL_CORRUPTION)
 // The THP movie unit owns CAudioSys's volume scale table.
@@ -902,6 +953,8 @@
 #define RSTL_KYOTO_UNIT_VECTOR_FLAG_ENUM (RSTL_CORRUPTION)
 // Corruption's CTransform4f: TransformPointArray and FromEulerAngles, and direct field reads.
 #define RSTL_KYOTO_TRANSFORM4F_CORRUPTION (RSTL_CORRUPTION)
+// Wii Echoes adds each translation component through the matrix fields.
+#define RSTL_KYOTO_TRANSFORM4F_DIRECT_ADD_TRANSLATION (!RSTL_PRIME1 && !RSTL_CORRUPTION && RSTL_VERSION >= RSTL_R32J)
 // CTransform4f defines Shear.
 #define RSTL_KYOTO_TRANSFORM4F_SHEAR (!RSTL_PRIME1 && !RSTL_CORRUPTION)
 // CQuaternion::IsValidQuaternion tests finiteness and the squared length in double.
@@ -916,6 +969,10 @@
 #define RSTL_KYOTO_FRUSTUM_FAR_CONSTANT_INLINE (RSTL_CORRUPTION)
 // CSphere defines its bounding boxes.
 #define RSTL_KYOTO_SPHERE_BOUNDING_BOX (RSTL_CORRUPTION)
+// PAL and Japanese GameCube Prime use separate CLineSeg and CTri constructors.
+#define RSTL_KYOTO_OUT_OF_LINE_GEOMETRY_CTORS (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
+// Other Prime versions define the triangle constructor inline in the header.
+#define RSTL_KYOTO_TRI_CTOR_IN_HEADER (RSTL_PRIME1 && !RSTL_KYOTO_OUT_OF_LINE_GEOMETRY_CTORS)
 // CTri declares a copy constructor defined out of line.
 #define RSTL_KYOTO_TRI_OUT_OF_LINE_COPY (RSTL_CORRUPTION)
 
@@ -934,6 +991,16 @@
 
 // Element generator behaviour confined to CElementGen.cpp that the Echoes demo discs lack.
 #define RSTL_PARTICLE_ELEMENT_GEN_RETAIL (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
+// Element generator behaviour confined to CElementGen.cpp that Corruption changed.
+#define RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION (RSTL_CORRUPTION)
+// CElementGen::CParticle builds its default colour from one packed value in Corruption.
+#define RSTL_PARTICLE_PACKED_DEFAULT_COLOR (RSTL_CORRUPTION)
+// `const` on the swoosh record constructor's `active` parameter, which only Echoes declares.
+#if RSTL_ECHOES
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST const
+#else
+#define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST
+#endif
 // Fixed (FXBR/FXBO) and dynamic bounds modes.
 #define RSTL_PARTICLE_BOUNDS_MODES (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
 // Spawn and sorted systems store the child flags enum, not just the OPTS bit.
@@ -947,6 +1014,18 @@
   (!RSTL_PRIME1 && RSTL_VERSION != RSTL_G2ME && !RSTL_ECHOES_DEMO)
 // CParticleSwoosh.cpp keeps its weak `vector< CParticleGen* >::clear` copy.
 #define RSTL_PARTICLE_SWOOSH_GEN_CLEAR RSTL_ECHOES_GC
+// The AAPH description flag and its generator bit (dropped by Corruption).
+#define RSTL_PARTICLE_AAPH (!RSTL_CORRUPTION)
+// Description elements Corruption adds (PART ISVF/SVEO/PBDM, ELSC BLDM, SWHC XROT/YROT/ZROT) and
+// the generator state they drive.
+#define RSTL_PARTICLE_CORRUPTION_ELEMENTS (RSTL_CORRUPTION)
+// The generator tracks its emitter's velocity and passes it to new particles.
+#define RSTL_PARTICLE_EMITTER_VELOCITY (RSTL_CORRUPTION)
+// The model-render state carries the blend mode, set through `SetParticleBlendMode`.
+#define RSTL_PARTICLE_MODEL_BLEND_MODE (RSTL_CORRUPTION)
+// `GetOrientation`, `GetGlobalScale`, `GetEmitterTime` and `Get4CharId` are out of line, and
+// `GetGlobalOrientation` precedes `GetGlobalTranslation` among the inline accessors.
+#define RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS (RSTL_CORRUPTION)
 // CParticleData holds only tag, scale and parented mode, read inline.
 #define RSTL_KYOTO_PARTICLE_DATA_PROTOTYPE (RSTL_CORRUPTION)
 // CParticleGen has an extra word (retail Corruption, and Trilogy without PRIME1 or PRIME2).
@@ -963,7 +1042,7 @@
 // CInputStream is Prime's abstract block-buffered stream, and CZipInputStream inflates per block.
 // The demo discs still use Prime's block-reading input stream.
 #define RSTL_KYOTO_BLOCK_INPUT_STREAM (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
-// The memory-buffer CInputStream steps its cursor through typed union members.
+// The memory-buffer CInputStream reads char through its typed cursor and short through ReadUint16.
 #define RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR (RSTL_CORRUPTION)
 // Prime's COutputStream: the bit shift register (0x7C bytes) and its own pair helper.
 #define RSTL_KYOTO_PRIME_OUTPUT_STREAM RSTL_PRIME1
@@ -1005,6 +1084,29 @@
 // CCollidableCollisionSurface::GetType precedes SetStaticTableIndex in the Wii builds from R32J on (Echoes R32J,
 // R3ME and R3MP and Prime Trilogy), not in the GameCube builds or R3IJ.
 #define RSTL_COLLISION_SURFACE_TYPE_FIRST (RSTL_VERSION >= RSTL_R32J)
+
+// ============================================================================================
+// Classes shared by the Wii releases
+// ============================================================================================
+
+// CTrilogyOptions defaults to the Standard control preset with lock-on free aim (every Metroid Prime
+// build and Echoes in Trilogy); Echoes Wii de Asobu defaults to Basic without free aim.
+#define RSTL_TRILOGY_OPTIONS_FREE_AIM (RSTL_PRIME1 || RSTL_VERSION >= RSTL_R3ME_00)
+// CWiiConnect24::SendScreenshot asks NWC24Check whether the message box is full before encoding
+// (Echoes Wii de Asobu); later builds treat a full box as success when the send reports it.
+#define RSTL_WIICONNECT24_PRECHECK (RSTL_VERSION == RSTL_R32J)
+// Classes that only exist on the Wii, whose headers GameCube Echoes also compiles with different
+// sizes, check their size on the Wii only.
+#define RSTL_WII_LAYOUT_CHECKS                                                                     \
+  (RSTL_VERSION >= RSTL_R32J || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
+// The disc carries all of Trilogy, Corruption included, not just the Wii de Asobu releases.
+#define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
+// CSaveRegion's buffer is 2000 bytes in the Wii de Asobu and Trilogy releases, 128 in the others.
+#define RSTL_SAVE_REGION_LARGE                                                                     \
+  (RSTL_VERSION >= RSTL_R3IJ)
+// CHomeButtonMenu can open while blocked when a controller error is being reported.
+#define RSTL_HOME_MENU_CONTROLLER_ERROR                                                            \
+  (RSTL_VERSION >= RSTL_R3ME_00)
 
 #include "rstl/macros.hpp"
 #include "Kyoto/Platform.h"

@@ -21,22 +21,12 @@ CSimplePool::~CSimplePool() {
 }
 
 void CSimplePool::ObjectUnreferenced(const SObjectTag& tag) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.find(tag));
-#else
-  ResourceMap::iterator it = mResources.find(tag);
-#endif
   mResources.erase(it);
 }
 
 CToken CSimplePool::GetObj(const SObjectTag& tag, const CVParamTransfer& xfer) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.find(tag));
-#else
-  ResourceMap::iterator it = mResources.find(tag);
-#endif
   if (it != mResources.end()) {
     CObjectReference* ref = it->second;
     RS_VERIFY_THROW(
@@ -74,34 +64,19 @@ CToken CSimplePool::GetObj(const char* name, const CVParamTransfer& xfer) {
 }
 
 bool CSimplePool::HasObject(const SObjectTag& tag) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.find(tag));
   bool result = true;
   if (!(it != mResources.end())) {
-#if NONMATCHING
-    const bool canBuild = mFactory->CanBuild(tag);
-#else
-    const bool canBuild = mFactory != nullptr && mFactory->CanBuild(tag);
-#endif
+    const bool canBuild = (NONMATCHING || mFactory != nullptr) && mFactory->CanBuild(tag);
     if (!canBuild) {
       result = false;
     }
   }
   return result;
-#else
-  ResourceMap::const_iterator it = mResources.find(tag);
-  return it != mResources.end() || (mFactory != nullptr && mFactory->CanBuild(tag));
-#endif
 }
 
 bool CSimplePool::ObjectIsLive(const SObjectTag& tag) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.find(tag));
-#else
-  ResourceMap::const_iterator it = mResources.find(tag);
-#endif
   if (it == mResources.end()) {
     return false;
   }
@@ -112,14 +87,9 @@ void CSimplePool::Flush() {}
 
 void CSimplePool::DebugDumpPool() const {
   RS_DEBUGGER_PRINT("Object Store contents:\n");
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.begin());
-#else
-  ResourceMap::const_iterator it = mResources.begin();
-#endif
   for (; it != mResources.end(); ++it) {
-#if RSTL_PRIME1
+#if RSTL_PRIME1 && !RSTL_KYOTO_DEBUG_BUILD
     SObjectTag::Type2Text(it->first.GetType());
 #else
     RS_DEBUGGER_PRINT("   Asset %s type %s\n", ASSET_ID_TO_HEX_STRING(it->first.GetId()),
@@ -131,16 +101,9 @@ void CSimplePool::DebugDumpPool() const {
 rstl::vector< SObjectTag > CSimplePool::GetReferencedTags() const {
   rstl::vector< SObjectTag > tags;
   tags.reserve(mResources.size());
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   AUTO(it, mResources.begin());
   AUTO(end, mResources.end());
-#else
-  ResourceMap::const_iterator it = mResources.begin();
-  ResourceMap::const_iterator end = mResources.end();
-#endif
   for (; it != end; ++it) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     tags.push_back(it->first);
 #else

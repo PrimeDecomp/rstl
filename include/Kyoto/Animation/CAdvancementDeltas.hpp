@@ -9,11 +9,8 @@
 struct CAdvancementDeltas {
 public:
   CAdvancementDeltas()
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   : mPosDelta(CVector3f::Zero())
   , mRotDelta(CQuaternion::NoRotation())
-#endif
   {}
 
   CAdvancementDeltas(const CVector3f& posDelta, const CQuaternion& rotDelta)

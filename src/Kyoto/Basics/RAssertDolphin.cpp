@@ -1,7 +1,7 @@
 #include "Kyoto/Basics/RAssertDolphin.hpp"
 
 #include "Kyoto/CRelFileDebugInfo.hpp"
-#if RSTL_KYOTO_DEBUG_BUILD
+#if RSTL_KYOTO_DEBUG_BUILD || (RSTL_KYOTO_FATAL_GRAPHICS && !IS_TARGET_PC)
 #include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
 #include "Kyoto/Graphics/CGraphicsSys.hpp"
@@ -23,10 +23,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#if RSTL_KYOTO_DEBUG_BUILD
-#define RASSERT_BUILD_NAME "Release"
+#if RSTL_KYOTO_DEBUG_BUILD || (RSTL_KYOTO_FATAL_GRAPHICS && !IS_TARGET_PC)
 static bool sDebuggerChecked; // Guessed name
 static bool sDebuggerPresent; // Guessed name
+#endif
+#if RSTL_KYOTO_DEBUG_BUILD
+#define RASSERT_BUILD_NAME "Release"
 TRAssertDiagnosticPrintCallback rs_console_printf = rs_debugger_printf;
 #else
 #define RASSERT_BUILD_NAME "Production"
@@ -62,26 +64,19 @@ static const uchar ExitButtons[4] = {PAD_BUTTON_RIGHT, PAD_BUTTON_LEFT, PAD_BUTT
                                      PAD_BUTTON_UP};
 #define INITIAL_COMBO (PAD_BUTTON_X | PAD_BUTTON_Y | PAD_TRIGGER_Z)
 #define DPAD (PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT | PAD_BUTTON_UP | PAD_BUTTON_DOWN)
-
-static void hack() {
-  static const char* tmp1 = "%s\0\n";
-  static const char* tmp2 = "0x%08x: 0x%08x 0x%08x";
-#if RSTL_KYOTO_REL_ERROR_HANDLER
-  static const char* tmp3 = " 0x%08x: %s";
-#endif
-}
-
 #endif
 
-#if RSTL_KYOTO_DEBUG_BUILD
-bool rs_debugger_is_active() {
+#if RSTL_KYOTO_DEBUG_BUILD || (RSTL_KYOTO_FATAL_GRAPHICS && !IS_TARGET_PC)
+extern "C" bool rs_debugger_is_active() {
   if (!sDebuggerChecked) {
     sDebuggerChecked = true;
     sDebuggerPresent = DBIsDebuggerPresent() != 0;
   }
   return sDebuggerPresent;
 }
+#endif
 
+#if RSTL_KYOTO_DEBUG_BUILD
 TRAssertDiagnosticPrintCallback
 rs_set_console_printf_func(TRAssertDiagnosticPrintCallback callback) {
   TRAssertDiagnosticPrintCallback old = rs_console_printf;
@@ -107,6 +102,12 @@ void rs_debugger_printf(const char* format, ...) {
   vsnprintf(buffer, sizeof(buffer), format, arg);
   va_end(arg);
 
+  if (IS_TARGET_PC) {
+    if (buffer[strlen(buffer) - 1] == '\n') {
+      buffer[strlen(buffer) - 1] = '\0';
+    }
+  }
+
   if (gpUserDebugMsgFunc != nullptr) {
     if (gpUserDebugMsgFunc(buffer) == 0) {
       OSReport("%s", buffer);
@@ -123,7 +124,9 @@ void rs_halt_cpu() {
 }
 #endif
 
-#if !IS_TARGET_PC
+#endif
+
+#if RSTL_KYOTO_FATAL_GRAPHICS && !IS_TARGET_PC
 void rs_fatal_printf(const char* format, ...) {
   va_list arg;
   char buffer[1024];
@@ -175,12 +178,14 @@ void rs_fatal_printf(const char* format, ...) {
       sprintf(buffer, "0x%08x: 0x%08x 0x%08x", frame, *frame, address);
       y -= font.GetFontSize();
       font.DrawString(buffer, 0, y, CColor::White());
+#if RSTL_KYOTO_REL_ERROR_HANDLER
       const CRelFileDebugInfo* info = CRelFileDebugInfo::FindByAddress(address);
       if (info != nullptr) {
         sprintf(buffer, " 0x%08x: %s", address - info->GetStart(), info->GetName());
         y -= font.GetFontSize();
         font.DrawString(buffer, 0, y, CColor::White());
       }
+#endif
     }
     CGraphics::EndScene();
     GXDrawDone();
@@ -190,7 +195,6 @@ void rs_fatal_printf(const char* format, ...) {
     VIWaitForRetrace();
   }
 }
-#endif
 #endif
 
 void ErrorHandler(OSError code, OSContext* context, int dsisr, ErrorDataAddress dar) {

@@ -40,4 +40,26 @@ public:
   bool HasConstantUV() const override { return false; }
 };
 
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+// Guessed name
+class CUVETEXP : public CUVElement {
+  TLockedToken< CTexture > mTex;
+  int mTileW;
+  int mTileH;
+  int mTiles;
+  CRealElement* mTileSelection;
+  rstl::vector< SUVElementSet > mUvElems;
+
+public:
+  CUVETEXP(TToken< CTexture > tex, CIntElement* tileW, CIntElement* tileH,
+           CRealElement* tileSelection);
+  ~CUVETEXP() override;
+  TLockedToken< CTexture > GetValueTexture(int frame) const override;
+  void GetValueUV(int frame, SUVElementSet& valOut) const override;
+  bool HasConstantTexture() const override;
+  bool HasConstantUV() const override;
+};
+CHECK_SIZEOF(CUVETEXP, 0x30)
+#endif
+
 #endif // _CUVELEMENT

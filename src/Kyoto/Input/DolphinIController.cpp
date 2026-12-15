@@ -14,12 +14,7 @@ IController::IController() {}
 IController::~IController() {}
 
 IController* IController::Create(const COsContext& ctx) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   CDolphinController* cont = rs_new CDolphinController();
-#else
-  CDolphinController* cont = new CDolphinController();
-#endif
   cont->Initialize();
   return cont;
 }

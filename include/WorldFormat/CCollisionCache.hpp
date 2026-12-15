@@ -20,7 +20,7 @@ class CCachedCollisionSurface;
 // Guessed name. This is the triangle payload, not the packed cache's full slot.
 class CCachedCollisionSurface {
 public:
-  CCachedCollisionSurface(const CCollisionSurface& surface, ushort triangleIndex);
+  CCachedCollisionSurface(const CCollisionSurface& surface, const ushort triangleIndex);
 
   const CCollisionSurface& GetSurface() const { return mSurface; }
   ushort GetTriangleIndex() const { return mTriangleIndex; }
@@ -112,7 +112,11 @@ public:
   , mGeometryMode(other.mGeometryMode)
   , mStorageMode(other.mStorageMode)
   , mOwnerId(other.mOwnerId)
-  , mGeometryRevision(other.mGeometryRevision) {}
+#if !RSTL_ECHOES_DEMO
+  , mGeometryRevision(other.mGeometryRevision)
+#endif
+  {
+  }
   void Reset(); // Guessed names
   void SetBounds(const CAABox& bounds);
   const CAABox& GetBounds() const { return mBounds; }
@@ -136,12 +140,11 @@ public:
       return surface;
     }
     // The existing reader declarations are nonconst, but only advance the iterator.
-    CCollisionCache* cache = const_cast< CCollisionCache* >(this);
     if (iterator.mLeavesRemaining == 0) {
-      cache->ReadGeometry(iterator);
+      const_cast< CCollisionCache* >(this)->ReadGeometry(iterator);
     }
     --iterator.mLeavesRemaining;
-    cache->ReadLeaf(iterator);
+    const_cast< CCollisionCache* >(this)->ReadLeaf(iterator);
     return NextTriangle(iterator);
   }
   // Weak copies are emitted in CMorphBall.
@@ -195,9 +198,11 @@ private:
   EGeometryMode mGeometryMode; // Guessed role; the full mode domain remains unresolved.
   int mStorageMode;
   ushort mOwnerId; // Packed TUniqueId storage; constructor API remains ushort.
-  uint mGeometryRevision;
+#if !RSTL_ECHOES_DEMO
+  mutable uint mGeometryRevision;
+#endif
 };
-CHECK_SIZEOF(CCollisionCache, 0x3c)
+CHECK_SIZEOF(CCollisionCache, RSTL_ECHOES_DEMO ? 0x38 : 0x3c)
 
 // Guessed name
 class CCollisionCacheWriter {
@@ -205,12 +210,12 @@ public:
   explicit CCollisionCacheWriter(CCollisionCache& cache);
   const CAABox& GetBounds() const { return mCache.GetBounds(); }
   ~CCollisionCacheWriter();
-  void AddTriangle(const CCollisionSurface& surface, ushort triangleIndex);
+  void AddTriangle(const CCollisionSurface& surface, const ushort triangleIndex);
   void ReserveTriangles(int count);
   void FinishLeaf(); // Guessed names
   void BeginLeaf(const CAABox& bounds);
   void ReserveWords(int count);
-  void BeginGeometry(const CCollisionPrimitiveData& geometry, const CTransform4f* transform,
+  void BeginGeometry(const CCollisionPrimitiveData* geometry, const CTransform4f* transform,
                      ushort id, u64 flags);
 
 private:
@@ -230,7 +235,7 @@ inline void CCollisionCacheWriter::ReserveTriangles(int count) {
     ushort* oldData = mCache.mData.data();
     mCache.mData.reserve(mCache.mData.capacity() * 2 > required ? mCache.mData.capacity() * 2
                                                                 : required * 2);
-    const int delta = mCache.mData.data() - oldData;
+    const ptrdiff_t delta = mCache.mData.data() - oldData;
     mLeafCount += delta;
     mTriangleCount += delta;
     mLeafBounds = reinterpret_cast< CAABox* >(reinterpret_cast< ushort* >(mLeafBounds) + delta);
@@ -238,19 +243,15 @@ inline void CCollisionCacheWriter::ReserveTriangles(int count) {
 }
 
 inline CCachedCollisionSurface::CCachedCollisionSurface(const CCollisionSurface& surface,
-                                                 ushort triangleIndex)
+                                                        const ushort triangleIndex)
 : mSurface(surface), mTriangleIndex(triangleIndex) {}
 
-inline void CCollisionCacheWriter::AddTriangle(const CCollisionSurface& surface, ushort triangleIndex) {
+inline void CCollisionCacheWriter::AddTriangle(const CCollisionSurface& surface,
+                                               const ushort triangleIndex) {
   ++*mTriangleCount;
-  rstl::vector< ushort, rstl::locked_cache_allocator >& data = mCache.mData;
-  new (data.data() + data.size()) CCachedCollisionSurface(surface, triangleIndex);
-  const int size = data.size() + sizeof(SCachedCollisionSlot) / sizeof(ushort);
-  if (size > data.size()) {
-    data.reserve(size);
-  }
-  // The payload is already constructed; resize would overwrite it with zeros.
-  data.mCount = size;
+  const int size = mCache.mData.size();
+  new (mCache.mData.data() + size) CCachedCollisionSurface(surface, triangleIndex);
+  mCache.mData.resize_uninitialized(size + mCache.GetTriangleStride());
   mLeafBounds->AccumulateBounds(surface.GetVert(0));
   mLeafBounds->AccumulateBounds(surface.GetVert(1));
   mLeafBounds->AccumulateBounds(surface.GetVert(2));

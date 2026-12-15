@@ -23,7 +23,6 @@ CPASDatabase::CPASDatabase(CInputStream& in) : mDefaultState(-1) {
 
 rstl::pair< float, int > CPASDatabase::FindBestAnimation(const CPASAnimParmData& data,
                                                          int ignoreAnim) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   AUTO(it, rstl::binary_find(mStates.begin(), mStates.end(), CPASAnimState(data.GetStateId())));
 #else
@@ -39,7 +38,6 @@ rstl::pair< float, int > CPASDatabase::FindBestAnimation(const CPASAnimParmData&
 
 rstl::pair< float, int > CPASDatabase::FindBestAnimation(const CPASAnimParmData& data,
                                                          CRandom16& random, int ignoreAnim) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   AUTO(it, rstl::binary_find(mStates.begin(), mStates.end(), CPASAnimState(data.GetStateId())));
 #else
@@ -57,13 +55,8 @@ size_t CPASDatabase::GetNumAnimStates() const { return mStates.size(); }
 #endif
 
 bool CPASDatabase::HasState(int id) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  AUTO(it, rstl::binary_find(mStates.begin(), mStates.end(), CPASAnimState(id)));
-#else
   rstl::vector< CPASAnimState >::const_iterator it =
       rstl::binary_find(mStates.begin(), mStates.end(), CPASAnimState(id));
-#endif
   return it != mStates.end();
 }
 

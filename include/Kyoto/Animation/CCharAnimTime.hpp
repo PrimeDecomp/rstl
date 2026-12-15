@@ -42,9 +42,7 @@ public:
   void PutTo(COutputStream& out) const;
   static CCharAnimTime Infinity();
   static CCharAnimTime ZeroPlus() { return CCharAnimTime(kT_ZeroIncreasing, 0.f); }
-#if RSTL_PRIME1
   static CCharAnimTime ZeroFlat() { return CCharAnimTime(kT_ZeroSteady, 0.f); }
-#endif
   static CCharAnimTime ZeroMinus() { return CCharAnimTime(kT_ZeroDecreasing, 0.f); }
 
   int ZeroOrdering() const {
@@ -68,7 +66,6 @@ public:
     return kT_ZeroIncreasing;
   }
 
-#if RSTL_PRIME1
   CCharAnimTime ZeroSignScale(float other) const {
     if (other > 0.f) {
       return *this;
@@ -77,11 +74,6 @@ public:
     }
     return ZeroFlat();
   }
-#else
-  CCharAnimTime ZeroSignScale(float other) const;
-
-  static CCharAnimTime ZeroFlat();
-#endif
 
 private:
   float mTime;
@@ -89,18 +81,6 @@ private:
 };
 CHECK_SIZEOF(CCharAnimTime, 0x8)
 
-#if !RSTL_PRIME1
-inline CCharAnimTime CCharAnimTime::ZeroSignScale(float other) const {
-  if (other > 0.f) {
-    return *this;
-  } else if (other < 0.f) {
-    return CCharAnimTime(ZeroTypeFromOrdering(-ZeroOrdering()), 0.f);
-  }
-  return ZeroFlat();
-}
-
-inline CCharAnimTime CCharAnimTime::ZeroFlat() { return CCharAnimTime(kT_ZeroSteady, 0.f); }
-#endif
 inline CCharAnimTime CCharAnimTime::Infinity() { return CCharAnimTime(kT_Infinity, 1.f); }
 
 #if RSTL_KYOTO_CONSTRUCTION_POLICIES

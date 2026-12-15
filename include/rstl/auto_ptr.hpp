@@ -79,6 +79,7 @@ public:
 // Guessed reconstruction: pairs holding an auto_ptr keep the generic copy policy.
 template < typename L, typename R >
 struct construction_policy< pair< L, auto_ptr< R > >, false > {
+  enum { checks_destination = false };
   static void construct(void* dest, const pair< L, auto_ptr< R > >& src) {
     RSTL_PRECONDITION(dest != nullptr);
     new (dest) pair< L, auto_ptr< R > >(src);
@@ -86,6 +87,7 @@ struct construction_policy< pair< L, auto_ptr< R > >, false > {
 };
 template < typename L, typename R >
 struct construction_policy< pair< auto_ptr< L >, R >, false > {
+  enum { checks_destination = false };
   static void construct(void* dest, const pair< auto_ptr< L >, R >& src) {
     RSTL_PRECONDITION(dest != nullptr);
     new (dest) pair< auto_ptr< L >, R >(src);

@@ -62,14 +62,7 @@ public:
   : mPtr(static_cast< const T* >(other.mPtr)), mRefCount(other.mRefCount) {
     ++*mRefCount;
   }
-#if RSTL_RC_PTR_DTOR_PRECONDITION
-  ~rc_ptr() {
-    RSTL_PRECONDITION(mRefCount != nullptr);
-    ReleaseData();
-  }
-#else
   ~rc_ptr() { ReleaseData(); }
-#endif
   rc_ptr& operator=(const rc_ptr& other) {
     RSTL_PRECONDITION(mRefCount != nullptr);
     RSTL_PRECONDITION(other.mRefCount != nullptr);
@@ -77,7 +70,7 @@ public:
     if (GetPtr() != other.GetPtr()) {
       ReleaseData();
       mPtr = other.GetPtr();
-      mRefCount = other.GetRefCountPtr();
+      mRefCount = other.mRefCount;
       ++*mRefCount;
     }
     return *this;
@@ -122,6 +115,9 @@ public:
 
 template < typename T >
 void rc_ptr< T >::ReleaseData() {
+#if RSTL_RC_PTR_DTOR_PRECONDITION
+  RSTL_PRECONDITION(mRefCount != nullptr);
+#endif
   if (--*mRefCount <= 0) {
     delete GetPtr();
 #if RSTL_RC_PTR_GET_PTR_ACCESS
@@ -301,7 +297,7 @@ public:
 };
 
 template < typename T >
-#if RSTL_RC_PTR_PRIVATE_COUNT
+#if RSTL_RC_PTR_INLINE_EQUALITY
 inline bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
 #else
 bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
@@ -313,6 +309,7 @@ bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
 // Guessed reconstruction: pairs holding an rc_ptr keep the generic copy policy.
 template < typename L, typename R >
 struct construction_policy< pair< L, rc_ptr< R > >, false > {
+  enum { checks_destination = false };
   static void construct(void* dest, const pair< L, rc_ptr< R > >& src) {
     RSTL_PRECONDITION(dest != nullptr);
     new (dest) pair< L, rc_ptr< R > >(src);
@@ -320,6 +317,7 @@ struct construction_policy< pair< L, rc_ptr< R > >, false > {
 };
 template < typename L, typename R >
 struct construction_policy< pair< rc_ptr< L >, R >, false > {
+  enum { checks_destination = false };
   static void construct(void* dest, const pair< rc_ptr< L >, R >& src) {
     RSTL_PRECONDITION(dest != nullptr);
     new (dest) pair< rc_ptr< L >, R >(src);

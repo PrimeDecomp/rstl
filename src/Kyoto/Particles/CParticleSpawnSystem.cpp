@@ -90,7 +90,7 @@ CParticleSpawnSystem::~CParticleSpawnSystem() {
   }
 }
 
-const bool CParticleSpawnSystem::Update(double dt) {
+RSTL_KYOTO_SCALAR_PARAM_CONST bool CParticleSpawnSystem::Update(double dt) {
   CGlobalRandom random(mRandom);
   if (mCurFrame > mLifetime && !mChildren.empty()) {
     if (mDescription->mDEOL) {
@@ -356,8 +356,12 @@ void CParticleSpawnSystem::ForceSetGlobalTranslation(const CVector3f& translatio
   UpdateGlobalTranslation(false, true, &translation);
 }
 
-void CParticleSpawnSystem::SetParticleEmission(bool emission) {
+inline void CParticleSpawnSystem::SetLocalParticleEmission(const bool emission) {
   mParticleEmission = emission;
+}
+
+void CParticleSpawnSystem::SetParticleEmission(bool emission) {
+  SetLocalParticleEmission(emission);
   for (rstl::vector< CParticleGen* >::iterator it = mChildren.begin(); it != mChildren.end();
        ++it) {
     (*it)->SetParticleEmission(emission);

@@ -7,6 +7,7 @@
 
 #include "Kyoto/Graphics/CLight.hpp"
 #include "Kyoto/Math/CVector3f.hpp"
+#include "rstl/vector.hpp"
 
 class CInputStream;
 
@@ -76,6 +77,10 @@ private:
 #endif
 };
 CHECK_SIZEOF(CWorldLight, RSTL_PRIME1 ? 0x44 : !RSTL_CORRUPTION ? 0x48 : 0x60)
+
+#if !RSTL_PRIME1
+typedef rstl::vector< CWorldLight > TWorldLights; // Guessed name
+#endif
 
 #if RSTL_KYOTO_CONSTRUCTION_POLICIES
 namespace rstl {

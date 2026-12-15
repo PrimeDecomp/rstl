@@ -3,26 +3,27 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
+#endif
+#include "Kyoto/Animation/TLoadedContainer.hpp"
+#include "Kyoto/Animation/TLoadedVal.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
-#include "Kyoto/Animation/CFBStreamedCompression.hpp"
 
 #include "Kyoto/Animation/CTimeRemainderAndFraction.hpp"
 #include "Kyoto/Basics/CCast.hpp"
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
-#endif
 
 #include "rstl/math.hpp"
 
+class CFBStreamedCompression;
 class CMemoryInputToBitLevelLoader;
-class CSegStatement;
-class CFBKeyFrameReductionPerChannel_HeaderForAll;
 template < typename T >
 class CBitLevelLoader;
+class CSegStatement;
+class CFBKeyFrameReductionPerChannel_HeaderForAll;
 
 template < typename T >
 class TAnimSourceInfo : public IAnimSourceInfo {
@@ -32,8 +33,6 @@ public:
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
   bool HasScaleData() const override { return mSource->HasScaleData(); }
 #endif
-
-  ~TAnimSourceInfo() override {}
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }

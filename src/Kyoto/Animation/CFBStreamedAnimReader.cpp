@@ -1,6 +1,10 @@
-#include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CFBStreamedAnimReader.hpp"
+#include "Kyoto/Animation/CFBStreamedCompression.hpp"
+#include "Kyoto/Animation/CSegId.hpp"
+#include "Kyoto/Platform.h"
+#include "rstl/RstlVersions.h"
 
+#include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
 #include "Kyoto/Animation/CAnimMathUtils.hpp"
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
@@ -20,28 +24,9 @@
 const uchar CFBStreamedAnimReaderTotals::kRotationValueCount = 4;
 const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
 
-#if RSTL_CFB_ANIMATION_DURATION_IN_READER
-CCharAnimTime CFBStreamedCompression::GetAnimationDuration() const {
-  return MainHeader().GetMaxTime();
-}
-#endif
-
-bool CFBStreamedCompression::HasScaleData() const {
-  return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
-}
-
 bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetOffsetBitStorage().GetWidth() != 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
-  for (const_iterator it = begin(); it != end(); ++it) {
-    if (it->GetScaleBitStorage().GetWidth() != 0) {
       return true;
     }
   }
@@ -51,26 +36,16 @@ bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 
 CFBStreamedAnimReaderTotals::CFBStreamedAnimReaderTotals(const CFBStreamedCompression& source)
 : mBuffer(nullptr)
-, mCumulativeInts(nullptr)
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-, mHasOffset(nullptr)
-#else
-, mHasRotation(nullptr)
-, mHasOffset(nullptr)
-, mHasScale(nullptr)
-#endif
+, mCumulativeInts(nullptr) IF_NOT_RSTL_PRIME1(, mHasRotation(nullptr))
+, mHasOffset(nullptr) IF_NOT_RSTL_PRIME1(, mHasScale(nullptr))
 , mSegIds(nullptr)
 , mComputedFloats(nullptr)
 , mRotDiv(source.MainHeader().GetRotationValueForOne())
 , mOffsetMult(source.MainHeader().GetOffsetResolution())
-#if !RSTL_PRIME1
-, mScaleMult(source.MainHeader().GetScaleResolution())
-#endif
+      IF_NOT_RSTL_PRIME1(, mScaleMult(source.MainHeader().GetScaleResolution()))
 , mCurKey(0)
 , mCalculated(false)
 , mBoneChanCount(source.GetPerChannelHeaderList(source.TimeHeader(source.MainHeader())).size())
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
 , mHasOffsetData(
       source.GetPerChannelHeaderList(source.TimeHeader(source.MainHeader())).HasOffsetData())
@@ -102,9 +77,10 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   const uint shortsSize = channelCount * 16 + (4 - (channelCount * 16) % 4);
   const uint flagsSize = channelCount + (4 - channelCount % 4);
 #else
-  const uint shortsSize =
-      channelCount * 2 * mValuesPerChannel + (4 - (channelCount * 2 * mValuesPerChannel) % 4);
-  const uint rotationFlagsSize = channelCount + (4 - channelCount % 4);
+  const uint shortsBytes = (channelCount << 1) * mValuesPerChannel;
+  const uint shortsSize = shortsBytes + (4 - shortsBytes % 4);
+  const uint rotationFlagsSize =
+      channelCount * sizeof(bool) + (4 - (channelCount * sizeof(bool)) % 4);
   const uint offsetFlagsSize = channelCount + (4 - channelCount % 4);
   const uint scaleFlagsSize = channelCount + (4 - channelCount % 4);
 #endif
@@ -115,8 +91,8 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   const uint size = shortsSize + flagsSize + idsSize + floatsSize;
   mBuffer = rs_new uchar[size + (4 - size % 4)];
 #else
-  const uint floatsSize =
-      channelCount * 4 * mValuesPerChannel + (4 - (channelCount * 4 * mValuesPerChannel) % 4);
+  const uint floatsBytes = (channelCount << 2) * mValuesPerChannel;
+  const uint floatsSize = floatsBytes + (4 - floatsBytes % 4);
   const uint size =
       shortsSize + rotationFlagsSize + offsetFlagsSize + scaleFlagsSize + idsSize + floatsSize;
   const uint bufferSize = size + (4 - size % 4);
@@ -148,7 +124,6 @@ CFBStreamedAnimReaderTotals::~CFBStreamedAnimReaderTotals() {
   if (mBuffer != nullptr) {
     delete[] mBuffer;
   }
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(mBufferSize, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -164,34 +139,17 @@ void CFBStreamedAnimReaderTotals::SetToReadStart(const CFBStreamedCompression& s
   uint channel = 0;
   for (CFBStreamedPerChannelHeaderList::const_iterator it = channels.begin(); it != channels.end();
        ++it, ++channel) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    mSegIds[channel] = it->GetSegId().val();
-    const CFBStreamedPerChannelHeader::RotationHeader* const rotation =
-        &it->GetRotationBitStorage();
-#else
     const CFBStreamedPerChannelHeader& header = *it;
     mSegIds[channel] = header.GetSegId().val();
-    const CFBStreamedPerChannelHeader::RotationHeader& rotation = header.GetRotationBitStorage();
-#endif
+    const CFBStreamedPerChannelHeader::RotationHeader* const rotation =
+        &header.GetRotationBitStorage();
     for (uint i = 0; i < 4; ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       *values++ = rotation->GetInitialValue(i);
-#else
-      *values++ = rotation.GetInitialValue(i);
-#endif
     }
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-    mHasRotation[channel] = rotation.GetWidth() != 0;
+    mHasRotation[channel] = rotation->GetWidth() != 0;
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const CFBStreamedPerChannelHeader::OffsetHeader& offset = (*it).GetOffsetBitStorage();
-#else
-    const CFBStreamedPerChannelHeader::OffsetHeader& offset = header.GetOffsetBitStorage();
-#endif
+    const CFBStreamedPerChannelHeader::OffsetHeader& offset = it->GetOffsetBitStorage();
     for (uint i = 0; i < 3; ++i) {
       *values++ = offset.GetInitialValue(i);
     }
@@ -214,41 +172,23 @@ void CFBStreamedAnimReaderTotals::SetToReadStart(const CFBStreamedCompression& s
 }
 
 void CFBStreamedAnimReaderTotals::CalculateDown() {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  float scale = (M_PIF / 2.f) / static_cast< float >(mRotDiv);
-#else
-  const float rotationScale = (M_PIF / 2.f) / mRotDiv;
-#endif
+  float scale = (M_PIF / 2.f) / mRotDiv;
   const short* values = mCumulativeInts;
   float* computed = mComputedFloats;
   for (uint i = 0; i < mBoneChanCount; ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    computed[1] = CMath::FastSinR(scale * CCast::ToReal32(values[1]));
-    computed[2] = CMath::FastSinR(scale * CCast::ToReal32(values[2]));
-    computed[3] = CMath::FastSinR(scale * CCast::ToReal32(values[3]));
-    float w =
-        CMath::SqrtF(CMath::Max(0.f, 1.f - (computed[1] * computed[1] + computed[2] * computed[2] +
-                                            computed[3] * computed[3])));
-#else
-    if (mHasRotation[i]) {
-      computed[1] = CMath::FastSinR(rotationScale * CCast::StoF(values[1]));
-      computed[2] = CMath::FastSinR(rotationScale * CCast::StoF(values[2]));
-      computed[3] = CMath::FastSinR(rotationScale * CCast::StoF(values[3]));
+    if (IF_RSTL_PRIME1_ELSE(true, mHasRotation[i])) {
+      computed[1] = CMath::FastSinR(scale * CCast::StoF(values[1]));
+      computed[2] = CMath::FastSinR(scale * CCast::StoF(values[2]));
+      computed[3] = CMath::FastSinR(scale * CCast::StoF(values[3]));
       const float sum =
           computed[1] * computed[1] + computed[2] * computed[2] + computed[3] * computed[3];
       float w = CMath::SqrtF(CMath::Max(0.f, 1.f - sum));
-#endif
-    if (values[0] != 0) {
-      computed[0] = -w;
-    } else {
-      computed[0] = w;
+      if (values[0] != 0) {
+        computed[0] = -w;
+      } else {
+        computed[0] = w;
+      }
     }
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-    }
-#endif
     if (mHasOffset[i]) {
       computed[4] = values[4] * mOffsetMult;
       computed[5] = values[5] * mOffsetMult;
@@ -256,7 +196,6 @@ void CFBStreamedAnimReaderTotals::CalculateDown() {
     }
     values += 8;
     computed += 8;
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
     if (mHasScaleData) {
       if (mHasScale[i]) {
@@ -279,48 +218,25 @@ CFBStreamedPairOfTotals::CFBStreamedPairOfTotals(
 , mA(*source)
 , mB(*source)
 , mAspects(source->TimeHeader(source->MainHeader()),
-              CTimeRemainderAndFraction(CCharAnimTime::ZeroFlat(), source->FinestSample()),
-              source->GetAnimationDuration())
+           CTimeRemainderAndFraction(CCharAnimTime::ZeroFlat(), source->FinestSample()),
+           source->GetAnimationDuration())
 , mCurKey(0) {}
 
 void CFBStreamedPairOfTotals::SetTime(CMemoryInputToBitLevelLoader& input,
                                       CBitLevelLoader< CMemoryInputToBitLevelLoader >& loader,
                                       const CCharAnimTime& time) {
   mAspects.SetTime(CTimeRemainderAndFraction(time, mSource->FinestSample()));
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   unsigned long prevIndex = mAspects.GetPrevIndex();
   const CFBStreamedCompression* const source = mSource.GetSource();
   const CFBStreamedPerChannelHeaderList& channels =
       source->GetPerChannelHeaderList(source->TimeHeader(source->MainHeader()));
-#else
-  const uint prevIndex = mAspects.GetPrevIndex();
-  const CFBStreamedCompression& source = *mSource;
-  const CFBStreamedPerChannelHeaderList& channels =
-      source.GetPerChannelHeaderList(source.TimeHeader(source.MainHeader()));
-#endif
   if (Prior().GetFrameNumber() > prevIndex) {
-#if RSTL_PRIME1
     input = CMemoryInputToBitLevelLoader(source->GetBytes(channels));
-#else
-    input = CMemoryInputToBitLevelLoader(source.GetBytes(channels));
-#endif
-
     loader = CBitLevelLoader< CMemoryInputToBitLevelLoader >(input);
-#if RSTL_PRIME1
     Prior().SetToReadStart(*source);
-#else
-    Prior().SetToReadStart(source);
-#endif
-
     mCurKey = 0;
-#if RSTL_PRIME1
     Prior().IncrementInto(loader, *source, Next());
-#else
-    Prior().IncrementInto(loader, source, Next());
-#endif
     ++mCurKey;
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
     while (Prior().GetFrameNumber() < prevIndex) {
       mNextSel = !mNextSel;
@@ -346,6 +262,24 @@ void CFBStreamedPairOfTotals::DoIncrement(CBitLevelLoader< CMemoryInputToBitLeve
 
 float CFBStreamedPairOfTotals::GetT() const { return mAspects.GetT(); }
 
+#if !RSTL_PRIME1
+CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
+  for (uint i = 0; i < 100; ++i) {
+    mIndices[i] = ~0u;
+  }
+  uint count = totals.NumEntries();
+  for (uint i = 0; i < count; ++i) {
+    const uint segId = totals.GetSegId(i);
+    mIndices[segId] = i;
+  }
+  CCharAnimMemoryMetrics::AddToTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
+}
+
+CSegIdToIndexConverter::~CSegIdToIndexConverter() {
+  CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
+}
+#endif
+
 void CFBStreamedAnimReaderTotals::IncrementInto(
     CBitLevelLoader< CMemoryInputToBitLevelLoader >& loader, const CFBStreamedCompression& source,
     CFBStreamedAnimReaderTotals& out) {
@@ -357,22 +291,14 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
   uint channel = 0;
   for (CFBStreamedPerChannelHeaderList::const_iterator it = channels.begin(); it != channels.end();
        ++it, ++channel) {
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-    if (mHasRotation[channel]) {
-#endif
-    const CFBStreamedPerChannelHeader::RotationHeader& rotation = it->GetRotationBitStorage();
-    output[0] = loader.LoadUnsigned(1);
-    output[1] = input[1] + loader.LoadSigned(rotation.GetBitCount(1));
-    output[2] = input[2] + loader.LoadSigned(rotation.GetBitCount(2));
-    output[3] = input[3] + loader.LoadSigned(rotation.GetBitCount(3));
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+    if (IF_RSTL_PRIME1_ELSE(true, mHasRotation[channel])) {
+      const CFBStreamedPerChannelHeader::RotationHeader& rotation = it->GetRotationBitStorage();
+      output[0] = loader.LoadUnsigned(1);
+      output[1] = input[1] + loader.LoadSigned(rotation.GetBitCount(1));
+      output[2] = input[2] + loader.LoadSigned(rotation.GetBitCount(2));
+      output[3] = input[3] + loader.LoadSigned(rotation.GetBitCount(3));
     }
-#endif
-    if (
-        mHasOffset[channel]
-    ) {
+    if (mHasOffset[channel]) {
       const CFBStreamedPerChannelHeader::OffsetHeader& offset = it->GetOffsetBitStorage();
       output[4] = input[4] + loader.LoadSigned(offset.GetBitCount(0));
       output[5] = input[5] + loader.LoadSigned(offset.GetBitCount(1));
@@ -380,7 +306,6 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
     }
     output += 8;
     input += 8;
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
     if (mHasScaleData) {
       if (mHasScale[channel]) {
@@ -397,40 +322,11 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
   out.mCurKey = mCurKey + 1;
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-CSegIdToIndexConverter::~CSegIdToIndexConverter() {
-  CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
-}
-
-CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
-  for (uint i = 0; i < 100; ++i) {
-    mIndices[i] = ~0u;
-  }
-  uint count = totals.NumEntries();
-  for (uint i = 0; i < count; ++i) {
-    const uint segId = totals.GetSegId(i);
-    mIndices[segId] = i;
-  }
-  CCharAnimMemoryMetrics::AddToTotalSize(sizeof(mIndices), CCharAnimMemoryMetrics::kASS_Two);
-}
-#endif
-
 CFBStreamedAnimReader::CFBStreamedAnimReader(
-    const TSubAnimTypeToken< CFBStreamedCompression >& source, CCharAnimTime time
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-    ,
-    const CAnimPOIData* poiData
-#endif
-    )
+    const TSubAnimTypeToken< CFBStreamedCompression >& source,
+    CCharAnimTime time IF_NOT_RSTL_PRIME1(, const CAnimPOIData* poiData))
 : CAnimSourceReaderBase(rs_new TAnimSourceInfo< CFBStreamedCompression >(source)
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                        ,
-                        poiData
-#endif
-                        )
+                            IF_NOT_RSTL_PRIME1(, poiData))
 , mSource(source)
 , mSteadyStateInfo(mSource->GetSteadyStateAnimInfo())
 , mTotals(source)
@@ -439,7 +335,6 @@ CFBStreamedAnimReader::CFBStreamedAnimReader(
 , mBitLoader(mInput)
 , mSegIdToIndex(mTotals.Prior()) {
   PostConstruct(time);
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::AddToTotalSize(sizeof(CFBStreamedAnimReader),
                                          CCharAnimMemoryMetrics::kASS_Two);
@@ -447,7 +342,6 @@ CFBStreamedAnimReader::CFBStreamedAnimReader(
 }
 
 CFBStreamedAnimReader::~CFBStreamedAnimReader() {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(CFBStreamedAnimReader),
                                                 CCharAnimMemoryMetrics::kASS_Two);
@@ -456,13 +350,7 @@ CFBStreamedAnimReader::~CFBStreamedAnimReader() {
 
 rstl::ownership_transfer< IAnimReader > CFBStreamedAnimReader::VClone() const {
   return rstl::ownership_transfer< IAnimReader >(
-      rs_new CFBStreamedAnimReader(mSource, mCurTime
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                   ,
-                                   mPOIData
-#endif
-                                   ));
+      rs_new CFBStreamedAnimReader(mSource, mCurTime IF_NOT_RSTL_PRIME1(, mPOIData)));
 }
 
 CCharAnimTime CFBStreamedAnimReader::VGetTimeRemaining() const {
@@ -504,13 +392,7 @@ CQuaternion CFBStreamedAnimReader::VGetRotation(const CSegId& seg) const {
 bool CFBStreamedAnimReader::VSupportsReverseView() const { return false; }
 
 SAdvancementResults CFBStreamedAnimReader::VReverseView(const CCharAnimTime&) {
-  return SAdvancementResults(CCharAnimTime::ZeroFlat(),
-                             CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                 CVector3f::Zero(), CQuaternion::NoRotation()
-#endif
-                                 ));
+  return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas());
 }
 
 SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& time) {
@@ -523,22 +405,10 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
     mPassedIntCount = 0;
     mPassedParticleCount = 0;
     mPassedSoundCount = 0;
-    return SAdvancementResults(time,
-                               CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                   CVector3f::Zero(), CQuaternion::NoRotation()
-#endif
-                                   ));
+    return SAdvancementResults(time, CAdvancementDeltas());
   }
   if (time.EqualsZero()) {
-    return SAdvancementResults(CCharAnimTime::ZeroFlat(),
-                               CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                   CVector3f::Zero(), CQuaternion::NoRotation()
-#endif
-                                   ));
+    return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas());
   }
 
   CSegStatement prior;
@@ -548,12 +418,7 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
   if (!mTotals.Next().AmCalculatedDown()) {
     mTotals.Next().CalculateDown();
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  GetSegStatement(prior, CSegId(3));
-#else
-  GetSegStatement(prior, CSegId(0));
-#endif
+  GetSegStatement(prior, CSegId::Root());
   mCurTime += time;
   CCharAnimTime remainder = CCharAnimTime::ZeroFlat();
   if (mCurTime > duration) {
@@ -561,14 +426,9 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
     mCurTime = duration;
   }
   SetReadTime(mCurTime);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  if (mSource->HasPOIData()) {
+  if (IF_RSTL_PRIME1_ELSE(mSource->HasPOIData(), true)) {
     UpdatePOIStates();
   }
-#else
-  UpdatePOIStates();
-#endif
   const CCharAnimTime interval = mSource->FinestSample();
   if (!mTotals.Prior().AmCalculatedDown()) {
     mTotals.Prior().CalculateDown();
@@ -577,26 +437,12 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
     mTotals.Next().CalculateDown();
   }
   CSegStatement next;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  GetSegStatement(next, CSegId(3));
+  GetSegStatement(next, CSegId::Root());
   const CQuaternion priorRotation = prior.GetOrientation();
   const CQuaternion nextRotation = next.GetOrientation();
-#else
-  GetSegStatement(next, CSegId(0));
-  const CQuaternion priorRotation = prior.Orientation();
-  const CQuaternion nextRotation = next.Orientation();
-#endif
   const CQuaternion priorInverse = priorRotation.BuildInverted();
   CVector3f offset(0.f, 0.f, 0.f);
-  if (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      HasOffset(CSegId(3))
-#else
-      VHasOffset(CSegId(0))
-#endif
-  ) {
+  if (VHasOffset(CSegId::Root())) {
     offset = next.Offset() - prior.Offset();
     const CQuaternion nextInverse = nextRotation.BuildInverted();
     offset = nextInverse.Transform(offset);
@@ -607,10 +453,7 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
 void CFBStreamedAnimReader::VSetPhase(float phase) {
   mCurTime = CCharAnimTime(phase * mSteadyStateInfo.GetDuration().GetSeconds());
   SetReadTime(mCurTime);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  if (mSource->HasPOIData()) {
-#endif
+  if (IF_RSTL_PRIME1_ELSE(mSource->HasPOIData(), true)) {
     UpdatePOIStates();
     if (!mCurTime.GreaterThanZero()) {
       mPassedBoolCount = 0;
@@ -618,15 +461,11 @@ void CFBStreamedAnimReader::VSetPhase(float phase) {
       mPassedParticleCount = 0;
       mPassedSoundCount = 0;
     }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   }
-#endif
 }
 
 void CFBStreamedAnimReader::VGetSegStatementSet(const CSegIdList& list,
                                                 CSegStatementSet& setOut) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   SetReadTime(mCurTime);
   if (!mTotals.Prior().AmCalculatedDown()) {
@@ -661,7 +500,6 @@ void CFBStreamedAnimReader::VGetSegStatementSet(const CSegIdList& list, CSegStat
 
 void CFBStreamedAnimReader::SetReadTime(const CCharAnimTime& time) const {
   mTotals.SetTime(mInput, mBitLoader,
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
                   time
 #else
@@ -675,12 +513,7 @@ CFBFullBodyAspectsForStream::CFBFullBodyAspectsForStream(
     const CFBKeyFrameReductionPerChannel_HeaderForAll& header,
     const CTimeRemainderAndFraction& time, const CCharAnimTime& duration)
 : mHeader(&header), mSampleTime(time.FinestSample()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   mLastFrame = CCast::ToUint32(0.5f + duration.GetSeconds() / time.FinestSample());
-#else
-  mLastFrame = static_cast< uint >(0.5f + duration.GetSeconds() / time.FinestSample());
-#endif
   mPriorFrame = 0;
   mNextFrame = mHeader->FrameAfter(0);
   mPriorKey = 0;
@@ -690,10 +523,6 @@ CFBFullBodyAspectsForStream::CFBFullBodyAspectsForStream(
 
 void CFBFullBodyAspectsForStream::SetTime(const CTimeRemainderAndFraction& time) {
   const float realTime = time.RealTime();
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-  const
-#endif
   uint frame = rstl::min_val(time.IntegerTime(), mLastFrame);
   if (frame < mPriorFrame) {
     mPriorFrame = 0;
@@ -710,25 +539,22 @@ void CFBFullBodyAspectsForStream::SetTime(const CTimeRemainderAndFraction& time)
   }
   if (mNextFrame == mLastFrame) {
     mT = (realTime / mSampleTime - CCast::ToReal32(mPriorFrame)) /
-            CCast::ToReal32(mNextFrame - mPriorFrame);
+         CCast::ToReal32(mNextFrame - mPriorFrame);
   } else {
     mT = (realTime / mSampleTime - CCast::ToReal32(mPriorFrame)) /
-            CCast::ToReal32(mNextFrame - mPriorFrame);
+         CCast::ToReal32(mNextFrame - mPriorFrame);
   }
   mT = rstl::min_val(mT, 1.f);
 }
 
 // Prime's Wii advancement routine inlines this helper; Echoes keeps the call.
 #if RSTL_PRIME1
-inline
-#endif
-void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
+inline void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
                                                    const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {
     statement.Set(CQuaternion::NoRotation());
   } else {
-#if RSTL_PRIME1
     statement.Set(CAnimMathUtils::Slerp(mTotals.Prior().GetQuat(index),
                                         mTotals.Next().GetQuat(index), mTotals.GetT()));
     if (mTotals.Next().HasOffset(index)) {
@@ -736,7 +562,66 @@ void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
       const CVector3f next = mTotals.Next().GetVector(index);
       statement.Set(CVector3f::Lerp(prior, next, mTotals.GetT()));
     }
-#else
+  }
+}
+#endif
+
+SAdvancementResults
+CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
+                                              const CCharAnimTime& startOffset) const {
+  const CCharAnimTime startTime = mCurTime + startOffset;
+  CCharAnimTime curTime = mCurTime + startOffset;
+  const CCharAnimTime& duration = mSource->GetAnimationDuration();
+  if (startTime >= duration) {
+    return SAdvancementResults(time, CAdvancementDeltas());
+  }
+  if (time.EqualsZero()) {
+    return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas());
+  }
+  SetReadTime(startTime);
+  CSegStatement prior;
+  if (!mTotals.Prior().AmCalculatedDown()) {
+    mTotals.Prior().CalculateDown();
+  }
+  if (!mTotals.Next().AmCalculatedDown()) {
+    mTotals.Next().CalculateDown();
+  }
+  GetSegStatement(prior, CSegId::Root());
+  curTime += time;
+  CCharAnimTime remainder = CCharAnimTime::ZeroFlat();
+  if (curTime > duration) {
+    remainder = curTime - duration;
+    curTime = duration;
+  }
+  SetReadTime(curTime);
+  const CCharAnimTime interval = mSource->FinestSample();
+  if (!mTotals.Prior().AmCalculatedDown()) {
+    mTotals.Prior().CalculateDown();
+  }
+  if (!mTotals.Next().AmCalculatedDown()) {
+    mTotals.Next().CalculateDown();
+  }
+  CSegStatement next;
+  GetSegStatement(next, CSegId::Root());
+  const CQuaternion priorRotation = prior.GetOrientation();
+  const CQuaternion nextRotation = next.GetOrientation();
+  const CQuaternion priorInverse = priorRotation.BuildInverted();
+  CVector3f offset(0.f, 0.f, 0.f);
+  if (VHasOffset(CSegId::Root())) {
+    offset = next.Offset() - prior.Offset();
+    const CQuaternion nextInverse = nextRotation.BuildInverted();
+    offset = nextInverse.Transform(offset);
+  }
+  SetReadTime(mCurTime);
+  return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
+}
+
+#if !RSTL_PRIME1
+void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
+  const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
+  if (index == ~0u) {
+    statement.Set(CQuaternion::NoRotation());
+  } else {
     if (mTotals.Next().HasRotation(index)) {
       statement.Set(CAnimMathUtils::Slerp(mTotals.Prior().GetQuat(index),
                                           mTotals.Next().GetQuat(index), mTotals.GetT()));
@@ -753,92 +638,14 @@ void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
       const CVector3f& next = mTotals.Next().GetScale(index);
       statement.SetScale(CVector3f::Lerp(prior, next, mTotals.GetT()));
     }
-#endif
   }
 }
 
-SAdvancementResults
-CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
-                                              const CCharAnimTime& startOffset) const {
-  const CCharAnimTime startTime = mCurTime + startOffset;
-  CCharAnimTime curTime = mCurTime + startOffset;
-  const CCharAnimTime& duration = mSource->GetAnimationDuration();
-  if (startTime >= duration) {
-    return SAdvancementResults(time,
-                               CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                   CVector3f::Zero(), CQuaternion::NoRotation()
-#endif
-                                   ));
-  }
-  if (time.EqualsZero()) {
-    return SAdvancementResults(CCharAnimTime::ZeroFlat(),
-                               CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                   CVector3f::Zero(), CQuaternion::NoRotation()
-#endif
-                                   ));
-  }
-  SetReadTime(startTime);
-  CSegStatement prior;
-  if (!mTotals.Prior().AmCalculatedDown()) {
-    mTotals.Prior().CalculateDown();
-  }
-  if (!mTotals.Next().AmCalculatedDown()) {
-    mTotals.Next().CalculateDown();
-  }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  GetSegStatement(prior, CSegId(3));
-#else
-  GetSegStatement(prior, CSegId(0));
-#endif
-  curTime += time;
-  CCharAnimTime remainder = CCharAnimTime::ZeroFlat();
-  if (curTime > duration) {
-    remainder = curTime - duration;
-    curTime = duration;
-  }
-  SetReadTime(curTime);
-  const CCharAnimTime interval = mSource->FinestSample();
-  if (!mTotals.Prior().AmCalculatedDown()) {
-    mTotals.Prior().CalculateDown();
-  }
-  if (!mTotals.Next().AmCalculatedDown()) {
-    mTotals.Next().CalculateDown();
-  }
-  CSegStatement next;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  GetSegStatement(next, CSegId(3));
-  const CQuaternion priorRotation = prior.GetOrientation();
-  const CQuaternion nextRotation = next.GetOrientation();
-#else
-  GetSegStatement(next, CSegId(0));
-  const CQuaternion priorRotation = prior.Orientation();
-  const CQuaternion nextRotation = next.Orientation();
-#endif
-  const CQuaternion priorInverse = priorRotation.BuildInverted();
-  CVector3f offset(0.f, 0.f, 0.f);
-  if (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      HasOffset(CSegId(3))
-#else
-      VHasOffset(CSegId(0))
-#endif
-  ) {
-    offset = next.Offset() - prior.Offset();
-    const CQuaternion nextInverse = nextRotation.BuildInverted();
-    offset = nextInverse.Transform(offset);
-  }
-  SetReadTime(mCurTime);
-  return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
+// Guessed name.
+static inline CQuaternion SlerpRotation(const CQuaternion& a, const CQuaternion& b, float t) {
+  return CAnimMathUtils::Slerp(a, b, t);
 }
 
-#if !RSTL_PRIME1
 void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
                                                  CJointData_LinearStorage& data,
                                                  const CCharAnimTime& time) const {
@@ -851,12 +658,12 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   }
   const CFBStreamedAnimReaderTotals& next = mTotals.Next();
   const CFBStreamedAnimReaderTotals& prior = mTotals.Prior();
-  const bool hasScale = next.HasScaleData();
   const bool hasOffset = next.HasOffsetData();
+  const bool hasScale = next.HasScaleData();
   UJointCursor rotations = data.GetRotations();
   UJointCursor translations = data.GetTranslations();
   UJointCursor scales = data.GetScales();
-  const int stride = data.GetStride();
+  const uint stride = data.GetStride();
   const uint count = next.NumEntries();
   if (!hasScale && data.HasScales()) {
     data.ResetScales();
@@ -864,14 +671,13 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   const float t = mTotals.GetT();
   const bool* rotationFlags = next.GetRotationFlags();
   if (!hasScale && !hasOffset) {
-    for (unsigned long i = 0; i < count; ++i) {
+    for (unsigned long i = 0; i < count; ++i, ++rotationFlags) {
       if (*rotationFlags) {
-        *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+        *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
       } else {
         *rotations.mRotation = CQuaternion::NoRotation();
       }
       rotations.mBytes += stride;
-      ++rotationFlags;
     }
   } else if (!hasScale && hasOffset) {
     data.SetHasOffsets(true);
@@ -879,7 +685,7 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
     if (data.UsesZeroOffsets()) {
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -890,14 +696,14 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = CVector3f::Zero();
         }
-        translations.mBytes += stride;
         ++offsetFlags;
+        translations.mBytes += stride;
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -908,20 +714,20 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = *referenceOffsets;
         }
-        translations.mBytes += stride;
-        ++offsetFlags;
         ++referenceOffsets;
+        ++offsetFlags;
+        translations.mBytes += stride;
       }
     }
   } else {
     data.SetHasOffsets(true);
-    const bool* offsetFlags = next.GetOffsetFlags();
     data.SetHasScales(true);
+    const bool* offsetFlags = next.GetOffsetFlags();
     const bool* scaleFlags = next.GetScaleFlags();
     if (data.UsesZeroOffsets()) {
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -932,21 +738,21 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
         } else {
           *translations.mVector = CVector3f::Zero();
         }
-        translations.mBytes += stride;
         ++offsetFlags;
+        translations.mBytes += stride;
         if (*scaleFlags) {
           *scales.mVector = CVector3f::Lerp(prior.GetScale(i), next.GetScale(i), t);
         } else {
           *scales.mVector = CVector3f::One();
         }
-        scales.mBytes += stride;
         ++scaleFlags;
+        scales.mBytes += stride;
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (unsigned long i = 0; i < count; ++i) {
         if (*rotationFlags) {
-          *rotations.mRotation = CAnimMathUtils::Slerp(prior.GetQuat(i), next.GetQuat(i), t);
+          *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
           *rotations.mRotation = CQuaternion::NoRotation();
         }
@@ -958,15 +764,15 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
           *translations.mVector = *referenceOffsets;
         }
         translations.mBytes += stride;
-        ++offsetFlags;
         ++referenceOffsets;
+        ++offsetFlags;
         if (*scaleFlags) {
           *scales.mVector = CVector3f::Lerp(prior.GetScale(i), next.GetScale(i), t);
         } else {
           *scales.mVector = CVector3f::One();
         }
-        scales.mBytes += stride;
         ++scaleFlags;
+        scales.mBytes += stride;
       }
     }
   }
@@ -980,4 +786,3 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   VGetJointData_Linear(layout, data, mCurTime);
 }
 #endif
-

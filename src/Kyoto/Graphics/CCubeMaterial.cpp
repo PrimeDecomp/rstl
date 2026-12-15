@@ -41,13 +41,18 @@
 #define ReadWord(word) BE_SWAP(*(word))
 #define ReadFloat(word) BE_SWAP(*(word))
 
-#if !RSTL_PRIME1
-typedef void (*TTevHandler)(const uint*& materialData, uint firstTev, uint& tevCount,
-                            uint& tcgCount);
+// Guessed name
+union scanner_t {
+  const uint* words;
+  const uchar* bytes;
+};
 
-static void HandleThermalTevs(const uint*& materialData, uint firstTev, uint& tevCount,
+#if !RSTL_PRIME1
+typedef void (*TTevHandler)(scanner_t& materialData, uint firstTev, uint& tevCount, uint& tcgCount);
+
+static void HandleThermalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
                               uint& tcgCount);
-static void HandleNormalTevs(const uint*& materialData, uint firstTev, uint& tevCount,
+static void HandleNormalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
                              uint& tcgCount);
 static void SetupAlphaMaskVtxDesc(uint vtxDesc);
 #endif
@@ -116,11 +121,6 @@ static Mtx sScrollTexMtx = {
 
 struct SMtx {
   Mtx m;
-};
-
-union scanner_t {
-  const uint* words;
-  const uchar* bytes;
 };
 #endif
 
@@ -199,7 +199,8 @@ static void SetFullBrightWorldTev(uint stage, uint colorArgs, bool lightmap) {
 static uint HandleThermalTev(int tevCur, const uint* materialDataCur,
                              const uint* texMapTexCoordFlags) {
   const GXTevStageID stage = static_cast< GXTevStageID >(tevCur);
-  if (ReadWord(&materialDataCur[0]) == 0x7b84f) {
+  const uint colorArgs = ReadWord(&materialDataCur[0]);
+  if (colorArgs == 0x7b84f || colorArgs == 0x7b84f) {
     CGX::SetTevColorIn(stage, GX_CC_ZERO, GX_CC_ONE, GX_CC_KONST, GX_CC_ZERO);
   } else {
     CGX::SetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_TEXC, GX_CC_ZERO);
@@ -901,7 +902,11 @@ static uint HandleColorChannels(uint chanCount, uint firstChan) {
   }
 
   if (chanCount >= 1) {
+#if RSTL_PRIME1
     const uchar lightMask = CGraphics::GetLightMask();
+#else
+    const uchar& lightMask = CGraphics::GetLightMask();
+#endif
     CGX::SetChanCtrl_Compressed(CGX::Channel0, static_cast< GXLightID >(lightMask), firstChan);
     if (lightMask != 0) {
       CGX::SetChanMatColor(CGX::Channel0, sGXWhite);
@@ -958,112 +963,113 @@ static void DoPassthru(const uint finalTevCount) {
   CGX::SetStandardTevColorAlphaOp(stage);
 }
 
-#if RSTL_PRIME1
-union scanner_t {
-  const uint* words;
-  const uchar* bytes;
-};
-#else
-  static void HandleNormalTevs(const uint*& materialData, uint firstTev, uint& tevCount,
-                               uint& tcgCount) {
-    scanner_t materialDataCur;
-    materialDataCur.words = materialData;
-    scanner_t texMapTexCoordFlags;
-    texMapTexCoordFlags = materialDataCur;
-    texMapTexCoordFlags.bytes += tevCount * 20;
-    const uint finalTevCount = tevCount + firstTev;
-    for (uint i = firstTev; i < finalTevCount; ++i) {
-      HandleTev(i, materialDataCur.words, texMapTexCoordFlags.words,
-                sbRenderModelShadow && i == firstTev);
-      materialDataCur.words += 5;
-      texMapTexCoordFlags.words += 1;
-    }
-
-    scanner_t uvAnim;
-    uvAnim = texMapTexCoordFlags;
-    const uint finalTcgCount = ReadWord(uvAnim.words);
-    for (uint i = 0; i < finalTcgCount; ++i) {
-      CGX::SetTexCoordGen_Compressed(static_cast< GXTexCoordID >(i),
-                                     ReadWord(&uvAnim.words[i + 1]));
-    }
-    uvAnim.words += finalTcgCount + 1;
-
-    scanner_t end;
-    end.bytes = uvAnim.bytes + ReadWord(uvAnim.words) + 4;
-    const uint animCount = ReadWord(&uvAnim.words[1]);
-    uvAnim.words += 2;
-    uint animIdx = 0;
-    GXTexMtx texMtx = GX_TEXMTX0;
-    GXPTTexMtx ptTexMtx = GX_PTTEXMTX0;
-    for (; animIdx < animCount;) {
-      const int size = HandleAnimatedUV(uvAnim.words, texMtx, ptTexMtx);
-      if (size == 0) {
-        break;
-      }
-      ++animIdx;
-      texMtx = static_cast< GXTexMtx >(texMtx + 3);
-      ptTexMtx = static_cast< GXPTTexMtx >(ptTexMtx + 3);
-      uvAnim.words += size;
-    }
-
-    materialData = end.words;
-    tevCount = finalTevCount;
-    tcgCount = finalTcgCount;
+#if !RSTL_PRIME1
+static void HandleNormalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
+                             uint& tcgCount) {
+  scanner_t materialDataCur;
+  scanner_t texMapTexCoordFlags;
+  scanner_t start;
+  scanner_t result;
+  start = materialData;
+  materialDataCur = start;
+  texMapTexCoordFlags = start;
+  texMapTexCoordFlags.bytes += tevCount * 20;
+  const uint finalTevCount = tevCount + firstTev;
+  for (uint i = firstTev; i < finalTevCount; ++i) {
+    HandleTev(i, materialDataCur.words, texMapTexCoordFlags.words,
+              sbRenderModelShadow && i == firstTev);
+    materialDataCur.words += 5;
+    texMapTexCoordFlags.words += 1;
   }
 
-  static void HandleThermalTevs(const uint*& materialData, uint firstTev, uint& tevCount,
-                                uint& tcgCount) {
-    scanner_t materialDataCur;
-    materialDataCur.words = materialData;
-    const uint matTevCount = tevCount;
-    scanner_t texMapTexCoordFlags;
-    texMapTexCoordFlags = materialDataCur;
-    texMapTexCoordFlags.bytes += matTevCount * 20;
-    scanner_t savedTexMapTexCoordFlags;
-    savedTexMapTexCoordFlags = texMapTexCoordFlags;
-    if ((ReadWord(&materialDataCur.words[2]) >> 9 & 3) == GX_TEVREG0) {
-      materialDataCur.words += 5;
-      texMapTexCoordFlags.words += 1;
-    }
-    const int texCoord =
-        HandleThermalTev(firstTev, materialDataCur.words, texMapTexCoordFlags.words);
+  scanner_t uvAnim;
+  uvAnim = texMapTexCoordFlags;
+  const uint finalTcgCount = ReadWord(uvAnim.words);
+  for (uint i = 0; i < finalTcgCount; ++i) {
+    CGX::SetTexCoordGen_Compressed(static_cast< GXTexCoordID >(i), ReadWord(&uvAnim.words[i + 1]));
+  }
+  uvAnim.words += finalTcgCount + 1;
 
-    scanner_t uvAnim;
-    uvAnim = savedTexMapTexCoordFlags;
-    uvAnim.words += matTevCount;
-    const uint fullTcgCount = ReadWord(uvAnim.words);
-    if (texCoord != GX_TEXCOORD_NULL) {
-      for (int i = 0; i < fullTcgCount; ++i) {
-        if (texCoord == i) {
-          CGX::SetTexCoordGen_Compressed(GX_TEXCOORD0, ReadWord(&uvAnim.words[i + 1]));
-          break;
-        }
-      }
+  scanner_t end;
+  end.bytes = uvAnim.bytes + ReadWord(uvAnim.words) + 4;
+  const uint animCount = ReadWord(&uvAnim.words[1]);
+  uvAnim.words += 2;
+  uint animIdx = 0;
+  GXTexMtx texMtx = GX_TEXMTX0;
+  GXPTTexMtx ptTexMtx = GX_PTTEXMTX0;
+  for (; animIdx < animCount;) {
+    const int size = HandleAnimatedUV(uvAnim.words, texMtx, ptTexMtx);
+    if (size == 0) {
+      break;
     }
-    uvAnim.words += fullTcgCount + 1;
+    ++animIdx;
+    texMtx = static_cast< GXTexMtx >(texMtx + 3);
+    ptTexMtx = static_cast< GXPTTexMtx >(ptTexMtx + 3);
+    uvAnim.words += size;
+  }
 
-    scanner_t end;
-    end.bytes = uvAnim.bytes + ReadWord(uvAnim.words) + 4;
-    const uint animCount = ReadWord(&uvAnim.words[1]);
-    uvAnim.words += 2;
-    uint animIdx = 0;
-    GXTexMtx texMtx = GX_TEXMTX0;
-    GXPTTexMtx ptTexMtx = GX_PTTEXMTX0;
-    for (; animIdx < animCount;) {
-      const int size = HandleAnimatedUV(uvAnim.words, texMtx, ptTexMtx);
-      if (size == 0) {
+  result.words = end.words;
+  materialData = result;
+  tevCount = finalTevCount;
+  tcgCount = finalTcgCount;
+}
+
+static void HandleThermalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
+                              uint& tcgCount) {
+  scanner_t materialDataCur;
+  scanner_t texMapTexCoordFlags;
+  scanner_t savedTexMapTexCoordFlags;
+  scanner_t start;
+  scanner_t result;
+  const uint matTevCount = tevCount;
+  start = materialData;
+  materialDataCur = start;
+  texMapTexCoordFlags = start;
+  texMapTexCoordFlags.bytes += matTevCount * 20;
+  savedTexMapTexCoordFlags = texMapTexCoordFlags;
+  if ((ReadWord(&materialDataCur.words[2]) >> 9 & 3) == GX_TEVREG0) {
+    materialDataCur.words += 5;
+    texMapTexCoordFlags.words += 1;
+  }
+  const int texCoord = HandleThermalTev(firstTev, materialDataCur.words, texMapTexCoordFlags.words);
+  const uint finalTevCount = firstTev + 1;
+
+  scanner_t uvAnim;
+  scanner_t& tcgData = uvAnim;
+  tcgData.words = savedTexMapTexCoordFlags.words + matTevCount;
+  const uint fullTcgCount = ReadWord(tcgData.words);
+  if (texCoord != GX_TEXCOORD_NULL) {
+    for (int i = 0; i < fullTcgCount; ++i) {
+      if (texCoord == i) {
+        CGX::SetTexCoordGen_Compressed(GX_TEXCOORD0, ReadWord(&tcgData.words[i + 1]));
         break;
       }
-      ++animIdx;
-      texMtx = static_cast< GXTexMtx >(texMtx + 3);
-      ptTexMtx = static_cast< GXPTTexMtx >(ptTexMtx + 3);
-      uvAnim.words += size;
     }
-
-    materialData = end.words;
-    tevCount = firstTev + 1;
-    tcgCount = 1;
   }
+  uvAnim.words += fullTcgCount + 1;
+
+  const uint animCount = ReadWord(&uvAnim.words[1]);
+  const uchar* end = uvAnim.bytes + ReadWord(uvAnim.words) + 4;
+  uvAnim.words += 2;
+  uint animIdx = 0;
+  GXTexMtx texMtx = GX_TEXMTX0;
+  GXPTTexMtx ptTexMtx = GX_PTTEXMTX0;
+  for (; animIdx < animCount;) {
+    const int size = HandleAnimatedUV(uvAnim.words, texMtx, ptTexMtx);
+    if (size == 0) {
+      break;
+    }
+    ++animIdx;
+    texMtx = static_cast< GXTexMtx >(texMtx + 3);
+    ptTexMtx = static_cast< GXPTTexMtx >(ptTexMtx + 3);
+    uvAnim.words += size;
+  }
+
+  result.bytes = end;
+  materialData = result;
+  tevCount = finalTevCount;
+  tcgCount = 1;
+}
 #endif
 
 void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& surface,
@@ -1090,9 +1096,14 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   scanner_t materialDataCur;
   materialDataCur.bytes = GetData();
 
+#if !RSTL_PRIME1
+  const uint matFlags = ReadWord(&materialDataCur.words[0]);
+#endif
   uint numIndStages = 0;
   GXTexMapID indTexSlot = GX_TEXMAP0;
+#if RSTL_PRIME1
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
+#endif
   uint texCount = ReadWord(&materialDataCur.words[1]);
 
   const bool reflection =
@@ -1137,21 +1148,21 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #if RSTL_PRIME1
   const int groupIdx = static_cast< int >(ReadWord(&materialDataCur.words[1]));
 #else
-    const uint vertexDesc = ReadWord(materialDataCur.words);
-    ++materialDataCur.words;
-    materialDataCur.words += 2;
-    const int groupIdx = static_cast< int >(ReadWord(materialDataCur.words));
-    ++materialDataCur.words;
+  uint vertexDesc = ReadWord(materialDataCur.words);
+  ++materialDataCur.words;
+  materialDataCur.words += 2;
+  const int groupIdx = static_cast< int >(ReadWord(materialDataCur.words));
+  ++materialDataCur.words;
 
-    uint finalKColorCount = 0;
-    if ((matFlags & kStateFlag_KonstValues) != 0) {
-      finalKColorCount = ReadWord(&materialDataCur.words[0]);
-      for (uint i = 0; i < finalKColorCount; ++i) {
-        CGX::SetTevKColor(static_cast< GXTevKColorID >(i),
-                          CColor::ToGX(ReadWord(&materialDataCur.words[i + 1])));
-      }
-      materialDataCur.words += finalKColorCount + 1;
+  uint finalKColorCount = 0;
+  if ((matFlags & kStateFlag_KonstValues) != 0) {
+    finalKColorCount = ReadWord(&materialDataCur.words[0]);
+    for (uint i = 0; i < finalKColorCount; ++i) {
+      CGX::SetTevKColor(static_cast< GXTevKColorID >(i),
+                        CColor::ToGX(ReadWord(&materialDataCur.words[i + 1])));
     }
+    materialDataCur.words += finalKColorCount + 1;
+  }
 #endif
 
   if (sLastMaterialUnique != -1 && sLastMaterialUnique == groupIdx && sMaterialCachedState == 0) {
@@ -1242,7 +1253,7 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
     uint finalTevCount = ReadWord(materialDataCur.words);
     ++materialDataCur.words;
     uint tcgCount = 0;
-    sTevHandler(materialDataCur.words, firstTev, finalTevCount, tcgCount);
+    sTevHandler(materialDataCur, firstTev, finalTevCount, tcgCount);
 #endif
 
 #if RSTL_PRIME1
@@ -1455,19 +1466,8 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
 
   CUBE_RENDERER* renderer = CUBE_RENDERER::That();
   if (renderer->GetReflectionFlag()) {
-#if RSTL_PRIME1
-    const float oldMag = ReflectionDistanceSquared(sViewingFrom, sPlayerPosition);
-#else
-      const CVector3f& oldDelta = sViewingFrom - sPlayerPosition;
-#endif
-
-    const CVector3f& newDelta = modelPoint - sPlayerPosition;
-#if !RSTL_PRIME1
-    const float oldMag = oldDelta.MagSquared();
-#endif
-
-    const float newMag = newDelta.MagSquared();
-    if (newMag < oldMag) {
+    if ((modelPoint - sPlayerPosition).MagSquared() <
+        (sViewingFrom - sPlayerPosition).MagSquared()) {
       const float pointX = modelPoint.GetX();
       const float pointY = modelPoint.GetY();
       const float pointZ = modelPoint.GetZ();

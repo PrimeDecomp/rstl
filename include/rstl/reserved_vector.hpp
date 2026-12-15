@@ -61,6 +61,8 @@ struct reserved_vector_traits< int > {
   }
 };
 
+// The PC SDK defines u32 as uint32_t, covered by the uint specialization below.
+#if !defined(TARGET_PC)
 template <>
 struct reserved_vector_traits< u32 > {
   typedef u32 fill_type;
@@ -72,6 +74,7 @@ struct reserved_vector_traits< u32 > {
     }
   }
 };
+#endif
 
 template <>
 struct reserved_vector_traits< ushort > {
@@ -187,7 +190,8 @@ public:
 #if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
     RSTL_PRECONDITION(count <= N);
 #endif
-    uninitialized_fill_n(data(), count, value);
+    T* dest = data();
+    uninitialized_fill_n(dest, count, value);
   };
 #endif
   reserved_vector(const reserved_vector& other) : mCount(other.mCount) {
@@ -414,7 +418,7 @@ private:
 #else
     T* const ptr = data();
 #endif
-    for (int i = 0; i < mCount; ++i) {
+    for (int i = 0; i < mCount; i += 1) {
 #if RSTL_RESERVED_VECTOR_DESTROY_INDEXED
       destroy(&ptr[i]);
 #else

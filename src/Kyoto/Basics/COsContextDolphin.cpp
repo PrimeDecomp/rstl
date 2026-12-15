@@ -252,6 +252,8 @@ void* COsContext::AllocFromArena(size_t sz) {
 
 #if RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
 int COsContext::GetLanguage() const { return mLanguage; }
+
+void COsContext::SetLanguage(int language) { mLanguage = language; }
 #endif
 
 #if RSTL_KYOTO_WII_OS_CONTEXT

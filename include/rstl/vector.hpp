@@ -155,8 +155,13 @@ public:
     mAllocator(alloc),
 #endif
     mCount(count), mCapacity(count) {
+#if RSTL_VECTOR_FILL_ACCESSORS
+    Alloc::allocate(mItems, size());
+    uninitialized_fill_n(data(), count, v);
+#else
     Alloc::allocate(mItems, mCount);
     uninitialized_fill_n(mItems, count, v);
+#endif
   }
 #endif
 
@@ -290,7 +295,7 @@ public:
   }
 
 #if RSTL_VECTOR_VERIFIED_PUSH_BACK
-  void push_back_unsafe(const T& in) {
+  void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
     if (!(mCount < mCapacity)) {
       verify_capacity_failed();
     }
@@ -306,7 +311,9 @@ public:
     push_back_unsafe(in);
   }
 #elif RSTL_VECTOR_GROWING_PUSH_BACK
-  void push_back_unsafe(const T& in) { RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in); }
+  void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
+    RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
+  }
 #endif
 
   void pop_back() {
@@ -315,7 +322,9 @@ public:
   }
 
 #if !RSTL_VECTOR_VERIFIED_PUSH_BACK && !RSTL_VECTOR_GROWING_PUSH_BACK
-  void push_back_unsafe(const T& in) { RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in); }
+  void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
+    RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
+  }
 #endif
 
   inline vector& operator=(const vector& other);

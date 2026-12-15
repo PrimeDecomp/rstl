@@ -19,7 +19,6 @@ class IFactory;
 class CSimplePool : public IObjectStore {
   struct TagIdLess {
     bool operator()(const SObjectTag& a, const SObjectTag& b) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       return a.GetId() < b.GetId();
 #elif RSTL_KYOTO_POOL_TAG_TYPE_TIEBREAK

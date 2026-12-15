@@ -5,30 +5,44 @@
 #include "Kyoto/Math/CTransform4f.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "WorldFormat/CCollisionPrimitiveData.hpp"
-#include "rstl/locked_cache_allocator_impl.hpp"
 #include <string.h>
 
 namespace {
+typedef rstl::vector< ushort, rstl::locked_cache_allocator > TCacheWords;
+
 // How many words a pointer occupies in the halfword stream.
 const int kPointerWords = sizeof(void*) / sizeof(ushort);
 
 // Guessed names for the shared stream helpers.
 // Packed halfwords have no destructors; do not zero-fill the retained payload.
-inline void Truncate(rstl::vector< ushort, rstl::locked_cache_allocator >& data, int size) {
+inline void Truncate(TCacheWords& data, int size) {
   if (size > data.size()) {
     data.reserve(size);
   }
   data.mCount = size;
 }
 
-inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data, const uint& word) {
+#ifdef TARGET_PC
+// Geometry commands contain packed values that can start on any halfword.
+template < typename T >
+inline void PushWord(TCacheWords& data, const T& value) {
+  const int offset = data.size();
+  data.resize_uninitialized(offset + sizeof(T) / sizeof(ushort));
+  memcpy(data.data() + offset, &value, sizeof(T));
+}
+
+inline int AlignTriangleOffset(int offset) {
+  const int alignment = alignof(SCachedCollisionSlot) / sizeof(ushort);
+  return (offset + alignment - 1) & ~(alignment - 1);
+}
+#else
+inline void PushWord(TCacheWords& data, const uint& word) {
   data.push_back_unsafe(0);
   data.push_back_unsafe(0);
   *reinterpret_cast< uint* >(&data[data.size() - 2]) = word;
 }
 
-inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data,
-                     const void* const& word) {
+inline void PushWord(TCacheWords& data, const void* const& word) {
   if (kPointerWords == 2) {
     PushWord(data, *reinterpret_cast< const uint* >(&word));
   } else {
@@ -38,6 +52,7 @@ inline void PushWord(rstl::vector< ushort, rstl::locked_cache_allocator >& data,
     *reinterpret_cast< uintptr_t* >(&data[data.size() - kPointerWords]) = reinterpret_cast<uintptr_t>(word);
   }
 }
+#endif
 
 // Reconstructed command names for the native halfword stream.
 enum ECacheCommand {
@@ -90,6 +105,7 @@ bool CCollisionCacheIterator::MatchesGeometry(ushort id, const CCollisionPrimiti
 CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
   Reset();
   mEnd = cache.mData.size();
+#if !RSTL_ECHOES_DEMO
   if (cache.mGeometryRevision != CollisionPrimitiveDataCache::gGeometryRevision) {
     CCollisionCacheIterator iterator;
     uint id;
@@ -101,6 +117,7 @@ CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
     }
     cache.mGeometryRevision = CollisionPrimitiveDataCache::gGeometryRevision;
   }
+#endif
   if (cache.GetNumTriangles() != 0) {
     cache.ReadGeometry(*this);
     cache.ReadLeaf(*this);
@@ -117,14 +134,17 @@ CCollisionCacheIterator::CCollisionCacheIterator() {
 CCollisionCache::CCollisionCache(const CAABox& bounds, EGeometryMode dynamicGeometryMode,
                                  EStorageMode storageMode, ushort ownerId)
 : mBounds(bounds)
-, mData(rstl::vector< ushort, rstl::locked_cache_allocator >(rstl::locked_cache_allocator(
+, mData(TCacheWords(rstl::locked_cache_allocator(
       storageMode == kSM_PreferHeap ? rstl::locked_cache_allocator::kM_HeapOnly
                                     : rstl::locked_cache_allocator::kM_CacheThenHeap)))
 , mMetadataWords(0)
 , mGeometryMode(dynamicGeometryMode)
 , mStorageMode(storageMode)
 , mOwnerId(ownerId)
-, mGeometryRevision(CollisionPrimitiveDataCache::gGeometryRevision) {
+#if !RSTL_ECHOES_DEMO
+, mGeometryRevision(CollisionPrimitiveDataCache::gGeometryRevision)
+#endif
+{
   mData.reserve(storageMode == kSM_PreferHeap            ? 0x400
                 : storageMode == kSM_LockedCacheThenHeap ? 0x1000
                                                          : 0x800);
@@ -134,14 +154,16 @@ void CCollisionCache::SetBounds(const CAABox& bounds) { mBounds = bounds; }
 
 void CCollisionCache::Reset() {
   mData.clear();
-  mData = rstl::vector< ushort, rstl::locked_cache_allocator >(rstl::locked_cache_allocator(
+  mData = TCacheWords(rstl::locked_cache_allocator(
       mStorageMode == kSM_PreferHeap ? rstl::locked_cache_allocator::kM_HeapOnly
                                      : rstl::locked_cache_allocator::kM_CacheThenHeap));
   mMetadataWords = 0;
   mData.reserve(mStorageMode == kSM_PreferHeap            ? 0x400
                 : mStorageMode == kSM_LockedCacheThenHeap ? 0x1000
                                                           : 0x800);
+#if !RSTL_ECHOES_DEMO
   mGeometryRevision = CollisionPrimitiveDataCache::gGeometryRevision;
+#endif
 }
 
 void CCollisionCache::ReadLeaf(CCollisionCacheIterator& iterator) {
@@ -153,6 +175,9 @@ void CCollisionCache::ReadLeaf(CCollisionCacheIterator& iterator) {
   ++iterator.mOffset;
   iterator.mLeafBounds = reinterpret_cast< const CAABox* >(mData.data() + iterator.mOffset);
   iterator.mOffset += 12;
+#ifdef TARGET_PC
+  iterator.mOffset = AlignTriangleOffset(iterator.mOffset);
+#endif
   iterator.mLeafExhausted = true;
 }
 
@@ -188,14 +213,22 @@ uint CCollisionCache::ReadGeometry(CCollisionCacheIterator& iterator) {
       iterator.mOffset += SIZEOF(CTransform4f);
       break;
     case kCC_Geometry:
+#ifdef TARGET_PC
+      memcpy(&iterator.mGeometry, words, sizeof(iterator.mGeometry));
+#else
       iterator.mGeometry = *reinterpret_cast< CCollisionPrimitiveData const* const* >(words);
+#endif
       id = words[kPointerWords];
       generation = words[kPointerWords + 1];
       words += kPointerWords + 2; // the two ids
       iterator.mOffset += kPointerWords + 2;
       break;
     case kCC_Material:
+#ifdef TARGET_PC
+      memcpy(&iterator.mMaterialFlags, words, sizeof(iterator.mMaterialFlags));
+#else
       iterator.mMaterialFlags = *reinterpret_cast< const u64* >(words);
+#endif
       words += SIZEOF(u64);
       iterator.mOffset += SIZEOF(u64);
       break;
@@ -236,7 +269,11 @@ void CCollisionCache::RemoveGeometry(CCollisionCacheIterator& iterator) {
   uint removed = iterator.mOffset - iterator.mEnd;
   uint remaining = (mData.size() - iterator.mOffset) * sizeof(ushort);
   if (remaining != 0) {
+#ifdef TARGET_PC
+    memmove(&mData[iterator.mEnd], &mData[iterator.mOffset], remaining);
+#else
     memcpy(&mData[iterator.mEnd], &mData[iterator.mOffset], remaining);
+#endif
   }
   Truncate(mData, mData.size() - removed);
   mMetadataWords -=
@@ -281,15 +318,16 @@ inline void CCollisionCacheWriter::ReserveWords(int count) {
   }
 }
 
-void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData& geometry,
+void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData* const geometry,
                                           const CTransform4f* transform, ushort id, u64 flags) {
   FinishLeaf();
   mGeometryStart = mCache.mData.size();
   ReserveWords(38 + kPointerWords);
   mCache.mData.push_back_unsafe(kCC_Geometry);
-  PushWord(mCache.mData, &geometry);
-  mCache.mData.push_back_unsafe(geometry.GetCacheId());
-  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(geometry.GetCacheId()));
+  PushWord(mCache.mData, geometry);
+  const ushort cacheId = geometry->GetCacheId();
+  mCache.mData.push_back_unsafe(cacheId);
+  mCache.mData.push_back_unsafe(CollisionPrimitiveDataCache::GetGeneration(cacheId));
   mCache.mMetadataWords += 3 + kPointerWords;
   if (transform != 0) {
     if ((mCache.mData.size() & 1) == 0) {
@@ -297,10 +335,14 @@ void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData& geometr
       ++mCache.mMetadataWords;
     }
     mCache.mData.push_back_unsafe(kCC_Transform);
+#ifdef TARGET_PC
+    PushWord(mCache.mData, *transform);
+#else
     const uint* words = reinterpret_cast< const uint* >(transform);
     for (int i = 0; i < 12; ++i) {
       PushWord(mCache.mData, words[i]);
     }
+#endif
     mCache.mMetadataWords += 25;
   } else {
     mCache.mData.push_back_unsafe(kCC_NoTransform);
@@ -316,9 +358,13 @@ void CCollisionCacheWriter::BeginGeometry(const CCollisionPrimitiveData& geometr
   }
   if (flags != 0) {
     mCache.mData.push_back_unsafe(kCC_Material);
+#ifdef TARGET_PC
+    PushWord(mCache.mData, flags);
+#else
     const uint* flagWords = reinterpret_cast< const uint* >(&flags);
     PushWord(mCache.mData, flagWords[0]);
     PushWord(mCache.mData, flagWords[1]);
+#endif
     mCache.mMetadataWords += 5;
   } else {
     mCache.mData.push_back_unsafe(kCC_NoMaterial);
@@ -343,18 +389,33 @@ void CCollisionCacheWriter::BeginLeaf(const CAABox& bounds) {
   }
   mLeafStart = mCache.mData.size();
   ++*mLeafCount;
+#ifdef TARGET_PC
+  const int triangleOffset = AlignTriangleOffset(mLeafStart + 14);
+  ReserveWords(triangleOffset - mLeafStart);
+#else
   ReserveWords(14);
+#endif
   mCache.mData.push_back_unsafe(0);
   mTriangleCount = &mCache.mData[mCache.mData.size() - 1];
   ++mCache.mMetadataWords;
   mCache.mData.push_back_unsafe(0);
   ++mCache.mMetadataWords;
   mLeafBounds = reinterpret_cast< CAABox* >(mCache.mData.data() + mCache.mData.size());
+#ifdef TARGET_PC
+  PushWord(mCache.mData, bounds);
+#else
   const uint* words = reinterpret_cast< const uint* >(&bounds);
   for (int i = 0; i < 6; ++i) {
     PushWord(mCache.mData, words[i]);
   }
+#endif
   mCache.mMetadataWords += 12;
+#ifdef TARGET_PC
+  while (mCache.mData.size() < triangleOffset) {
+    mCache.mData.push_back_unsafe(kCC_Padding);
+    ++mCache.mMetadataWords;
+  }
+#endif
 }
 
 void CCollisionCacheWriter::FinishLeaf() {

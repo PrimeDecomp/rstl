@@ -32,7 +32,14 @@ CFrustumPlanes::CFrustumPlanes(const CTransform4f& xf, float fov, float aspect, 
   const float height = verticalLength * sinV;
 #if IS_TARGET_PC
   // TODO: should this just be NONMATCHING?
-  const float width = height * aspect;
+  // The original code scales incorrectly, which breaks at wide aspect ratios
+  // However it's also subtly wrong even at 4:3 which causes the frustum to go beyond the screen edges,
+  // causing slightly off-screen objects to still be rendered.
+  // Unfortunately, certain objects rely on this bug to not be culled incorrectly.
+
+  // In order to mitigate this, we add a 10% margin which is roughly equivalent to the original error.
+  const float cullingMargin = 1.1f;
+  const float width = height * aspect * cullingMargin;
 #else
   halfFov *= aspect;
   const float cosH = cosf(halfFov);

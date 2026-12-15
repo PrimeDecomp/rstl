@@ -87,6 +87,7 @@ struct use_assignment_for_construction< pair< L, R > > {
 // precondition statement.
 template < typename L, typename R >
 struct construction_policy< pair< L, R >, false > {
+  enum { checks_destination = false };
   static void construct(void* dest, const pair< L, R >& src) { new (dest) pair< L, R >(src); }
 };
 #endif

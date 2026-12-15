@@ -27,8 +27,38 @@ public:
   , mHeapAllocation(false)
   , mPreviousHeapAllocation(false)
   , mAllocationCount(0) {}
+#if defined(TARGET_PC)
+  // A copied vector allocates its own storage using the source allocator's policy.
+  locked_cache_allocator(const locked_cache_allocator& other) : locked_cache_allocator() {
+    mHeapAfterCacheAttempt = other.mHeapAfterCacheAttempt;
+    mPreferHeap = other.mPreferHeap;
+  }
+#endif
   template < typename T >
-  inline void allocate(T*& out, int size);
+  void allocate(T*& out, int size) {
+    if (size == 0) {
+      out = 0;
+      return;
+    }
+    ++mAllocationCount;
+    if (mPreferHeap) {
+      if (mAllocationCount == 2)
+        mPreviousHeapAllocation = true;
+      else
+        mHeapAllocation = true;
+      out = static_cast< T* >(rs_aligned_new_line_in("lc_allocator.h", 71, size));
+    } else {
+      out = static_cast< T* >(AllocateLockedCache32(size));
+      if (mHeapAfterCacheAttempt)
+        mPreferHeap = true;
+      if (out == 0) {
+        --mAllocationCount;
+        mPreferHeap = true;
+        allocate(out, size);
+      }
+    }
+  }
+
   template < typename T >
   void deallocate(T* ptr) {
     if (ptr != 0) {

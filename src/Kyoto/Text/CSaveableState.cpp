@@ -2,7 +2,11 @@
 #include "Kyoto/Text/CSaveableState.hpp"
 
 CSaveableState::CSaveableState()
+#if RSTL_KYOTO_TEXT_COLOR_ALLOCATOR
+: mColors(3, CTextColor(0, 0, 0, 255), rstl::rmemory_allocator())
+#else
 : mColors(3, CTextColor(0, 0, 0, 255))
+#endif
 , mColorOverrides(16, false)
 , mLineSpacing(1.f)
 , mExtraLineSpacing(0)

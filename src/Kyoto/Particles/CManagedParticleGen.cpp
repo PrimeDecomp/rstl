@@ -4,12 +4,12 @@
 #include "Kyoto/Particles/CParticleElectric.hpp"
 #include "Kyoto/Particles/CParticleSpawnSystem.hpp"
 #include "Kyoto/Particles/CParticleSwoosh.hpp"
-#include "Kyoto/Particles/CSortedParticleSystem.hpp"
+#include "Kyoto/Particles/CParticleSortedSystem.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
 
 CManagedParticleGen::CManagedParticleGen(const CToken& effect, const CDependencyGroupToken& group)
 : mEffect(effect)
-, mTag(mEffect.GetTag())
+, mAssetTag(mEffect.GetTag())
 , mDependencies(group)
 , mGenerator(nullptr)
 , mMaxIdleTime(0.2f)
@@ -102,7 +102,7 @@ void CManagedParticleGen::Unload() {
 
 void CManagedParticleGen::CreateGenerator() {
   CParticleGen* gen;
-  switch (mTag.type) {
+  switch (mAssetTag.type) {
   case 'PART': {
     TLockedToken< CGenDescription > desc(mEffect);
     gen = rs_new CElementGen(desc, CElementGen::kMOT_Normal, CElementGen::kOSF_One);
@@ -125,7 +125,7 @@ void CManagedParticleGen::CreateGenerator() {
   }
   case 'SRSC': {
     TToken< CSortedParticleSystemDescription > desc(mEffect);
-    gen = rs_new CSortedParticleSystem(desc, CElementGen::kOSF_One, false);
+    gen = rs_new CParticleSortedSystem(desc, CElementGen::kOSF_One, false);
     break;
   }
   default:

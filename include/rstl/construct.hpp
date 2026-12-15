@@ -7,7 +7,7 @@
 
 #include "Kyoto/Alloc/CMemory.hpp"
 
-#if !RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
+#if defined(TARGET_PC) || !RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
 #include <string.h>
 #endif
 
@@ -128,10 +128,8 @@ struct construction_result< true > {
 };
 template < typename T, bool UseAssignment >
 struct construction_policy {
+  enum { checks_destination = true };
   static void construct(void* dest, const T& src) {
-#if !RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-    RSTL_PRECONDITION(dest != nullptr);
-#endif
     new (dest) T(src);
   }
 #if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
@@ -142,6 +140,7 @@ struct construction_policy {
 
 template < typename T >
 struct construction_policy< T, true > {
+  enum { checks_destination = false };
   static void construct(void* dest, const T& src) { *static_cast< T* >(dest) = src; }
 };
 
@@ -157,7 +156,10 @@ void bitwise_copy(void* dest, const void* src) {
   }
 }
 
-#if RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
+#if defined(TARGET_PC)
+// Copy the object representation, including fields whose type is not double.
+#define RSTL_BITWISE_CONSTRUCT(T, dest, src) memcpy(dest, &src, sizeof(T));
+#elif RSTL_BITWISE_CONSTRUCTION_TAIL_WORD
 // A trailing 4-byte remainder is copied inline after the double-word block.
 #define RSTL_BITWISE_CONSTRUCT(T, dest, src)                                                       \
   bitwise_copy< sizeof(T) / sizeof(double) >(dest, &src);                                          \
@@ -182,6 +184,7 @@ void bitwise_copy(void* dest, const void* src) {
   };                                                                                               \
   template <>                                                                                      \
   struct construction_policy< T, true > {                                                          \
+    enum { checks_destination = false };                                                           \
     static void construct(void* dest, const T& src) { RSTL_BITWISE_CONSTRUCT(T, dest, src) }       \
   };
 
@@ -221,11 +224,7 @@ RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(uchar)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(bool)
 RSTL_DECLARE_ASSIGNMENT_CONSTRUCTION(float)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(int)
-#if RSTL_SCALAR_TYPE_TRAITS
-RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(uint)
-#else
 RSTL_DECLARE_ASSIGNMENT_CONSTRUCTION(uint)
-#endif
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(unsigned long)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(short)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(ushort)
@@ -249,7 +248,13 @@ void construct(void* dest, T& src);
 template < typename T >
 RSTL_CONSTRUCT_INLINE void construct(void* dest, const T& src) {
 #if RSTL_CONSTRUCTION_POLICY
-  construction_policy< T, use_assignment_for_construction< T >::value >::construct(dest, src);
+  typedef construction_policy< T, use_assignment_for_construction< T >::value > policy;
+#if !RSTL_CONSTRUCT_MUTABLE_OVERLOAD
+  if (policy::checks_destination) {
+    RSTL_PRECONDITION(dest != nullptr);
+  }
+#endif
+  policy::construct(dest, src);
 #else
   new (dest) T(src);
 #endif
@@ -538,7 +543,6 @@ RSTL_CONSTRUCT_DECL void destroy_impl(It begin, It end);
 template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy(It begin, It end) {
 #if RSTL_RANGE_PRECONDITIONS
-  RSTL_PRECONDITION(begin <= end);
   destroy_impl(begin, end);
 #else
   if (is_trivially_destructible< typename iterator_traits< It >::value_type >::value) {
@@ -571,7 +575,18 @@ RSTL_CONSTRUCT_INLINE void destroy(T* begin, T* end) {
 
 #if !RSTL_PRIME1
 template < typename It >
+struct range_uses_pointers { enum { value = false }; };
+
+template < typename T >
+struct range_uses_pointers< T* > { enum { value = true }; };
+
+template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
+#if RSTL_RANGE_PRECONDITIONS
+  if (!range_uses_pointers< It >::value) {
+    RSTL_PRECONDITION(begin <= end);
+  }
+#endif
 #if RSTL_RANGE_DESTRUCTION_CHECKS
   if (range_destruction_checks< typename iterator_traits< It >::value_type >::value) {
     // Retain the two release statements; the original checks are unknown.
@@ -584,7 +599,11 @@ RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
   }
   It cur = begin;
   for (; cur != end; ++cur) {
-    destroy(&*cur);
+    if (range_uses_pointers< It >::value) {
+      destroy(static_cast< typename iterator_traits< It >::value_type* const >(&*cur));
+    } else {
+      destroy(&*cur);
+    }
   }
 }
 #endif
@@ -703,6 +722,8 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
   for (int i = 0; i < n; ++i, ++cur) {
 #if RSTL_FILL_USES_CONSTRUCT || RSTL_RESERVED_VECTOR_TRAITS
     construct(&*cur, value);
+#elif RSTL_FILL_DIRECT_PLACEMENT
+    new (&*cur) S(value);
 #else
     void* ptr = &*cur;
     new (ptr) S(value);

@@ -22,6 +22,8 @@ struct SUVElementSet;
 
 class CParticleElectric : public CParticleGen {
 public:
+  static FourCC ResType() { return 'ELSC'; }
+
   explicit CParticleElectric(TToken< CElectricDescription > desc);
 
   ~CParticleElectric() override;
@@ -113,6 +115,7 @@ public:
   };
 
   void ForceParticleCreation(int count);
+  void ReseedRandom(uint seed); // Guessed name
   void SetOverrideIPos(const CVector3f& vec) { mOverrideIPos = vec; }
   void SetOverrideIVel(const CVector3f& vec) { mOverrideIVel = vec; }
   void SetOverrideFPos(const CVector3f& vec) { mOverrideFPos = vec; }
@@ -123,6 +126,7 @@ public:
 #endif
 
 private:
+  static void SetLineBlendMode(int mode); // Guessed name
   void SetupLineGXMaterial();
   void DrawLineStrip(const rstl::vector< CVector3f, rstl::aligned_allocator >& verts, float width,
                      const CColor& color);
@@ -143,6 +147,9 @@ private:
   TLockedToken< CElectricDescription > mElecDesc;
   int mCurrentFrame;
   int mLIFE;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  int mBLDM;
+#endif
   double mCurTime;
   CVector3f mTranslation;
   CTransform4f mOrientation;
@@ -169,7 +176,7 @@ private:
   float x150_;
 #endif
 
-  CRandom16 mRandState;
+  mutable CRandom16 mRandState;
   int mSSEG;
   int mSCNT;
 #if RSTL_PRIME1

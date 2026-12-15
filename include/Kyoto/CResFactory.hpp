@@ -57,6 +57,7 @@ public:
   void BuildAsync(const SObjectTag&, const CVParamTransfer&, IObj**) override;
   void CancelBuild(const SObjectTag&) override;
 
+  bool IsLoading(const SObjectTag& tag) const;
   bool CanBuild(const SObjectTag& tag) override { return mResLoader.ResourceExists(tag); }
 
   const SObjectTag* GetResourceIdByName(const char* name) const override {
@@ -67,12 +68,12 @@ public:
     return mResLoader.ResourceSize(tag);
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   CDvdRequest* LoadResourceAsync(const SObjectTag& tag, void* buffer) {
     return mResLoader.LoadResourceAsync(tag, static_cast< char* >(buffer));
   }
 
+// TODO: verify that this Prime/Echoes difference is real
+#if RSTL_PRIME1
   CInputStream* LoadNewResourceSync(const SObjectTag& tag, void* buffer) {
     CInputStream* const result = mResLoader.LoadNewResourceSync(tag, static_cast< char* >(buffer));
     return result;

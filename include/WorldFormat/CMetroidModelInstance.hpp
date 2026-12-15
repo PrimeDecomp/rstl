@@ -35,6 +35,17 @@ public:
   private:
     const ushort* mData;
   };
+
+  // Guessed names. Each serialized surface record is two halfwords after the header.
+  class CSurfaceRecords {
+  public:
+    explicit CSurfaceRecords(const void* data) : mData(static_cast< const ushort* >(data)) {}
+    const ushort* GetData() const { return mData; }
+    const ushort GetAreaIndex(int surface) const { return mData[surface * 2 + 2]; }
+
+  private:
+    const ushort* mData;
+  };
 #endif
 
 #if defined(TARGET_PC)
@@ -72,7 +83,7 @@ public:
 #endif
 
   const CAABox& GetBoundingBox() const { return mWorldBounds; }
-  int GetFlags() const { return mVisorFlags; }
+  int GetFlags() const { return mFlags; }
 #if !RSTL_PRIME1
   CSurfaceGroups GetSurfaceGroups() const { return CSurfaceGroups(mSurfaceGroups); }
 
@@ -80,9 +91,7 @@ public:
   ushort GetSurfaceAreaIndex(int surface) const {
     return static_cast< const ushort* >(x74_)[surface * 2 + 2];
   }
-  const ushort* GetSurfaceRecords() const {
-    return static_cast< const ushort* >(x74_);
-  } // Guessed name
+  CSurfaceRecords GetSurfaceRecords() const { return CSurfaceRecords(x74_); } // Guessed name
 
   // Guessed names. The resource stores cumulative surface counts followed by indices.
   ushort GetSurfaceCountInGroup(int group) const {
@@ -100,18 +109,24 @@ public:
   uint GetTextureCount() const {
     return CBasics::SwapBytes(*static_cast< const uint* >(GetMaterialPointer()));
   }
+  // Guessed name.
+  struct SMaterialCursor {
+    const uchar* mData;
+  };
+
   CCubeMaterial GetMaterialByIndex(uint textureCount, uint index) const {
-    const uchar* data = static_cast< const uchar* >(GetMaterialPointer());
-    data += (textureCount + 1) * sizeof(uint);
-    const uint count = CBasics::SwapBytes(*reinterpret_cast< const uint* >(data));
-    data += sizeof(uint);
+    SMaterialCursor cursor;
+    cursor.mData = static_cast< const uchar* >(GetMaterialPointer());
+    cursor.mData += (textureCount + 1) * sizeof(uint);
+    const uint count = CBasics::SwapBytes(*reinterpret_cast< const uint* >(cursor.mData));
+    cursor.mData += sizeof(uint);
     uint offset = 0;
     if (index != 0) {
-      offset = CBasics::SwapBytes(reinterpret_cast< const uint* >(data)[index - 1]);
+      offset = CBasics::SwapBytes(reinterpret_cast< const uint* >(cursor.mData)[index - 1]);
     }
-    data += count * sizeof(uint);
-    data += offset;
-    return CCubeMaterial(data);
+    cursor.mData += count * sizeof(uint);
+    cursor.mData += offset;
+    return CCubeMaterial(cursor.mData);
   }
 
   CCubeMaterial GetMaterialByIndex(uint index) const {
@@ -128,7 +143,7 @@ public:
 #endif
 
 private:
-  int mVisorFlags;
+  int mFlags; // CCubeModel::EFlags
   CTransform4f mWorldTransform;
   CAABox mWorldBounds;
   TModelData mMaterialData;

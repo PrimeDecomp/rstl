@@ -230,15 +230,12 @@ public:
     const int len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
-#if RSTL_PRIME1
     for (It it = first; it != last; ++it) {
       Traits::assign(const_cast< _CharTp& >(mPtr[i++]), *it);
     }
+#if RSTL_PRIME1
     Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());
 #else
-    for (It it = first; it != last; it = it + 1, ++i) {
-      const_cast< _CharTp& >(mPtr[i]) = *it;
-    }
     const_cast< _CharTp& >(mPtr[i]) = RSTL_STRING_RANGE_CTOR_EOS;
 #endif
     mSize = len;
@@ -246,14 +243,7 @@ public:
 
   basic_string(const _CharTp* data, int size = -1, const Alloc& = rmemory_allocator());
 
-#if RSTL_STRING_DTOR_PRECONDITION
-  ~basic_string() {
-    RSTL_PRECONDITION(mPtr != nullptr);
-    internal_dereference();
-  }
-#else
   ~basic_string() { internal_dereference(); }
-#endif
 
   size_t size() const { return mSize; }
   int length() const { return mSize; }
@@ -288,8 +278,8 @@ public:
   const_iterator end() const { return const_iterator(this, size()); }
 
   template < typename It >
-  static int internal_compare(const_iterator first, const_iterator last, It otherFirst,
-                              It otherLast);
+  static inline int internal_compare(const_iterator first, const_iterator last, It otherFirst,
+                                     It otherLast);
   template < typename It, typename OtherIt >
 #if RSTL_STRING_INLINE_SEARCH_DECL
   static inline int internal_search(It first, It last, OtherIt otherFirst, OtherIt otherLast);
@@ -317,7 +307,7 @@ public:
   int find_last_not_of(const basic_string& other, int pos = -1) const;
   const_iterator position_iterator(int pos) const;
   pair< const_iterator, const_iterator > range_iterator(int pos, int count) const;
-  basic_string substr(int pos = 0, int count = -1) const;
+  RSTL_STRING_SUBSTR_INLINE basic_string substr(int pos = 0, int count = -1) const;
   int get_real_pos_for_begin(int pos) const {
     if (pos == -1 || pos >= static_cast< int >(size())) {
       return size();
@@ -808,15 +798,8 @@ inline bool operator<(const string& lhs, const string& rhs) { return lhs.compare
 inline bool operator==(const istring& a, const istring& b) { return a.compare(b) == 0; }
 inline bool operator==(const string& lhs, const char* rhs) { return lhs.compare(rhs) == 0; }
 
-bool operator==(const char* lhs, const string& rhs);
-bool operator!=(const string& lhs, const char* rhs);
-
-#if RSTL_STRING_INLINE_CSTR_LHS_EQUAL
 inline bool operator==(const char* lhs, const string& rhs) { return rhs.compare(lhs, -1) == 0; }
-#endif
-#if RSTL_STRING_INLINE_CSTR_NOT_EQUAL
 inline bool operator!=(const string& lhs, const char* rhs) { return lhs.compare(rhs) != 0; }
-#endif
 
 #if RSTL_STRING_PROTO_TAIL
 typedef istring case_insensitive_string;

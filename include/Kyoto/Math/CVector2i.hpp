@@ -18,9 +18,9 @@ public:
 #endif
 
   int GetX() const { return mX; }
-  void SetX(RSTL_PRIME1_CONST int x) { mX = x; }
+  void SetX(const int x) { mX = x; }
   int GetY() const { return mY; }
-  void SetY(RSTL_PRIME1_CONST int y) { mY = y; }
+  void SetY(const int y) { mY = y; }
 
   int& operator[](int idx) { return *(&mX + idx); }
   const int& operator[](int idx) const {

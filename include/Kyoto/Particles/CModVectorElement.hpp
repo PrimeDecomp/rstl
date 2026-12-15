@@ -192,4 +192,21 @@ public:
 CHECK_SIZEOF(CMVESphereVolume, 0x10)
 #endif
 
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+// Guessed name
+class CMVESweptLineCollision : public CModVectorElement {
+  CRealElement* mRestitution;
+  CRealElement* mDamping;
+
+public:
+  CMVESweptLineCollision(CRealElement* restitution, CRealElement* damping);
+
+  // IElement
+  ~CMVESweptLineCollision() override;
+
+  // CModVectorElement
+  bool GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const override;
+};
+#endif
+
 #endif // _CMODVECTORELEMENT

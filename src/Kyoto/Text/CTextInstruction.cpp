@@ -24,15 +24,7 @@ void CTextInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buffer
   } else {
     int xOut;
     int yOut;
-    int scale = (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                    state.GetLine()->GetX()
-#else
-                    state.GetLine()->GetWidth()
-#endif
-                    - state.GetFont()->GetMonoWidth()) /
-                2;
+    int scale = (state.GetLine()->GetWidth() - state.GetFont()->GetMonoWidth()) / 2;
     state.GetFont()->DrawString(state.GetOptions(), scale + state.GetX(), state.GetY(), xOut, yOut,
                                 buffer, mString, mLength);
     state.SetY(yOut);

@@ -45,7 +45,7 @@
 #include "../Audio/CAudioVolumeTable.inc"
 #endif
 
-static const uint skTHPVersion = 0x11000;
+static const uint skTHPVersion = RSTL_PRIME1 ? 0x10000 : 0x11000;
 static int sNumReferences = 0;
 static CMoviePlayer* sAudioPlayer;
 #if !defined(TARGET_PC)
@@ -676,21 +676,17 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
       canDecode = true;
     }
     if (mRequest->IsComplete() && mDecodedTexCount < 2 && canDecode) {
-      DecodeFromRead(mRequestBuffer.get());
-      ReadCompleted();
-
-      PostDVDReadRequestIfNeeded();
-
-      ++mDecodedTexCount;
-      ++mRequestFrameWrapped;
-      if (mRequestFrameWrapped >= mHeader.numFrames && mLoop) {
-        mRequestFrameWrapped = 0;
-      }
-    }
 #else
     const bool canDecode =
         mRequestFrameWrapped >= mRequestQueue.size() && mCurLoadFrame >= mRequestQueue.size();
     if (mDecodedTexCount < 2 && canDecode && mRequest->IsComplete()) {
+#endif
+#if !RSTL_KYOTO_MOVIE_READ_BEFORE_DECODE
+      DecodeFromRead(mRequestBuffer.get());
+      ReadCompleted();
+
+      PostDVDReadRequestIfNeeded();
+#else
       ReadCompleted();
       rstl::auto_ptr< uchar > buffer;
       if (mCurLoadFrame < mHeader.numFrames) {
@@ -701,6 +697,7 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
       }
       PostDVDReadRequestIfNeeded();
       DecodeFromRead(buffer.get());
+#endif
 
       ++mDecodedTexCount;
       ++mRequestFrameWrapped;
@@ -708,7 +705,6 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
         mRequestFrameWrapped = 0;
       }
     }
-#endif
   }
   if (mRequest.null() && mPlayMode == kPM_Playing && mRequestQueue.size() < mHeader.numFrames) {
     PostDVDReadRequestIfNeeded();
@@ -779,20 +775,14 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   if (mDrawTexSlot == -1) {
     return;
   }
-#if IS_TARGET_PC
-  const CGraphics::CProjectionState projection = CGraphics::GetProjectionState();
-  metaforce::AdjustUiProjection();
-#endif
   CGraphics::SetUseVideoFilter(mDeinterlace);
   const BOOL interrupts = OSDisableInterrupts();
   sAudioPlayer = this;
   OSRestoreInterrupts(interrupts);
   CTHPTextureSet& texture = mTextures[mDrawTexSlot];
   const bool field = CGraphics::GetDolphinLastFrameAbove();
-#if RSTL_PRIME1
   const bool deinterlace = mDeinterlace;
-#endif
-  MyTHPGXYuv2RgbSetup(field, IF_RSTL_PRIME1_ELSE(deinterlace, mDeinterlace || mIs60Hz));
+  MyTHPGXYuv2RgbSetup(field, deinterlace || (IF_RSTL_PRIME1_ELSE(false, mIs60Hz)));
 
   MyTHPYuv2RgbTextureSetup(texture.Y(), texture.U(), texture.V(), mVideoInfo.xSize,
                            mVideoInfo.ySize);
@@ -807,10 +797,8 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   GXTexCoord2u16(1, 0);
   CGX::End();
   MyTHPGXRestore();
-#if IS_TARGET_PC
-  CGraphics::SetProjectionState(projection);
-#endif
-  if (mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
+  // On PC, `field` is always false, causing it to never flip and audio to stagger.
+  if (!IS_TARGET_PC && mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
     mFieldFlip = true;
   }
   ++mFieldIndex;

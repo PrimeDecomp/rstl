@@ -7,8 +7,10 @@
 #include "rstl/types.h"
 
 #include "Kyoto/CFactoryMgr.hpp"
+#if RSTL_KYOTO_MODEL_SHADER_SETS
 #include "Kyoto/Graphics/CCubeModel.hpp"
 #include "Kyoto/Graphics/CCubeSurface.hpp"
+#endif
 #include "Kyoto/Graphics/CModelFlags.hpp"
 
 #include "Kyoto/Graphics/CTexture.hpp"
@@ -23,7 +25,9 @@ class CCubeModel;
 
 class CModelFlags;
 class IObjectStore;
+class CSimplePool;
 class CModel {
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   struct SShader;
   friend struct SShader;
 
@@ -49,12 +53,13 @@ class CModel {
     void MoveToThisFrameList();
 
   };
+#endif
   static uint sTotalMemory;
 #if RSTL_PRIME1
   static CModel* sThisFrameList;
   static CModel* sOneFrameList;
   static CModel* sTwoFrameList;
-#else
+#elif RSTL_KYOTO_MODEL_SHADER_SETS
   static SShader* sThisFrameList;
   static SShader* sOneFrameList;
   static SShader* sTwoFrameList;
@@ -76,27 +81,40 @@ public:
 
   void DrawUnsortedParts(const CModelFlags& flags) const;
   void DrawSortedParts(const CModelFlags& flags) const;
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   void Draw(TModelPositions positions, TModelNormals normals, const CModelFlags& flags) const;
+#endif
   void DolphinDrawFlat(EDrawFlatFlags flags) const;
   void PreDrawModel(const CModelFlags& flags) const;
 
   bool IsLoaded(int matIdx) const;
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   int GetNumMaterialSets() const { return mMatSets.size(); }
+#endif
   const CAABox& GetAABB() const;
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   const CAABox& GetBoundingBox() const { return mModelInstance->GetBoundingBox(); }
+#else
+  bool HasUnsortedSurfaces() const; // Guessed name
+  bool HasSortedSurfaces() const;   // Guessed name
+#endif
   bool IsDefinitelyOpaque() const;
   void UnlockTextures();
 
   const float* GetPositions() const;
   const float* GetNormals() const;
   const CCubeModel* GetModelInstance() const { return mModelInstance.get(); }
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   const CCubeModel* GetCubeModel() const { return mModelInstance.get(); }
+#endif
 
   void UpdateLastFrame() const;
   void VerifyCurrentShader(int shader) const;
 
   rstl::auto_ptr< uchar > GetData();
-#if !defined(TARGET_PC)
+#if !RSTL_KYOTO_MODEL_SHADER_SETS
+  void RemapData(CSimplePool* pool, uchar* data); // Guessed name
+#elif !defined(TARGET_PC)
   // Retail buffer relocation methods; names are inferred from their implementations.
   void RemapData(uchar* data);
 #endif
@@ -108,19 +126,25 @@ public:
   static void RemoveFromTotal(uint amt) { sTotalMemory -= amt; }
   static uint GetTotalMemory() { return sTotalMemory; }
 
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   void RemoveFromList() const;
   void MoveToThisFrameList() const;
+#endif
 
 private:
   void* SetupSkinMatrices() const;
 
   rstl::single_ptr< uchar > mData;
   uint mDataLen;
-#if !defined(TARGET_PC)
+#if !RSTL_KYOTO_MODEL_SHADER_SETS
+  rstl::vector< void* > mSurfaces;
+#elif !defined(TARGET_PC)
   CCubeModel::SurfaceList mSurfaces;
 #endif
 
+#if RSTL_KYOTO_MODEL_SHADER_SETS
   mutable rstl::vector< SShader > mMatSets;
+#endif
   rstl::single_ptr< CCubeModel > mModelInstance;
 #if RSTL_PRIME1
   mutable short mCurrentMatxIdx;
@@ -139,7 +163,7 @@ private:
   uint mResourceSize;
 #endif
 };
-CHECK_SIZEOF(CModel, RSTL_PRIME1 ? 0x3c : 0x34)
+CHECK_SIZEOF(CModel, RSTL_PRIME1 ? 0x3c : RSTL_KYOTO_MODEL_SHADER_SETS ? 0x34 : 0x24)
 
 #if RSTL_PRIME1
 inline bool CModel::IsDefinitelyOpaque() const {
