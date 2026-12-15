@@ -177,8 +177,7 @@
 // The prototype passes builtin fill values by value only for `signed char`.
 #define RSTL_BYTE_FILL_VALUE (RSTL_CORRUPTION)
 // `uninitialized_fill_n` advances `dest` itself.
-#define RSTL_COUNTED_FILL_LOOPS                                                                    \
-  ((RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME) || RSTL_VERSION >= RSTL_R3ME_00)
+#define RSTL_COUNTED_FILL_LOOPS (RSTL_VERSION >= RSTL_R3ME_00)
 // Container fills, `resize`, `assign` and `push_back_unsafe` take builtin values and pointers by
 // value.
 #define RSTL_SCALAR_FILL_BY_VALUE (RSTL_VERSION >= RSTL_G2MEAB)

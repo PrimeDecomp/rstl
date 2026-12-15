@@ -727,8 +727,7 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
 #if RSTL_FILL_USES_CONSTRUCT || RSTL_RESERVED_VECTOR_TRAITS
     construct(&*cur, value);
 #else
-    void* ptr = &*cur;
-    new (ptr) S(value);
+    new (&*cur) S(value);
 #endif
   }
 }

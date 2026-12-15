@@ -155,8 +155,8 @@ public:
     mAllocator(alloc),
 #endif
     mCount(count), mCapacity(count) {
-    Alloc::allocate(mItems, mCount);
-    uninitialized_fill_n(mItems, count, v);
+    Alloc::allocate(mItems, size());
+    uninitialized_fill_n(data(), count, v);
   }
 #endif
 
