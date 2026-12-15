@@ -708,6 +708,9 @@
 #else
 #define RSTL_KYOTO_TIMESCALE_CONST
 #endif
+// PAL and Japanese GameCube Prime use the shared inline time-scale constructor.
+#define RSTL_KYOTO_INLINE_TIMESCALE_CTOR                                                           \
+  (!RSTL_PRIME1 || (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME))
 // PAL and Japanese GameCube Prime emit the segment map constructor after Insert and Clear.
 #if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME
 #define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE
