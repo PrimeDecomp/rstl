@@ -6,19 +6,6 @@
 
 class CFrameDelayedKiller {
 public:
-#if RSTL_PRIME1
-  struct Stats {
-    uint unk1;
-    uint unk2;
-    uint unk3;
-    uint unk4;
-    uint unk5;
-    uint unk6;
-    uint unk7;
-    uint unk8;
-  };
-#endif
-
   enum EWhichFrame {
     kWhichFrame_ThisFrame,
     kWhichFrame_NextFrame,
@@ -31,13 +18,6 @@ public:
 
   static void FlushAllAllocations();
   static void StallAndFlushAllAllocations();
-#if RSTL_PRIME1
-  const CFrameDelayedKiller::Stats& GetStats() {
-    return mUnusedStats;
-  }
-  static Stats mUnusedStats;
-#endif
-
 };
 
 #endif // _CFRAMEDELAYEDKILLER
