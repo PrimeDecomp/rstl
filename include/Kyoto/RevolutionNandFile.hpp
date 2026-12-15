@@ -36,7 +36,7 @@ public:
   virtual bool V10(); // Unresolved slot.
   virtual bool IsComplete();
   virtual void V18(); // Unresolved slot.
-  virtual bool V1C(); // Unresolved slot.
+  virtual int V1C(); // GetMediaType
 
   void SetNext(CNandFileRequest* next);
   void SetPositioned(bool positioned);

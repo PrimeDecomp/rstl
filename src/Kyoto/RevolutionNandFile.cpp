@@ -1,4 +1,5 @@
 #include "Kyoto/RevolutionNandFile.hpp"
+#include "Kyoto/CDvdRequest.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Basics/CInterruptGuard.hpp"
@@ -111,11 +112,12 @@ CNandFile::CNandFile(const char* path, EMode mode)
 , mSkipClose(false)
 , mSafe((mode & kM_Safe) != 0) {
   NANDSetUserData(&mCommand, nullptr);
-  if (!(mode & kM_Delete)) {
-    if (mode == kM_Replace) {
+  const uint flags = mode;
+  if (!(flags & kM_Delete)) {
+    if (flags == kM_Replace) {
       mDeleteRequest = QueueRequest(kNFO_Delete, nullptr, 0, -1, 0);
     }
-    if (mode & kM_Replace) {
+    if ((flags & kM_Replace) == kM_Replace) {
       mCreateRequest = QueueRequest(kNFO_Create, nullptr, 0, -1, 0);
     }
     mOpenRequest = QueueRequest(mSafe ? kNFO_SafeOpen : kNFO_Open, nullptr, mode, -1, 0);
@@ -424,4 +426,4 @@ void CNandFile::CompleteRequest(s32 result, NANDCommandBlock* block) {
 
 bool HasPendingNandRequests() { return sPendingRequests > 0; } // Guessed name
 
-bool CNandFileRequest::V1C() { return true; }
+int CNandFileRequest::V1C() { return CDvdRequest::kMT_NAND; }

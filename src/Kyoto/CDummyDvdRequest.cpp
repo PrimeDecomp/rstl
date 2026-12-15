@@ -1,9 +1,8 @@
 #include "Kyoto/CDvdRequest.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
-// Prototype-only: Prime and Echoes have no dummy request.
 #if RSTL_CORRUPTION
-int CDummyDvdRequest::GetMediaType() const { return 1; }
+int CDummyDvdRequest::GetMediaType() const { return kMT_DVD; }
 
 void CDummyDvdRequest::PostCancelRequest() {}
 
