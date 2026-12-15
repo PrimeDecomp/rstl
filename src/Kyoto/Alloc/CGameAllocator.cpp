@@ -28,13 +28,8 @@
 #if !RSTL_KYOTO_ALLOCATOR_MULTIPLE_HEAPS
 enum { kNumSmallAllocEntries = RSTL_KYOTO_ALLOCATOR_SMALL_POOL_ENTRIES };
 
-#if RSTL_KYOTO_DEBUG_BUILD
-static const char* const string_NULL = "<NULL>";
-#else
-static const char* string_NULL = "<NULL>";
-#endif
-static const char* string_SOURCE_MODULE_UNLOADED = "<SOURCE MODULE UNLOADED>";
-static const char* string_ = "";
+static const char* const gkNullTextDescriptor = "<NULL>";
+static const char* const gkSourceModuleUnloadedTextDescriptor = "<SOURCE MODULE UNLOADED>";
 #if RSTL_KYOTO_DEBUG_BUILD
 uint gAllocatorTime = 0; // Guessed name
 #else
@@ -117,7 +112,7 @@ CGameAllocator::CGameAllocator()
   mMediumPoolMem2 = nullptr;
   mMediumPoolMem1 = nullptr;
 #else
-  SGameMemInfo testSGameMemInfo(nullptr, nullptr, nullptr, 0, string_NULL, string_NULL);
+  SGameMemInfo testSGameMemInfo(nullptr, nullptr, nullptr, 0, gkNullTextDescriptor, gkNullTextDescriptor);
   // clang-format off
   RS_VERIFY_THROW(172, (reinterpret_cast<uint>(&testSGameMemInfo.mGuardBlockStart) - reinterpret_cast<uint>(&testSGameMemInfo)) == 28, kXCP_InvalidSGameMemInfo, "SGameMemInfo must have mGuardBlockStart at end of structure.");
   // clang-format on
