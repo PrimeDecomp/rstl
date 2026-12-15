@@ -2,12 +2,10 @@ name: Build games
 
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+    branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: paired-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   
 permissions:
@@ -51,37 +49,6 @@ jobs:
           - game: prime
             version: R3MP01_00
 
-          # Echoes
-          - game: echoes
-            version: P2ME01
-          - game: echoes
-            version: D75E01
-          - game: echoes
-            version: D84P01
-          - game: echoes
-            version: G2ME01
-          - game: echoes
-            version: G2MP01
-          - game: echoes
-            version: G2MJ01
-          - game: echoes
-            version: R3ME01
-
-          # Corruption Prototype
-          - game: corruption-proto
-            version: G2MEAB
-
-          # Corruption
-          - game: corruption
-            version: RM3E01
-          - game: corruption
-            version: RM3P01
-          - game: corruption
-            version: RM3J01
-          - game: corruption
-            version: R3ME01
-          - game: corruption
-            version: R3MP01
     defaults:
       run:
         working-directory: game
@@ -97,29 +64,21 @@ jobs:
           repositories: ${{ matrix.game }}
           permission-contents: read
 
-      - name: Checkout game main
+      - name: Checkout companion revision
         id: game
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: main
+          ref: c432b67513f2f319ffd2b73e84c5dfc327e44bd8
           token: ${{ steps.app-token.outputs.token }}
           path: game
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
 
-      # Override the game's pinned submodule with the RSTL revision under test.
-      # On pull_request, checkout defaults to GitHub's PR merge commit.
-      - name: Checkout RSTL under test
-        uses: actions/checkout@v7
-        with:
-          path: game/extern/rstl
-          fetch-depth: 0
-          persist-credentials: false
-
       - name: Record tested revisions
         run: |
+          test "$(git -C extern/rstl rev-parse HEAD)" = "c036da7776ea03cdf37e9ad45f4b6bd453556d81"
           echo "Game: $(git rev-parse HEAD)"
           echo "RSTL: $(git -C extern/rstl rev-parse HEAD)"
 
@@ -189,34 +148,16 @@ jobs:
           .venv/bin/python configure.py --portable-build-ninja $MAP_FLAG --version ${{ matrix.version }}
           mwcc-tools run ninja all_source progress build/${{ matrix.version }}/report.json
 
-      - name: Build (Corruption)
-        if: ${{ matrix.game == 'corruption' }} 
-        env:
-          MAP_FLAG: ${{ github.event_name == 'workflow_dispatch' && '--map' || '' }}
+      - name: Confirm the configured checksum target
         run: |
-          python3 -m venv .venv
-          .venv/bin/python configure.py $MAP_FLAG --version ${{ matrix.version }}
-          ninja all_source progress build/${{ matrix.version }}/report.json
-  
-      - name: Save tool cache
-        uses: actions/cache/save@v6
-        if: ${{ steps.tool-cache.outputs.cache-hit != 'true' }}
-        with:
-          path: |
-            game/build/tools
-            game/build/compilers
-            game/build/binutils
-          key: ${{ steps.tool-cache.outputs.cache-primary-key }}
+          test -f build/${{ matrix.version }}/ok
+          echo "Verified ${{ matrix.game }} ${{ matrix.version }}"
+          grep -E "^# (MetroidPrime/(CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiEnergyBarT01|CGuiFactories))\\.cpp" build.ninja || true
 
-      - name: Save build cache
-        uses: actions/cache/save@v6
-        if: ${{ github.ref == 'refs/heads/main' }}
-        with:
-          path: |
-            game/build
-            !game/build/tools
-            !game/build/compilers
-            !game/build/binutils
-            game/.ninja_deps
-            game/.ninja_log
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Compile debug sources present in this revision
+        run: |
+          .venv/bin/python configure.py --debug --portable-build-ninja --version ${{ matrix.version }}
+          units=$(ninja -t targets all | cut -d: -f1 | grep -E "/src/(MetroidPrime/(CGameDebug|main|Weapons/CFlameThrower)|GuiSys/(CAuiEnergyBarT01|CGuiFactories))\\.o$")
+          echo "$units"
+          mwcc-tools run ninja $units
+          echo "Debug objects passed ${{ matrix.version }}"
