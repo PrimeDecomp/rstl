@@ -789,6 +789,8 @@
 #define RSTL_KYOTO_ERROR_HANDLER_NEW_CONTEXT (RSTL_VERSION >= RSTL_GM8E_01)
 // Echoes' fatal error handler: halts audio and DVD, resets when idle, names REL addresses.
 #define RSTL_KYOTO_REL_ERROR_HANDLER (!RSTL_PRIME1)
+// The GameCube error renderer remains compiled independently of the debug assertion macros.
+#define RSTL_KYOTO_FATAL_GRAPHICS (RSTL_VERSION < RSTL_RM3E)
 // The fatal print entry reports through a stored OSContext when one is set, and only saves the
 // current context otherwise (Wii Echoes and MP3).
 #define RSTL_KYOTO_FATAL_STORED_CONTEXT (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
