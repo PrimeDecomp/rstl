@@ -1098,14 +1098,19 @@
 // (Echoes Wii de Asobu); later builds treat a full box as success when the send reports it.
 #define RSTL_WIICONNECT24_PRECHECK (RSTL_VERSION == RSTL_R32J)
 // Classes that only exist on the Wii, whose headers GameCube Echoes also compiles with different
-// sizes, check their size on the Wii only.
-#define RSTL_WII_LAYOUT_CHECKS (RSTL_VERSION >= RSTL_R32J)
+// sizes, check their size on the Wii only. Standalone Corruption uses the Trilogy code.
+#define RSTL_WII_LAYOUT_CHECKS                                                                     \
+  (RSTL_VERSION >= RSTL_R32J || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
 // The disc carries all of Trilogy, Corruption included, not just the Wii de Asobu releases.
 #define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
 // CSaveRegion's buffer is 2000 bytes in the Wii de Asobu and Trilogy releases, 128 in the others.
-#define RSTL_SAVE_REGION_LARGE (RSTL_VERSION >= RSTL_R3IJ)
-// CHomeButtonMenu can open while blocked when a controller error is being reported (Trilogy).
-#define RSTL_HOME_MENU_CONTROLLER_ERROR (RSTL_VERSION >= RSTL_R3ME_00)
+// Standalone Corruption uses the Trilogy size.
+#define RSTL_SAVE_REGION_LARGE                                                                     \
+  (RSTL_VERSION >= RSTL_R3IJ || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
+// CHomeButtonMenu can open while blocked when a controller error is being reported (Trilogy and
+// standalone Corruption).
+#define RSTL_HOME_MENU_CONTROLLER_ERROR                                                            \
+  (RSTL_VERSION >= RSTL_R3ME_00 || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
 
 #include "rstl/macros.hpp"
 #include "Kyoto/Platform.h"
