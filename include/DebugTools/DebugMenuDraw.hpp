@@ -55,4 +55,17 @@ inline void DrawDebugMenuTitle(Font& font, const rstl::string& title, const int&
   font.DrawString(title.data(), x + 2, y + 2, CColor::White());
 }
 
+// Guessed names. The arrow glyphs framing the selected row.
+static const char sLeftArrow[] = "\x8D";
+static const char sRightArrow[] = "\x88";
+
+template < class Font, class Items >
+inline void DrawDebugMenuSelection(Font& font, const Items& items, const int& index,
+                                   const int& x, const int& y, const int& fontSize,
+                                   const int& maxLength, const CColor& color) {
+  font.DrawString(sLeftArrow, x - fontSize, y, color);
+  font.DrawString(items[index].mLabel, x + 1, y - 1, color);
+  font.DrawString(sRightArrow, x + fontSize * maxLength, y, color);
+}
+
 #endif

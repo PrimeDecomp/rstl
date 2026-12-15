@@ -74,9 +74,9 @@ inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input)
   }
   const bool up = input.DDPUp() || input.DLAUp();
   const bool down = input.DDPDown() || input.DLADown();
-  if (up && mScrollDirection != kMenuScroll_Up)
+  if (up)
     ScrollMenu(kMenuScroll_Up, mScrollDirection, mTime, mLastRepeatTime);
-  if (down && mScrollDirection != kMenuScroll_Down)
+  if (down)
     ScrollMenu(kMenuScroll_Down, mScrollDirection, mTime, mLastRepeatTime);
   if (!up && !down)
     mScrollDirection = kMenuScroll_None;
@@ -90,8 +90,6 @@ inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input)
 
 template < class Renderer >
 void CDebugMenu::Draw(Renderer& renderer) const {
-  static const char rightArrow[] = "\x88";
-  static const char leftArrow[] = "\x8D";
   const CGraphics::CProjectionState projection = CGraphics::GetProjectionState();
   const CTransform4f view = CGraphics::GetViewMatrix();
   const CTransform4f model = CGraphics::GetModelMatrix();
@@ -150,9 +148,7 @@ void CDebugMenu::Draw(Renderer& renderer) const {
       DrawDebugMenuTitle(mFont, title, x, y);
       y -= halfRow;
     } else if (i == mSelection) {
-      mFont.DrawString(leftArrow, x - fontSize, y, sSelectedColor);
-      mFont.DrawString(mOptions[i].mLabel, x + 1, y - 1, sSelectedColor);
-      mFont.DrawString(rightArrow, x + fontSize * maxLength, y, sSelectedColor);
+      DrawDebugMenuSelection(mFont, mOptions, i, x, y, fontSize, maxLength, sSelectedColor);
     } else {
       mFont.DrawString(mOptions[i].mLabel, x, y, CColor::White());
     }

@@ -33,8 +33,10 @@ inline void UpdateMenuSelection(float dt, float& time, float& lastRepeatTime,
 
 inline void ScrollMenu(EMenuScrollDirection next, EMenuScrollDirection& direction,
                        const float& time, float& lastRepeatTime) {
-  direction = next;
-  lastRepeatTime = time - 0.3f;
+  if (direction != next) {
+    direction = next;
+    lastRepeatTime = time - 0.3f;
+  }
 }
 
 static inline float GetDebugMenuPulse(float t) {
