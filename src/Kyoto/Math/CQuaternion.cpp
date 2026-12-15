@@ -512,13 +512,12 @@ CQuaternion CQuaternion::ShortestRotationArcClamped(const CVector3f& from, const
 }
 
 #if !RSTL_PRIME1
-// Guessed; stands in for a function stripped from the link.
-static float StrippedClamp(float x) {
-  float result = 0.f;
-  if (x > result) {
-    result = 1.f;
-  }
-  return result;
+CQuaternion CQuaternion::Lerp(const CQuaternion& from, const CQuaternion& to, float t) {
+  return CQuaternion(from.GetScalar() * (1.f - t) + to.GetScalar() * t,
+                     CVector3f::Lerp(from.GetVector(), to.GetVector(), t)).BuildNormalized();
+}
+
+CQuaternion CQuaternion::LerpLocal(const CQuaternion& from, const CQuaternion& to, float t) {
+  return Lerp(from, MadeLocalToFirst(from, to), t);
 }
 #endif
-
