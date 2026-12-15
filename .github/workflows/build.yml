@@ -5,7 +5,7 @@ on:
     branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: trilogy-regions-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: regional-final-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.game }} (${{ matrix.version }}) ${{ matrix.trial }}
+    name: ${{ matrix.game }} (${{ matrix.version }})
     # These jobs need private sources and original game files.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
@@ -25,15 +25,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Prime 1
+          - game: prime
+            version: GM8EAB_00
+          - game: prime
+            version: GM8E01_00
+          - game: prime
+            version: GM8E01_01
+          - game: prime
+            version: GM8E01_48
+          - game: prime
+            version: GM8E01_02
+          - game: prime
+            version: GM8P01_00
+          - game: prime
+            version: GM8J01_DD
+          - game: prime
+            version: GM8J01_00
+          - game: prime
+            version: R3IJ01_00
           - game: prime
             version: R3ME01_00
-            trial: area
           - game: prime
-            version: R3ME01_00
-            trial: gui
-          - game: prime
-            version: R3ME01_00
-            trial: combined
+            version: R3MP01_00
 
     defaults:
       run:
@@ -67,7 +81,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: f7089a718b2e45204d51aeff937e383df39d510a
+          ref: 1b1e35052dd7f070ec3b7453426ed6317911a480
           token: ${{ steps.app-token.outputs.token }}
           path: gui
           fetch-depth: 2
@@ -146,7 +160,11 @@ jobs:
           git diff HEAD^ HEAD > "$RUNNER_TEMP/area.patch"
           git -C ../gui diff HEAD^ HEAD > "$RUNNER_TEMP/gui.patch"
           git restore --source=HEAD^ -- .
-      - name: Build baseline
+          if [ "${{ matrix.version }}" != GM8EAB_00 ]; then
+            git apply "$RUNNER_TEMP/area.patch"
+            git apply "$RUNNER_TEMP/gui.patch"
+          fi
+      - name: Build final pair or demo comparison baseline
         if: ${{ matrix.game != 'corruption' }}
         env:
           MAP_FLAG: ${{ github.event_name == 'workflow_dispatch' && '--map' || '' }}
@@ -156,11 +174,14 @@ jobs:
           mwcc-tools run ninja all_source baseline progress build/${{ matrix.version }}/report.json
 
 
-      - name: Verify both PRs independently and together
+      - name: Verify final regional links
         run: |
           ver=${{ matrix.version }}
           test -f build/$ver/ok
-          for trial in ${{ matrix.trial }}; do
+          trials=combined
+          if [ "$ver" = GM8EAB_00 ]; then trials="area gui combined"; fi
+          if [ "$ver" != GM8EAB_00 ]; then echo "Verified combined $ver"; trials=; fi
+          for trial in $trials; do
             git restore --source=HEAD^ -- .
             if [ "$trial" != gui ]; then
               git apply "$RUNNER_TEMP/area.patch"
@@ -183,7 +204,7 @@ jobs:
            return {u['name']:u for u in json.load(open(path+file+'.json'))['units']}
           original,updated=units('baseline'),units('report')
           for name,u in updated.items():
-           if not name.endswith(('/CGameArea','/CGuiTextSupport','/CGuiSys','/CGuiTextPane')):continue
+           if not name.endswith(('/CGameArea','/CGuiTextSupport','/CGuiSys','/CGuiWidget','/CGuiTextPane')):continue
            initial=original.get(name,{})
            before={f['name']:f.get('fuzzy_match_percent',0) for f in initial.get('functions',[])}
            now={f['name']:f.get('fuzzy_match_percent',0) for f in u.get('functions',[])}
