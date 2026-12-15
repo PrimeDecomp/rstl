@@ -61,6 +61,8 @@ struct reserved_vector_traits< int > {
   }
 };
 
+// The PC SDK defines u32 as uint32_t, covered by the uint specialization below.
+#if !defined(TARGET_PC)
 template <>
 struct reserved_vector_traits< u32 > {
   typedef u32 fill_type;
@@ -72,6 +74,7 @@ struct reserved_vector_traits< u32 > {
     }
   }
 };
+#endif
 
 template <>
 struct reserved_vector_traits< ushort > {

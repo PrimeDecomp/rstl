@@ -230,15 +230,12 @@ public:
     const int len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
-#if RSTL_PRIME1
     for (It it = first; it != last; ++it) {
       Traits::assign(const_cast< _CharTp& >(mPtr[i++]), *it);
     }
+#if RSTL_PRIME1
     Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());
 #else
-    for (It it = first; it != last; it = it + 1, ++i) {
-      const_cast< _CharTp& >(mPtr[i]) = *it;
-    }
     const_cast< _CharTp& >(mPtr[i]) = RSTL_STRING_RANGE_CTOR_EOS;
 #endif
     mSize = len;
@@ -310,7 +307,7 @@ public:
   int find_last_not_of(const basic_string& other, int pos = -1) const;
   const_iterator position_iterator(int pos) const;
   pair< const_iterator, const_iterator > range_iterator(int pos, int count) const;
-  basic_string substr(int pos = 0, int count = -1) const;
+  RSTL_STRING_SUBSTR_INLINE basic_string substr(int pos = 0, int count = -1) const;
   int get_real_pos_for_begin(int pos) const {
     if (pos == -1 || pos >= static_cast< int >(size())) {
       return size();

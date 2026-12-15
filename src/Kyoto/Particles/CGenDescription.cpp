@@ -66,7 +66,9 @@ CGenDescription::CGenDescription()
 , mEMTR(nullptr)
 , mLINE(false)
 , mFXLL(false)
+#if RSTL_PARTICLE_AAPH
 , mAAPH(false)
+#endif
 , mZBUF(false)
 , mSORT(false)
 , mLIT_(false)

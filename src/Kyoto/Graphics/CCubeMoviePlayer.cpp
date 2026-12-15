@@ -775,10 +775,6 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   if (mDrawTexSlot == -1) {
     return;
   }
-#if IS_TARGET_PC
-  const CGraphics::CProjectionState projection = CGraphics::GetProjectionState();
-  metaforce::AdjustUiProjection();
-#endif
   CGraphics::SetUseVideoFilter(mDeinterlace);
   const BOOL interrupts = OSDisableInterrupts();
   sAudioPlayer = this;
@@ -801,9 +797,6 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   GXTexCoord2u16(1, 0);
   CGX::End();
   MyTHPGXRestore();
-#if IS_TARGET_PC
-  CGraphics::SetProjectionState(projection);
-#endif
   // On PC, `field` is always false, causing it to never flip and audio to stagger.
   if (!IS_TARGET_PC && mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
     mFieldFlip = true;

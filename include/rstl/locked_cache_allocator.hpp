@@ -35,7 +35,30 @@ public:
   }
 #endif
   template < typename T >
-  inline void allocate(T*& out, int size);
+  void allocate(T*& out, int size) {
+    if (size == 0) {
+      out = 0;
+      return;
+    }
+    ++mAllocationCount;
+    if (mPreferHeap) {
+      if (mAllocationCount == 2)
+        mPreviousHeapAllocation = true;
+      else
+        mHeapAllocation = true;
+      out = static_cast< T* >(rs_aligned_new_line_in("lc_allocator.h", 71, size));
+    } else {
+      out = static_cast< T* >(AllocateLockedCache32(size));
+      if (mHeapAfterCacheAttempt)
+        mPreferHeap = true;
+      if (out == 0) {
+        --mAllocationCount;
+        mPreferHeap = true;
+        allocate(out, size);
+      }
+    }
+  }
+
   template < typename T >
   void deallocate(T* ptr) {
     if (ptr != 0) {
@@ -68,9 +91,5 @@ struct allocator_units_per_element< locked_cache_allocator, T > {
 };
 
 } // namespace rstl
-
-#if defined(TARGET_PC)
-#include "rstl/locked_cache_allocator_impl.hpp"
-#endif
 
 #endif // _RSTL_LOCKED_CACHE_ALLOCATOR

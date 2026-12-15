@@ -40,7 +40,8 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
                                          const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                          const CCharAnimTime& duration,
                                          const CCharAnimTime& timeInTrans,
-                                         RSTL_PRIME1_CONST bool runA, RSTL_PRIME1_CONST bool loopA,
+                                         RSTL_KYOTO_SCALAR_PARAM_CONST bool runA,
+                                         RSTL_KYOTO_SCALAR_PARAM_CONST bool loopA,
                                          RSTL_PRIME1_CONST int flags, const rstl::string& name,
                                          RSTL_PRIME1_CONST bool initialized)
 : CAnimTreeTweenBase(characterSpaceBlend, a, b, flags, name)
@@ -203,7 +204,7 @@ rstl::rc_ptr< CAnimTreeNode > CAnimTreeTransition::VGetBestUnblendedChild() cons
   return best;
 }
 
-#if !RSTL_PRIME1
+#if !RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE
 const int CAnimTreeTweenBase::kBlendRoot_Offset = 1;
 const int CAnimTreeTweenBase::kBlendRoot_Rotation = 2;
 #endif

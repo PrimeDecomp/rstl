@@ -261,7 +261,7 @@ CINPUTSTREAM_GET(char, *mpBufferAt.pc8++)
 #else
 CINPUTSTREAM_GET(char, ReadInt8())
 #endif
-CINPUTSTREAM_GET(unsigned char, ReadUint8())
+CINPUTSTREAM_GET(unsigned char, *mpBufferAt.p8++)
 #if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
 // Read as a char through a local tag: a temporary tag would emit a 1-byte .sbss object.
 template <>

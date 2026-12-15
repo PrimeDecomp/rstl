@@ -4,6 +4,7 @@
 #include "rstl/static_assert.hpp"
 
 #include "rstl/types.h"
+#include "Kyoto/Animation/TLoadedVal.hpp"
 
 #include "Kyoto/Animation/CAnimPOIData.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
@@ -96,53 +97,23 @@ private:
 };
 CHECK_SIZEOF(CStandardMultiFormatHeader, RSTL_PRIME1 ? 0x24 : 0x28)
 
-// Channel records have no padding; their scalar fields may start at any byte.
-// Channel records are packed and their scalar fields need not be aligned.
-template < typename T >
-class TLoadedVal {
-public:
-  TLoadedVal() {}
-  TLoadedVal(T value) { Write(mValue, value); }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && defined(__MWERKS__)
-  const T& operator*() const { return *reinterpret_cast< const T* >(mValue); }
-#else
-  T operator*() const { return Read(mValue); }
-#endif
-
-  static T Read(const void* data) {
+static inline short ReadPackedChannelSample(const uchar* bytes) {
 #ifdef __MWERKS__
-    return *static_cast< const T* >(data);
+  return *reinterpret_cast< const short* >(bytes);
 #else
-    T value;
-    memcpy(&value, data, sizeof(value));
-    return value;
+  return TLoadedVal< short >::Read(bytes);
 #endif
-  }
+}
 
-  static void Write(void* data, T value) {
-#ifdef __MWERKS__
-    *static_cast< T* >(data) = value;
-#else
-    memcpy(data, &value, sizeof(value));
-#endif
-  }
-
-private:
-  uchar mValue[sizeof(T)];
-};
-
-// These headers are constructed directly in a buffer. Their variable-length
-// payload follows the fixed fields, without padding between channel records.
-// Variable-length payloads follow these headers in the resource buffer.
+// The variable-length payload follows the fixed header without padding.
 template < uint Components, uint ConstantComponent, uint SignComponent >
 class CFBBitCompressedDataChannelHeader {
 public:
   explicit CFBBitCompressedDataChannelHeader(CInputStream& in);
 #if RSTL_PRIME1
   static void Write(uchar* out, short value) { TLoadedVal< short >::Write(out, value); }
-  const TLoadedVal< ushort >& Width() const { return mWidth; }
 #endif
+  const TLoadedVal< ushort >& Width() const { return mWidth; }
   uint GetWidth() const {
 #if RSTL_PRIME1
     return *Width();
@@ -194,8 +165,8 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
   if (SignComponent < Components) {
     --index;
   }
-  return TLoadedVal< short >::Read(reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
-                                   index * 3);
+  return ReadPackedChannelSample(reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
+                                 index * 3);
 }
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
@@ -235,12 +206,7 @@ const uchar*
 CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::AfterEnd() const
 #endif
 {
-#if RSTL_PRIME1
-  if (*Width() == 0)
-#else
-  if (GetWidth() == 0)
-#endif
-  {
+  if (*Width() == 0) {
     return reinterpret_cast< const uchar* >(this) + sizeof(ushort);
   }
   return reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
@@ -347,88 +313,7 @@ private:
 };
 CHECK_SIZEOF(CFBStreamedPerChannelHeader, RSTL_PRIME1 ? 0x4 : 0x1)
 
-class TLoadedContainerBase {
-protected:
-  static void LoadSize(uint& size, CInputStream& in) { size = in.ReadLong(); }
-};
-
-template < typename Size, typename T >
-class TArrayInPlaceBase : public TLoadedContainerBase {
-public:
-  int size() const { return mSize; }
-  const uchar* GetFirstAddress() const { return reinterpret_cast< const uchar* >(&mSize + 1); }
-
-protected:
-  Size mSize;
-};
-
-template < typename Size, typename T >
-class TVectorOfVaryingLengthItems : public TArrayInPlaceBase< Size, T > {
-public:
-  class const_iterator {
-  public:
-    const_iterator(const T* ptr, int count) : mPtr(ptr), mCount(count) {}
-#if RSTL_PRIME1
-    const_iterator(const const_iterator& other) : mPtr(other.mPtr), mCount(other.mCount) {}
-#endif
-
-    const_iterator& operator++() {
-      --mCount;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mPtr = reinterpret_cast< const T* >(mPtr->AfterEnd());
-#else
-      mPtr = mPtr->AfterEnd();
-#endif
-      return *this;
-    }
-    const T& operator*() const { return *mPtr; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00
-    const T* operator->() const { return &**this; }
-#else
-    const T* operator->() const { return mPtr; }
-#endif
-
-    bool operator==(const const_iterator& other) const { return mCount == other.mCount; }
-    bool operator!=(const const_iterator& other) const { return !(*this == other); }
-
-  private:
-    const T* mPtr;
-    int mCount;
-  };
-
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  template < typename Stream >
-  TVectorOfVaryingLengthItems(Stream& in)
-#else
-  explicit TVectorOfVaryingLengthItems(CInputStream& in)
-#endif
-  {
-    this->LoadSize(this->mSize, in);
-    int count = this->size();
-    const T* ptr = reinterpret_cast< const T* >(this->GetFirstAddress());
-    for (int i = 0; i < count; ++i) {
-      new (const_cast< T* >(ptr)) T(in);
-      ptr = ptr->AfterEnd();
-    }
-  }
-  const uchar* AfterEnd() const;
-  const_iterator begin() const {
-    return const_iterator(reinterpret_cast< const T* >(this->GetFirstAddress()), this->size());
-  }
-  const_iterator end() const { return const_iterator(nullptr, 0); }
-};
-
-template < typename Size, typename T >
-RSTL_KYOTO_ANIMATION_INLINE const uchar* TVectorOfVaryingLengthItems< Size, T >::AfterEnd() const {
-  const_iterator it(begin());
-  for (int remaining = this->size(); remaining > 0; --remaining) {
-    ++it;
-  }
-  return reinterpret_cast< const uchar* >(&*it);
-}
+#include "Kyoto/Animation/TLoadedContainer.hpp"
 
 class CFBStreamedPerChannelHeaderList
 : public TVectorOfVaryingLengthItems< uint, CFBStreamedPerChannelHeader > {
@@ -603,6 +488,22 @@ private:
 };
 #if RSTL_PRIME1
 CHECK_SIZEOF(CFBStreamedCompression, 0x20)
+#endif
+
+#if !RSTL_PRIME1
+inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
+  for (const_iterator it = begin(); it != end(); ++it) {
+    if (it->GetScaleBitStorage().GetWidth() != 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+inline bool CFBStreamedCompression::HasScaleData() const {
+  return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
+}
+
 #endif
 
 #endif // _CFBSTREAMEDCOMPRESSION

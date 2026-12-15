@@ -1406,7 +1406,7 @@ void CMetroidAreaCollider::BuildCollisionCache(const CAreaOctTree::Node& node,
   CVector3f center = cache.GetBounds().GetCenterPoint();
   CVector3f halfExtent = (cache.GetBounds().GetMaxPoint() - cache.GetBounds().GetMinPoint()) * 0.5f;
   CCollisionCacheWriter writer(cache);
-  writer.BeginGeometry(node.GetOwner(), 0, -1, 0);
+  writer.BeginGeometry(&node.GetOwner(), 0, -1, 0);
   CacheNodes(node, writer, center, halfExtent);
 }
 

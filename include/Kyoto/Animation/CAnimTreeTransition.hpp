@@ -13,8 +13,8 @@ public:
                       const bool runA, RSTL_PRIME1_CONST int flags, const rstl::string& name);
   CAnimTreeTransition(const bool characterSpaceBlend, const rstl::ncrc_ptr< CAnimTreeNode >& a,
                       const rstl::ncrc_ptr< CAnimTreeNode >& b, const CCharAnimTime& duration,
-                      const CCharAnimTime& timeInTrans, RSTL_PRIME1_CONST bool runA,
-                      RSTL_PRIME1_CONST bool loopA, RSTL_PRIME1_CONST int flags,
+                      const CCharAnimTime& timeInTrans, RSTL_KYOTO_SCALAR_PARAM_CONST bool runA,
+                      RSTL_KYOTO_SCALAR_PARAM_CONST bool loopA, RSTL_PRIME1_CONST int flags,
                       const rstl::string& name, RSTL_PRIME1_CONST bool initialized);
 #if !RSTL_PRIME1
 
