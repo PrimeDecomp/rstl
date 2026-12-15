@@ -729,7 +729,7 @@
 #endif
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
-// 
+//
 #if RSTL_VERSION < RSTL_GM8P_00
 #define RSTL_KYOTO_ANIMATION_INLINE inline
 #else
@@ -1086,18 +1086,21 @@
 // CTrilogyOptions defaults to the Standard control preset with lock-on free aim (every Metroid Prime
 // build and Echoes in Trilogy); Echoes Wii de Asobu defaults to Basic without free aim.
 #define RSTL_TRILOGY_OPTIONS_FREE_AIM (RSTL_PRIME1 || RSTL_VERSION >= RSTL_R3ME_00)
-// CWiiMessageBoard::SendScreenshot asks NWC24Check whether the message box is full before encoding
+// CWiiConnect24::SendScreenshot asks NWC24Check whether the message box is full before encoding
 // (Echoes Wii de Asobu); later builds treat a full box as success when the send reports it.
-#define RSTL_MESSAGE_BOARD_PRECHECK (RSTL_VERSION == RSTL_R32J)
+#define RSTL_WIICONNECT24_PRECHECK (RSTL_VERSION == RSTL_R32J)
 // Classes that only exist on the Wii, whose headers GameCube Echoes also compiles with different
 // sizes, check their size on the Wii only.
-#define RSTL_WII_LAYOUT_CHECKS (RSTL_VERSION >= RSTL_R32J)
+#define RSTL_WII_LAYOUT_CHECKS                                                                     \
+  (RSTL_VERSION >= RSTL_R32J || (RSTL_VERSION >= RSTL_RM3E && RSTL_VERSION <= RSTL_RM3J))
 // The disc carries all of Trilogy, Corruption included, not just the Wii de Asobu releases.
 #define RSTL_TRILOGY_DISC (RSTL_VERSION >= RSTL_R3ME_00)
-// CSaveRegion's buffer is 2000 bytes in every Wii release, 128 on the GameCube.
-#define RSTL_SAVE_REGION_LARGE (RSTL_VERSION >= RSTL_R3IJ)
-// CHomeButtonMenu can open while blocked when a controller error is being reported (Trilogy).
-#define RSTL_HOME_MENU_CONTROLLER_ERROR (RSTL_VERSION >= RSTL_R3ME_00)
+// CSaveRegion's buffer is 2000 bytes in the Wii de Asobu and Trilogy releases, 128 in the others.
+#define RSTL_SAVE_REGION_LARGE                                                                     \
+  (RSTL_VERSION >= RSTL_R3IJ)
+// CHomeButtonMenu can open while blocked when a controller error is being reported.
+#define RSTL_HOME_MENU_CONTROLLER_ERROR                                                            \
+  (RSTL_VERSION >= RSTL_R3ME_00)
 
 #include "rstl/macros.hpp"
 #include "Kyoto/Platform.h"

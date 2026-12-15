@@ -1,4 +1,4 @@
-#include "Kyoto/CWiiMessageBoard.hpp"
+#include "Kyoto/CWiiConnect24.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Text/CStringTable.hpp"
@@ -11,7 +11,7 @@
 #include "rstl/auto_ptr.hpp"
 #include "rstl/string.hpp"
 
-#if RSTL_MESSAGE_BOARD_PRECHECK
+#if RSTL_WIICONNECT24_PRECHECK
 extern "C" NWC24Err NWC24Check(int mode);
 #endif
 
@@ -22,11 +22,9 @@ static const char* const skErrorStrings[] = {
     "WC24OtherFatalError", "WC24Disabled",      "WC24InternetSettings",
 };
 
-CWiiMessageBoard::CWiiMessageBoard() : x14_(false), mErrorCode(0), mError(kE_None) {
-  x8_.reserve(8);
-}
+CWiiConnect24::CWiiConnect24() : x14_(false), mErrorCode(0), mError(kE_None) { x8_.reserve(8); }
 
-bool CWiiMessageBoard::Open() {
+bool CWiiConnect24::Open() {
   if (!mWorkBuffer.null()) {
     return true;
   }
@@ -44,7 +42,7 @@ bool CWiiMessageBoard::Open() {
   return true;
 }
 
-bool CWiiMessageBoard::Close() {
+bool CWiiConnect24::Close() {
   if (mWorkBuffer.null()) {
     return true;
   }
@@ -56,14 +54,14 @@ bool CWiiMessageBoard::Close() {
   return true;
 }
 
-void CWiiMessageBoard::CloseFileSystem() {
+void CWiiConnect24::CloseFileSystem() {
   VFFinalize();
   mFileSystemBuffer = nullptr;
 }
 
-bool CWiiMessageBoard::SendScreenshot(uchar* pixels, int width, int height, uchar* buffer,
-                                      uint bufferSize) {
-#if RSTL_MESSAGE_BOARD_PRECHECK
+bool CWiiConnect24::SendScreenshot(uchar* pixels, int width, int height, uchar* buffer,
+                                   uint bufferSize) {
+#if RSTL_WIICONNECT24_PRECHECK
   if (NWC24Check(1) == NWC24_ERR_FULL) {
     return false;
   }
@@ -80,16 +78,16 @@ bool CWiiMessageBoard::SendScreenshot(uchar* pixels, int width, int height, ucha
   return false;
 }
 
-int CWiiMessageBoard::GetErrorCode() const { return -mErrorCode; }
+int CWiiConnect24::GetLastErrorCode() const { return -mErrorCode; }
 
-const char* CWiiMessageBoard::GetErrorString() const {
+const char* CWiiConnect24::GetLastErrorStringName() const {
   if (mError < 0 || mError >= kE_Count) {
     return nullptr;
   }
   return skErrorStrings[mError];
 }
 
-bool CWiiMessageBoard::Send(const uchar* image, uint size) {
+bool CWiiConnect24::Send(const uchar* image, uint size) {
   NWC24UserId user;
   if (CheckError(NWC24GetMyUserId(&user), "NWC24GetMyUserId()")) {
     return false;
@@ -132,7 +130,7 @@ bool CWiiMessageBoard::Send(const uchar* image, uint size) {
   return !CheckError(NWC24CommitMsg(&message), "NWC24CommitMsg()");
 }
 
-bool CWiiMessageBoard::CheckError(int result, const char* operation) {
+bool CWiiConnect24::CheckError(int result, const char* operation) {
   if (result == NWC24_OK) {
     mError = kE_None;
     return false;
@@ -163,7 +161,7 @@ bool CWiiMessageBoard::CheckError(int result, const char* operation) {
   case NWC24_ERR_NETWORK:
     mError = kE_InternetSettings;
     return true;
-#if !RSTL_MESSAGE_BOARD_PRECHECK
+#if !RSTL_WIICONNECT24_PRECHECK
   case NWC24_ERR_FULL:
     mError = kE_None;
     return false;

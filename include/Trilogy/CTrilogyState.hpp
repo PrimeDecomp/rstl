@@ -9,15 +9,19 @@
 class CInputStream;
 class COutputStream;
 
-// Original Wii class name. Storage layout is reconstructed; constructors and serialization
-// retain their native implementations. Offset-only members have unresolved meanings.
+// Names not marked as guessed come from the Trilogy selfiles. Storage layout is reconstructed;
+// constructors and serialization retain their native implementations. Offset-only members have
+// unresolved meanings.
 class CTrilogyState {
 public:
+  // The enumerators are unknown; there are eight counters.
+  enum EBonusCredit { kBC_Count = 8 };
+
   CTrilogyState();
   explicit CTrilogyState(CInputStream& in);
   void PutTo(COutputStream& out) const;         // Guessed name.
   bool IsGalleryItemSelectable(int item) const; // Guessed name.
-  void AddCredits(int type, uint count);        // Guessed name.
+  void AddBonusCredit(EBonusCredit credit, uint count);
   void RestorePurchases();                      // Guessed name.
   void SnapshotPurchases();                     // Guessed name.
   // Guessed names, from the inline option accessors in CGameOptions.
@@ -38,7 +42,7 @@ public:
   void SetGalleryItemPurchased(
       int item); // Guessed name; sets the bit queried by IsGalleryItemPurchased.
   bool IsGalleryItemPurchased(int item) const;
-  bool IsBonusItemPurchased(int item) const; // Guessed name, queries the translated bonus-item bit.
+  bool IsGalleryItemActive(int item) const;
 
   enum EBonusItem { kBI_ScreenshotTool = 8 }; // Guessed names, from the screenshot request.
 

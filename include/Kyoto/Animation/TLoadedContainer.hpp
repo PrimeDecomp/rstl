@@ -44,7 +44,13 @@ public:
     int mCount;
   };
 
-  explicit TVectorOfVaryingLengthItems(CInputStream& in) {
+#if RSTL_PRIME1
+  template < typename Stream >
+  TVectorOfVaryingLengthItems(Stream& in)
+#else
+  explicit TVectorOfVaryingLengthItems(CInputStream& in)
+#endif
+  {
     this->LoadSize(this->mSize, in);
     int count = this->size();
     const T* ptr = reinterpret_cast< const T* >(this->GetFirstAddress());

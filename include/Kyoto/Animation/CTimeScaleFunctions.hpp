@@ -57,18 +57,17 @@ public:
   rstl::ownership_transfer< IVaryingAnimationTimeScale >
   VGetFunctionMirrored(const float& value) const override;
 
-  CLinearAnimationTimeScale(const CCharAnimTime& t1, float y1, const CCharAnimTime& t2, float y2)
+CLinearAnimationTimeScale(const CCharAnimTime& t1, float y1, const CCharAnimTime& t2, float y2)
 #if RSTL_VERSION >= RSTL_GM8P_00
-  : mDesc(y1, y2, (t2 - t1).GetSeconds(), t1.GetSeconds(), (t2 - t1).GetSeconds(),
-          t1.GetSeconds(), t2.GetSeconds()) {}
+: mDesc(y1, y2, (t2 - t1).GetSeconds(), t1.GetSeconds(), (t2 - t1).GetSeconds(), t1.GetSeconds(),
+        t2.GetSeconds()){}
 #else
   : mDesc((y2 - y1) / (t2 - t1).GetSeconds(),
           y1 - (y2 - y1) / (t2 - t1).GetSeconds() * t1.GetSeconds(), t1.GetSeconds(),
           t2.GetSeconds()) {}
 #endif
 
-private:
-  class CFunctionDescription {
+private : class CFunctionDescription {
   public:
 #if RSTL_VERSION >= RSTL_GM8P_00
     static float Intercept(float y, float slope, float x) { return y - slope * x; }
