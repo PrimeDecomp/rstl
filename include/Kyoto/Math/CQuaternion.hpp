@@ -34,6 +34,10 @@ public:
                                                 const CRelAngle&);
 
   bool IsValidQuaternion(float epsilon = 0.01f) const;
+#if !RSTL_PRIME1
+  static CQuaternion Lerp(const CQuaternion& from, const CQuaternion& to, float t);
+  static CQuaternion LerpLocal(const CQuaternion& from, const CQuaternion& to, float t);
+#endif
   static CQuaternion Slerp(const CQuaternion& a, const CQuaternion& b, float t);
   static CQuaternion SlerpLocal(const CQuaternion& from, const CQuaternion& to, float t);
   CRelAngle AngleFrom(const CQuaternion& other) const;
