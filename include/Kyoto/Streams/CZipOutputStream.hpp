@@ -12,11 +12,11 @@
 class CZipOutputStream : public COutputStream {
 public:
   CZipOutputStream(COutputStream* out, int level);
-  ~CZipOutputStream();
+  ~CZipOutputStream() override;
 
   void Finish();
   bool Process(bool finish);
-  void Write(const void* ptr, size_t len);
+  void Write(const void* ptr, size_t len) override;
 
 #if RSTL_KYOTO_ZIP_OUTPUT_FINISH
   int GetCompressedBytesWritten();
@@ -34,5 +34,7 @@ private:
   int mUnk;
 #endif
 };
+
+CHECK_CHILD_SIZEOF(CZipOutputStream, COutputStream, 0x14)
 
 #endif // _CZIPOUTPUTSTREAM
