@@ -718,13 +718,14 @@
 #define RSTL_KYOTO_SEGID_MAP_CTOR_INLINE inline
 #endif
 // CLinearAnimationTimeScale's constructor passes its points to CFunctionDescription, which computes
-// the slope twice (GameCube from GM8P on; retail Corruption is unverified).
+// the slope twice: every build from GM8P on except the Wii Prime and Echoes ones. Corruption,
+// standalone and Trilogy alike, follows the GameCube form without a build to confirm it.
 #define RSTL_KYOTO_TIMESCALE_SPLIT_CTOR                                                            \
-  ((RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION <= RSTL_RM3J) || RSTL_TRILOGY_CORRUPTION)
+  (RSTL_VERSION >= RSTL_GM8P_00 && (RSTL_VERSION < RSTL_R3IJ || RSTL_CORRUPTION))
 // CFBStreamedCompression reads its channel list's first item through `begin()` where it needs it,
-// instead of keeping it in a local beforehand (Wii; Trilogy Corruption is unverified).
-#define RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN                                                        \
-  (RSTL_VERSION >= RSTL_R3IJ && !RSTL_TRILOGY_CORRUPTION)
+// instead of keeping it in a local beforehand (the Wii Prime and Echoes builds). Corruption,
+// standalone and Trilogy alike, keeps the local without a build to confirm it.
+#define RSTL_KYOTO_FBSTREAMED_UNNAMED_BEGIN (RSTL_VERSION >= RSTL_R3IJ && !RSTL_CORRUPTION)
 // CSegIdList's destructor is defined in CSegIdList.cpp.
 #define RSTL_KYOTO_SEGIDLIST_OUT_OF_LINE_DTOR (RSTL_CORRUPTION)
 // Statement count per set and number of locked-cache slots.
@@ -737,7 +738,7 @@
 #endif
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
-// 
+//
 #if RSTL_VERSION < RSTL_GM8P_00
 #define RSTL_KYOTO_ANIMATION_INLINE inline
 #else
