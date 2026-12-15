@@ -132,8 +132,8 @@
 // Pointer trivial-destructor traits (the prototype gets them from RSTL_SCALAR_TYPE_TRAITS).
 #define RSTL_TRIVIAL_POINTERS                                                                      \
   (RSTL_ECHOES_GC || RSTL_VERSION >= RSTL_R32J)
-// `uint` destruction is trivial; kept apart from the pointer traits it currently follows.
-#define RSTL_TRIVIAL_UINT_DESTRUCTION RSTL_TRIVIAL_POINTERS
+// `uint` destruction is trivial from the Echoes bonus disc onward.
+#define RSTL_TRIVIAL_UINT_DESTRUCTION (RSTL_VERSION >= RSTL_P2ME)
 // `float` destruction is trivial (every build except Prime).
 #define RSTL_TRIVIAL_FLOAT_DESTRUCTION (!RSTL_PRIME1)
 // `int`/`bool`/`ushort` destruction traits for non-Prime builds without RSTL_TRIVIAL_SCALARS.
