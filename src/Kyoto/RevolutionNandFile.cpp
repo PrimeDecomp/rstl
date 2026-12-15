@@ -58,9 +58,9 @@ CNandFileRequest::CNandFileRequest(ENandFileOperation operation, CNandFile* file
 , mComplete(false)
 , mPositioned(false) {}
 
-CNandFileRequest::~CNandFileRequest() { Wait(); }
+CNandFileRequest::~CNandFileRequest() { WaitUntilComplete(); }
 
-void CNandFileRequest::Wait() {
+void CNandFileRequest::WaitUntilComplete() {
   while (!IsComplete()) {
     if (mFile->IsFailed()) {
       break;
@@ -75,9 +75,9 @@ bool CNandFileRequest::IsComplete() {
   return mComplete;
 }
 
-bool CNandFileRequest::V10() { return true; }
+bool CNandFileRequest::IsReady() { return true; }
 
-void CNandFileRequest::V18() {}
+void CNandFileRequest::PostCancelRequest() {}
 
 void CNandFileRequest::SetNext(CNandFileRequest* next) { mNext = next; }
 
@@ -426,4 +426,4 @@ void CNandFile::CompleteRequest(s32 result, NANDCommandBlock* block) {
 
 bool HasPendingNandRequests() { return sPendingRequests > 0; } // Guessed name
 
-int CNandFileRequest::V1C() { return CDvdRequest::kMT_NAND; }
+int CNandFileRequest::GetMediaType() const { return CDvdRequest::kMT_NAND; }
