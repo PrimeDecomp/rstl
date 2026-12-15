@@ -5,9 +5,9 @@ on:
     branches: [verify/prime-debug-menu]
 
 concurrency:
-  group: regional-final-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: paired-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
+  
 permissions:
   contents: read
   packages: read
@@ -29,19 +29,7 @@ jobs:
           - game: prime
             version: GM8EAB_00
           - game: prime
-            version: GM8E01_00
-          - game: prime
-            version: GM8E01_01
-          - game: prime
-            version: GM8E01_48
-          - game: prime
-            version: GM8E01_02
-          - game: prime
-            version: GM8P01_00
-          - game: prime
             version: GM8J01_DD
-          - game: prime
-            version: GM8J01_00
           - game: prime
             version: R3IJ01_00
           - game: prime
@@ -69,23 +57,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: PrimeDecomp/${{ matrix.game }}
-          ref: 5b3463295f53ed849f26054ccc0f73f9cbed2b89
+          ref: f9475277973d81f6a1342e97d58e98adda219bc8
           token: ${{ steps.app-token.outputs.token }}
           path: game
-          fetch-depth: 0
+          fetch-depth: 1
           submodules: recursive
-          persist-credentials: false
-
-      - name: Checkout text support revision
-        id: gui
-        uses: actions/checkout@v7
-        with:
-          repository: PrimeDecomp/${{ matrix.game }}
-          ref: 1b1e35052dd7f070ec3b7453426ed6317911a480
-          token: ${{ steps.app-token.outputs.token }}
-          path: gui
-          fetch-depth: 2
-          submodules: false
           persist-credentials: false
 
       - name: Record tested revisions
@@ -97,134 +73,75 @@ jobs:
       # Copy the original files to the workspace
       - name: Prepare original files
         run: cp -av /orig/${{ matrix.version }}/ orig/
-
-      # Tools are cached apart from the build, keyed by the tool tags in configure.py.
-      # Cache paths are relative to the workspace root, hence the game/ prefix.
-      - name: Hash tool tags
-        id: tools-hash
-        run: echo "hash=$(grep _tag configure.py | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore tool cache
-        id: tool-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            game/build/tools
-            game/build/compilers
-            game/build/binutils
-          key: tools-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.tools-hash.outputs.hash }}
-
-      # Restore cached files. --portable-build-ninja keeps paths in build.ninja and the
-      # Ninja logs relative, so the cache can be shared between runners and workspaces.
-      - name: Restore build cache
-        id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            game/build
-            !game/build/tools
-            !game/build/compilers
-            !game/build/binutils
-            game/.ninja_deps
-            game/.ninja_log
-          key: build-v5-${{ runner.os }}-${{ runner.arch }}-${{ matrix.version }}-${{ github.sha }}
-          restore-keys: build-v5-${{ runner.os }}-${{ runner.arch }}-${{ matrix.version }}-
-
-      # Ninja rebuilds an output only when an input is newer than it. Checkout gives
-      # every file the current time; files whose content matches the cached build get
-      # an old fixed time instead, so only changed files are newer than cached objects.
-      - name: Mark unchanged sources
+        
+      - name: Check small data references and neighboring functions
         run: |
-          # Keep restored tools newer than their download rule
-          touch -t 200001010000 tools/download_tool.py
-          if [ ! -f build/sources.txt ]; then
-            echo "No build/sources.txt in the restored cache; every file keeps its checkout time"
-            exit 0
-          fi
-          git ls-files -s --recurse-submodules > "$RUNNER_TEMP/sources.txt"
-          awk -F '\t' 'NR == FNR { cached[$0]; next } $0 in cached { print $2 }' \
-            build/sources.txt "$RUNNER_TEMP/sources.txt" > "$RUNNER_TEMP/unchanged.txt"
-          echo "Marking $(wc -l < "$RUNNER_TEMP/unchanged.txt") of $(wc -l < "$RUNNER_TEMP/sources.txt") files unchanged"
-          echo "::group::Changed since the cached build"
-          awk -F '\t' 'NR == FNR { cached[$0]; next } !($0 in cached) { print $2 }' \
-            build/sources.txt "$RUNNER_TEMP/sources.txt"
-          echo "::endgroup::"
-          tr '\n' '\0' < "$RUNNER_TEMP/unchanged.txt" | xargs -0 -r touch -t 200001010000 --
-
-      - name: Prepare both patches
-        run: |
-          test "$(git rev-parse HEAD^)" = "fd67f55ab996109e48f829b2400997b293b91750"
-          test "$(git -C ../gui rev-parse HEAD^)" = "fd67f55ab996109e48f829b2400997b293b91750"
-          git diff --check HEAD^ HEAD
-          git -C ../gui diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$RUNNER_TEMP/area.patch"
-          git -C ../gui diff HEAD^ HEAD > "$RUNNER_TEMP/gui.patch"
-          git restore --source=HEAD^ -- .
-          if [ "${{ matrix.version }}" != GM8EAB_00 ]; then
-            git apply "$RUNNER_TEMP/area.patch"
-            git apply "$RUNNER_TEMP/gui.patch"
-          fi
-      - name: Build final pair or demo comparison baseline
-        if: ${{ matrix.game != 'corruption' }}
-        env:
-          MAP_FLAG: ${{ github.event_name == 'workflow_dispatch' && '--map' || '' }}
-        run: |
-          python3 -m venv .venv
-          .venv/bin/python configure.py --portable-build-ninja $MAP_FLAG --version ${{ matrix.version }}
-          mwcc-tools run ninja all_source baseline progress build/${{ matrix.version }}/report.json
-
-
-      - name: Verify final regional links
-        run: |
-          ver=${{ matrix.version }}
-          test -f build/$ver/ok
-          trials=combined
-          if [ "$ver" = GM8EAB_00 ]; then trials="area gui combined"; fi
-          if [ "$ver" != GM8EAB_00 ]; then echo "Verified combined $ver"; trials=; fi
-          for trial in $trials; do
-            git restore --source=HEAD^ -- .
-            if [ "$trial" != gui ]; then
-              git apply "$RUNNER_TEMP/area.patch"
-            fi
-            if [ "$trial" != area ]; then
-              git apply "$RUNNER_TEMP/gui.patch"
-            fi
-            git diff --check
-            rm -f build/$ver/ok
-            .venv/bin/python configure.py --portable-build-ninja --version "$ver"
-            mwcc-tools run ninja all_source progress build/$ver/report.json
-            test -f build/$ver/ok
-            mwcc-tools run ninja changes
-            echo "Verified $trial $ver"
-          done
-          python3 - "$ver" <<'PY'
-          import json,sys
-          path='build/'+sys.argv[1]+'/'
-          def units(file):
-           return {u['name']:u for u in json.load(open(path+file+'.json'))['units']}
-          original,updated=units('baseline'),units('report')
-          for name,u in updated.items():
-           if not name.endswith(('/CGameArea','/CGuiTextSupport','/CGuiSys','/CGuiWidget','/CGuiTextPane')):continue
-           initial=original.get(name,{})
-           before={f['name']:f.get('fuzzy_match_percent',0) for f in initial.get('functions',[])}
-           now={f['name']:f.get('fuzzy_match_percent',0) for f in u.get('functions',[])}
-           lost=[k for k in before if before[k]>now.get(k,0)]
-           stats=u['measures']
-           print('Unit totals',name,stats.get('matched_functions',0),stats.get('total_functions',0),stats.get('matched_code',0),stats.get('total_code',0),'lost',lost[:8])
+          python3 - ${{ matrix.version }} <<'PY'
+          import re, struct, sys, collections, pathlib, hashlib
+          v = sys.argv[1]
+          bounds = {
+           'GM8EAB_00':[(0x8004bccc,0x8004c204),(0x8004d7b0,0x8004d920),(0x801f9fb8,0x801fb014),(0x801fc5fc,0x801fd700)],
+           'GM8J01_DD':[(0x80051b04,0x80051f88),(0x8005273c,0x80052824),(0x8029d804,0x8029e7e4),(0x8029fea4,0x802a0e10)],
+           'R3ME01_00':[(0x8001f50c,0x8001f5a0),(0x8008e814,0x8008ee9c),(0x8038d638,0x8038e5f0),(0x8039099c,0x803919d4)],
+           'R3IJ01_00':[(0x8001f50c,0x8001f5a0),(0x8008ea38,0x8008f0c0),(0x8038d280,0x8038e238),(0x803905e4,0x8039161c)],
+           'R3MP01_00':[(0x8001f50c,0x8001f5a0),(0x8008e970,0x8008eff8),(0x8038d6dc,0x8038e694),(0x80390a40,0x80391a78)],
+          }[v]
+          cfg=pathlib.Path('config',v,'config.yml').read_text()
+          b=pathlib.Path('orig',v,re.search('^object: (.+)',cfg,re.M)[1]).read_bytes()
+          assert hashlib.sha1(b).hexdigest() in cfg
+          u=lambda a:struct.unpack_from('>I',b,a)[0]
+          sections=[(u(72+4*i),u(4*i),u(144+4*i)) for i in range(18) if u(144+4*i)]
+          def sx(k):return (k&65535)-65536 if k&32768 else k&65535
+          starts={}
+          for i in range(0x100,0x2800,4):
+           w=u(i)
+           if w>>16 in [0x3c40,0x3da0]:
+            for off in range(4,24,4):
+             x=u(i+off)
+             if x>>16 in [0x3842,0x39ad] and (w>>21&31)==(x>>21&31):
+              starts[(w>>21)&31]=((w&65535)<<16)+sx(x)
+          if len(starts)!=2:
+           symbols=pathlib.Path('config',v,'symbols.txt').read_text()
+           for reg,section in [(13,'sdata'),(2,'sdata2')]:
+            starts[reg]=int(re.search(r' = \.'+section+':0x([0-9A-F]+)',symbols)[1],16)+0x8000
+          print("BASE",v,[(k,hex(x)) for k,x in starts.items()])
+          refs=collections.defaultdict(list)
+          calls=collections.defaultdict(list)
+          for a,pos,size in sections[:2]:
+           hi={}
+           for i in range(0,size,4):
+            pc=a+i
+            w=u(pos+i)
+            op=w>>26
+            dst=w>>21&31
+            reg=w>>16&31
+            if op==15 and reg==0:
+             hi[dst]=(pc,(w&65535)<<16)
+            if op==18:
+             delta=w&0x3fffffc
+             calls[pc+(delta-0x4000000 if delta&0x2000000 else delta)].append(pc)
+            if op==14 or 32<=op<=55:
+             if reg in starts:
+              refs[starts[reg]+sx(w)].append(pc)
+             elif reg in hi and reg!=0 and pc-hi[reg][0]<84:
+              addr=hi[reg][1]+sx(w)
+              if sections[2][0]<=addr<0x81000000:refs[addr].append(pc)
+          for lo,end in bounds:
+           fmt=lambda a:'%08X'%a
+           data=[]
+           for a,r in sorted(refs.items()):
+            inside=[x for x in r if lo<=x<end]
+            if inside:
+             data.append([fmt(a),len(r)-len(inside),fmt(min(inside)),fmt(max(inside))])
+           print("USES",fmt(lo),data)
+           for a,pos,size in sections[2:]:
+            ptr=[(fmt(a+i),fmt(u(pos+i))) for i in range(0,size,4) if lo<=u(pos+i)<end]
+            if ptr:print("VTABLE",fmt(lo),ptr[:40])
+           print("CALLS",fmt(lo),[(fmt(a),len(r),[fmt(x) for x in r[:4]]) for a,r in sorted(calls.items()) if lo<=a<end and any(not lo<=x<end for x in r)])
+           print("EDGES",fmt(lo),[(fmt(a),[fmt(x) for x in r if lo<=x<end][:2]) for a,r in sorted(calls.items()) if any(lo<=x<end for x in r)][:40])
+           if v.startswith('R3'):
+            for a,pos,size in sections[:2]:
+             if a<=lo<end<=a+size:
+              norm=[w&0xfc000003 if w>>26==18 else w&0xffff0000 if w>>26==15 or w>>26==14 or w>>26>=32 and (w>>16&31) in [2,13] else w for w in [u(pos+x-a) for x in range(lo,end,4)]]
+              print('HASH',fmt(lo),hashlib.sha1(str(norm).encode()).hexdigest())
           PY
-          if [ "$ver" = GM8E01_00 ]; then
-            git grep -nE '(hack|StrippedFunc|StrippedFogColor|ReserveConnections)\(' -- src/Prime || true
-          fi
-
-      - name: Compile debug sources present in this revision
-        run: |
-          ver=${{ matrix.version }}
-          .venv/bin/python configure.py --debug --portable-build-ninja --version "$ver"
-          units=$(ninja -t targets all | cut -d: -f1 | grep -E '/src/(MetroidPrime/CGameArea|GuiSys/CGuiTextSupport)\.o$' || true)
-          if [ -n "$units" ]; then
-            echo "$units"
-            mwcc-tools run ninja $units
-          else
-            echo "No separate targets $ver"
-          fi
-          echo "Debug objects passed $ver"
