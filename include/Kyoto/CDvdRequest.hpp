@@ -8,6 +8,8 @@
 
 class CDvdRequest {
 public:
+  enum EMediaType { kMT_ARAM = 0, kMT_DVD = RSTL_KYOTO_DVD_REQUEST_MEDIA_TYPE_2 ? 2 : 1 };
+
   virtual ~CDvdRequest() = 0;           // 8
   virtual void WaitUntilComplete() = 0; // c
 #if RSTL_KYOTO_DVD_REQUEST_READY

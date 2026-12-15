@@ -28,10 +28,10 @@ CResFactory::~CResFactory() {}
 
 void CResFactory::AddToLoadList(const SLoadingData& data) {
   AUTO(pos, mLoadList.end());
-  if (data.mDvdReq->GetMediaType() == 0) {
+  if (data.mDvdReq->GetMediaType() == CDvdRequest::kMT_ARAM) {
     pos = mLoadList.begin();
     while (pos != mLoadList.end()) {
-      if (pos->mDvdReq->GetMediaType() == 1) {
+      if (pos->mDvdReq->GetMediaType() == CDvdRequest::kMT_DVD) {
         break;
       }
       ++pos;
@@ -54,11 +54,8 @@ CResFactory::LoadList::iterator CResFactory::FindInLoadList(const SObjectTag& ta
   return it->second;
 }
 
-// Guessed; stands in for a function stripped from the link.
-static bool StrippedIsLoading(
-    const rstl::map< SObjectTag, rstl::list< CResFactory::SLoadingData >::iterator >& map,
-    const SObjectTag& tag) {
-  return map.find(tag) != map.end();
+bool CResFactory::IsLoading(const SObjectTag& tag) const {
+  return mLoadMap.find(tag) != mLoadMap.end();
 }
 
 #if !RSTL_PRIME1 || !defined(TARGET_PC)
