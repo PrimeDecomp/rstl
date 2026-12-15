@@ -824,6 +824,8 @@
 #define RSTL_CCOLOR_INLINE_CONSTANTS (RSTL_VERSION >= RSTL_RM3E)
 // CColor::ToRGB5A3 widens its channels to `uint`.
 #define RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS (RSTL_CORRUPTION)
+// From PAL on, CSaveableState passes an allocator when constructing its text color vector.
+#define RSTL_KYOTO_TEXT_COLOR_ALLOCATOR (RSTL_VERSION >= RSTL_GM8P_00)
 // CGraphicsPalette can keep its entries in GPU memory (otherwise UnLock stores the entry range).
 #define RSTL_KYOTO_PALETTE_GPU_MEMORY (RSTL_CORRUPTION)
 // GPUMemory::EnsureAllocation marks itself allocating once it has the memory.

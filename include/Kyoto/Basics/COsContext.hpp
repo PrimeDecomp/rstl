@@ -64,6 +64,7 @@ public:
   int OpenWindow(const char* title, int x, int y, int w, int h, bool fullscreen);
   bool Update();
   int GetLanguage() const;
+  void SetLanguage(int language);
   bool GetEuRgb60Mode() const; // Guessed name.
   COsKeyState GetOsKeyState(int key) const;
 
