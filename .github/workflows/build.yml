@@ -74,7 +74,7 @@ jobs:
       - name: Prepare original files
         run: cp -av /orig/${{ matrix.version }}/ orig/
         
-      - name: Check area and text support section references
+      - name: Check small data references and neighboring functions
         run: |
           python3 - ${{ matrix.version }} <<'PY'
           import re, struct, sys, collections, pathlib, hashlib
@@ -100,6 +100,10 @@ jobs:
              x=u(i+off)
              if x>>16 in [0x3842,0x39ad] and (w>>21&31)==(x>>21&31):
               starts[(w>>21)&31]=((w&65535)<<16)+sx(x)
+          if len(starts)!=2:
+           symbols=pathlib.Path('config',v,'symbols.txt').read_text()
+           for reg,section in [(13,'sdata'),(2,'sdata2')]:
+            starts[reg]=int(re.search(r' = \.'+section+':0x([0-9A-F]+)',symbols)[1],16)+0x8000
           print("BASE",v,[(k,hex(x)) for k,x in starts.items()])
           refs=collections.defaultdict(list)
           calls=collections.defaultdict(list)
@@ -135,7 +139,12 @@ jobs:
             if ptr:print("VTABLE",fmt(lo),ptr[:40])
            edges=[]
            for a,r in sorted(calls.items()):
-            if lo<=a<end and (a-lo<0x260 or end-a<0x780):
+            if lo<=a<end and (a-lo<0x260 or end-a<0x780 or a in [0x80220074,0x802201ec,0x8022030c]):
              edges.append((fmt(a),len(r),[fmt(x) for x in r if lo<=x<end][:3]))
            print("EDGES",fmt(lo),edges)
+           print("CALLS",fmt(lo),[(fmt(a),[fmt(x) for x in r[:4]]) for a,r in sorted(calls.items()) if lo<=a<lo+0x300 or (v=='GM8EAB_00' and 0x80220074<=a<0x80220b90)])
+           print("RETURNS",fmt(lo),[(fmt(a),[fmt(x) for x in r[:3]]) for a,r in sorted(calls.items()) if lo<=a<end and any(lo<=x<lo+0x300 or end-0x600<=x<end for x in r)])
+           if v=='GM8EAB_00':
+            for start,off,size in sections[2:]:
+             if start<=0x80340920<start+size:print("VTABLE",fmt(lo),[(fmt(x),fmt(u(off+x-start))) for x in range(0x80340920,0x803409a8,4) if lo<=u(off+x-start)<end])
           PY
