@@ -135,7 +135,7 @@ void CTevCombiners::CTevPass::Execute(int stage) const {
 #if !RSTL_PRIME1
 // Guessed name.
 void CTevCombiners::SetTevRegisterColor(int index, const CColor& color) {
-  GXSetTevColor(static_cast< GXTevRegID >(index + 1), color.GetGXColor());
+  CGX::SetTevColor(static_cast< GXTevRegID >(index + 1), color.GetGXColor());
 }
 #endif
 

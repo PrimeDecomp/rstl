@@ -140,7 +140,7 @@ void rs_fatal_printf(const char* format, ...) {
     const GXRenderModeObj& mode = CGraphics::GetRenderMode();
     CGraphics::SetViewport(0, 0, mode.fbWidth, mode.xfbHeight);
     CGraphics::SetScissor(0, 0, mode.fbWidth, mode.xfbHeight);
-    GXSetTevColor(GX_TEVREG0, CColor::Red().GetGXColor());
+    CGX::SetTevColor(GX_TEVREG0, CColor::Red().GetGXColor());
     CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_C0);
     CGX::SetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
                        GX_TEVPREV);
@@ -188,9 +188,9 @@ void rs_fatal_printf(const char* format, ...) {
 #endif
     }
     CGraphics::EndScene();
-    GXDrawDone();
-    GXFlush();
-    GXDrawDone();
+    CGX::DrawDone();
+    CGX::Flush();
+    CGX::DrawDone();
     VIWaitForRetrace();
     VIWaitForRetrace();
   }

@@ -540,7 +540,7 @@ void CParticleElectric::RenderSwooshes() {
 void CParticleElectric::RenderLines() {
 #if !RSTL_PRIME1
   if (CElementGen::sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
 
@@ -605,7 +605,7 @@ void CParticleElectric::RenderLines() {
   CGraphics::SetLineWidth(1.f, kTO_Zero);
 #if !RSTL_PRIME1
   if (CElementGen::sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
 
@@ -660,7 +660,7 @@ void CParticleElectric::DrawLineStrip(
   CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, count);
   for (int i = 0; i < count; ++i) {
     const CVector3f& vert = verts[i];
-    GXPosition3f32(vert[kDX], vert[kDY], vert[kDZ]);
+    CGX::Position3f32(vert[kDX], vert[kDY], vert[kDZ]);
 #if !RSTL_PRIME1
     CGraphics::DelayStreamVertex();
 #endif
@@ -682,8 +682,8 @@ void CParticleElectric::DrawTexturedLineStrip(
   CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, count);
   for (int i = 0; i < count; ++i) {
     const CVector3f& vert = verts[i];
-    GXPosition3f32(vert[kDX], vert[kDY], vert[kDZ]);
-    GXTexCoord2f32(u, v);
+    CGX::Position3f32(vert[kDX], vert[kDY], vert[kDZ]);
+    CGX::TexCoord2f32(u, v);
     u += du;
     v += dv;
     CGraphics::DelayStreamVertex();

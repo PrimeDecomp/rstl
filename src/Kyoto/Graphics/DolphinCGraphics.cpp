@@ -407,15 +407,15 @@ static void DispatchDrawSyncCallbacks(u16) { sDrawDoneSignal.Emit(); }
 #if RSTL_VERSION >= RSTL_GM8J_00
 void CGraphics::InitGraphicsFifo(GXFifoObj* obj, void* fifo, uint fifoSize) {
   GXFifoObj fifoObj;
-  GXInitFifoBase(&fifoObj, fifo, fifoSize);
-  GXSetCPUFifo(&fifoObj);
-  GXSetGPFifo(&fifoObj);
+  CGX::InitFifoBase(&fifoObj, fifo, fifoSize);
+  CGX::SetCPUFifo(&fifoObj);
+  CGX::SetGPFifo(&fifoObj);
 #if RSTL_KYOTO_GRAPHICS_FIFO_REBASE
-  GXInitFifoBase(obj, fifo, fifoSize);
+  CGX::InitFifoBase(obj, fifo, fifoSize);
 #endif
-  GXInitFifoLimits(obj, fifoSize - 0x4000, fifoSize - 0x10000);
-  GXSetCPUFifo(obj);
-  GXSetGPFifo(obj);
+  CGX::InitFifoLimits(obj, fifoSize - 0x4000, fifoSize - 0x10000);
+  CGX::SetCPUFifo(obj);
+  CGX::SetGPFifo(obj);
 }
 #endif
 
@@ -466,24 +466,24 @@ bool CGraphics::Startup(const COsContext& osContext IF_NOT_TARGET_PC(, bool prog
   SelectAlphaContext(1);
 #endif
   for (int i = 0; i < ARRAY_SIZE(mTexRegions); ++i) {
-    GXInitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K, 0x80000 + 0x8000 * i,
+    CGX::InitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K, 0x80000 + 0x8000 * i,
                          GX_TEXCACHE_32K);
   }
   for (int i = 0; i < ARRAY_SIZE(mTexRegionsCI); ++i) {
-    GXInitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
+    CGX::InitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
                          (9 + 2 * i) << 15, GX_TEXCACHE_32K);
   }
-  mGXDefaultTexRegionCallback = GXSetTexRegionCallback(TexRegionCallback);
+  mGXDefaultTexRegionCallback = CGX::SetTexRegionCallback(TexRegionCallback);
   mSpareBufferSize = sSpareFrameBufferSize;
   mpSpareBuffer = sSpareFrameBuffer;
 
   mSpareBufferTexCacheSize = 0x10000;
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
   const SDrawSyncState syncState;
-  GXDrawDone();
-  GXSetDrawSync(1);
+  CGX::DrawDone();
+  CGX::SetDrawSync(1);
   sDrawSyncState = syncState;
-  GXSetDrawSyncCallback(DispatchDrawSyncCallbacks);
+  CGX::SetDrawSyncCallback(DispatchDrawSyncCallbacks);
 #endif
   return true;
 }
@@ -539,7 +539,7 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
 #endif
     break;
   }
-  GXAdjustForOverscan(mode, &mRenderModeObj, 0, is60Hz ? 16 : 0);
+  CGX::AdjustForOverscan(mode, &mRenderModeObj, 0, is60Hz ? 16 : 0);
   mPixelAspectRatio = is60Hz ? 1.f : 1.1785715f;
   sIs50Hz = !is60Hz;
   const u16 width = mRenderModeObj.viWidth + 20;
@@ -571,7 +571,7 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
     break;
   }
 #endif
-  GXAdjustForOverscan(mode, &mRenderModeObj, 0, 16);
+  CGX::AdjustForOverscan(mode, &mRenderModeObj, 0, 16);
 #if !RSTL_KYOTO_GRAPHICS_CORRUPTION
   mPixelAspectRatio = 1.f;
 #endif
@@ -633,23 +633,23 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
   VIFlush();
 #if RSTL_PRIME1
   if (initial) {
-    mpFifoObj = GXInit(mpFifo, fifoSize);
+    mpFifoObj = CGX::Init(mpFifo, fifoSize);
   }
   GXFifoObj fifoObj;
-  GXInitFifoBase(&fifoObj, mpFifo, fifoSize);
-  GXSetCPUFifo(&fifoObj);
-  GXSetGPFifo(&fifoObj);
-  GXInitFifoBase(mpFifoObj, mpFifo, fifoSize);
-  GXInitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
-  GXSetCPUFifo(mpFifoObj);
-  GXSetGPFifo(mpFifoObj);
+  CGX::InitFifoBase(&fifoObj, mpFifo, fifoSize);
+  CGX::SetCPUFifo(&fifoObj);
+  CGX::SetGPFifo(&fifoObj);
+  CGX::InitFifoBase(mpFifoObj, mpFifo, fifoSize);
+  CGX::InitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
+  CGX::SetCPUFifo(mpFifoObj);
+  CGX::SetGPFifo(mpFifoObj);
 #else
   if (initial) {
-    mpFifoObj = GXInit(mpFifo, mFifoSize);
+    mpFifoObj = CGX::Init(mpFifo, mFifoSize);
   }
   InitGraphicsFifo(mpFifoObj, mpFifo, mFifoSize);
 #endif
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_TRUE,
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_TRUE,
                   mRenderModeObj.vfilter);
 }
 #endif
@@ -663,25 +663,25 @@ bool CGraphics::Startup(const COsContext& osContext, bool progressive) {
   VIInit();
   VISetBlack(TRUE);
   ConfigureVideoMode(true, progressive);
-  GXSetMisc(GX_MT_XF_FLUSH, 8);
-  GXSetDither(GX_FALSE);
+  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
+  CGX::SetDither(GX_FALSE);
 #else
 bool CGraphics::Startup(const COsContext& osContext, uint fifoSize, void* fifoBase) {
   mpFifo = fifoBase;
-  mpFifoObj = GXInit(fifoBase, fifoSize);
+  mpFifoObj = CGX::Init(fifoBase, fifoSize);
 #if RSTL_VERSION >= RSTL_GM8J_00
   mFifoSize = fifoSize;
   InitGraphicsFifo(mpFifoObj, mpFifo, fifoSize);
 #else
   GXFifoObj fifoObj;
-  GXInitFifoBase(&fifoObj, mpFifo, fifoSize);
-  GXSetCPUFifo(&fifoObj);
-  GXSetGPFifo(&fifoObj);
-  GXInitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
-  GXSetCPUFifo(mpFifoObj);
-  GXSetGPFifo(mpFifoObj);
-  GXSetMisc(GX_MT_XF_FLUSH, 8);
-  GXSetDither(GX_FALSE);
+  CGX::InitFifoBase(&fifoObj, mpFifo, fifoSize);
+  CGX::SetCPUFifo(&fifoObj);
+  CGX::SetGPFifo(&fifoObj);
+  CGX::InitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
+  CGX::SetCPUFifo(mpFifoObj);
+  CGX::SetGPFifo(mpFifoObj);
+  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
+  CGX::SetDither(GX_FALSE);
 #endif
 #endif
 
@@ -693,14 +693,14 @@ bool CGraphics::Startup(const COsContext& osContext, uint fifoSize, void* fifoBa
   ConfigureFrameBuffer(osContext);
 #endif
   for (int i = 0; i < ARRAY_SIZE(mTexRegions); ++i) {
-    GXInitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K, 0x80000 + 0x8000 * i,
+    CGX::InitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K, 0x80000 + 0x8000 * i,
                          GX_TEXCACHE_32K);
   }
   for (int i = 0; i < ARRAY_SIZE(mTexRegionsCI); ++i) {
-    GXInitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
+    CGX::InitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
                          (9 + 2 * i) << 15, GX_TEXCACHE_32K);
   }
-  mGXDefaultTexRegionCallback = GXSetTexRegionCallback(TexRegionCallback);
+  mGXDefaultTexRegionCallback = CGX::SetTexRegionCallback(TexRegionCallback);
 #if RSTL_KYOTO_GRAPHICS_ARENA
   mSpareBufferSize = sSpareFrameBufferSize;
 #else
@@ -720,13 +720,13 @@ GXTexRegion* CGraphics::TexRegionCallback(const GXTexObj* obj, GXTexMapID id) {
 #else
   static signed char nextTexRgn = 0;
   static signed char nextTexRgnCI = 0;
-  const GXTexFmt fmt = GXGetTexObjFmt(obj);
+  const GXTexFmt fmt = CGX::GetTexObjFmt(obj);
 #endif
 #if RSTL_PRIME1
   if (id == GX_TEXMAP7) {
     return &mTexRegions[0];
   } else {
-    GXTexFmt fmt = GXGetTexObjFmt(obj);
+    GXTexFmt fmt = CGX::GetTexObjFmt(obj);
     if (fmt != GX_TF_C4 && fmt != GX_TF_C8 && fmt != GX_TF_C14X2) {
       if (nextTexRgn == 0) {
         ++nextTexRgn;
@@ -780,9 +780,9 @@ void CGraphics::InitGraphicsVariables() {
 }
 
 void CGraphics::Shutdown() {
-  GXSetTexRegionCallback(mGXDefaultTexRegionCallback);
+  CGX::SetTexRegionCallback(mGXDefaultTexRegionCallback);
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
-  GXSetDrawSyncCallback(nullptr);
+  CGX::SetDrawSyncCallback(nullptr);
 #endif
 #if RSTL_KYOTO_GRAPHICS_ARENA
   CFrameDelayedKiller::StallAndFlushAllAllocations();
@@ -833,20 +833,20 @@ void CGraphics::ConfigureFrameBuffer(const COsContext& osContext) {
   mpCurrenFrameBuf = mpFrameBuf2;
   GXSetViewport(0.f, 0.f, static_cast< float >(mRenderModeObj.fbWidth),
                 static_cast< float >(mRenderModeObj.efbHeight), 0.f, 1.f);
-  GXSetScissor(0, 0, mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
-  GXSetDispCopySrc(0, 0, mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
-  GXSetDispCopyDst(mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
-  GXSetDispCopyYScale(static_cast< float >(mRenderModeObj.xfbHeight) / mRenderModeObj.efbHeight);
+  CGX::SetScissor(0, 0, mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
+  CGX::SetDispCopySrc(0, 0, mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
+  CGX::SetDispCopyDst(mRenderModeObj.fbWidth, mRenderModeObj.efbHeight);
+  CGX::SetDispCopyYScale(static_cast< float >(mRenderModeObj.xfbHeight) / mRenderModeObj.efbHeight);
 
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_ENABLE,
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_ENABLE,
                   mRenderModeObj.vfilter);
   if (mRenderModeObj.aa) {
-    GXSetPixelFmt(GX_PF_RGB565_Z16, GX_ZC_LINEAR);
+    CGX::SetPixelFmt(GX_PF_RGB565_Z16, GX_ZC_LINEAR);
   } else {
-    GXSetPixelFmt(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
+    CGX::SetPixelFmt(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
   }
-  GXSetDispCopyGamma(GX_GM_1_0);
-  GXCopyDisp(mpCurrenFrameBuf, true);
+  CGX::SetDispCopyGamma(GX_GM_1_0);
+  CGX::CopyDisp(mpCurrenFrameBuf, true);
   VIFlush();
   VIWaitForRetrace();
   VIWaitForRetrace();
@@ -1022,19 +1022,19 @@ void CGraphics::LoadLight(ERglLight light, const CLight& info) {
   case kLT_Spot: {
     MTXMultVec(mCameraMtx, reinterpret_cast< VecPtr >(&pos), reinterpret_cast< VecPtr >(&pos));
     GXLightObj* obj = &mLightObj[light];
-    GXInitLightPos(obj, pos.GetX(), pos.GetY(), pos.GetZ());
+    CGX::InitLightPos(obj, pos.GetX(), pos.GetY(), pos.GetZ());
     MTXMultVecSR(mCameraMtx, reinterpret_cast< VecPtr >(&dir), reinterpret_cast< VecPtr >(&dir));
-    GXInitLightDir(obj, dir.GetX(), dir.GetY(), dir.GetZ());
-    GXInitLightAttn(obj, 1.f, 0.f, 0.f, info.GetAttenuationConstant(), info.GetAttenuationLinear(),
+    CGX::InitLightDir(obj, dir.GetX(), dir.GetY(), dir.GetZ());
+    CGX::InitLightAttn(obj, 1.f, 0.f, 0.f, info.GetAttenuationConstant(), info.GetAttenuationLinear(),
                     info.GetAttenuationQuadratic());
-    GXInitLightSpot(obj, info.GetSpotCutoff(), GX_SP_COS2);
+    CGX::InitLightSpot(obj, info.GetSpotCutoff(), GX_SP_COS2);
     break;
   }
   case kLT_Point:
   case kLT_LocalAmbient: {
     MTXMultVec(mCameraMtx, reinterpret_cast< VecPtr >(&pos), reinterpret_cast< VecPtr >(&pos));
-    GXInitLightPos(&mLightObj[light], pos.GetX(), pos.GetY(), pos.GetZ());
-    GXInitLightAttn(&mLightObj[light], 1.f, 0.f, 0.f, info.GetAttenuationConstant(),
+    CGX::InitLightPos(&mLightObj[light], pos.GetX(), pos.GetY(), pos.GetZ());
+    CGX::InitLightAttn(&mLightObj[light], 1.f, 0.f, 0.f, info.GetAttenuationConstant(),
                     info.GetAttenuationLinear(), info.GetAttenuationQuadratic());
     break;
   }
@@ -1043,7 +1043,7 @@ void CGraphics::LoadLight(ERglLight light, const CLight& info) {
     dir = -dir;
     GXInitLightPos(&mLightObj[light], dir.GetX() * 1048576.f, dir.GetY() * 1048576.f,
                    dir.GetZ() * 1048576.f);
-    GXInitLightAttn(&mLightObj[light], 1.f, 0.f, 0.f, 1.f, 0.f, 0.f);
+    CGX::InitLightAttn(&mLightObj[light], 1.f, 0.f, 0.f, 1.f, 0.f, 0.f);
     break;
   }
   case kLT_Custom:
@@ -1053,10 +1053,10 @@ void CGraphics::LoadLight(ERglLight light, const CLight& info) {
   {
     MTXMultVec(mCameraMtx, reinterpret_cast< VecPtr >(&pos), reinterpret_cast< VecPtr >(&pos));
     GXLightObj* obj = &mLightObj[light];
-    GXInitLightPos(obj, pos.GetX(), pos.GetY(), pos.GetZ());
+    CGX::InitLightPos(obj, pos.GetX(), pos.GetY(), pos.GetZ());
     MTXMultVecSR(mCameraMtx, reinterpret_cast< VecPtr >(&dir), reinterpret_cast< VecPtr >(&dir));
-    GXInitLightDir(obj, dir.GetX(), dir.GetY(), dir.GetZ());
-    GXInitLightAttn(obj, info.GetAngleAttenuationConstant(), info.GetAngleAttenuationLinear(),
+    CGX::InitLightDir(obj, dir.GetX(), dir.GetY(), dir.GetZ());
+    CGX::InitLightAttn(obj, info.GetAngleAttenuationConstant(), info.GetAngleAttenuationLinear(),
                     info.GetAngleAttenuationQuadratic(), info.GetAttenuationConstant(),
                     info.GetAttenuationLinear(), info.GetAttenuationQuadratic());
     break;
@@ -1067,11 +1067,11 @@ void CGraphics::LoadLight(ERglLight light, const CLight& info) {
 
 #if RSTL_KYOTO_LIGHT_CORRUPTION
   CColor color = info.GetProcessedColor();
-  GXInitLightColor(&mLightObj[light], color.GetGXColor());
+  CGX::InitLightColor(&mLightObj[light], color.GetGXColor());
 #else
-  GXInitLightColor(&mLightObj[light], info.GetColor().GetGXColor());
+  CGX::InitLightColor(&mLightObj[light], info.GetColor().GetGXColor());
 #endif
-  GXLoadLightObjImm(&mLightObj[light], lightId);
+  CGX::LoadLightObjImm(&mLightObj[light], lightId);
   mLightTypes[light] = info.GetType();
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
   if (previousAlphaMask != mAlphaLightMask) {
@@ -1151,7 +1151,7 @@ void CGraphics::SetViewMatrix() {
 #if RSTL_PRIME1
   Mtx nrmMtx;
   MTXInvXpose(mGxModelView, nrmMtx);
-  GXLoadNrmMtxImm(nrmMtx, GX_PNMTX0);
+  CGX::LoadNrmMtxImmUncached(nrmMtx, GX_PNMTX0);
 #else
   if (mUseNormalMatrix) {
     MTXInvXpose(mGxModelView, mGxModelViewInvXpose);
@@ -1429,7 +1429,7 @@ CMatrix4f CGraphics::CalculateCenteredOrthographicMatrix(float width, float heig
 
 void CGraphics::SetScissor(int left, int bottom, int width, int height) {
   IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
-  GXSetScissor(left, mRenderModeObj.efbHeight - (bottom + height), width, height);
+  CGX::SetScissor(left, mRenderModeObj.efbHeight - (bottom + height), width, height);
 }
 
 void CGraphics::SetAmbientColor(const CColor& color) {
@@ -1440,19 +1440,19 @@ void CGraphics::SetAmbientColor(const CColor& color) {
 void CGraphics::SetCopyClear(const CColor& color, float depth) {
   mClearColor = color;
   mClearDepthValue = static_cast< u32 >(depth * GX_MAX_Z24);
-  GXSetCopyClear(color.GetGXColor(), mClearDepthValue);
+  CGX::SetCopyClear(color.GetGXColor(), mClearDepthValue);
 }
 
 void CGraphics::SetClearColor(const CColor& color) {
   mClearColor = color;
-  GXSetCopyClear(mClearColor.GetGXColor(), mClearDepthValue);
+  CGX::SetCopyClear(mClearColor.GetGXColor(), mClearDepthValue);
 }
 
 CColor CGraphics::GetClearColor() { return mClearColor; }
 
 void CGraphics::ClearBackAndDepthBuffers() {
   IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
-  GXInvalidateTexAll();
+  CGX::InvalidateTexAll();
   if (mRenderModeObj.field_rendering) {
     GXSetViewportJitter(0.f, 0.f, static_cast< float >(mRenderModeObj.fbWidth),
                         static_cast< float >(mRenderModeObj.xfbHeight), 0.f, 1.f, VIGetNextField());
@@ -1460,7 +1460,7 @@ void CGraphics::ClearBackAndDepthBuffers() {
     GXSetViewport(0.f, 0.f, static_cast< float >(mRenderModeObj.fbWidth),
                   static_cast< float >(mRenderModeObj.xfbHeight), 0.f, 1.f);
   }
-  GXInvalidateVtxCache();
+  CGX::InvalidateVtxCache();
 }
 
 static const GXVtxDescList skPosColorTexDirect[] = {
@@ -1481,7 +1481,7 @@ void CGraphics::SwapBuffers() {
   if (IS_TARGET_PC) {
     mFlippingState = 0;
   } else {
-    GXDisableBreakPt();
+    CGX::DisableBreakPt();
     mFlippingState = 1;
   }
 }
@@ -1511,18 +1511,18 @@ void CGraphics::VideoPreCallback(u32 retraceCount) {
   static u32 lastOverflowCount = 0;
   GXBool overHighWaterMark;
   GXBool ignored;
-  GXGetGPStatus(&overHighWaterMark, &ignored, &ignored, &ignored, &ignored);
-  const u32 overflowCount = GXGetOverflowCount();
+  CGX::GetGPStatus(&overHighWaterMark, &ignored, &ignored, &ignored, &ignored);
+  const u32 overflowCount = CGX::GetOverflowCount();
   if (overHighWaterMark && lastOverflowCount == overflowCount) {
     if (++stalledRetraces >= RSTL_KYOTO_GRAPHICS_STALLED_RETRACE_LIMIT) {
-      GXAbortFrame();
-      OSResumeThread(GXGetCurrentGXThread());
+      CGX::AbortFrame();
+      OSResumeThread(CGX::GetCurrentGXThread());
       GXFifoObj fifo;
-      GXInitFifoBase(&fifo, mpFifo, mFifoSize);
-      GXSetCPUFifo(&fifo);
-      GXSetGPFifo(&fifo);
-      GXSetCPUFifo(mpFifoObj);
-      GXSetGPFifo(mpFifoObj);
+      CGX::InitFifoBase(&fifo, mpFifo, mFifoSize);
+      CGX::SetCPUFifo(&fifo);
+      CGX::SetGPFifo(&fifo);
+      CGX::SetCPUFifo(mpFifoObj);
+      CGX::SetGPFifo(mpFifoObj);
 #if RSTL_KYOTO_DEBUG_BUILD
       rs_debugger_printf("** GFX HANG ** Aborted frame in retrace interrupt\n");
 #endif
@@ -1557,7 +1557,7 @@ static void DrawEndSceneTriangles(const CViewport& viewport) {
   Mtx projection;
   MTXOrtho(projection, viewport.mHeight / 2, -viewport.mHeight / 2, -viewport.mWidth / 2,
            viewport.mWidth / 2, -1.f, -10.f);
-  GXSetProjection(projection, GX_ORTHOGRAPHIC);
+  CGX::SetProjection(projection, GX_ORTHOGRAPHIC);
   Mtx model;
   MTXIdentity(model);
   CGX::LoadPosMtxImm(model, GX_PNMTX0);
@@ -1565,15 +1565,15 @@ static void DrawEndSceneTriangles(const CViewport& viewport) {
   CGX::SetVtxDescv(skPosColorTexDirect);
   CGX::Begin(GX_TRIANGLES, GX_VTXFMT0, 288);
   for (int i = 96; i != 0; --i) {
-    GXPosition3f32(0.f, 1.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
-    GXPosition3f32(0.f, 0.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
-    GXPosition3f32(1.f, 0.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(0.f, 1.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(0.f, 0.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(1.f, 0.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
   }
   CGX::End();
 }
@@ -1582,7 +1582,7 @@ static void DrawEndSceneTriangles(const CViewport& viewport) {
 void CGraphics::EndScene() {
 #if IS_TARGET_PC
   CGX::SetZMode(true, GX_LEQUAL, RSTL_PRIME1);
-  GXCopyDisp(mpCurrenFrameBuf, mIsBeginSceneClearFb ? GX_TRUE : GX_FALSE);
+  CGX::CopyDisp(mpCurrenFrameBuf, mIsBeginSceneClearFb ? GX_TRUE : GX_FALSE);
 
   const float elapsed = sFPSTimer.GetElapsedTime();
   mLastFramesPerSecond = mFramesPerSecond;
@@ -1605,7 +1605,7 @@ void CGraphics::EndScene() {
   volatile bool& aborted = const_cast< volatile bool& >(sGXAborted);
   const OSTime start = OSGetTime();
   if (sGXAborted) {
-    GXAbortFrame();
+    CGX::AbortFrame();
     RS_DEBUGGER_PRINT("*** GFX HANG *** Hang outside of EndScene\n");
   } else {
     CStopwatch waitTimer;
@@ -1613,7 +1613,7 @@ void CGraphics::EndScene() {
       OSYieldThread();
       if (OSTicksToMilliseconds(OSGetTime() - start) > 250) {
         const bool interrupts = OSDisableInterrupts();
-        GXAbortFrame();
+        CGX::AbortFrame();
         aborted = true;
         RS_DEBUGGER_PRINT("*** GFX HANG *** Hang inside EndScene\n");
         OSRestoreInterrupts(interrupts);
@@ -1628,7 +1628,7 @@ void CGraphics::EndScene() {
     RS_DEBUGGER_PRINT("*** GFX HANG *** Hang working around!\n");
     mNumBreakpointsWaiting = 0;
     aborted = false;
-    mpFifoObj = GXInit(mpFifo, mFifoSize);
+    mpFifoObj = CGX::Init(mpFifo, mFifoSize);
     InitGraphicsFifo(mpFifoObj, mpFifo, mFifoSize);
     SetDefaultVtxAttrFmt();
     CGX::ResetGXStatesFull();
@@ -1645,23 +1645,23 @@ void CGraphics::EndScene() {
   Mtx projection;
   MTXOrtho(projection, mViewport.mHeight / 2, -mViewport.mHeight / 2, -mViewport.mWidth / 2,
            mViewport.mWidth / 2, -1.f, -10.f);
-  GXSetProjection(projection, GX_ORTHOGRAPHIC);
+  CGX::SetProjection(projection, GX_ORTHOGRAPHIC);
   Mtx model;
   MTXIdentity(model);
-  GXLoadPosMtxImm(model, GX_PNMTX0);
+  CGX::LoadPosMtxImmUncached(model, GX_PNMTX0);
   CGX::SetZMode(true, GX_LEQUAL, false);
   CGX::SetVtxDescv(skPosColorTexDirect);
   CGX::Begin(GX_TRIANGLES, GX_VTXFMT0, 288);
   for (int i = 96; i != 0; --i) {
-    GXPosition3f32(0.f, 1.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
-    GXPosition3f32(0.f, 0.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
-    GXPosition3f32(1.f, 0.f, 1.f);
-    GXColor1u32(0);
-    GXTexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(0.f, 1.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(0.f, 0.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
+    CGX::Position3f32(1.f, 0.f, 1.f);
+    CGX::Color1u32(0);
+    CGX::TexCoord2f32(0.f, 0.f);
   }
   CGX::End();
 #endif
@@ -1687,29 +1687,29 @@ void CGraphics::EndScene() {
   }
 #endif
 #if RSTL_PRIME1
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, true, vfilter);
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, true, vfilter);
 #else
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_TRUE, adjustedFilter);
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_TRUE, adjustedFilter);
 #endif
 
-  GXCopyDisp(frameBuf, mIsBeginSceneClearFb ? GX_TRUE : GX_FALSE);
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern,
+  CGX::CopyDisp(frameBuf, mIsBeginSceneClearFb ? GX_TRUE : GX_FALSE);
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern,
                   mUseVideoFilter ? GX_ENABLE : GX_DISABLE, mRenderModeObj.vfilter);
-  GXSetBreakPtCallback(SwapBuffers);
+  CGX::SetBreakPtCallback(SwapBuffers);
   VISetPreRetraceCallback(VideoPreCallback);
   VISetPostRetraceCallback(VideoPostCallback);
-  GXFlush();
+  CGX::Flush();
   void* readPtr;
   void* writePtr;
 #if RSTL_KYOTO_FIFO_COPY
   GXFifoObj gpFifo;
-  GXGetGPFifo(&gpFifo);
-  GXGetFifoPtrs(&gpFifo, &readPtr, &writePtr);
+  CGX::GetGPFifo(&gpFifo);
+  CGX::GetFifoPtrs(&gpFifo, &readPtr, &writePtr);
 #else
-  GXFifoObj* fifo = GXGetGPFifo();
-  GXGetFifoPtrs(fifo, &readPtr, &writePtr);
+  GXFifoObj* fifo = CGX::GetGPFifo();
+  CGX::GetFifoPtrs(fifo, &readPtr, &writePtr);
 #endif
-  GXEnableBreakPt(writePtr);
+  CGX::EnableBreakPt(writePtr);
 #endif
   mLastFrameUsedAbove = mInterruptLastFrameUsedAbove;
   ++mFrameCounter;
@@ -1723,7 +1723,7 @@ void CGraphics::SetDepthWriteMode(const bool test, ERglEnum comp, const bool wri
 
 void CGraphics::SetCullMode(ERglCullMode cullMode) {
   mCullMode = cullMode;
-  GXSetCullMode(static_cast< GXCullMode >(cullMode));
+  CGX::SetCullMode(static_cast< GXCullMode >(cullMode));
 }
 
 void CGraphics::SetBlendMode(ERglBlendMode mode, ERglBlendFactor src, ERglBlendFactor dst,
@@ -1749,11 +1749,11 @@ void CGraphics::Render2D(const CTexture& tex, int x, int y, int w, int h, const 
   Mtx44 proj;
   MTXOrtho(proj, mViewport.mHeight / 2, -mViewport.mHeight / 2, -mViewport.mWidth / 2,
            mViewport.mWidth / 2, -1.f, -10.f);
-  GXSetProjection(proj, GX_ORTHOGRAPHIC);
+  CGX::SetProjection(proj, GX_ORTHOGRAPHIC);
   uint c = col.GetColor_u32();
   Mtx mtx;
   MTXIdentity(mtx);
-  GXLoadPosMtxImm(mtx, GX_PNMTX0);
+  CGX::LoadPosMtxImmUncached(mtx, GX_PNMTX0);
   float x2, y2, x1, y1;
   x1 = x - mViewport.mWidth / 2;
   y1 = y - mViewport.mHeight / 2;
@@ -1771,18 +1771,18 @@ void CGraphics::Render2D(const CTexture& tex, int x, int y, int w, int h, const 
   tex.Load(GX_TEXMAP0, CTexture::kCM_Repeat);
   // Draw
   CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
-  GXPosition3f32(x1, y1, 1.f);
-  GXColor1u32(c);
-  GXTexCoord2f32(0.f, 0.f);
-  GXPosition3f32(x2, y1, 1.f);
-  GXColor1u32(c);
-  GXTexCoord2f32(1.f, 0.f);
-  GXPosition3f32(x1, y2, 1.f);
-  GXColor1u32(c);
-  GXTexCoord2f32(0.f, 1.f);
-  GXPosition3f32(x2, y2, 1.f);
-  GXColor1u32(c);
-  GXTexCoord2f32(1.f, 1.f);
+  CGX::Position3f32(x1, y1, 1.f);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(0.f, 0.f);
+  CGX::Position3f32(x2, y1, 1.f);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(1.f, 0.f);
+  CGX::Position3f32(x1, y2, 1.f);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(0.f, 1.f);
+  CGX::Position3f32(x2, y2, 1.f);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(1.f, 1.f);
   CGX::End();
   // Restore state
   if (mLightsWereOn != 0) {
@@ -1803,7 +1803,7 @@ void CGraphics::Render2D(const CTexture* tex, int x, int y, int w, int h, const 
   Mtx44 proj;
   MTXOrtho(proj, mViewport.mHeight / 2, -mViewport.mHeight / 2, -mViewport.mWidth / 2,
            mViewport.mWidth / 2, -1.f, -10.f);
-  GXSetProjection(proj, GX_ORTHOGRAPHIC);
+  CGX::SetProjection(proj, GX_ORTHOGRAPHIC);
   uint c = col.GetColor_u32();
 
   Mtx mtx;
@@ -1841,18 +1841,18 @@ void CGraphics::Render2D(const CTexture* tex, int x, int y, int w, int h, const 
   // Draw
   CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
   float depth = 1.f;
-  GXPosition3f32(x1, y1, depth);
-  GXColor1u32(c);
-  GXTexCoord2f32(0.f, 0.f);
-  GXPosition3f32(x2, y1, depth);
-  GXColor1u32(c);
-  GXTexCoord2f32(1.f, 0.f);
-  GXPosition3f32(x1, y2, depth);
-  GXColor1u32(c);
-  GXTexCoord2f32(0.f, 1.f);
-  GXPosition3f32(x2, y2, depth);
-  GXColor1u32(c);
-  GXTexCoord2f32(1.f, 1.f);
+  CGX::Position3f32(x1, y1, depth);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(0.f, 0.f);
+  CGX::Position3f32(x2, y1, depth);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(1.f, 0.f);
+  CGX::Position3f32(x1, y2, depth);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(0.f, 1.f);
+  CGX::Position3f32(x2, y2, depth);
+  CGX::Color1u32(c);
+  CGX::TexCoord2f32(1.f, 1.f);
   CGX::End();
 
   // Restore state
@@ -1875,10 +1875,10 @@ bool CGraphics::BeginRender2D(const CTexture& tex) {
   Mtx44 proj;
   MTXOrtho(proj, mViewport.mHeight / 2, -mViewport.mHeight / 2, -mViewport.mWidth / 2,
            mViewport.mWidth / 2, -1.f, -10.f);
-  GXSetProjection(proj, GX_ORTHOGRAPHIC);
+  CGX::SetProjection(proj, GX_ORTHOGRAPHIC);
   Mtx mtx;
   MTXIdentity(mtx);
-  GXLoadPosMtxImm(mtx, GX_PNMTX0);
+  CGX::LoadPosMtxImmUncached(mtx, GX_PNMTX0);
   mLightsWereOn = mLightActive;
   DisableAllLights();
   CGX::SetVtxDescv(skPosColorTexDirect);
@@ -1900,18 +1900,18 @@ void CGraphics::DoRender2D(const CTexture& tex, int x, int y, int srcX, int srcY
   const ERglCullMode cullMode = mCullMode;
   SetCullMode(kCM_None);
   CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
-  GXPosition3f32(x0, y0, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(u0, v1);
-  GXPosition3f32(x0 + w, y0, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(u1, v1);
-  GXPosition3f32(x0, y0 + h, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(u0, v0);
-  GXPosition3f32(x0 + w, y0 + h, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(u1, v0);
+  CGX::Position3f32(x0, y0, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(u0, v1);
+  CGX::Position3f32(x0 + w, y0, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(u1, v1);
+  CGX::Position3f32(x0, y0 + h, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(u0, v0);
+  CGX::Position3f32(x0 + w, y0 + h, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(u1, v0);
   CGX::End();
   SetCullMode(cullMode);
 }
@@ -1941,18 +1941,18 @@ void CGraphics::DoRender2D(const CTexture& tex, int x, int y, int texX, int texY
   const float y2 = y1 + h;
 
   CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
-  GXPosition3f32(x1, y1, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(s0, t1);
-  GXPosition3f32(x2, y1, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(s1, t1);
-  GXPosition3f32(x1, y2, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(s0, t0);
-  GXPosition3f32(x2, y2, 1.f);
-  GXColor1u32(col.GetColor_u32());
-  GXTexCoord2f32(s1, t0);
+  CGX::Position3f32(x1, y1, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(s0, t1);
+  CGX::Position3f32(x2, y1, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(s1, t1);
+  CGX::Position3f32(x1, y2, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(s0, t0);
+  CGX::Position3f32(x2, y2, 1.f);
+  CGX::Color1u32(col.GetColor_u32());
+  CGX::TexCoord2f32(s1, t0);
   CGX::End();
 }
 #endif
@@ -2312,61 +2312,61 @@ void CGraphics::FullRenderWithVertexDelay() {
   switch (vtxDescr.mStreamFlags) {
   case 0:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
       DelayStreamVertex();
     }
     break;
   case kHasNormals:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXNormal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Normal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
       DelayStreamVertex();
     }
     break;
   case kHasColor:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Color1u32(clrBuffer[i]);
       DelayStreamVertex();
     }
     break;
   case kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXTexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::TexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
       DelayStreamVertex();
     }
     break;
   case kHasNormals | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXNormal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
-      GXTexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Normal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
+      CGX::TexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
       DelayStreamVertex();
     }
     break;
   case kHasNormals | kHasColor:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXNormal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Normal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
+      CGX::Color1u32(clrBuffer[i]);
       DelayStreamVertex();
     }
     break;
   case kHasColor | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXColor1u32(clrBuffer[i]);
-      GXTexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Color1u32(clrBuffer[i]);
+      CGX::TexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
       DelayStreamVertex();
     }
     break;
   case kHasNormals | kHasColor | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
-      GXPosition3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
-      GXNormal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
-      GXColor1u32(clrBuffer[i]);
-      GXTexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
+      CGX::Position3f32(vtxBuffer[i].x, vtxBuffer[i].y, vtxBuffer[i].z);
+      CGX::Normal3f32(nrmBuffer[i].x, nrmBuffer[i].y, nrmBuffer[i].z);
+      CGX::Color1u32(clrBuffer[i]);
+      CGX::TexCoord2f32(txtBuffer0[i].x, txtBuffer0[i].y);
       DelayStreamVertex();
     }
     break;
@@ -2383,84 +2383,84 @@ void CGraphics::FullRender() {
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
     }
     break;
   case kHasNormals:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
       const Vec& nrm = nrmBuffer[i];
 
-      GXNormal3f32(nrm.x, nrm.y, nrm.z);
+      CGX::Normal3f32(nrm.x, nrm.y, nrm.z);
     }
     break;
   case kHasColor:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Color1u32(clrBuffer[i]);
     }
     break;
   case kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
       const STextureCoordinate& uv = txtBuffer0[i];
 
-      GXTexCoord2f32(uv.x, uv.y);
+      CGX::TexCoord2f32(uv.x, uv.y);
     }
     break;
   case kHasNormals | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
       const Vec& nrm = nrmBuffer[i];
 
-      GXNormal3f32(nrm.x, nrm.y, nrm.z);
+      CGX::Normal3f32(nrm.x, nrm.y, nrm.z);
       const STextureCoordinate& uv = txtBuffer0[i];
 
-      GXTexCoord2f32(uv.x, uv.y);
+      CGX::TexCoord2f32(uv.x, uv.y);
     }
     break;
   case kHasNormals | kHasColor:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
       const Vec& nrm = nrmBuffer[i];
 
-      GXNormal3f32(nrm.x, nrm.y, nrm.z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Normal3f32(nrm.x, nrm.y, nrm.z);
+      CGX::Color1u32(clrBuffer[i]);
     }
     break;
   case kHasColor | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Color1u32(clrBuffer[i]);
       const STextureCoordinate& uv = txtBuffer0[i];
 
-      GXTexCoord2f32(uv.x, uv.y);
+      CGX::TexCoord2f32(uv.x, uv.y);
     }
     break;
   case kHasNormals | kHasColor | kHasTexture:
     for (int i = 0; i < mNumPrimitives; i++) {
       const Vec& vtx = vtxBuffer[i];
 
-      GXPosition3f32(vtx.x, vtx.y, vtx.z);
+      CGX::Position3f32(vtx.x, vtx.y, vtx.z);
       const Vec& nrm = nrmBuffer[i];
 
-      GXNormal3f32(nrm.x, nrm.y, nrm.z);
-      GXColor1u32(clrBuffer[i]);
+      CGX::Normal3f32(nrm.x, nrm.y, nrm.z);
+      CGX::Color1u32(clrBuffer[i]);
       const STextureCoordinate& uv = txtBuffer0[i];
 
-      GXTexCoord2f32(uv.x, uv.y);
+      CGX::TexCoord2f32(uv.x, uv.y);
     }
     break;
   default:
@@ -2571,12 +2571,12 @@ void CGraphics::LoadDolphinSpareTexture(int width, int height, GXTexFmt fmt,
   GXTexObj texObj;
   GXInitTexObj(&texObj, data != nullptr ? data : mpSpareBuffer, width, height, fmt, GX_CLAMP,
                GX_CLAMP, GX_DISABLE);
-  GXInitTexObjLOD(&texObj, filter, filter, 0.f, 0.f, 0.f, GX_DISABLE, GX_DISABLE, GX_ANISO_1);
-  GXLoadTexObj(&texObj, texId);
-  IF_TARGET_PC(GXDestroyTexObj(&texObj));
+  CGX::InitTexObjLOD(&texObj, filter, filter, 0.f, 0.f, 0.f, GX_DISABLE, GX_DISABLE, GX_ANISO_1);
+  CGX::LoadTexObj(&texObj, texId);
+  IF_TARGET_PC(CGX::DestroyTexObj(&texObj));
   CTexture::InvalidateTexmap(texId);
   if (texId == GX_TEXMAP7) {
-    GXInvalidateTexRegion(&mTexRegions[0]);
+    CGX::InvalidateTexRegion(&mTexRegions[0]);
   }
 }
 
@@ -2593,15 +2593,15 @@ void CGraphics::LoadDolphinSpareTexture(int width, int height, GXCITexFmt fmt, G
   GXTexObj texObj;
   GXInitTexObjCI(&texObj, data != nullptr ? data : mpSpareBuffer, width, height, fmt, GX_CLAMP,
                  GX_CLAMP, GX_DISABLE, tlut);
-  GXInitTexObjLOD(&texObj, filter, filter, 0.f, 0.f, 0.f, GX_DISABLE, GX_DISABLE, GX_ANISO_1);
-  GXLoadTexObj(&texObj, texId);
-  IF_TARGET_PC(GXDestroyTexObj(&texObj));
+  CGX::InitTexObjLOD(&texObj, filter, filter, 0.f, 0.f, 0.f, GX_DISABLE, GX_DISABLE, GX_ANISO_1);
+  CGX::LoadTexObj(&texObj, texId);
+  IF_TARGET_PC(CGX::DestroyTexObj(&texObj));
   CTexture::InvalidateTexmap(texId);
   if (texId == GX_TEXMAP7) {
 #if RSTL_PRIME1
-    GXInvalidateTexRegion(&mTexRegions[0]);
+    CGX::InvalidateTexRegion(&mTexRegions[0]);
 #else
-    GXInvalidateTexRegion(&mTexRegionsCI[0]);
+    CGX::InvalidateTexRegion(&mTexRegionsCI[0]);
 #endif
   }
 }
@@ -2632,11 +2632,11 @@ void CGraphics::FlushProjection() {
   if (mProj.IsPerspective()) {
     Mtx44 mtx;
     MTXFrustum(mtx, top, bottom, left, right, near, far);
-    GXSetProjection(mtx, GX_PERSPECTIVE);
+    CGX::SetProjection(mtx, GX_PERSPECTIVE);
   } else {
     Mtx44 mtx;
     MTXOrtho(mtx, top, bottom, left, right, near, far);
-    GXSetProjection(mtx, GX_ORTHOGRAPHIC);
+    CGX::SetProjection(mtx, GX_ORTHOGRAPHIC);
   }
 }
 
@@ -2830,7 +2830,7 @@ float CGraphics::GetFPS() {
 void CGraphics::SetUseVideoFilter(const bool b) {
   IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
   mUseVideoFilter = b;
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, b ? GX_ENABLE : GX_DISABLE,
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, static_cast< GXBool >(b ? GX_ENABLE : GX_DISABLE),
                   mRenderModeObj.vfilter);
 }
 
@@ -2891,7 +2891,7 @@ void CGraphics::SetProgressiveMode(bool progressive) {
     mRenderModeObj.xFBmode = VI_XFBMODE_DF;
     memcpy(mRenderModeObj.vfilter, IF_TARGET_PC_OR(metaforce::GetGXNtsc480IntDf()->vfilter, GXNtsc480IntDf.vfilter), 7);
   }
-  GXSetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_ENABLE,
+  CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_ENABLE,
                   mRenderModeObj.vfilter);
 
   VIConfigure(&mRenderModeObj);
@@ -3028,7 +3028,7 @@ CGraphicsSys::~CGraphicsSys() {
 
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
 void CGraphics::SDrawSyncState::Poll() {
-  ushort gotten = GXReadDrawSync();
+  ushort gotten = CGX::ReadDrawSync();
   if (gotten < mGotten) {
     mWrapped = false;
   }
@@ -3044,7 +3044,7 @@ u64 CGraphics::SDrawSyncState::IssueToken() {
     }
     if (OSTicksToMilliseconds(now - start) > 500) {
       CInterruptGuard guard;
-      ushort gotten = GXReadDrawSync();
+      ushort gotten = CGX::ReadDrawSync();
       RS_DEBUGGER_PRINT("******************************\n");
       RS_DEBUGGER_PRINT("** HACKED BREAK At token: %u, Last gotten: %u last issued: %u\n", gotten,
                         mGotten, mIssued);
@@ -3064,7 +3064,7 @@ u64 CGraphics::SDrawSyncState::IssueToken() {
     mBase += 0x10000;
   }
   mIssued = next;
-  GXSetDrawSync(next);
+  CGX::SetDrawSync(next);
   return mBase + static_cast< uint >(mIssued);
 }
 
@@ -3090,7 +3090,7 @@ rstl::auto_ptr< IConnection > CGraphics::ConnectDrawDoneCallback(TFunctor0 callb
 
 void CGraphics::SelectAlphaContext(int context) {
   if (sAlphaContexts[context].mAlphaUpdate != sAlphaContexts[mCurrentAlphaContext].mAlphaUpdate) {
-    GXSetAlphaUpdate(sAlphaContexts[context].mAlphaUpdate);
+    CGX::SetAlphaUpdate(sAlphaContexts[context].mAlphaUpdate);
   }
   CGX::SetDstAlpha(sAlphaContexts[context].mDstAlphaEnable,
                    sAlphaContexts[context].mDstAlphaEnable);
@@ -3104,7 +3104,7 @@ void CGraphics::DisableDestinationAlpha(int context) {
   if (mCurrentAlphaContext == context) {
     CGX::SetDstAlpha(false, 0);
     if (!sAlphaContexts[context].mAlphaUpdate) {
-      GXSetAlphaUpdate(true);
+      CGX::SetAlphaUpdate(true);
       sAlphaContexts[context].mAlphaUpdate = true;
     }
   }
@@ -3116,7 +3116,7 @@ void CGraphics::EnableDestinationAlpha(int context, uchar alpha) {
   if (mCurrentAlphaContext == context) {
     CGX::SetDstAlpha(true, alpha);
     if (!sAlphaContexts[context].mAlphaUpdate) {
-      GXSetAlphaUpdate(true);
+      CGX::SetAlphaUpdate(true);
       sAlphaContexts[context].mAlphaUpdate = true;
     }
   }
@@ -3126,7 +3126,7 @@ void CGraphics::DisableAlphaUpdate(int context) {
   if (sAlphaContexts[context].mAlphaUpdate) {
     sAlphaContexts[context].mAlphaUpdate = false;
     if (mCurrentAlphaContext == context) {
-      GXSetAlphaUpdate(false);
+      CGX::SetAlphaUpdate(false);
     }
   }
 }
@@ -3138,7 +3138,7 @@ CGraphics::SAlphaContextState& CGraphics::GetAlphaContextState(int context) {
 void CGraphics::RestoreAlphaContextState(int context, const SAlphaContextState& state) {
   if (context == mCurrentAlphaContext) {
     if (state.mAlphaUpdate != sAlphaContexts[context].mAlphaUpdate) {
-      GXSetAlphaUpdate(state.mAlphaUpdate);
+      CGX::SetAlphaUpdate(state.mAlphaUpdate);
     }
     CGX::SetDstAlpha(state.mDstAlphaEnable, state.mDstAlphaEnable);
   }

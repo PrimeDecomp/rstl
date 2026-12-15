@@ -45,10 +45,8 @@
 #include "dolphin/gx.h"
 
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-#define PARTICLE_VTX_ATTR_FMT CGX::SetVtxAttrFmt
 #define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (corruption)
 #else
-#define PARTICLE_VTX_ATTR_FMT GXSetVtxAttrFmt
 #define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (other)
 #endif
 
@@ -65,22 +63,7 @@ extern "C" float frsqrte(float);
 #define INVERSE_SQRT(x) CMath::FastInvSqrtF(x)
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-// NOTE: This is a hack, trying to figure out what causes the wack GX codegen in
-// CElementGen::RenderParticles. The `const CVector3f&` binding seems to help.
-#define GXPositionVector3f(in)                                                                     \
-  {                                                                                                \
-    const CVector3f& vec = (in);                                                                   \
-    GXPosition3f32(vec[0], vec[1], vec[2]);                                                        \
-  }
-#else
-
-#define GXPositionVector3f(in)                                                                     \
-  {                                                                                                \
-    GXPosition3f32(in.GetX(), in.GetY(), in.GetZ());                                               \
-  }
-
+#if !RSTL_PRIME1
 // Guessed names for the TU-local scale default and initialization guard.
 static const CVector3f skOneVector(1.f, 1.f, 1.f);
 static const double skTickTime = 1.0 / 60.0;
@@ -1992,24 +1975,24 @@ void CElementGen::RenderBasicParticlesNoRotTS(const CTransform4f& xf) const {
     float z = viewPos.GetZ() + halfSize;
     const uint color = particle.mColor.GetColor_u32();
 
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
     x -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
     z -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
     x += particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2028,21 +2011,21 @@ void CElementGen::RenderBasicParticlesRotTS(const CTransform4f& xf) const {
     const float sinPlusCos = sinT + cosT;
     const float sinMinusCos = sinT - cosT;
 
-    GXPosition3f32(x + sinPlusCos, y, z - sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x + sinPlusCos, y, z - sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
-    GXPosition3f32(x + sinMinusCos, y, z + sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x + sinMinusCos, y, z + sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
-    GXPosition3f32(x - sinPlusCos, y, z + sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x - sinPlusCos, y, z + sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
-    GXPosition3f32(x - sinMinusCos, y, z - sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x - sinMinusCos, y, z - sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2057,24 +2040,24 @@ void CElementGen::RenderBasicParticlesNoRotNoTS(const CTransform4f& xf) const {
     float z = viewPos.GetZ() + halfSize;
     const uint color = particle.mColor.GetColor_u32();
 
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
     x -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
     z -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
     x += particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2094,21 +2077,21 @@ void CElementGen::RenderBasicParticlesRotNoTS(const CTransform4f& xf) const {
     const float sinPlusCos = sinT + cosT;
     const float sinMinusCos = sinT - cosT;
 
-    GXPosition3f32(x + sinPlusCos, y, z - sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x + sinPlusCos, y, z - sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
-    GXPosition3f32(x + sinMinusCos, y, z + sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x + sinMinusCos, y, z + sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
-    GXPosition3f32(x - sinPlusCos, y, z + sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x - sinPlusCos, y, z + sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
-    GXPosition3f32(x - sinMinusCos, y, z - sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x - sinMinusCos, y, z - sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 #endif
@@ -2140,24 +2123,24 @@ void CElementGen::RenderBasicParticlesNoRotTSModulated(const CTransform4f& xf) c
 #endif
     float z = viewPos.GetZ() + halfSize;
 
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
     x -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
     z -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
     x += particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2198,21 +2181,21 @@ void CElementGen::RenderBasicParticlesRotTSModulated(const CTransform4f& xf) con
     const float z = viewPos.GetZ();
 #endif
 
-    GXPosition3f32(x + sinPlusCos, y, z - sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x + sinPlusCos, y, z - sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
-    GXPosition3f32(x + sinMinusCos, y, z + sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x + sinMinusCos, y, z + sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
-    GXPosition3f32(x - sinPlusCos, y, z + sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x - sinPlusCos, y, z + sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
-    GXPosition3f32(x - sinMinusCos, y, z - sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x - sinMinusCos, y, z - sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2238,24 +2221,24 @@ void CElementGen::RenderBasicParticlesNoRotNoTSModulated(const CTransform4f& xf)
     RSTL_ECHOES_CONST float y = viewPos.GetY();
     float z = viewPos.GetZ() + halfSize;
 
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
     x -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
     z -= particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
     x += particle.mLineLengthOrSize;
-    GXPosition3f32(x, y, z);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x, y, z);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2294,21 +2277,21 @@ void CElementGen::RenderBasicParticlesRotNoTSModulated(const CTransform4f& xf) c
     const float z = viewPos.GetZ();
 #endif
 
-    GXPosition3f32(x + sinPlusCos, y, z - sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0202);
+    CGX::Position3f32(x + sinPlusCos, y, z - sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0202);
 
-    GXPosition3f32(x + sinMinusCos, y, z + sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0002);
+    CGX::Position3f32(x + sinMinusCos, y, z + sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0002);
 
-    GXPosition3f32(x - sinPlusCos, y, z + sinMinusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0000);
+    CGX::Position3f32(x - sinPlusCos, y, z + sinMinusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0000);
 
-    GXPosition3f32(x - sinMinusCos, y, z - sinPlusCos);
-    GXColor1u32(color);
-    GXTexCoord1s16(0x0200);
+    CGX::Position3f32(x - sinMinusCos, y, z - sinPlusCos);
+    CGX::Color1u32(color);
+    CGX::TexCoord1s16(0x0200);
   }
 }
 
@@ -2553,7 +2536,7 @@ void CElementGen::RenderParticles() {
   GXTevStageID nextStage = GX_TEVSTAGE1;
   bool modulateAlpha = sEnableAlphaModulation;
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
 
@@ -2565,7 +2548,7 @@ void CElementGen::RenderParticles() {
       CGX::SetTevAlphaIn(nextStage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
       CGX::SetStandardTevColorAlphaOp(nextStage);
       CGX::SetTevOrder(nextStage, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-      GXSetTevSwapMode(nextStage, GX_TEV_SWAP0, GX_TEV_SWAP1);
+      CGX::SetTevSwapMode(nextStage, GX_TEV_SWAP0, GX_TEV_SWAP1);
       nextStage = static_cast< GXTevStageID >(nextStage + 1);
     }
   } else if (modulateAlpha) {
@@ -2575,7 +2558,7 @@ void CElementGen::RenderParticles() {
     CGX::SetTevAlphaIn(nextStage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
     CGX::SetStandardTevColorAlphaOp(nextStage);
     CGX::SetTevOrder(nextStage, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-    GXSetTevSwapMode(nextStage, GX_TEV_SWAP0, GX_TEV_SWAP1);
+    CGX::SetTevSwapMode(nextStage, GX_TEV_SWAP0, GX_TEV_SWAP1);
     nextStage = static_cast< GXTevStageID >(nextStage + 1);
   } else if (mAAPH) {
     CGraphics::SetDepthWriteMode(mZTest, kE_LEqual, false);
@@ -2596,12 +2579,12 @@ void CElementGen::RenderParticles() {
                    GX_AF_NONE);
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
 
-  GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-  GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
   if (constUVs) {
-    GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
+    CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
   } else {
-    GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   }
 #endif
 
@@ -2716,24 +2699,24 @@ void CElementGen::RenderParticles() {
             float y = viewPoint.GetY();
             float z = (particle.mLineLengthOrSize * 0.5f) + viewPoint.GetZ();
 
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMax);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 
             x -= particle.mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMax);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 
             z -= particle.mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMin);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 
             x += particle.mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMin);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
           } else {
             float halfSize = 0.5f * particle.mLineLengthOrSize;
             float theta = particle.mLineWidthOrRota * (M_PIF / 180.f);
@@ -2746,49 +2729,49 @@ void CElementGen::RenderParticles() {
             float negSinPlusCos = -sinT + cosT;
             float negCosMinusSin = -cosT - sinT;
 
-            GXPosition3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
                            cosMinusSin + viewPoint.GetZ());
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMax);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 
-            GXPosition3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
                            sinPlusCos + viewPoint.GetZ());
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMax);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 
-            GXPosition3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
+            CGX::Position3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
                            viewPoint.GetZ() - cosMinusSin);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMin);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 
-            GXPosition3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
                            negCosMinusSin + viewPoint.GetZ());
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMin);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
           }
         } else if (noRota) {
           float x = (particle.mLineLengthOrSize * 0.5f) + viewPoint.GetX();
           float y = viewPoint.GetY();
           float z = (particle.mLineLengthOrSize * 0.5f) + viewPoint.GetZ();
 
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0202);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0202);
 
           x -= particle.mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0002);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0002);
 
           z -= particle.mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0000);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0000);
 
           x += particle.mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0200);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0200);
         } else {
           float halfSize = 0.5f * particle.mLineLengthOrSize;
           float theta = particle.mLineWidthOrRota * (M_PIF / 180.f);
@@ -2802,21 +2785,21 @@ void CElementGen::RenderParticles() {
           float vpY = viewPoint.GetY();
           float vpZ = viewPoint.GetZ();
 
-          GXPosition3f32(vpX + sinPlusCos, vpY, vpZ - sinMinusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0202);
+          CGX::Position3f32(vpX + sinPlusCos, vpY, vpZ - sinMinusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0202);
 
-          GXPosition3f32(vpX + sinMinusCos, vpY, vpZ + sinPlusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0002);
+          CGX::Position3f32(vpX + sinMinusCos, vpY, vpZ + sinPlusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0002);
 
-          GXPosition3f32(vpX - sinPlusCos, vpY, vpZ + sinMinusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0000);
+          CGX::Position3f32(vpX - sinPlusCos, vpY, vpZ + sinMinusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0000);
 
-          GXPosition3f32(vpX - sinMinusCos, vpY, vpZ - sinPlusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0200);
+          CGX::Position3f32(vpX - sinMinusCos, vpY, vpZ - sinPlusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0200);
         }
       }
     } else {
@@ -2892,10 +2875,6 @@ void CElementGen::RenderParticles() {
           right = CVector3f::Cross(fore, fwd) * rota;
         }
 
-#if !RSTL_PRIME1
-        const CVector3f& vertex = pos;
-#endif
-
         if (!constUVs) {
           int partFrame = mCurFrame - particle->mStartFrame - 1;
           CParticleGlobals::SetParticleLifetime(particle->mEndFrame - particle->mStartFrame);
@@ -2906,47 +2885,49 @@ void CElementGen::RenderParticles() {
 #endif
           mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
 
+          const CVector3f& vertex = pos;
           pos += 0.5f * right;
           pos += 0.5f * fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord2f32(uvs.xMax, uvs.yMax);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 
           pos -= fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord2f32(uvs.xMin, uvs.yMax);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 
           pos -= right;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord2f32(uvs.xMin, uvs.yMin);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 
           pos += fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord2f32(uvs.xMax, uvs.yMin);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
         } else {
+          const CVector3f& vertex = pos;
           pos += 0.5f * right;
           pos += 0.5f * fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0202);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0202);
 
           pos -= fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0002);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0002);
 
           pos -= right;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0000);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0000);
 
           pos += fore;
-          GXPositionVector3f(pos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0200);
+          CGX::Position3f32(vertex[0], vertex[1], vertex[2]);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0200);
         }
       }
     }
@@ -2981,24 +2962,24 @@ void CElementGen::RenderParticles() {
             float y = viewPoint.GetY();
             float z = (0.5f * particle->mLineLengthOrSize) + viewPoint.GetZ();
 
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMax);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 
             x -= particle->mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMax);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 
             z -= particle->mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMin);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 
             x += particle->mLineLengthOrSize;
-            GXPosition3f32(x, y, z);
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMin);
+            CGX::Position3f32(x, y, z);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
           }
         } else {
           for (int j = 0; j < mbspVal; ++j) {
@@ -3016,29 +2997,29 @@ void CElementGen::RenderParticles() {
             float sinMinusCos = sinT - cosT;
             float cosMinusSin = cosT - sinT;
 
-            GXPosition3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
                            cosMinusSin + viewPoint.GetZ());
 
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMax);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 
-            GXPosition3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(),
                            sinPlusCos + viewPoint.GetZ());
 
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMax);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 
-            GXPosition3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
+            CGX::Position3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(),
                            viewPoint.GetZ() - cosMinusSin);
 
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMin, uvs.yMin);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 
-            GXPosition3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
+            CGX::Position3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(),
                            negCosMinusSin + viewPoint.GetZ());
 
-            GXColor1u32(color);
-            GXTexCoord2f32(uvs.xMax, uvs.yMin);
+            CGX::Color1u32(color);
+            CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
           }
         }
       } else if (noRota) {
@@ -3049,24 +3030,24 @@ void CElementGen::RenderParticles() {
           float y = viewPoint.GetY();
           float z = (0.5f * particle->mLineLengthOrSize) + viewPoint.GetZ();
 
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0202);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0202);
 
           x -= particle->mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0002);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0002);
 
           z -= particle->mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0000);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0000);
 
           x += particle->mLineLengthOrSize;
-          GXPosition3f32(x, y, z);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0200);
+          CGX::Position3f32(x, y, z);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0200);
         }
       } else {
         for (int j = 0; j < mbspVal; ++j) {
@@ -3084,21 +3065,21 @@ void CElementGen::RenderParticles() {
           float vpY = viewPoint.GetY();
           float vpZ = viewPoint.GetZ();
 
-          GXPosition3f32(vpX + sinPlusCos, vpY, vpZ - sinMinusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0202);
+          CGX::Position3f32(vpX + sinPlusCos, vpY, vpZ - sinMinusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0202);
 
-          GXPosition3f32(vpX + sinMinusCos, vpY, vpZ + sinPlusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0002);
+          CGX::Position3f32(vpX + sinMinusCos, vpY, vpZ + sinPlusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0002);
 
-          GXPosition3f32(vpX - sinPlusCos, vpY, vpZ + sinMinusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0000);
+          CGX::Position3f32(vpX - sinPlusCos, vpY, vpZ + sinMinusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0000);
 
-          GXPosition3f32(vpX - sinMinusCos, vpY, vpZ - sinPlusCos);
-          GXColor1u32(color);
-          GXTexCoord1s16(0x0200);
+          CGX::Position3f32(vpX - sinMinusCos, vpY, vpZ - sinPlusCos);
+          CGX::Color1u32(color);
+          CGX::TexCoord1s16(0x0200);
         }
       }
     }
@@ -3107,12 +3088,12 @@ void CElementGen::RenderParticles() {
   CGX::End();
 #if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (modulateAlpha) {
-    GXSetTevSwapMode(static_cast< GXTevStageID >(nextStage - 1), GX_TEV_SWAP0, GX_TEV_SWAP0);
+    CGX::SetTevSwapMode(static_cast< GXTevStageID >(nextStage - 1), GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
 #endif
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
   CGraphics::SetCullMode(kCM_Front);
@@ -3204,12 +3185,12 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
     CGX::SetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_CPREV, GX_CC_APREV, GX_CC_ZERO);
     CGX::SetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
     CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE1);
-    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
+    CGX::SetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
     nStages = 2;
   }
 #if !RSTL_PRIME1
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
   CGX::SetNumTevStages(nStages);
@@ -3218,9 +3199,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
                    GX_AF_NONE);
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
 
-  GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-  GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-  GXSetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+  CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 #endif
 
   int totalParticles = 0;
@@ -3383,7 +3364,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
     if (!oriented) {
       if (packedUV) {
         packedUV = false;
-        PARTICLE_VTX_ATTR_FMT(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+        CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
       }
 #endif
 
@@ -3399,29 +3380,29 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #endif
 
 #if !RSTL_PRIME1
-      GXPosition3f32(viewPoint.GetX() + (sinT + cosT), viewPoint.GetY(),
+      CGX::Position3f32(viewPoint.GetX() + (sinT + cosT), viewPoint.GetY(),
                      viewPoint.GetZ() + (cosT - sinT));
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMax, uvs.yMax);
-      GXPosition3f32(viewPoint.GetX() + (sinT - cosT), viewPoint.GetY(),
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+      CGX::Position3f32(viewPoint.GetX() + (sinT - cosT), viewPoint.GetY(),
                      viewPoint.GetZ() + IF_PARTICLE_CORRUPTION_ELSE(sinT + cosT, cosT + sinT));
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMin, uvs.yMax);
-      GXPosition3f32(viewPoint.GetX() - (sinT + cosT), viewPoint.GetY(),
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+      CGX::Position3f32(viewPoint.GetX() - (sinT + cosT), viewPoint.GetY(),
                      viewPoint.GetZ() - (cosT - sinT));
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMin, uvs.yMin);
-      GXPosition3f32(viewPoint.GetX() + (-sinT + cosT), viewPoint.GetY(),
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+      CGX::Position3f32(viewPoint.GetX() + (-sinT + cosT), viewPoint.GetY(),
                      viewPoint.GetZ() + (-cosT - sinT));
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMax, uvs.yMin);
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
       CGX::End();
     } else {
       const uint color = CColor::Modulate(particle.mColor, modulationColor).GetColor_u32();
       const bool constantUV = genDesc->mTEXR && genDesc->mTEXR->HasConstantUV();
       if (constantUV && !packedUV) {
         packedUV = true;
-        PARTICLE_VTX_ATTR_FMT(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
+        CGX::SetVtxAttrFmt(GX_VTXFMT6, GX_VA_TEX0, GX_TEX_ST, GX_S8, 1);
       }
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
       int particleIdx = item.mPartIdx;
@@ -3483,7 +3464,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
     float negSinPlusCos = -sinT + cosT;
     float negCos = -cosT;
 
-    GXPosition3f32(sinPlusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
+    CGX::Position3f32(sinPlusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
                    cosMinusSin + item.mViewPoint.GetZ());
 #else
       const CVector3f& vertex = position;
@@ -3498,63 +3479,63 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
         gen->mLoadedGenDesc->mTEXR->GetValueUV(frame, uvs);
         position += 0.5f * width;
         position += 0.5f * length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
 #endif
 
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMax, uvs.yMax);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-    GXPosition3f32(sinMinusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
+    CGX::Position3f32(sinMinusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
                    sinPlusCos + item.mViewPoint.GetZ());
 #else
         position -= length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
 #endif
 
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMin, uvs.yMax);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-    GXPosition3f32(item.mViewPoint.GetX() - sinPlusCos, item.mViewPoint.GetY(),
+    CGX::Position3f32(item.mViewPoint.GetX() - sinPlusCos, item.mViewPoint.GetY(),
                    item.mViewPoint.GetZ() - cosMinusSin);
 #else
         position -= width;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
 #endif
 
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMin, uvs.yMin);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-    GXPosition3f32(negSinPlusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
+    CGX::Position3f32(negSinPlusCos + item.mViewPoint.GetX(), item.mViewPoint.GetY(),
                    (negCos - sinT) + item.mViewPoint.GetZ());
 #else
         position += length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
 #endif
 
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMax, uvs.yMin);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
 #if !RSTL_PRIME1
       } else {
         position += 0.5f * width;
         position += 0.5f * length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
-        GXColor1u32(color);
-        GXTexCoord1s16(0x0202);
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord1s16(0x0202);
         position -= length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
-        GXColor1u32(color);
-        GXTexCoord1s16(0x0002);
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord1s16(0x0002);
         position -= width;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
-        GXColor1u32(color);
-        GXTexCoord1s16(0x0000);
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord1s16(0x0000);
         position += length;
-        GXPosition3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
-        GXColor1u32(color);
-        GXTexCoord1s16(0x0200);
+        CGX::Position3f32(vertex.GetX(), vertex.GetY(), vertex.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord1s16(0x0200);
       }
 #endif
 
@@ -3566,12 +3547,12 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
 #if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (modulateAlpha) {
-    GXSetTevSwapMode(stage, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    CGX::SetTevSwapMode(stage, GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
 #endif
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
   CGraphics::SetCullMode(kCM_Front);
@@ -3588,7 +3569,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
   CGraphics::DisableAlphaUpdate(0);
 #else
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
 #endif
@@ -3668,8 +3649,8 @@ void CElementGen::RenderParticlesIndirectTexture() {
       {0.5f, 0.f, 0.f},
       {0.f, 0.5f, 0.f},
   };
-  GXSetIndTexMtx(GX_ITM_0, indMtx, 1);
-  GXSetIndTexOrder(GX_INDTEXSTAGE0, GX_TEXCOORD2, GX_TEXMAP2);
+  CGX::SetIndTexMtx(GX_ITM_0, indMtx, 1);
+  CGX::SetIndTexOrder(GX_INDTEXSTAGE0, GX_TEXCOORD2, GX_TEXMAP2);
 
   CGX::SetTevIndirect(GX_TEVSTAGE1, GX_INDTEXSTAGE0, GX_ITF_8, GX_ITB_STU, GX_ITM_0, GX_ITW_OFF,
                       GX_ITW_OFF, false, false, GX_ITBA_OFF);
@@ -3827,7 +3808,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
     }
     const int indScale = mLoadedGenDesc->mINDM ? 1 : 0;
     void* const dest = CGraphics::GetDolphinSpareBuffer();
-    GXSetTexCopySrc(static_cast< u16 >(clipRect.GetX()), static_cast< u16 >(clipRect.GetY()),
+    CGX::SetTexCopySrc(static_cast< u16 >(clipRect.GetX()), static_cast< u16 >(clipRect.GetY()),
                     static_cast< u16 >(clipRect.GetWidth()),
                     static_cast< u16 >(clipRect.GetHeight()));
     GXSetTexCopyDst(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
@@ -3844,21 +3825,21 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
     if (clipRect.IsValid()) {
       void* const dest = CGraphics::GetDolphinSpareBuffer();
-      GXSetTexCopySrc(static_cast< u16 >(clipRect.GetX()), static_cast< u16 >(clipRect.GetY()),
+      CGX::SetTexCopySrc(static_cast< u16 >(clipRect.GetX()), static_cast< u16 >(clipRect.GetY()),
                       static_cast< u16 >(clipRect.GetWidth()),
                       static_cast< u16 >(clipRect.GetHeight()));
-      GXSetTexCopyDst(static_cast< u16 >(clipRect.GetTexWidth()),
+      CGX::SetTexCopyDst(static_cast< u16 >(clipRect.GetTexWidth()),
                       static_cast< u16 >(clipRect.GetHeight()), GX_TF_RGB565, GX_FALSE);
 
       int bufSize = CGraphics::GetSpareBufferSize();
-      size_t texBufSize = GXGetTexBufferSize(clipRect.GetTexWidth(), clipRect.GetHeight(),
+      size_t texBufSize = CGX::GetTexBufferSize(clipRect.GetTexWidth(), clipRect.GetHeight(),
                                              GX_TF_RGB565, GX_FALSE, 0);
       if (texBufSize <= bufSize) {
         const bool useVideoFilter = CGraphics::GetUseVideoFilter();
         CGraphics::SetUseVideoFilter(false);
-        GXCopyTex(dest, GX_FALSE);
+        CGX::CopyTex(dest, GX_FALSE);
         CGraphics::SetUseVideoFilter(useVideoFilter);
-        GXPixModeSync();
+        CGX::PixModeSync();
 
         CGraphics::LoadDolphinSpareTexture(clipRect.GetTexWidth(), clipRect.GetHeight(),
                                            GX_TF_RGB565, NULL, CGraphics::kSpareBufferTexMapID);
@@ -3866,29 +3847,29 @@ void CElementGen::RenderParticlesIndirectTexture() {
         uint color = particle->mColor.GetColor_u32();
         CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
 
-        GXPosition3f32(size + viewPoint.GetX(), viewPoint.GetY(), size + viewPoint.GetZ());
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMax, uvs.yMax);
-        GXTexCoord2f32(clipRect.GetMaxU(), clipRect.GetMinV());
-        GXTexCoord2f32(uvsInd.xMax, uvsInd.yMax);
+        CGX::Position3f32(size + viewPoint.GetX(), viewPoint.GetY(), size + viewPoint.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+        CGX::TexCoord2f32(clipRect.GetMaxU(), clipRect.GetMinV());
+        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMax);
 
-        GXPosition3f32(viewPoint.GetX() - size, viewPoint.GetY(), size + viewPoint.GetZ());
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMin, uvs.yMax);
-        GXTexCoord2f32(clipRect.GetMinU(), clipRect.GetMinV());
-        GXTexCoord2f32(uvsInd.xMin, uvsInd.yMax);
+        CGX::Position3f32(viewPoint.GetX() - size, viewPoint.GetY(), size + viewPoint.GetZ());
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+        CGX::TexCoord2f32(clipRect.GetMinU(), clipRect.GetMinV());
+        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMax);
 
-        GXPosition3f32(viewPoint.GetX() - size, viewPoint.GetY(), viewPoint.GetZ() - size);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMin, uvs.yMin);
-        GXTexCoord2f32(clipRect.GetMinU(), clipRect.GetMaxV());
-        GXTexCoord2f32(uvsInd.xMin, uvsInd.yMin);
+        CGX::Position3f32(viewPoint.GetX() - size, viewPoint.GetY(), viewPoint.GetZ() - size);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+        CGX::TexCoord2f32(clipRect.GetMinU(), clipRect.GetMaxV());
+        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMin);
 
-        GXPosition3f32(size + viewPoint.GetX(), viewPoint.GetY(), viewPoint.GetZ() - size);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMax, uvs.yMin);
-        GXTexCoord2f32(clipRect.GetMaxU(), clipRect.GetMaxV());
-        GXTexCoord2f32(uvsInd.xMax, uvsInd.yMin);
+        CGX::Position3f32(size + viewPoint.GetX(), viewPoint.GetY(), viewPoint.GetZ() - size);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
+        CGX::TexCoord2f32(clipRect.GetMaxU(), clipRect.GetMaxV());
+        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMin);
 
         CGX::End();
 #else
@@ -3907,17 +3888,17 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
     if (clipRect.IsValid()) {
       void* const dest = CGraphics::GetDolphinSpareBuffer();
-      GXSetTexCopySrc(x, y, width, height);
-      GXSetTexCopyDst(texWidth, height, GX_TF_RGB565, GX_FALSE);
+      CGX::SetTexCopySrc(x, y, width, height);
+      CGX::SetTexCopyDst(texWidth, height, GX_TF_RGB565, GX_FALSE);
 
       int bufSize = CGraphics::GetSpareBufferSize();
-      size_t texBufSize = GXGetTexBufferSize(texWidth, height, GX_TF_RGB565, GX_FALSE, 0);
+      size_t texBufSize = CGX::GetTexBufferSize(texWidth, height, GX_TF_RGB565, GX_FALSE, 0);
       if (texBufSize <= bufSize) {
         const bool useVideoFilter = CGraphics::GetUseVideoFilter();
         CGraphics::SetUseVideoFilter(false);
-        GXCopyTex(dest, GX_FALSE);
+        CGX::CopyTex(dest, GX_FALSE);
         CGraphics::SetUseVideoFilter(useVideoFilter);
-        GXPixModeSync();
+        CGX::PixModeSync();
 
         CGraphics::LoadDolphinSpareTexture(texWidth, height, GX_TF_RGB565, NULL,
                                            CGraphics::kSpareBufferTexMapID);
@@ -3925,29 +3906,29 @@ void CElementGen::RenderParticlesIndirectTexture() {
         uint color = particle->mColor.GetColor_u32();
         CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
 
-        GXPosition3f32(size + vpX, vpY, size + vpZ);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMax, uvs.yMax);
-        GXTexCoord2f32(maxU, minV);
-        GXTexCoord2f32(uvsInd.xMax, uvsInd.yMax);
+        CGX::Position3f32(size + vpX, vpY, size + vpZ);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+        CGX::TexCoord2f32(maxU, minV);
+        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMax);
 
-        GXPosition3f32(vpX - size, vpY, size + vpZ);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMin, uvs.yMax);
-        GXTexCoord2f32(minU, minV);
-        GXTexCoord2f32(uvsInd.xMin, uvsInd.yMax);
+        CGX::Position3f32(vpX - size, vpY, size + vpZ);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+        CGX::TexCoord2f32(minU, minV);
+        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMax);
 
-        GXPosition3f32(vpX - size, vpY, vpZ - size);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMin, uvs.yMin);
-        GXTexCoord2f32(minU, maxV);
-        GXTexCoord2f32(uvsInd.xMin, uvsInd.yMin);
+        CGX::Position3f32(vpX - size, vpY, vpZ - size);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+        CGX::TexCoord2f32(minU, maxV);
+        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMin);
 
-        GXPosition3f32(size + vpX, vpY, vpZ - size);
-        GXColor1u32(color);
-        GXTexCoord2f32(uvs.xMax, uvs.yMin);
-        GXTexCoord2f32(maxU, maxV);
-        GXTexCoord2f32(uvsInd.xMax, uvsInd.yMin);
+        CGX::Position3f32(size + vpX, vpY, vpZ - size);
+        CGX::Color1u32(color);
+        CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
+        CGX::TexCoord2f32(maxU, maxV);
+        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMin);
 
         CGX::End();
 #endif
@@ -3955,13 +3936,13 @@ void CElementGen::RenderParticlesIndirectTexture() {
     int bufSize = CGraphics::GetSpareBufferSize();
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     size_t texBufSize =
-        GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
+        CGX::GetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
                            GX_TF_RGB565, GX_FALSE, 0);
     if (texBufSize > bufSize) {
       RS_WARNING_PRINT("Ind particle %d by %d too big - not drawn.\n", clipRect.GetWidth(),
                        clipRect.GetHeight());
 #else
-    if (GXGetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
+    if (CGX::GetTexBufferSize(clipRect.GetTexWidth() >> indScale, clipRect.GetHeight() >> indScale,
                            GX_TF_RGB565, GX_FALSE, 0) > bufSize) {
 #endif
       continue;
@@ -3973,9 +3954,9 @@ void CElementGen::RenderParticlesIndirectTexture() {
 #else
     bool useVideoFilter = CGraphics::GetUseVideoFilter();
     CGraphics::SetUseVideoFilter(false);
-    GXCopyTex(dest, GX_FALSE);
+    CGX::CopyTex(dest, GX_FALSE);
     CGraphics::SetUseVideoFilter(useVideoFilter);
-    GXPixModeSync();
+    CGX::PixModeSync();
 
     CGraphics::LoadDolphinSpareTexture(clipRect.GetTexWidth() >> indScale,
                                        clipRect.GetHeight() >> indScale, GX_TF_RGB565, NULL,
@@ -3984,29 +3965,29 @@ void CElementGen::RenderParticlesIndirectTexture() {
     uint color = particle->mColor.GetColor_u32();
     CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
 
-    GXPosition3f32(sinPlusCos + vpX, vpY, cosMinusSin + vpZ);
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMax, uvs.yMax);
-    GXTexCoord2f32(clipRect.GetTexCoord(0).GetX(), clipRect.GetTexCoord(0).GetY());
-    GXTexCoord2f32(uvsInd.xMax, uvsInd.yMax);
+    CGX::Position3f32(sinPlusCos + vpX, vpY, cosMinusSin + vpZ);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+    CGX::TexCoord2f32(clipRect.GetTexCoord(0).GetX(), clipRect.GetTexCoord(0).GetY());
+    CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMax);
 
-    GXPosition3f32(sinMinusCos + vpX, vpY, sinPlusCos + vpZ);
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMin, uvs.yMax);
-    GXTexCoord2f32(clipRect.GetTexCoord(1).GetX(), clipRect.GetTexCoord(1).GetY());
-    GXTexCoord2f32(uvsInd.xMin, uvsInd.yMax);
+    CGX::Position3f32(sinMinusCos + vpX, vpY, sinPlusCos + vpZ);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+    CGX::TexCoord2f32(clipRect.GetTexCoord(1).GetX(), clipRect.GetTexCoord(1).GetY());
+    CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMax);
 
-    GXPosition3f32(vpX - sinPlusCos, vpY, vpZ - cosMinusSin);
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMin, uvs.yMin);
-    GXTexCoord2f32(clipRect.GetTexCoord(2).GetX(), clipRect.GetTexCoord(2).GetY());
-    GXTexCoord2f32(uvsInd.xMin, uvsInd.yMin);
+    CGX::Position3f32(vpX - sinPlusCos, vpY, vpZ - cosMinusSin);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+    CGX::TexCoord2f32(clipRect.GetTexCoord(2).GetX(), clipRect.GetTexCoord(2).GetY());
+    CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMin);
 
-    GXPosition3f32(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ);
-    GXColor1u32(color);
-    GXTexCoord2f32(uvs.xMax, uvs.yMin);
-    GXTexCoord2f32(clipRect.GetTexCoord(3).GetX(), clipRect.GetTexCoord(3).GetY());
-    GXTexCoord2f32(uvsInd.xMax, uvsInd.yMin);
+    CGX::Position3f32(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ);
+    CGX::Color1u32(color);
+    CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
+    CGX::TexCoord2f32(clipRect.GetTexCoord(3).GetX(), clipRect.GetTexCoord(3).GetY());
+    CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMin);
 
     CGX::End();
 #endif
@@ -4016,7 +3997,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
   CGX::SetTevDirect(GX_TEVSTAGE1);
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
 }
@@ -4187,12 +4168,12 @@ void CElementGen::RenderLines() {
     if (widtConst) {
       RSTL_ECHOES_CONST uint color = particle.mColor.GetColor_u32();
 
-      GXPosition3f32(p1[0], p1[1], p1[2]);
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMin, uvs.yMin);
-      GXPosition3f32(p2[0], p2[1], p2[2]);
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMax, uvs.yMax);
+      CGX::Position3f32(p1[0], p1[1], p1[2]);
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+      CGX::Position3f32(p2[0], p2[1], p2[2]);
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
     } else {
       float lineWidth = particle.mLineWidthOrRota;
       if (lineWidth < 0.f) {
@@ -4204,12 +4185,12 @@ void CElementGen::RenderLines() {
       CGX::Begin(GX_LINES, GX_VTXFMT0, 2);
       RSTL_ECHOES_CONST uint color = particle.mColor.GetColor_u32();
 
-      GXPosition3f32(p1[0], p1[1], p1[2]);
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMin, uvs.yMin);
-      GXPosition3f32(p2[0], p2[1], p2[2]);
-      GXColor1u32(color);
-      GXTexCoord2f32(uvs.xMax, uvs.yMax);
+      CGX::Position3f32(p1[0], p1[1], p1[2]);
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+      CGX::Position3f32(p2[0], p2[1], p2[2]);
+      CGX::Color1u32(color);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
       CGX::End();
     }
   }
@@ -4275,7 +4256,7 @@ void CElementGen::RenderModels() {
         CGX::SetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
         CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE1);
         CGX::SetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-        GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
+        CGX::SetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
         CGX::SetNumTevStages(2);
 
         static const GXVtxDescList skDescList[] = {
@@ -4388,23 +4369,23 @@ void CElementGen::RenderModels() {
       if (mLoadedGenDesc->mPMUS) {
         if (moveRedToAlphaBuffer) {
           CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
-          GXPosition3f32(0.5f, 0.f, 0.5f);
+          CGX::Position3f32(0.5f, 0.f, 0.5f);
           u32 c = col.GetColor_u32();
-          GXColor1u32(c);
+          CGX::Color1u32(c);
 
-          GXTexCoord2f32(uvs.xMax, uvs.yMax);
-          GXPosition3f32(-0.5f, 0.f, 0.5f);
-          GXColor1u32(c);
+          CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+          CGX::Position3f32(-0.5f, 0.f, 0.5f);
+          CGX::Color1u32(c);
 
-          GXTexCoord2f32(uvs.xMin, uvs.yMax);
-          GXPosition3f32(-0.5f, 0.f, -0.5f);
-          GXColor1u32(c);
+          CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+          CGX::Position3f32(-0.5f, 0.f, -0.5f);
+          CGX::Color1u32(c);
 
-          GXTexCoord2f32(uvs.xMin, uvs.yMin);
-          GXPosition3f32(0.5f, 0.f, -0.5f);
-          GXColor1u32(c);
+          CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+          CGX::Position3f32(0.5f, 0.f, -0.5f);
+          CGX::Color1u32(c);
 
-          GXTexCoord2f32(uvs.xMax, uvs.yMin);
+          CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
           CGX::End();
         } else {
           CGraphics::StreamBegin(kP_Quads);
@@ -4442,7 +4423,7 @@ void CElementGen::RenderModels() {
   CGraphics::SetCullMode(kCM_Front);
   CTevCombiners::ResetStates();
   if (moveRedToAlphaBuffer) {
-    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    CGX::SetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
 }
@@ -4452,7 +4433,7 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
   CGraphics::DisableAlphaUpdate(0);
 #else
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 
 #endif
@@ -4516,7 +4497,7 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
       CGX::SetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
       CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE1);
       CGX::SetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-      GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
+      CGX::SetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP1);
       CGX::SetNumTevStages(2);
 
       static const GXVtxDescList skDescList[] = {
@@ -4550,7 +4531,7 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
   CGraphics::DisableAlphaUpdate(0);
 #else
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_FALSE);
+    CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
   CGraphics::SetCullMode(kCM_None);
@@ -4597,8 +4578,8 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
   CGX::SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY, false, GX_PTIDENTITY);
   CGX::SetTexCoordGen(GX_TEXCOORD2, GX_TG_MTX2x4, GX_TG_TEX2, GX_IDENTITY, false, GX_PTIDENTITY);
   float indirectMatrix[2][3] = {{0.5f, 0.f, 0.f}, {0.f, 0.5f, 0.f}};
-  GXSetIndTexMtx(GX_ITM_0, indirectMatrix, 1);
-  GXSetIndTexOrder(GX_INDTEXSTAGE0, GX_TEXCOORD2, GX_TEXMAP2);
+  CGX::SetIndTexMtx(GX_ITM_0, indirectMatrix, 1);
+  CGX::SetIndTexOrder(GX_INDTEXSTAGE0, GX_TEXCOORD2, GX_TEXMAP2);
   CGX::SetTevIndirect(GX_TEVSTAGE1, GX_INDTEXSTAGE0, GX_ITF_8, GX_ITB_STU, GX_ITM_0, GX_ITW_OFF,
                       GX_ITW_OFF, false, false, GX_ITBA_OFF);
   CGX::SetNumIndStages(1);
@@ -4653,23 +4634,23 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
     if (state.mModulateAlpha) {
       CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
-      GXPosition3f32(0.5f, 0.f, 0.5f);
+      CGX::Position3f32(0.5f, 0.f, 0.5f);
       const uint packedColor = color.GetColor_u32();
-      GXColor1u32(packedColor);
+      CGX::Color1u32(packedColor);
 
-      GXTexCoord2f32(uvs.xMax, uvs.yMax);
-      GXPosition3f32(-0.5f, 0.f, 0.5f);
-      GXColor1u32(packedColor);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+      CGX::Position3f32(-0.5f, 0.f, 0.5f);
+      CGX::Color1u32(packedColor);
 
-      GXTexCoord2f32(uvs.xMin, uvs.yMax);
-      GXPosition3f32(-0.5f, 0.f, -0.5f);
-      GXColor1u32(packedColor);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+      CGX::Position3f32(-0.5f, 0.f, -0.5f);
+      CGX::Color1u32(packedColor);
 
-      GXTexCoord2f32(uvs.xMin, uvs.yMin);
-      GXPosition3f32(0.5f, 0.f, -0.5f);
-      GXColor1u32(packedColor);
+      CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+      CGX::Position3f32(0.5f, 0.f, -0.5f);
+      CGX::Color1u32(packedColor);
 
-      GXTexCoord2f32(uvs.xMax, uvs.yMin);
+      CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
       CGX::End();
     } else
 #endif
@@ -4757,12 +4738,12 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
   }
   const int halfSize = mLoadedGenDesc->mINDM ? 1 : 0;
   void* const dest = CGraphics::GetDolphinSpareBuffer();
-  GXSetTexCopySrc(clip.GetX(), clip.GetY(), clip.GetWidth(), clip.GetHeight());
+  CGX::SetTexCopySrc(clip.GetX(), clip.GetY(), clip.GetWidth(), clip.GetHeight());
   GXSetTexCopyDst(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565,
                   halfSize != 0 ? GX_TRUE : GX_FALSE);
   int bufferSize = CGraphics::GetSpareBufferSize();
 #if RSTL_PARTICLE_MODEL_BLEND_MODE
-  const size_t textureSize = GXGetTexBufferSize(
+  const size_t textureSize = CGX::GetTexBufferSize(
       clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565, false, 0);
   if (textureSize > bufferSize) {
     RS_WARNING_PRINT("Ind particle %d by %d too big - not drawn.\n", clip.GetWidth(),
@@ -4770,41 +4751,41 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
     return;
   }
 #else
-  if (GXGetTexBufferSize(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565,
+  if (CGX::GetTexBufferSize(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize, GX_TF_RGB565,
                          GX_FALSE, 0) > bufferSize) {
     return;
   }
 #endif
   bool useVideoFilter = CGraphics::GetUseVideoFilter();
   CGraphics::SetUseVideoFilter(false);
-  GXCopyTex(dest, GX_FALSE);
+  CGX::CopyTex(dest, GX_FALSE);
   CGraphics::SetUseVideoFilter(useVideoFilter);
-  GXPixModeSync();
+  CGX::PixModeSync();
   CGraphics::LoadDolphinSpareTexture(clip.GetTexWidth() >> halfSize, clip.GetHeight() >> halfSize,
                                      GX_TF_RGB565, nullptr, CGraphics::kSpareBufferTexMapID);
 
   const uint packedColor = color.GetColor_u32();
   CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
-  GXPosition3f32(0.5f, 0.f, 0.5f);
-  GXColor1u32(packedColor);
-  GXTexCoord2f32(uvs.xMax, uvs.yMax);
-  GXTexCoord2f32(clip.GetTexCoord(0).GetX(), clip.GetTexCoord(0).GetY());
-  GXTexCoord2f32(indirectUVs.xMax, indirectUVs.yMax);
-  GXPosition3f32(-0.5f, 0.f, 0.5f);
-  GXColor1u32(packedColor);
-  GXTexCoord2f32(uvs.xMin, uvs.yMax);
-  GXTexCoord2f32(clip.GetTexCoord(1).GetX(), clip.GetTexCoord(1).GetY());
-  GXTexCoord2f32(indirectUVs.xMin, indirectUVs.yMax);
-  GXPosition3f32(-0.5f, 0.f, -0.5f);
-  GXColor1u32(packedColor);
-  GXTexCoord2f32(uvs.xMin, uvs.yMin);
-  GXTexCoord2f32(clip.GetTexCoord(2).GetX(), clip.GetTexCoord(2).GetY());
-  GXTexCoord2f32(indirectUVs.xMin, indirectUVs.yMin);
-  GXPosition3f32(0.5f, 0.f, -0.5f);
-  GXColor1u32(packedColor);
-  GXTexCoord2f32(uvs.xMax, uvs.yMin);
-  GXTexCoord2f32(clip.GetTexCoord(3).GetX(), clip.GetTexCoord(3).GetY());
-  GXTexCoord2f32(indirectUVs.xMax, indirectUVs.yMin);
+  CGX::Position3f32(0.5f, 0.f, 0.5f);
+  CGX::Color1u32(packedColor);
+  CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
+  CGX::TexCoord2f32(clip.GetTexCoord(0).GetX(), clip.GetTexCoord(0).GetY());
+  CGX::TexCoord2f32(indirectUVs.xMax, indirectUVs.yMax);
+  CGX::Position3f32(-0.5f, 0.f, 0.5f);
+  CGX::Color1u32(packedColor);
+  CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
+  CGX::TexCoord2f32(clip.GetTexCoord(1).GetX(), clip.GetTexCoord(1).GetY());
+  CGX::TexCoord2f32(indirectUVs.xMin, indirectUVs.yMax);
+  CGX::Position3f32(-0.5f, 0.f, -0.5f);
+  CGX::Color1u32(packedColor);
+  CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
+  CGX::TexCoord2f32(clip.GetTexCoord(2).GetX(), clip.GetTexCoord(2).GetY());
+  CGX::TexCoord2f32(indirectUVs.xMin, indirectUVs.yMin);
+  CGX::Position3f32(0.5f, 0.f, -0.5f);
+  CGX::Color1u32(packedColor);
+  CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
+  CGX::TexCoord2f32(clip.GetTexCoord(3).GetX(), clip.GetTexCoord(3).GetY());
+  CGX::TexCoord2f32(indirectUVs.xMax, indirectUVs.yMin);
   CGX::End();
 }
 
@@ -4821,13 +4802,13 @@ void CElementGen::EndModelRender(const SModelRenderState& state) const {
   CTevCombiners::ResetStates();
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (state.mModulateAlpha) {
-    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    CGX::SetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
   }
 #endif
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
 }
@@ -4838,7 +4819,7 @@ void CElementGen::EndIndirectModelRender(const SModelRenderState& state) {
   CGX::SetTevDirect(GX_TEVSTAGE1);
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
   if (sMoveRedToAlphaBuffer) {
-    GXSetAlphaUpdate(GX_TRUE);
+    CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
 }

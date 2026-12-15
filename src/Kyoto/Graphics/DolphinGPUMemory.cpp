@@ -1,3 +1,4 @@
+#include "Kyoto/Graphics/CGX.hpp"
 #include "rstl/static_assert.hpp"
 #include "Kyoto/Graphics/DolphinGPUMemory.hpp"
 #include "rstl/RstlVersions.h"
@@ -68,8 +69,8 @@ void GPUMemory::SetBuffer(void* buffer, uint size) {
 void* GPUMemory::EnsureAllocation(int size) {
   if (!sInitialized) {
 #if !RSTL_KYOTO_GPU_MEMORY_EXTENDED_TOKENS
-    GXSetDrawSync(0xffff);
-    while (GXReadDrawSync() != 0xffff) {
+    CGX::SetDrawSync(0xffff);
+    while (CGX::ReadDrawSync() != 0xffff) {
     }
     sCurrentToken = 1;
 #endif
@@ -97,13 +98,13 @@ void* GPUMemory::EnsureAllocation(int size) {
     if (data == nullptr) {
       s32 currentTick = OSGetTick();
       if (OSTicksToMilliseconds(static_cast< uint >(currentTick - startTick)) > 60) {
-        ushort token = GXReadDrawSync();
+        ushort token = CGX::ReadDrawSync();
         for (rstl::list< SAllocation >::iterator it = sAllocations.begin();
              it != sAllocations.end(); ++it) {
         }
         sCurrentToken = token;
         startTick = currentTick;
-        GXSetDrawSync(sCurrentToken);
+        CGX::SetDrawSync(sCurrentToken);
         sAllocations.clear();
       }
     }
@@ -125,7 +126,7 @@ void* GPUMemory::EnsureAllocation(int size) {
   sAllocations.push_back(SAllocation(data, alignedSize, sCurrentToken));
 #endif
   if (data == sBufferBase) {
-    GXInvalidateVtxCache();
+    CGX::InvalidateVtxCache();
   }
   return data;
 }
@@ -137,7 +138,7 @@ void GPUMemory::ReleaseAllocation() {
   sWithinAllocation = false;
 #else
   sWithinAllocation = false;
-  GXSetDrawSync(sCurrentToken);
+  CGX::SetDrawSync(sCurrentToken);
   ++sCurrentToken;
 #endif
 }
@@ -149,7 +150,7 @@ uint GPUMemory::GetPeakAllocatedAmount() { return sPeakAllocatedAmount; }
 void GPUMemory::TickAllocations() {
   do {
 #if !RSTL_KYOTO_GPU_MEMORY_EXTENDED_TOKENS
-    int syncVal = GXReadDrawSync();
+    int syncVal = CGX::ReadDrawSync();
     if (syncVal > static_cast< int >(sCurrentToken)) {
       syncVal -= 0x10000;
     }

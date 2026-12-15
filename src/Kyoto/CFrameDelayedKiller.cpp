@@ -1,3 +1,4 @@
+#include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/CFrameDelayedKiller.hpp"
 
 #include "Kyoto/Particles/CElementAllocationChunk.hpp"
@@ -43,7 +44,7 @@ void CFrameDelayedKiller::FlushAllAllocations() {
 void CFrameDelayedKiller::StallAndFlushAllAllocations() {
   if (!IS_TARGET_PC) {
     // At this point, we've already drained the GX FIFO
-    GXDrawDone();
+    CGX::DrawDone();
   }
   FlushAllAllocations();
 }
@@ -54,7 +55,7 @@ void CFrameDelayedKiller::ScheduleDeletion(const EWhichFrame whichFrame, void* v
     return;
   }
   if (!sInitialized) {
-    GXDrawDone();
+    CGX::DrawDone();
     CMemory::Free(victim);
     return;
   }

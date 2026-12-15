@@ -1,3 +1,4 @@
+#include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Basics/COsContext.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
@@ -138,7 +139,7 @@ COsContext::COsContext(bool, bool)
   mFifoSize = fifoSize;
   mGpuBuffer = AllocFromMem1Arena(gpuBufferSize);
   mGpuBufferSize = gpuBufferSize;
-  mSpareTextureSize = GXGetTexBufferSize(320, height / 2, mSpareTextureFormat, false, 0);
+  mSpareTextureSize = CGX::GetTexBufferSize(320, height / 2, mSpareTextureFormat, false, 0);
   mSpareTexture = AllocFromArena(mSpareTextureSize);
   mFrameBufferSize = height * 1280;
   mFrameBuffer1 = AllocFromArena(mFrameBufferSize);
@@ -188,7 +189,7 @@ int COsContext::OpenWindow(const char* title, int x, int y, int w, int h, bool f
     mRenderMode.viHeight = h;
   }
 
-  GXAdjustForOverscan(rModeObj, &mRenderMode, 0, 16);
+  CGX::AdjustForOverscan(rModeObj, &mRenderMode, 0, 16);
 
   mLeft = mRenderMode.viXOrigin;
   mTop = mRenderMode.viYOrigin;
