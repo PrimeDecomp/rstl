@@ -39,7 +39,16 @@ inline void ScrollMenu(EMenuScrollDirection next, EMenuScrollDirection& directio
   }
 }
 
-static inline float GetDebugMenuPulse(float t) {
+// Adjacent corners are a quarter of the 20-second cycle apart.
+enum EDebugMenuCorner {
+  kMenuCorner_BottomLeft,
+  kMenuCorner_BottomRight,
+  kMenuCorner_TopRight,
+  kMenuCorner_TopLeft
+};
+
+static inline float GetDebugMenuCornerPulse(float time, EDebugMenuCorner corner) {
+  const float t = corner == kMenuCorner_BottomLeft ? time : 5.f * corner + time;
   const float wrappedTime = static_cast< float >(fmod(t, 20.0));
   const CAbsAngle angle = CAbsAngle::FromDegrees(360.f * (wrappedTime / 20.f));
   return (1.f + static_cast< float >(sin(angle.AsRadians()))) / 4.f;

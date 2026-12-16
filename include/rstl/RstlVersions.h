@@ -49,6 +49,8 @@
 #endif
 // The GameCube Echoes demo discs.
 #define RSTL_ECHOES_DEMO (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_D84P)
+// Prime on GameCube compares the octree direction with fabs. Wii rounds through CMath::AbsF.
+#define RSTL_KYOTO_OCTREE_DOUBLE_ABS (RSTL_VERSION < RSTL_P2ME)
 // Every GameCube Echoes build, demos included.
 #define RSTL_ECHOES_GC (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_G2MJ)
 // Every Corruption build before Trilogy, including the GameCube prototype.
