@@ -84,8 +84,13 @@ public:
 
     static void SetAllocator(CSimpleAllocator* allocator);
     void* operator new(size_t size, const char* file, int line);
-#if !defined(__MWERKS__)
+#if defined(TARGET_PC)
     void* operator new(size_t size) { return operator new(size, "COBBTree", 0); }
+#elif !defined(__MWERKS__)
+    // rs_new passes nullptr, which only CodeWarrior's converts to the int line.
+    void* operator new(size_t size, const char* file, decltype(nullptr)) {
+      return operator new(size, file, 0);
+    }
 #endif
     void operator delete(void* ptr, size_t size);
 #if RSTL_PRIME1
