@@ -4,6 +4,27 @@
 #include "Kyoto/Math/CAbsAngle.hpp"
 #include <math.h>
 
+template < class Option >
+inline void StepDebugMenuOption(Option& option, int steps) {
+  float value = option.GetValue() + steps * option.GetStep();
+  if (value > option.GetMax()) {
+    option.SetValue(option.GetMin());
+  } else if (value < option.GetMin()) {
+    option.SetValue(option.GetMax());
+  } else {
+    option.SetValue(value);
+  }
+}
+
+template < class Option >
+inline void ToggleDebugMenuOption(Option& option) {
+  if (option.GetValue() == 0.f) {
+    option.SetValue(1.f);
+  } else {
+    option.SetValue(0.f);
+  }
+}
+
 enum EMenuScrollDirection { kMenuScroll_None, kMenuScroll_Up, kMenuScroll_Down };
 
 inline void UpdateMenuSelection(float dt, float& time, float& lastRepeatTime,

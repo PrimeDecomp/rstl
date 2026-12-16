@@ -19,21 +19,49 @@ public:
   CDebugMenu(const rstl::string& title, const SMenuOption* options, int count, float fontScale,
              float lineSpacing, int selection);
   void Update(float dt);
-  rstl::pair< int, int > ProcessInput(const CFinalInput& input);
+  rstl::pair< int, int > ProcessInput(const CFinalInput& input, bool editValue = true);
+  template < class Page >
+  static Page GetMenuPage(Page current, Page first, Page second, const CFinalInput& input) {
+    if (current == first && input.DDPRight())
+      return second;
+    if (current == second && input.DDPLeft())
+      return first;
+    return current;
+  }
   template < class Renderer >
   void Draw(Renderer& renderer) const;
   static float NextValue(float value, float min, float max, float step, const CFinalInput& input) {
-    if (min == 0.f && max == 1.f && step == 1.f)
-      return value == 0.f ? 1.f : 0.f;
-    const bool backward = input.PRALeft() || input.PDPLeft() || input.PLALeft();
-    const float delta = step * (input.DX() ? 10.f : 1.f);
-    value += backward ? -delta : delta;
-    return value > max ? min : value < min ? max : value;
+    SValue option(value, min, max, step);
+    if (min == 0.f && max == 1.f && step == 1.f) {
+      ToggleDebugMenuOption(option);
+    } else {
+      int steps = input.PRALeft() || input.PDPLeft() || input.PLALeft() ? -1 : 1;
+      if (input.DX())
+        steps *= 10;
+      StepDebugMenuOption(option, steps);
+    }
+    return option.GetValue();
   }
   int GetSelection() const { return mSelection; }
   enum { kInvalid = -1, kBack = -2 };
 
 private:
+  struct SValue {
+    SValue(float value, float min, float max, float step)
+    : mValue(value), mMin(min), mMax(max), mStep(step) {}
+
+    float mValue;
+    float mMin;
+    float mMax;
+    float mStep;
+
+    float GetValue() const { return mValue; }
+    float GetMin() const { return mMin; }
+    float GetMax() const { return mMax; }
+    float GetStep() const { return mStep; }
+    void SetValue(float value) { mValue = value; }
+  };
+
   rstl::string mTitle;
   const SMenuOption* mOptions;
   int mCount;
@@ -63,7 +91,7 @@ inline void CDebugMenu::Update(float dt) {
   UpdateMenuSelection(dt, mTime, mLastRepeatTime, mScrollDirection, mSelection, mCount);
 }
 
-inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input) {
+inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input, bool editValue) {
   const rstl::pair< int, int > none(kInvalid, kInvalid);
   if (input.ControllerNumber() != 0 || !mCount)
     return none;
@@ -82,8 +110,8 @@ inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input)
     mScrollDirection = kMenuScroll_None;
   if (input.PB())
     return rstl::pair< int, int >(kBack, mSelection);
-  if (input.PA() || input.PRALeft() || input.PRARight() || input.PDPLeft() || input.PDPRight() ||
-      input.PLALeft() || input.PLARight())
+  if (input.PA() || (editValue && (input.PRALeft() || input.PRARight() || input.PDPLeft() ||
+                                   input.PDPRight() || input.PLALeft() || input.PLARight())))
     return rstl::pair< int, int >(mOptions[mSelection].mId, mSelection);
   return none;
 }
