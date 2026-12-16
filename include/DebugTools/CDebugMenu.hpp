@@ -20,11 +20,37 @@ public:
              float lineSpacing, int selection);
   void Update(float dt);
   rstl::pair< int, int > ProcessInput(const CFinalInput& input, bool editValue = true);
+#if RSTL_FINAL_INPUT_CONTROLLER_DATA
+  static bool StartPressed(const CFinalInput& input) {
+    return input.GetPressed(CFinalInput::kPC_Plus);
+  }
+  static bool AcceptPressed(const CFinalInput& input) {
+    return input.GetPressed(CFinalInput::kPC_A);
+  }
+  static bool BackPressed(const CFinalInput& input) { return input.GetPressed(CFinalInput::kPC_B); }
+  static bool LeftHeld(const CFinalInput& input) {
+    return input.GetDigital(CFinalInput::kPC_DPadLeft);
+  }
+  static bool RightHeld(const CFinalInput& input) {
+    return input.GetDigital(CFinalInput::kPC_DPadRight);
+  }
+  static bool OpenPressed(const CFinalInput& input) {
+    return input.GetDigital(CFinalInput::kPC_NunchukZ) && StartPressed(input);
+  }
+#else
+  static bool StartPressed(const CFinalInput& input) { return input.PStart(); }
+  static bool AcceptPressed(const CFinalInput& input) { return input.PA(); }
+  static bool BackPressed(const CFinalInput& input) { return input.PB(); }
+  static bool LeftHeld(const CFinalInput& input) { return input.DDPLeft(); }
+  static bool RightHeld(const CFinalInput& input) { return input.DDPRight(); }
+  static bool OpenPressed(const CFinalInput& input) { return input.DZ() && StartPressed(input); }
+#endif
+
   template < class Page >
   static Page GetMenuPage(Page current, Page first, Page second, const CFinalInput& input) {
-    if (current == first && input.DDPRight())
+    if (current == first && RightHeld(input))
       return second;
-    if (current == second && input.DDPLeft())
+    if (current == second && LeftHeld(input))
       return first;
     return current;
   }
@@ -35,8 +61,8 @@ public:
     if (min == 0.f && max == 1.f && step == 1.f) {
       ToggleDebugMenuOption(option);
     } else {
-      int steps = input.PRALeft() || input.PDPLeft() || input.PLALeft() ? -1 : 1;
-      if (input.DX())
+      int steps = DecrementPressed(input) ? -1 : 1;
+      if (FastAdjustHeld(input))
         steps *= 10;
       StepDebugMenuOption(option, steps);
     }
@@ -46,6 +72,28 @@ public:
   enum { kInvalid = -1, kBack = -2 };
 
 private:
+#if RSTL_FINAL_INPUT_CONTROLLER_DATA
+  static bool FastAdjustHeld(const CFinalInput& input) {
+    return input.GetDigital(CFinalInput::kPC_NunchukC);
+  }
+  static bool DecrementPressed(const CFinalInput& input) {
+    return input.GetPressed(CFinalInput::kPC_DPadLeft) || input.GetPressed(CFinalInput::kPC_StickLeft);
+  }
+  static bool AdjustPressed(const CFinalInput& input) {
+    return DecrementPressed(input) || input.GetPressed(CFinalInput::kPC_DPadRight) ||
+           input.GetPressed(CFinalInput::kPC_StickRight);
+  }
+#else
+  static bool FastAdjustHeld(const CFinalInput& input) { return input.DX(); }
+  static bool DecrementPressed(const CFinalInput& input) {
+    return input.PRALeft() || input.PDPLeft() || input.PLALeft();
+  }
+  static bool AdjustPressed(const CFinalInput& input) {
+    return input.PRALeft() || input.PRARight() || input.PDPLeft() || input.PDPRight() ||
+           input.PLALeft() || input.PLARight();
+  }
+#endif
+
   struct SValue {
     SValue(float value, float min, float max, float step)
     : mValue(value), mMin(min), mMax(max), mStep(step) {}
@@ -96,22 +144,26 @@ inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input,
   if (input.ControllerNumber() != 0 || !mCount)
     return none;
   if (!mInputArmed) {
-    if (input.PA() || input.PStart() || input.PB())
+    if (AcceptPressed(input) || StartPressed(input) || BackPressed(input))
       return none;
     mInputArmed = true;
   }
+#if RSTL_FINAL_INPUT_CONTROLLER_DATA
+  const bool up = input.GetDigital(CFinalInput::kPC_DPadUp) || input.GetDigital(CFinalInput::kPC_StickUp);
+  const bool down = input.GetDigital(CFinalInput::kPC_DPadDown) || input.GetDigital(CFinalInput::kPC_StickDown);
+#else
   const bool up = input.DDPUp() || input.DLAUp();
   const bool down = input.DDPDown() || input.DLADown();
+#endif
   if (up)
     ScrollMenu(kMenuScroll_Up, mScrollDirection, mTime, mLastRepeatTime);
   if (down)
     ScrollMenu(kMenuScroll_Down, mScrollDirection, mTime, mLastRepeatTime);
   if (!up && !down)
     mScrollDirection = kMenuScroll_None;
-  if (input.PB())
+  if (BackPressed(input))
     return rstl::pair< int, int >(kBack, mSelection);
-  if (input.PA() || (editValue && (input.PRALeft() || input.PRARight() || input.PDPLeft() ||
-                                   input.PDPRight() || input.PLALeft() || input.PLARight())))
+  if (AcceptPressed(input) || (editValue && AdjustPressed(input)))
     return rstl::pair< int, int >(mOptions[mSelection].mId, mSelection);
   return none;
 }
