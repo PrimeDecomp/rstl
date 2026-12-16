@@ -485,12 +485,6 @@
 #define RSTL_STRING_INLINE_CONCAT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Characters are read with `ReadInt8()` instead of `Get< schar >()`.
 #define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
-// The stream constructor reads each character into an `int` (otherwise a `char`).
-#if RSTL_CORRUPTION
-#define RSTL_STRING_STREAM_CH_TYPE int
-#else
-#define RSTL_STRING_STREAM_CH_TYPE char
-#endif
 // The copy-on-write buffer is released with `CMemory::Free`.
 #define RSTL_STRING_FREE_WITH_CMEMORY (RSTL_VERSION >= RSTL_P2ME)
 // rstl_strings.cpp specializes `basic_string< char >::assign(const char*, int)`.

@@ -821,7 +821,11 @@ wstring wstring_l(const wchar_t* data);
 
 string string_l(const char* data);
 
-string operator+(const string& a, const string& b);
+inline string operator+(const string& a, const string& b) {
+  string result(a);
+  result.append(b);
+  return result;
+}
 inline wstring operator+(const wstring& a, const wstring& b) {
   wstring result(a);
   result.append(b);
