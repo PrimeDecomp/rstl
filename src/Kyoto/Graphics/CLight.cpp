@@ -50,29 +50,42 @@ CLight::CLight(ELightType type, const CVector3f& position, const CVector3f& dire
 , mIntensityDirty(true)
 , mRadiusDirty(true) {}
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 CLight::CLight(const CVector3f& position, const CVector3f& direction, const CColor& color,
                float distC, float distL, float distQ, float angleC, float angleL, float angleQ)
-#else
-CLight::CLight(ELightType type, const CVector3f& position, const CVector3f& direction,
-               const CColor& color, float distC, float distL, float distQ, float angleC,
-               float angleL, float angleQ)
-#endif
-
 : mPos(position)
 , mDir(direction)
 , mColor(color)
 #if RSTL_KYOTO_LIGHT_CORRUPTION
 , mProcessedColor(color.WithAlphaOf(uchar(0)))
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 , mType(kLT_Custom)
-#else
-, mType(type)
+, mSpotCutoff(0.f)
+, mDistC(distC)
+, mDistL(distL)
+, mDistQ(distQ)
+, mAngleC(angleC)
+, mAngleL(angleL)
+, mAngleQ(angleQ)
+, mPriority(0)
+, mLightId(0)
+, mCachedRadius(0.f)
+, mCachedIntensity(0.f)
+#if RSTL_KYOTO_LIGHT_CORRUPTION
+, mColorProcessing(false)
 #endif
+, mIntensityDirty(true)
+, mRadiusDirty(true) {}
 
+CLight::CLight(ELightType type, const CVector3f& position, const CVector3f& direction,
+               const CColor& color, float distC, float distL, float distQ, float angleC,
+               float angleL, float angleQ)
+: mPos(position)
+, mDir(direction)
+, mColor(color)
+#if RSTL_KYOTO_LIGHT_CORRUPTION
+, mProcessedColor(color.WithAlphaOf(uchar(0)))
+#endif
+, mType(type)
 , mSpotCutoff(0.f)
 , mDistC(distC)
 , mDistL(distL)
@@ -110,13 +123,11 @@ CLight CLight::BuildSpot(const CVector3f& pos, const CVector3f& dir, const CColo
 CLight CLight::BuildCustom(const CVector3f& pos, const CVector3f& dir, const CColor& color,
                            float distC, float distL, float distQ, float angleC, float angleL,
                            float angleQ) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   return CLight(pos, dir, color, distC, distL, distQ, angleC, angleL, angleQ);
 #else
   return CLight(kLT_Custom, pos, dir, color, distC, distL, distQ, angleC, angleL, angleQ);
 #endif
-
 }
 
 #if !RSTL_PRIME1 && !RSTL_KYOTO_LIGHT_CORRUPTION
@@ -198,6 +209,9 @@ float CLight::CalculateLightRadius() const {
   if (mDistL < gkEpsilon32 && mDistQ < gkEpsilon32) {
 #if RSTL_KYOTO_LIGHT_CORRUPTION
     return 1.0e18f;
+#elif RSTL_KYOTO_REVOLUTION_SDK
+    static const float maxRadius = 0.1f * CMath::SqrtF(FLT_MAX);
+    return maxRadius;
 #else
     return 3.0E36f;
 #endif
@@ -205,24 +219,16 @@ float CLight::CalculateLightRadius() const {
 
   float intensity = GetIntensity();
   float ret = 0.f;
+  // Yes, retro really did do this. GameCube Prime compares both constants at runtime.
+  // With the by-value min_val, the compiler folds the comparison to 1/17.
   if (mDistQ > gkEpsilon32) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const float mulVal = rstl::min_val(0.05882353f, 0.2f); // Yes, retro really did do this
-#else
-    const float mulVal = 1.f / 17.f;
-#endif
+    const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
 
     if (intensity > gkEpsilon32) {
       ret = CMath::SqrtF(intensity / (mulVal * mDistQ));
     }
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const float mulVal = rstl::min_val(0.05882353f, 0.2f); // See above comment
-#else
-    const float mulVal = 1.f / 17.f;
-#endif
+    const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
 
     if (mDistL > gkEpsilon32) {
       ret = intensity / (mulVal * mDistL);
@@ -274,13 +280,6 @@ CVector3f CLight::GetNormalIndependentLightingAtPoint(const CVector3f& point) co
     return floatCol;
 
   float dist = rstl::max_val((mPos - point).Magnitude(), gkEpsilon32);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return floatCol / (dist * (mDistQ * dist) + (mDistL * dist + mDistC));
-#else
   const float attenuation = dist * (mDistQ * dist) + (mDistL * dist + mDistC);
   return (1.f / attenuation) * floatCol;
-#endif
-
 }
-
