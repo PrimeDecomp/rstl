@@ -25,7 +25,10 @@ struct allocator_units_per_element {
 struct rmemory_allocator {
   rmemory_allocator() {}
   rmemory_allocator(const rmemory_allocator&) {}
-#if RSTL_ALLOCATOR_GLOBAL_ALLOCATE
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+  static void* global_allocate(int size, const char* source);
+  static void* allocate(int size) { return global_allocate(size, "\?\?(\?\?)"); }
+#elif RSTL_ALLOCATOR_GLOBAL_ALLOCATE
   static void* global_allocate(int size);
   static void* allocate(int size) { return global_allocate(size); }
 #else

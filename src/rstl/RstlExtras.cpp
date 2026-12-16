@@ -6,13 +6,19 @@
 
 int rstl::rc_ptr_private::sNull = 0x00FFFFFF;
 
-#if RSTL_ALLOCATOR_GLOBAL_ALLOCATE
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+void* rstl::rmemory_allocator::global_allocate(int size, const char* source)
+#elif RSTL_ALLOCATOR_GLOBAL_ALLOCATE
 void* rstl::rmemory_allocator::global_allocate(int size)
 #else
 void* rstl::rmemory_allocator::allocate(int size)
 #endif
 {
+#if RSTL_ALLOCATOR_SOURCE_POSITION && defined(__MWERKS__)
+  return size == 0 ? nullptr : new (source, nullptr) uchar[size];
+#else
   return size == 0 ? nullptr : rs_new uchar[size];
+#endif
 }
 #else
 #include "Kyoto/Alloc/CMemory.hpp"

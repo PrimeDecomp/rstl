@@ -101,8 +101,11 @@
 // `rmemory_allocator::allocate(int)` is declared only (defined in RstlExtras.cpp), `deallocate`
 // skips the null check, and `allocate2` exists.
 #define RSTL_ALLOCATOR_EXTERN_ALLOCATE (RSTL_VERSION >= RSTL_P2ME)
-// Wii Echoes exports the allocation entry point as `global_allocate`.
-#define RSTL_ALLOCATOR_GLOBAL_ALLOCATE (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
+// Retail Corruption passes a source position to the array allocation operator.
+#define RSTL_ALLOCATOR_SOURCE_POSITION (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
+// Wii Echoes and retail Corruption export the allocation entry point as `global_allocate`.
+#define RSTL_ALLOCATOR_GLOBAL_ALLOCATE                                                             \
+  (RSTL_ALLOCATOR_SOURCE_POSITION || (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J))
 // Allocation calls the out-of-line `rmemory_allocator::allocate(int)` (MWCC only).
 #define RSTL_OUTLINED_ALLOCATE (RSTL_VERSION >= RSTL_GM8P_00)
 // rstl_allocator.cpp defines `rmemory_allocator::allocate(int)` (GM8E_02 defines it unused).
@@ -368,6 +371,8 @@
 #define RSTL_LIST_NODE_PLAIN (RSTL_CORRUPTION)
 // Node construction sets the links through their setters.
 #define RSTL_LIST_CREATE_NODE_SETTERS (RSTL_VERSION == RSTL_G2MEAB)
+// GameCube Echoes directly assigns the links instead of constructing the node in place.
+#define RSTL_LIST_CREATE_NODE_DIRECT RSTL_ECHOES_GC
 // Insertion helpers take pointer elements by value.
 #define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_CORRUPTION)
 // `exchange` links nodes through `mPrev` / `mNext`.
