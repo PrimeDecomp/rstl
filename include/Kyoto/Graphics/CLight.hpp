@@ -34,14 +34,10 @@ class CLight {
 public:
   CLight(ELightType type, const CVector3f& position, const CVector3f& direction,
          const CColor& color, float cutoff);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   CLight(const CVector3f& pos, const CVector3f& direction, const CColor& color, float distC,
          float distL, float distQ, float angleC, float angleL, float angleQ);
-#else
   CLight(ELightType type, const CVector3f& pos, const CVector3f& direction, const CColor& color,
          float distC, float distL, float distQ, float angleC, float angleL, float angleQ);
-#endif
 
   void SetPosition(const CVector3f& pos);
   const CVector3f& GetPosition() const { return mPos; }
