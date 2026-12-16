@@ -126,7 +126,7 @@ void rs_halt_cpu() {
 
 #endif
 
-#if RSTL_KYOTO_FATAL_GRAPHICS && !IS_TARGET_PC
+#if !IS_TARGET_PC && (RSTL_KYOTO_FATAL_GRAPHICS || RSTL_KYOTO_DEBUG_BUILD)
 void rs_fatal_printf(const char* format, ...) {
   va_list arg;
   char buffer[1024];
@@ -135,6 +135,7 @@ void rs_fatal_printf(const char* format, ...) {
   va_end(arg);
   OSReport("%s", buffer);
 
+#if RSTL_KYOTO_FATAL_GRAPHICS
   if (CGraphicsSys::IsInitialized() && !rs_debugger_is_active()) {
     CGraphics::BeginScene();
     const GXRenderModeObj& mode = CGraphics::GetRenderMode();
@@ -194,6 +195,7 @@ void rs_fatal_printf(const char* format, ...) {
     VIWaitForRetrace();
     VIWaitForRetrace();
   }
+#endif
 }
 #endif
 
