@@ -205,24 +205,16 @@ float CLight::CalculateLightRadius() const {
 
   float intensity = GetIntensity();
   float ret = 0.f;
+  // Yes, retro really did do this. Prime compares the constants by reference in both
+  // branches. The by-value min_val in Echoes and later folds to 1/17.
   if (mDistQ > gkEpsilon32) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const float mulVal = rstl::min_val(0.05882353f, 0.2f); // Yes, retro really did do this
-#else
-    const float mulVal = 1.f / 17.f;
-#endif
+    const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
 
     if (intensity > gkEpsilon32) {
       ret = CMath::SqrtF(intensity / (mulVal * mDistQ));
     }
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const float mulVal = rstl::min_val(0.05882353f, 0.2f); // See above comment
-#else
-    const float mulVal = 1.f / 17.f;
-#endif
+    const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
 
     if (mDistL > gkEpsilon32) {
       ret = intensity / (mulVal * mDistL);
