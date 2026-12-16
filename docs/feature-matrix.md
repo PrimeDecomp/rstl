@@ -382,6 +382,5 @@
 | `RSTL_RBTREE_KEY_ARGUMENT` | `const T&` | `const T&` | `typename tree_key_argument< T >::type` |
 | `RSTL_RBTREE_MULTI_TYPE` | `int` | `int` | `int` |
 | `RSTL_STRING_RANGE_CTOR_EOS` | `0` | `0` | `Traits::eos()` |
-| `RSTL_STRING_STREAM_CH_TYPE` | `char` | `char` | `int` |
 | `RSTL_STRING_SUBSTR_INLINE` | `inline` | `inline` | `inline` |
 | `RSTL_TRILOGY_VIRTUAL` | (empty) | (empty) | (empty) |

@@ -1,6 +1,5 @@
 #include "rstl/RstlVersions.h"
 #include "rstl/string.hpp"
-#include "rstl/math.hpp"
 
 #if RSTL_CORRUPTION
 #include "Kyoto/Alloc/CMemory.hpp"
@@ -34,7 +33,7 @@ MUTABLE_NULL_PREFIX wchar_t basic_string< wchar_t, case_insensitive_char_traits<
 #endif
 
 // Prime owns its literal helpers in game translation units; later games define them here.
-#if RSTL_STRING_OUT_OF_CLASS && !RSTL_STRINGS_PROTO_LAYOUT
+#if RSTL_STRING_OUT_OF_CLASS
 string string_l(const char* data) {
   string::literal_t literal;
   return string(literal, data);
@@ -51,43 +50,6 @@ istring istring_l(const char* data) {
 }
 #endif
 
-#if RSTL_STRINGS_PROTO_LAYOUT
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference() {
-  if (mCow && --mCow->mRefCount == 0) {
-    CMemory::Free(mCow);
-  }
-}
-
-#pragma dont_inline on
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size) {
-  mCow = reinterpret_cast< control* >(rmemory_allocator::allocate(sizeof(control) + size));
-  mPtr = reinterpret_cast< char* >(mCow + 1);
-  mCow->mCapacity = size;
-  mCow->mRefCount = 1;
-}
-#pragma dont_inline reset
-
-template <>
-basic_string< char, case_insensitive_char_traits< char > >::basic_string(
-    const char* data, int count, const rmemory_allocator& alloc)
-: mAllocator(alloc) {
-  if (count <= 0 && !*data) {
-    mPtr = &mNull;
-    mSize = 0;
-    mCow = 0;
-    return;
-  }
-  const pair< const char*, int > range = compute_length(data, count);
-  const int length = range.second;
-  internal_allocate(length + 1);
-  mSize = length;
-  char_traits< char >::copy(const_cast< char* >(mPtr), data, length);
-  const_cast< char& >(mPtr[length]) = 0;
-}
-
-#endif
 template <>
 basic_string< char >::basic_string(CInputStream& in, const rmemory_allocator& alloc)
 #if RSTL_ALLOCATOR_BASE_CLASS
@@ -99,7 +61,7 @@ basic_string< char >::basic_string(CInputStream& in, const rmemory_allocator& al
   char buffer[1025];
   int count = 0;
 #if RSTL_STRING_READ_INT8
-  RSTL_STRING_STREAM_CH_TYPE ch = in.ReadInt8();
+  char ch = in.ReadInt8();
 #else
   char ch = in.Get< schar >();
 #endif
@@ -146,23 +108,6 @@ basic_string< char >::basic_string(const char* data, int count, const rmemory_al
 }
 
 template <>
-basic_string< char >::basic_string(const basic_string& other)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(other),
-#else
-:
-#endif
-mPtr(other.mPtr)
-, mCow(other.mCow)
-, mSize(other.mSize)
-#if !RSTL_ALLOCATOR_BASE_CLASS
-, mAllocator(other.mAllocator)
-#endif
-{
-  internal_reference();
-}
-
-template <>
 #if RSTL_STRING_CHAR_CTOR_ALLOCATOR
 basic_string< char >::basic_string(char value, const rmemory_allocator& alloc)
 : mAllocator(alloc)
@@ -177,23 +122,20 @@ basic_string< char >::basic_string(char value)
 }
 
 template <>
-void basic_string< char >::clear() {
-  internal_dereference();
-  mSize = 0;
-  mPtr = &mNull;
-  mCow = 0;
-}
-
-template <>
-basic_string< char >& basic_string< char >::erase(int pos, int count) {
-  const int start = pos > length() ? length() : pos;
-  const int removed = min_val(count == -1 ? length() : count, length() - start);
-
-  internal_prepare_to_write(length(), true);
-  char_traits< char >::copy(const_cast< char* >(mPtr + start), mPtr + start + removed,
-                            length() - start + 1 - removed);
-  mSize -= removed;
-  return *this;
+basic_string< char >::basic_string(const basic_string& other)
+#if RSTL_ALLOCATOR_BASE_CLASS
+: rmemory_allocator(other),
+#else
+:
+#endif
+mPtr(other.mPtr)
+, mCow(other.mCow)
+, mSize(other.mSize)
+#if !RSTL_ALLOCATOR_BASE_CLASS
+, mAllocator(other.mAllocator)
+#endif
+{
+  internal_reference();
 }
 
 template <>
@@ -259,15 +201,27 @@ void basic_string< char >::PutTo(COutputStream& out) const {
   }
 }
 
-#if RSTL_STRINGS_PROTO_LAYOUT
 template <>
-pair< basic_string< char >::const_iterator, basic_string< char >::const_iterator >
-basic_string< char >::range_iterator(int pos, int count) const {
-  const_iterator first = position_iterator(pos);
-  const_iterator last = count != -1 && pos + count < length() ? first + count : end();
-  return pair< const_iterator, const_iterator >(first, last);
+void basic_string< char >::clear() {
+  internal_dereference();
+  mSize = 0;
+  mPtr = &mNull;
+  mCow = 0;
 }
-#endif
+
+static inline int clamp_string_length(int value, int limit) { return value > limit ? limit : value; }
+
+template <>
+basic_string< char >& basic_string< char >::erase(int pos, int count) {
+  const int start = clamp_string_length(pos, length());
+  const int removed = clamp_string_length(count == -1 ? length() : count, length() - start);
+
+  internal_prepare_to_write(length(), true);
+  char_traits< char >::copy(const_cast< char* >(mPtr + start), mPtr + start + removed,
+                            length() - start + 1 - removed);
+  mSize -= removed;
+  return *this;
+}
 
 template <>
 basic_string< char >::const_iterator basic_string< char >::position_iterator(int pos) const {
@@ -278,7 +232,6 @@ basic_string< char >::const_iterator basic_string< char >::position_iterator(int
   return begin() + pos;
 }
 
-#if !RSTL_STRINGS_PROTO_LAYOUT
 template <>
 pair< basic_string< char >::const_iterator, basic_string< char >::const_iterator >
 basic_string< char >::range_iterator(int pos, int count) const {
@@ -286,7 +239,6 @@ basic_string< char >::range_iterator(int pos, int count) const {
   const_iterator last = count != -1 && pos + count < length() ? first + count : end();
   return pair< const_iterator, const_iterator >(first, last);
 }
-#endif
 
 template <>
 void basic_string< char >::internal_allocate(int size) {
@@ -507,25 +459,54 @@ void basic_string< wchar_t >::internal_prepare_to_write(int len, bool preserve) 
 }
 
 #if RSTL_STRINGS_PROTO_LAYOUT
-istring istring_l(const char* data) {
-  istring::literal_t literal;
-  return istring(literal, data);
+template <>
+template <>
+pair< const char*, int > istring::compute_length< const char* >(const char* data, int count);
+
+template <>
+basic_string< char, case_insensitive_char_traits< char > >::basic_string(
+    const char* data, int count, const rmemory_allocator& alloc)
+: mAllocator(alloc) {
+  if (count <= 0 && !*data) {
+    mPtr = &mNull;
+    mSize = 0;
+    mCow = 0;
+    return;
+  }
+  const pair< const char*, int > range = compute_length(data, count);
+  const int length = range.second;
+  internal_allocate(length + 1);
+  mSize = length;
+  char_traits< char >::copy(const_cast< char* >(mPtr), data, length);
+  const_cast< char& >(mPtr[length]) = 0;
 }
 
-wstring wstring_l(const wchar_t* data) {
-  wstring::literal_t literal;
-  return wstring(literal, data);
+template <>
+template <>
+pair< const char*, int > istring::compute_length< const char* >(const char* data, int count) {
+  typedef case_insensitive_char_traits< char > Traits;
+  const char* end = data;
+  int len = 0;
+  while ((count == -1 || len < count) && !Traits::eq(*end, Traits::eos())) {
+    ++end;
+    ++len;
+  }
+  return pair< const char*, int >(end, len);
 }
 
-string string_l(const char* data) {
-  string::literal_t literal;
-  return string(literal, data);
+template <>
+void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size) {
+  mCow = reinterpret_cast< control* >(rmemory_allocator::allocate(sizeof(control) + size));
+  mPtr = reinterpret_cast< char* >(mCow + 1);
+  mCow->mCapacity = size;
+  mCow->mRefCount = 1;
 }
 
-string operator+(const string& lhs, const string& rhs) {
-  string result(lhs);
-  result.append(rhs);
-  return result;
+template <>
+void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference() {
+  if (mCow && --mCow->mRefCount == 0) {
+    CMemory::Free(mCow);
+  }
 }
 #else
 template <>
