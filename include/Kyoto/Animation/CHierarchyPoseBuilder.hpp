@@ -94,7 +94,7 @@ private:
 };
 CHECK_SIZEOF(CHierarchyPoseBuilder, RSTL_PRIME1 ? 0x110 : 0x118)
 
-#if (RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00) || NONMATCHING
+#if (RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00) || (!RSTL_PRIME1 && NONMATCHING)
 inline void CHierarchyPoseBuilder::Insert(const CSegId& id, const CQuaternion& rot) {
   mTreeMap[id].SetRotation(rot);
 }

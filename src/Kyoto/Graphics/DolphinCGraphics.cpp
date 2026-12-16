@@ -3003,7 +3003,7 @@ CGraphicsSys::CGraphicsSys(const COsContext& osContext MEMORY_SYS_ARGUMENT_CONST
 }
 #endif
 
-#if !RSTL_PRIME1 && !IS_TARGET_PC
+#if RSTL_KYOTO_GRAPHICS_ARENA && !IS_TARGET_PC
 CGraphicsSys::CGraphicsSys(const COsContext& osContext MEMORY_SYS_ARGUMENT_CONST_DECL, bool progressive){
   if (mGraphicsInitialized != true) {
     mGraphicsInitialized = CGraphics::Startup(osContext, progressive);
@@ -3011,7 +3011,7 @@ CGraphicsSys::CGraphicsSys(const COsContext& osContext MEMORY_SYS_ARGUMENT_CONST
 }
 #endif
 
-#if RSTL_PRIME1
+#if !RSTL_KYOTO_GRAPHICS_ARENA
 CGraphicsSys::CGraphicsSys(const COsContext& osContext MEMORY_SYS_ARGUMENT_CONST_DECL, uint fifoSize, void* fifoBase) {
   if (mGraphicsInitialized != true) {
     mGraphicsInitialized = CGraphics::Startup(osContext, fifoSize, fifoBase);

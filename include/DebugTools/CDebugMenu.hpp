@@ -1,0 +1,163 @@
+#ifndef _DEBUGTOOLS_CDEBUGMENU
+#define _DEBUGTOOLS_CDEBUGMENU
+
+#include "DebugTools/DebugMenuDraw.hpp"
+#include "Kyoto/Input/CFinalInput.hpp"
+#include "Kyoto/Math/CMath.hpp"
+#include "Kyoto/Text/CFont.hpp"
+#include "rstl/pair.hpp"
+#include "rstl/string.hpp"
+
+struct SMenuOption {
+  SMenuOption(const char* label, int id) : mLabel(label), mId(id) {}
+  const char* mLabel;
+  int mId;
+};
+
+class CDebugMenu {
+public:
+  CDebugMenu(const rstl::string& title, const SMenuOption* options, int count, float fontScale,
+             float lineSpacing, int selection);
+  void Update(float dt);
+  rstl::pair< int, int > ProcessInput(const CFinalInput& input);
+  template < class Renderer >
+  void Draw(Renderer& renderer) const;
+  static float NextValue(float value, float min, float max, float step, const CFinalInput& input) {
+    if (min == 0.f && max == 1.f && step == 1.f)
+      return value == 0.f ? 1.f : 0.f;
+    const bool backward = input.PRALeft() || input.PDPLeft() || input.PLALeft();
+    const float delta = step * (input.DX() ? 10.f : 1.f);
+    value += backward ? -delta : delta;
+    return value > max ? min : value < min ? max : value;
+  }
+  int GetSelection() const { return mSelection; }
+  enum { kInvalid = -1, kBack = -2 };
+
+private:
+  rstl::string mTitle;
+  const SMenuOption* mOptions;
+  int mCount;
+  int mSelection;
+  float mTime;
+  float mLastRepeatTime;
+  EMenuScrollDirection mScrollDirection;
+  bool mInputArmed;
+  CFont mFont;
+  float mLineSpacing;
+};
+
+inline CDebugMenu::CDebugMenu(const rstl::string& title, const SMenuOption* options, int count,
+                              float fontScale, float lineSpacing, int selection)
+: mTitle(title)
+, mOptions(options)
+, mCount(count)
+, mSelection(count == 0 ? 0 : CMath::Clamp(0, selection, count - 1))
+, mTime(0.f)
+, mLastRepeatTime(-0.3f)
+, mScrollDirection(kMenuScroll_None)
+, mInputArmed(false)
+, mFont(fontScale)
+, mLineSpacing(lineSpacing) {}
+
+inline void CDebugMenu::Update(float dt) {
+  UpdateMenuSelection(dt, mTime, mLastRepeatTime, mScrollDirection, mSelection, mCount);
+}
+
+inline rstl::pair< int, int > CDebugMenu::ProcessInput(const CFinalInput& input) {
+  const rstl::pair< int, int > none(kInvalid, kInvalid);
+  if (input.ControllerNumber() != 0 || !mCount)
+    return none;
+  if (!mInputArmed) {
+    if (input.PA() || input.PStart() || input.PB())
+      return none;
+    mInputArmed = true;
+  }
+  const bool up = input.DDPUp() || input.DLAUp();
+  const bool down = input.DDPDown() || input.DLADown();
+  if (up)
+    ScrollMenu(kMenuScroll_Up, mScrollDirection, mTime, mLastRepeatTime);
+  if (down)
+    ScrollMenu(kMenuScroll_Down, mScrollDirection, mTime, mLastRepeatTime);
+  if (!up && !down)
+    mScrollDirection = kMenuScroll_None;
+  if (input.PB())
+    return rstl::pair< int, int >(kBack, mSelection);
+  if (input.PA() || input.PRALeft() || input.PRARight() || input.PDPLeft() || input.PDPRight() ||
+      input.PLALeft() || input.PLARight())
+    return rstl::pair< int, int >(mOptions[mSelection].mId, mSelection);
+  return none;
+}
+
+template < class Renderer >
+void CDebugMenu::Draw(Renderer& renderer) const {
+  const CGraphics::CProjectionState projection = CGraphics::GetProjectionState();
+  const CTransform4f view = CGraphics::GetViewMatrix();
+  const CTransform4f model = CGraphics::GetModelMatrix();
+  renderer.SetDepthReadWrite(false, false);
+  static CColor sSelectedColor = CColor::Green(); // Guessed name
+
+  const int fontSize = mFont.GetFontSize();
+  const CViewport& viewport = CGraphics::GetViewport();
+  int rowHeight;
+  int halfRow;
+  int totalHeight;
+  GetDebugMenuRowSpacing(fontSize, mLineSpacing, mCount, rowHeight, halfRow, totalHeight);
+  const int width = viewport.mWidth;
+  int y = viewport.mHeight / 2 + totalHeight / 2 - halfRow;
+
+  int maxLength = 0;
+  for (int i = 0; i < mCount; ++i) {
+    MeasureDebugMenuItem(mOptions[i], maxLength);
+  }
+  MeasureDebugMenuTitle(mTitle, maxLength);
+  const int x = width / 2 - (maxLength * fontSize) / 2;
+
+  SetDebugMenuProjection(viewport);
+  renderer.SetModelMatrix(CTransform4f::Identity());
+  renderer.SetBlendMode_AlphaBlended();
+
+  // Four corners pulsing out of phase.
+  const float t = CGraphics::GetSecondsMod900();
+  const float bottomLeftPulse = GetDebugMenuPulse(t);
+  const float bottomRightPulse = GetDebugMenuPulse(5.f + t);
+  const float topRightPulse = GetDebugMenuPulse(10.f + t);
+  const float topLeftPulse = GetDebugMenuPulse(15.f + t);
+
+  renderer.BeginTriangleStrip(4);
+  SetDebugMenuCornerColor(renderer, bottomLeftPulse);
+  const int frameTop = y + rowHeight;
+  const int frameLeft = x + fontSize;
+  const float left = static_cast< float >(frameLeft) - static_cast< float >(fontSize * 3);
+  const float bottom = static_cast< float >(frameTop) - static_cast< float >(totalHeight) -
+                       static_cast< float >(halfRow);
+  renderer.PrimVertex(CVector3f(left, 0.f, bottom));
+  SetDebugMenuCornerColor(renderer, bottomRightPulse);
+  const float right =
+      static_cast< float >(frameLeft + 10) + static_cast< float >(fontSize * maxLength);
+  renderer.PrimVertex(CVector3f(right, 0.f, bottom));
+  SetDebugMenuCornerColor(renderer, topLeftPulse);
+  renderer.PrimVertex(CVector3f(left, 0.f, static_cast< float >(halfRow + frameTop)));
+  SetDebugMenuCornerColor(renderer, topRightPulse);
+  renderer.PrimVertex(CVector3f(right, 0.f, static_cast< float >(halfRow + frameTop)));
+  renderer.EndPrimitive();
+
+  // Row -1 is the title, drawn three times with a growing offset and half a row of extra space.
+  for (int i = -1; i < mCount; ++i) {
+    if (i == -1) {
+      rstl::string title = rstl::string_l(" - ") + mTitle + rstl::string_l(" - ");
+      DrawDebugMenuTitle(mFont, title, x, y);
+      y -= halfRow;
+    } else if (i == mSelection) {
+      DrawDebugMenuSelection(mFont, mOptions, i, x, y, fontSize, maxLength, sSelectedColor);
+    } else {
+      mFont.DrawString(mOptions[i].mLabel, x, y, CColor::White());
+    }
+    y -= rowHeight;
+  }
+  CGraphics::SetProjectionState(projection);
+  CGraphics::SetViewPointMatrix(view);
+  renderer.SetModelMatrix(model);
+  renderer.SetDepthReadWrite(true, true);
+}
+
+#endif
