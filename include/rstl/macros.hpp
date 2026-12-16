@@ -20,6 +20,16 @@
 #endif
 #endif
 
+#ifndef RS_EXPORT
+#if defined(__MWERKS__) || defined(_WIN32)
+#define RS_EXPORT __declspec(dllexport)
+#elif defined(__GNUC__) || defined(__clang__)
+#define RS_EXPORT __attribute__((visibility("default")))
+#else
+#define RS_EXPORT
+#endif
+#endif
+
 #ifndef ATTRIBUTE_ALIGN
 #if defined(__MWERKS__) || defined(__GNUC__)
 #define ATTRIBUTE_ALIGN(num) __attribute__((aligned(num)))
