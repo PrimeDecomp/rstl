@@ -132,6 +132,8 @@
 #define RSTL_CONSTRUCT_EXTERN_DECL (RSTL_CORRUPTION)
 // Bitwise construction copies a trailing word inline; the Echoes demo discs `memcpy` instead.
 #define RSTL_BITWISE_CONSTRUCTION_TAIL_WORD (!RSTL_ECHOES_DEMO)
+// Echoes uses a direct int store. The Wii games use it from New Play Control onward.
+#define RSTL_DIRECT_INT_CONSTRUCT (RSTL_ECHOES_GC || RSTL_VERSION >= RSTL_R3IJ)
 // `construct` extends its direct `int` overload to `uint`, `bool`, `float` and pointers, and
 // `reserved_vector_traits` has scalar fill/push fast paths.
 #define RSTL_SCALAR_TRAITS (RSTL_VERSION >= RSTL_R32J)
