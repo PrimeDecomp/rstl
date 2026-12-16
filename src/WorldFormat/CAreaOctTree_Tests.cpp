@@ -19,7 +19,7 @@ struct SSubdivision {
 };
 CHECK_SIZEOF(SSubdivision, 0x10)
 
-#if RSTL_PRIME1
+#if RSTL_KYOTO_OCTREE_DOUBLE_ABS
 static bool _close_enough(const float a, const float b, const float epsilon) {
   return fabs(a - b) <= epsilon;
 }
@@ -443,8 +443,14 @@ void CAreaOctTree::Node::LineTestExInternal(const CLine& line, const CMaterialFi
 }
 
 #if RSTL_PRIME1
-static void hack() {
-  static float hack1 = 1.f;
-  static float hack2 = 0.f;
+CVector3f CAreaOctTree::Node::GetDebugColor() const {
+  switch (GetTreeType()) {
+  case kTT_Invalid:
+    return CVector3f(1.f, 0.f, 0.f);
+  case kTT_Leaf:
+    return CVector3f(0.f, 1.f, 0.f);
+  default:
+    return CVector3f(0.f, 0.f, 0.f);
+  }
 }
 #endif

@@ -2,6 +2,7 @@
 | --- | --- | --- | --- |
 | `RSTL_PRIME1` | 0 | 0 | 0 |
 | `RSTL_ECHOES_DEMO` | 0 | 0 | 0 |
+| `RSTL_KYOTO_OCTREE_DOUBLE_ABS` | 0 | 0 | 0 |
 | `RSTL_ECHOES_GC` | 1 | 1 | 0 |
 | `RSTL_STANDALONE_CORRUPTION` | 0 | 0 | 1 |
 | `RSTL_TRILOGY_CORRUPTION` | 0 | 0 | 0 |
