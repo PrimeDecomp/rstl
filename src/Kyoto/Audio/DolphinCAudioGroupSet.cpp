@@ -202,7 +202,11 @@ CAudioGrpSetLoc::CAudioGrpSetLoc(const rstl::auto_ptr< uchar >& data, int length
     if (sInSinglePlayer) {
       if (CStringExtras::IndexOfSubstring(name, rstl::string_l("_MP")) != -1 ||
           CStringExtras::IndexOfSubstring(name, rstl::string_l("Multiplayer")) != -1) {
+#ifdef __MWERKS__
         char* str = static_cast< char* >(__alloca(name.size() + 1));
+#else
+        char* str = static_cast< char* >(__builtin_alloca(name.size() + 1));
+#endif
         strcpy(str, name.data());
         rs_reallyfatal_printf("Multi sound %s in single", str);
       }
