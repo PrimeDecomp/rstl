@@ -67,16 +67,16 @@ private:
 
     node(node* left, node* right, node* parent, node_color color, const P& value)
     : mLeft(left), mRight(right), mParent(parent), mColor(color) {
-#if (RSTL_CONSTRUCTION_POLICY || RSTL_RESERVED_VECTOR_TRAITS) && !RSTL_CONSTRUCT_EXTERN_DECL
+#if RSTL_PRIME1
+      new (mValue) P(value);
+#elif RSTL_ECHOES
       if (use_assignment_for_construction< P >::value) {
         construct< P >(mValue, value);
       } else {
         construct(get_value(), value);
       }
-#elif RSTL_CONSTRUCTION_POLICY || RSTL_RESERVED_VECTOR_TRAITS
-      construct(get_value(), value);
 #else
-      new (mValue) P(value);
+      construct(get_value(), value);
 #endif
     }
     ~node() {

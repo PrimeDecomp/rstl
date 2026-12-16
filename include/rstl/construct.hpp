@@ -274,9 +274,7 @@ RSTL_CONSTRUCT_INLINE void construct(void* dest, T& src) {
   template <>                                                                                      \
   inline void construct< T >(void* dest, Reference src) { *static_cast< T* >(dest) = src; }
 
-// Policy-based versions need the direct int specialization except for the prototype's
-// scalar type-trait path. Later versions extend the same direct path to other scalars.
-#if (RSTL_CONSTRUCTION_POLICY && !RSTL_SCALAR_TYPE_TRAITS) || RSTL_SCALAR_TRAITS
+#if RSTL_DIRECT_INT_CONSTRUCT
 RSTL_DEFINE_DIRECT_CONSTRUCT(int, const int&)
 #endif
 
