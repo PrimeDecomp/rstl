@@ -42,8 +42,10 @@ private:
   float mDuration;
   float mElapsed;
   float mDiagExtent;
+#if RSTL_PRIME1
+  // This class is unused in not-prime1 and without a constructor this attribute gives an error
   CRandom16& mRandom;
-// TODO: verify that this Prime/Echoes difference is real
+#endif
 #if RSTL_PRIME1
   mutable rstl::vector< uint > mIndices;
   mutable rstl::vector< float > mFloats;
