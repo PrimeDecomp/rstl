@@ -12,7 +12,7 @@ template < typename T >
 class TOneStatic {
 public:
   void* operator new(size_t size, const char* fileAndLine, const char* type);
-  void* operator new(size_t size) { return operator new(size, "??(??)", nullptr); }
+  void* operator new(size_t size) { return operator new(size, "\?\?(\?\?)", nullptr); }
 
   void operator delete(void* p);
 
