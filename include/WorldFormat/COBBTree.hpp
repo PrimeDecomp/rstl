@@ -84,7 +84,7 @@ public:
 
     static void SetAllocator(CSimpleAllocator* allocator);
     void* operator new(size_t size, const char* file, int line);
-#if defined(TARGET_PC)
+#if !defined(__MWERKS__)
     void* operator new(size_t size) { return operator new(size, "COBBTree", 0); }
 #endif
     void operator delete(void* ptr, size_t size);
