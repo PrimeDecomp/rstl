@@ -4,6 +4,7 @@
 #endif
 #include "rstl/StringExtras.hpp"
 #include "rstl/math.hpp"
+#include "rstl/sprintf.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Basics/CCast.hpp"
@@ -179,11 +180,11 @@ rstl::string CStringExtras::CreateFromReal(float v, int i) {
 #if RSTL_STRING_EXTRAS_PROTO_API
   int precision = i > 12 ? 12 : i;
   precision = precision > 0 ? precision : 0;
-  sprintf(a, "%%.%df", precision);
+  auto_sprintf(a, "%%.%df", precision);
 #else
-  sprintf(b, "%%.%df", (i > 12) ? 12 : i);
+  auto_sprintf(b, "%%.%df", (i > 12) ? 12 : i);
 #endif
-  sprintf(b, a, v);
+  auto_sprintf(b, a, v);
   return rstl::string(b);
 }
 #endif

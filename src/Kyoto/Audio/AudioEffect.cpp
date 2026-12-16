@@ -6,6 +6,7 @@
 #include "math.h"
 #include "stdio.h"
 #include "string.h"
+#include "rstl/sprintf.hpp"
 
 long dispatchEffectClass(AEffect* effect, long opcode, long index, long value, void* ptr,
                          float option) {
@@ -325,7 +326,7 @@ void AudioEffect::int2string(long value, char* text) {
     strcpy(text, " Huge!  ");
     return;
   }
-  sprintf(buffer, "%7d", value);
+  auto_sprintf(buffer, "%7d", value);
   buffer[8] = 0;
   strcpy(text, buffer);
 }
@@ -335,4 +336,3 @@ void AudioEffect::setParameterAutomated(long index, float value) {
   if (mAudioMaster != nullptr)
     mAudioMaster(&mEffect, kAM_Automate, index, 0, nullptr, value);
 }
-
