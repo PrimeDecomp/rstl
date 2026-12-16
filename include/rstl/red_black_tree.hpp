@@ -11,6 +11,7 @@
 #include "rstl/iterator.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/rmemory_allocator.hpp"
+#include "rstl/type_traits.hpp"
 
 namespace rstl {
 
@@ -223,7 +224,12 @@ public:
   ~red_black_tree() { destroy(); }
 #endif
 
-  pair< iterator, bool > insert_into(node* n, const P& item);
+#if RSTL_SCALAR_TRAITS
+  typedef typename fill_argument< P >::type insert_argument;
+#else
+  typedef const P& insert_argument;
+#endif
+  pair< iterator, bool > insert_into(node* n, insert_argument item);
   pair< iterator, bool > insert(const P& item) { return insert_into(mHeader.get_root(), item); }
 
   const_iterator begin() const {
@@ -466,7 +472,7 @@ void red_black_tree< T, P, U, S, Cmp, Alloc >::free_node_and_sub_nodes(node* n) 
 
 template < typename T, typename P, RSTL_RBTREE_MULTI_TYPE U, typename S, typename Cmp, typename Alloc >
 pair< typename red_black_tree< T, P, U, S, Cmp, Alloc >::iterator, bool >
-red_black_tree< T, P, U, S, Cmp, Alloc >::insert_into(node* start, const P& item) {
+red_black_tree< T, P, U, S, Cmp, Alloc >::insert_into(node* start, insert_argument item) {
   if (start == nullptr) {
     mHeader.set_root(create_node(nullptr, nullptr, nullptr, kNC_Black, item));
     mCount += 1;
@@ -512,7 +518,7 @@ red_black_tree< T, P, U, S, Cmp, Alloc >::insert_into(node* start, const P& item
 #else
 template < typename T, typename P, RSTL_RBTREE_MULTI_TYPE IsMulti, typename S, typename Cmp, typename Alloc >
 pair< typename red_black_tree< T, P, IsMulti, S, Cmp, Alloc >::iterator, bool >
-red_black_tree< T, P, IsMulti, S, Cmp, Alloc >::insert_into(node* start, const P& item) {
+red_black_tree< T, P, IsMulti, S, Cmp, Alloc >::insert_into(node* start, insert_argument item) {
   if (start == nullptr) {
     mHeader.set_root(create_node(nullptr, nullptr, nullptr, kNC_Black, item));
     mCount += 1;

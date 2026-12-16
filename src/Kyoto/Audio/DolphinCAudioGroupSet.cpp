@@ -26,7 +26,9 @@ constexpr borealis::Log Log{"CAudioGroupSet"};
 }
 #endif
 
+#if !RSTL_ECHOES || RSTL_ECHOES_GC
 bool CAudioGrpSetLoc::sInSinglePlayer;
+#endif
 static uchar* sUploadBuffer;
 
 static void* UploadCallback(u32 offset, u32 bytes) {
