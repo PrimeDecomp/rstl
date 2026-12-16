@@ -12,9 +12,11 @@
 #if !defined(__MWERKS__) && !CLANGD
 #if TARGET_PC
 #include <dolphin/ppc_math.h>
-#endif
 
 inline double __frsqrte(double value) { return frsqrte(value); }
+#else
+inline double __frsqrte(double value) { return __builtin_ppc_frsqrte(value); }
+#endif
 
 inline int __abs(int value) { return ::abs(value); }
 
