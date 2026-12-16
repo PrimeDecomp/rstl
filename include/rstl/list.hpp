@@ -144,7 +144,9 @@ public:
     uchar mItem[sizeof(T)];
 #else
     ALIGNAS(T) uchar mItem[sizeof(T)];
+#endif
 
+#if !RSTL_LIST_CREATE_NODE_SETTERS
     node(node* prev, node* next) : mPrev(prev), mNext(next) {}
 #endif
 
@@ -168,7 +170,7 @@ public:
 #if RSTL_LIST_CREATE_NODE_SETTERS
     n->set_prev(prev);
     n->set_next(next);
-#elif RSTL_ALLOCATOR_INSTANCE || RSTL_LIST_NODE_PLAIN
+#elif RSTL_LIST_CREATE_NODE_DIRECT
     n->mPrev = prev;
     n->mNext = next;
 #else
