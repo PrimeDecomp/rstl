@@ -228,20 +228,18 @@ RSTL_DECLARE_ASSIGNMENT_CONSTRUCTION(uint)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(unsigned long)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(short)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(ushort)
-#if RSTL_SCALAR_TYPE_TRAITS
-RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(u64)
-RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(s64)
-#else
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(unsigned long long)
+#if RSTL_SCALAR_TYPE_TRAITS
+RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(s64)
 #endif
 #endif
 
 #if RSTL_CONSTRUCT_EXTERN_DECL
 template < typename T >
-void construct(void* dest, const T& src);
+RSTL_CONSTRUCT_DECL void construct(void* dest, const T& src);
 #if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
-void construct(void* dest, T& src);
+RSTL_CONSTRUCT_DECL void construct(void* dest, T& src);
 #endif
 #endif
 
@@ -285,6 +283,7 @@ RSTL_DEFINE_DIRECT_CONSTRUCT(int, const int&)
 #if RSTL_SCALAR_TRAITS
 RSTL_DEFINE_DIRECT_CONSTRUCT(uint, const uint&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long, const unsigned long&)
+RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long long, const unsigned long long&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(ushort, const ushort&)
 
 template < typename T >
