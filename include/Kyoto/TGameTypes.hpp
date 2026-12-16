@@ -8,6 +8,10 @@
 #include "rstl/pair.hpp"
 #include "rstl/types.h"
 
+#if RSTL_KYOTO_INVALID_GUID_REFERENCE
+#include "Kyoto/Basics/CGuid.hpp"
+#endif
+
 class CInputStream;
 class COutputStream;
 
@@ -80,7 +84,11 @@ static const TAreaId kInvalidAreaId(-1);
 static const TAreaId kAreaId0(0);  // Guessed name
 static const TAreaId kAreaId1(1);  // Guessed name
 static const TAreaId kAreaId2(2);  // Guessed name
+#if RSTL_KYOTO_INVALID_GUID_REFERENCE
+static const CGuid& kInvalidGuid = CGuid::skInvalidGuidBase; // Guessed name
+#else
 static const TEditorId kUnkId(-1); // Unreferenced in every G2MEAB unit seen so far
+#endif
 
 #else
 

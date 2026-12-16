@@ -14,6 +14,9 @@ class COutputStream;
 // found, it is CObjectId.
 class CGuid {
 public:
+#if RSTL_KYOTO_INVALID_GUID_REFERENCE
+  static const CGuid skInvalidGuidBase;
+#endif
 #if RSTL_CORRUPTION
   // Guessed names. The fields used when generating the prototype's sixteen-byte identifier.
   struct SGuidData {

@@ -61,6 +61,9 @@
 #endif
 // Metroid Prime 3: Corruption, including its prototype and its component of Trilogy.
 #define RSTL_CORRUPTION (RSTL_STANDALONE_CORRUPTION || RSTL_TRILOGY_CORRUPTION)
+// Retail Corruption stores a reference to the exported invalid GUID after the area IDs.
+// The GameCube prototype initializes a seventh integer ID instead.
+#define RSTL_KYOTO_INVALID_GUID_REFERENCE (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
 // CAABox::GetEdgeIndices looks its corners up in a static table and returns a reference (retail
 // Corruption and Trilogy); the other builds return the pair from a switch.
 #define RSTL_CAABOX_EDGE_TABLE                                                                     \
