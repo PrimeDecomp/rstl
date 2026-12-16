@@ -11,12 +11,7 @@
 RSTL_PRIME1_CONST CFactoryFnReturn
 FParticleElectricDataFactory(const SObjectTag& tag, CInputStream& in,
                              const CVParamTransfer& transfer) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  rstl::rc_ptr< IVParamObj > obj = transfer.mObj;
-#else
   rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
-#endif
 
   CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
   CElectricDescription* desc = CParticleElectricDataFactory::GetGeneratorDesc(in, pool);
