@@ -1889,14 +1889,17 @@ bool CGraphics::BeginRender2D(const CTexture& tex) {
 }
 
 #if RSTL_PRIME1
+static CVector2f GetRender2DPosition(int x, int y);
+
 void CGraphics::DoRender2D(const CTexture& tex, int x, int y, int srcX, int srcY, int srcW,
                            int srcH, int w, int h, const CColor& col) {
   const float u0 = float(srcX) / tex.GetWidth();
   const float u1 = float(srcX + srcW) / tex.GetWidth();
   const float v0 = float(srcY) / tex.GetHeight();
   const float v1 = float(srcY + srcH) / tex.GetHeight();
-  const float x0 = x - mViewport.mWidth / 2;
-  const float y0 = y - mViewport.mHeight / 2;
+  const CVector2f pos = GetRender2DPosition(x, y);
+  const float x0 = pos.GetX();
+  const float y0 = pos.GetY();
   const ERglCullMode cullMode = mCullMode;
   SetCullMode(kCM_None);
   CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
@@ -3208,6 +3211,8 @@ void CGraphics::CRenderState::ResetFlushAll() {
 }
 
 #if RSTL_PRIME1
-// Preserve the signed conversion bias ordering left by stripped code.
-static float StrippedIntToFloat(int n) { return static_cast< float >(n); }
+static CVector2f GetRender2DPosition(int x, int y) {
+  const CViewport& viewport = CGraphics::GetViewport();
+  return CVector2f(x - viewport.mWidth / 2, y - viewport.mHeight / 2);
+}
 #endif

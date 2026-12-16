@@ -90,6 +90,9 @@ CUnitVector3f(1.f, 0.f, 0.f)
       return ETreeType((flags >> (2 * index)) & 0x3);
     }
     ETreeType GetTreeType() const { return mNodeType; }
+#if RSTL_PRIME1
+    CVector3f GetDebugColor() const;
+#endif
 
   private:
     CAABox mAabb;

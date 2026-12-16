@@ -101,9 +101,10 @@ void CDebugMenu::Draw(Renderer& renderer) const {
   int rowHeight;
   int halfRow;
   int totalHeight;
-  GetDebugMenuRowSpacing(fontSize, mLineSpacing, mCount, rowHeight, halfRow, totalHeight);
   const int width = viewport.mWidth;
-  int y = viewport.mHeight / 2 + totalHeight / 2 - halfRow;
+  int y;
+  GetDebugMenuRowLayout(fontSize, mLineSpacing, mCount, viewport, rowHeight, halfRow, totalHeight,
+                        y);
 
   int maxLength = 0;
   for (int i = 0; i < mCount; ++i) {
@@ -112,41 +113,36 @@ void CDebugMenu::Draw(Renderer& renderer) const {
   MeasureDebugMenuTitle(mTitle, maxLength);
   const int x = width / 2 - (maxLength * fontSize) / 2;
 
-  SetDebugMenuProjection(viewport);
-  renderer.SetModelMatrix(CTransform4f::Identity());
-  renderer.SetBlendMode_AlphaBlended();
+  BeginDebugMenu(&renderer, viewport);
 
-  // Four corners pulsing out of phase.
   const float t = CGraphics::GetSecondsMod900();
-  const float bottomLeftPulse = GetDebugMenuPulse(t);
-  const float bottomRightPulse = GetDebugMenuPulse(5.f + t);
-  const float topRightPulse = GetDebugMenuPulse(10.f + t);
-  const float topLeftPulse = GetDebugMenuPulse(15.f + t);
+  const float bottomLeftPulse = GetDebugMenuCornerPulse(t, kMenuCorner_BottomLeft);
+  const float bottomRightPulse = GetDebugMenuCornerPulse(t, kMenuCorner_BottomRight);
+  const float topRightPulse = GetDebugMenuCornerPulse(t, kMenuCorner_TopRight);
+  const float topLeftPulse = GetDebugMenuCornerPulse(t, kMenuCorner_TopLeft);
 
-  renderer.BeginTriangleStrip(4);
-  SetDebugMenuCornerColor(renderer, bottomLeftPulse);
+  BeginDebugMenuFrame(&renderer, bottomLeftPulse);
   const int frameTop = y + rowHeight;
   const int frameLeft = x + fontSize;
-  const float left = static_cast< float >(frameLeft) - static_cast< float >(fontSize * 3);
-  const float bottom = static_cast< float >(frameTop) - static_cast< float >(totalHeight) -
-                       static_cast< float >(halfRow);
+  const float left = static_cast< float >(frameLeft) -
+                     static_cast< float >(fontSize * kDebugMenuLeftPaddingGlyphs);
+  const float bottom = GetDebugMenuBottom(frameTop, totalHeight, halfRow);
   renderer.PrimVertex(CVector3f(left, 0.f, bottom));
-  SetDebugMenuCornerColor(renderer, bottomRightPulse);
-  const float right =
-      static_cast< float >(frameLeft + 10) + static_cast< float >(fontSize * maxLength);
+  SetDebugMenuCornerColor(&renderer, bottomRightPulse);
+  const float right = static_cast< float >(frameLeft + kDebugMenuRightPaddingPixels) +
+                      static_cast< float >(fontSize * maxLength);
   renderer.PrimVertex(CVector3f(right, 0.f, bottom));
-  SetDebugMenuCornerColor(renderer, topLeftPulse);
-  renderer.PrimVertex(CVector3f(left, 0.f, static_cast< float >(halfRow + frameTop)));
-  SetDebugMenuCornerColor(renderer, topRightPulse);
-  renderer.PrimVertex(CVector3f(right, 0.f, static_cast< float >(halfRow + frameTop)));
+  SetDebugMenuCornerColor(&renderer, topLeftPulse);
+  renderer.PrimVertex(GetDebugMenuTopVertex(left, frameTop, halfRow));
+  SetDebugMenuCornerColor(&renderer, topRightPulse);
+  renderer.PrimVertex(GetDebugMenuTopVertex(right, frameTop, halfRow));
   renderer.EndPrimitive();
 
-  // Row -1 is the title, drawn three times with a growing offset and half a row of extra space.
+  // Row -1 is the title.
   for (int i = -1; i < mCount; ++i) {
     if (i == -1) {
       rstl::string title = rstl::string_l(" - ") + mTitle + rstl::string_l(" - ");
-      DrawDebugMenuTitle(mFont, title, x, y);
-      y -= halfRow;
+      DrawDebugMenuTitle(mFont, title, x, y, halfRow);
     } else if (i == mSelection) {
       DrawDebugMenuSelection(mFont, mOptions, i, x, y, fontSize, maxLength, sSelectedColor);
     } else {
