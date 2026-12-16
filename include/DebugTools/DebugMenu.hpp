@@ -48,6 +48,8 @@ inline void UpdateMenuSelection(float dt, float& time, float& lastRepeatTime,
         selection = selection + 1;
       }
       break;
+    default:
+      break;
     }
   }
 }
@@ -69,7 +71,8 @@ enum EDebugMenuCorner {
 };
 
 static inline float GetDebugMenuCornerPulse(float time, EDebugMenuCorner corner) {
-  const float t = corner == kMenuCorner_BottomLeft ? time : 5.f * corner + time;
+  const float t =
+      corner == kMenuCorner_BottomLeft ? time : 5.f * static_cast< float >(corner) + time;
   const float wrappedTime = static_cast< float >(fmod(t, 20.0));
   const CAbsAngle angle = CAbsAngle::FromDegrees(360.f * (wrappedTime / 20.f));
   return (1.f + static_cast< float >(sin(angle.AsRadians()))) / 4.f;
