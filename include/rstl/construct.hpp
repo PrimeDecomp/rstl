@@ -284,6 +284,7 @@ RSTL_DEFINE_DIRECT_CONSTRUCT(int, const int&)
 
 #if RSTL_SCALAR_TRAITS
 RSTL_DEFINE_DIRECT_CONSTRUCT(uint, const uint&)
+RSTL_DEFINE_DIRECT_CONSTRUCT(u64, const u64&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long, const unsigned long&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(ushort, const ushort&)
 
