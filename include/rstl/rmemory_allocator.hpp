@@ -12,6 +12,7 @@
 #endif
 #if defined(TARGET_PC)
 #include <type_traits>
+class CVector3f;
 #endif
 
 namespace rstl {
@@ -180,13 +181,19 @@ struct pointer_deleter {
   static void destroy(T* ptr) {
     using Value = std::remove_cv_t< T >;
     
-    // Metaforce allocates buffers of these scalar types with operator new[].
+    // Metaforce allocates buffers of these scalar types and function-pointer tables with operator
+    // new[].
     if constexpr (std::is_same_v< Value, char > || std::is_same_v< Value, unsigned char > ||
                   std::is_same_v< Value, unsigned short > ||
                   std::is_same_v< Value, unsigned int > || std::is_same_v< Value, float >) {
       ::operator delete[](const_cast< void* >(static_cast< const volatile void* >(ptr)));
     } else if constexpr (std::is_same_v<Value, void>) {
       ::operator delete[](ptr);
+    } else if constexpr (std::is_same_v< Value, CVector3f >) {
+      CMemory::Free(ptr);
+    } else if constexpr (std::is_pointer_v< Value > &&
+                         std::is_function_v< std::remove_pointer_t< Value > >) {
+      ::operator delete[](const_cast< void* >(static_cast< const volatile void* >(ptr)));
     } else {
       delete ptr;
     }

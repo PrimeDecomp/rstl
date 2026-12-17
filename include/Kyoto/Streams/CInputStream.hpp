@@ -8,6 +8,10 @@
 
 #include "stddef.h"
 
+#if defined(TARGET_PC)
+#include <cstring>
+#endif
+
 #if RSTL_KYOTO_BLOCK_INPUT_STREAM
 #if !defined(__MWERKS__) && !defined(CLANGD)
 #include <cstdlib>
@@ -227,15 +231,44 @@ inline const uint CInputStream::GetReadPosition() const { return mReadPosition; 
 // stay exact (a forwarding call changes Echoes' inlining).
 inline char CInputStream::ReadInt8() { return static_cast< char >(ReadUint8()); }
 inline char CInputStream::ReadChar() { return static_cast< char >(ReadUint8()); }
+#if defined(TARGET_PC)
+inline uint CInputStream::ReadUint32() {
+  uint result;
+  std::memcpy(&result, mpBufferAt.p8, sizeof(result));
+  mpBufferAt.p8 += sizeof(result);
+  return BE_SWAP(result);
+}
+inline uint CInputStream::ReadLong() { return ReadUint32(); }
+#else
 inline uint CInputStream::ReadUint32() { return BE_SWAP(*mpBufferAt.p32++); }
 inline uint CInputStream::ReadLong() { return BE_SWAP(*mpBufferAt.p32++); }
+#endif
 inline int CInputStream::ReadInt32() { return static_cast< int >(ReadUint32()); }
+#if defined(TARGET_PC)
+inline u64 CInputStream::ReadInt64() {
+  u64 result;
+  std::memcpy(&result, mpBufferAt.p8, sizeof(result));
+  mpBufferAt.p8 += sizeof(result);
+  return BE_SWAP(result);
+}
+inline u64 CInputStream::ReadLongLong() { return ReadInt64(); }
+inline ushort CInputStream::ReadUint16() {
+  ushort result;
+  std::memcpy(&result, mpBufferAt.p8, sizeof(result));
+  mpBufferAt.p8 += sizeof(result);
+  return BE_SWAP(result);
+}
+inline ushort CInputStream::ReadShort() { return ReadUint16(); }
+#else
 inline u64 CInputStream::ReadInt64() { return BE_SWAP(*mpBufferAt.p64++); }
 inline u64 CInputStream::ReadLongLong() { return BE_SWAP(*mpBufferAt.p64++); }
 inline ushort CInputStream::ReadUint16() { return BE_SWAP(*mpBufferAt.p16++); }
 inline ushort CInputStream::ReadShort() { return BE_SWAP(*mpBufferAt.p16++); }
+#endif
 inline short CInputStream::ReadInt16() {
 #if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
+  return static_cast< short >(ReadUint16());
+#elif defined(TARGET_PC)
   return static_cast< short >(ReadUint16());
 #else
   const ushort result = BE_SWAP(*mpBufferAt.p16++);

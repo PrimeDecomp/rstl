@@ -31,9 +31,17 @@ public:
   CControllerAxis& GetAnalogButton(EAnalogButton button) { return mTriggers[button]; }
 
 private:
+#if defined(TARGET_PC)
+  bool mPresent = false;
+#else
   bool mPresent;
+#endif
 #if !RSTL_PRIME1
+#if defined(TARGET_PC)
+  bool mJustDisconnected = false;
+#else
   bool mJustDisconnected;
+#endif
 #endif
 
   CControllerAxis mAxes[kJA_MAX];

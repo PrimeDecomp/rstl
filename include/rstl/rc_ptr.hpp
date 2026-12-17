@@ -9,6 +9,11 @@
 #include "rstl/rmemory_allocator.hpp"
 #include "rstl/types.h"
 
+#if defined(TARGET_PC)
+#include <type_traits>
+class CInstruction;
+#endif
+
 // Prime's and Echoes' own CMemory.hpp, used until they take Kyoto from RSTL, have no positioned
 // allocations. Outside the prototype these allocate exactly as rs_new does.
 #ifndef rs_new_line_in
@@ -119,7 +124,16 @@ void rc_ptr< T >::ReleaseData() {
   RSTL_PRECONDITION(mRefCount != nullptr);
 #endif
   if (--*mRefCount <= 0) {
+#if defined(TARGET_PC)
+    if constexpr (std::is_same_v< T, CInstruction >) {
+      GetPtr()->~T();
+      ::operator delete(static_cast< void* >(GetPtr()));
+    } else {
+      delete GetPtr();
+    }
+#else
     delete GetPtr();
+#endif
 #if RSTL_RC_PTR_GET_PTR_ACCESS
     delete mRefCount;
 #else
@@ -250,13 +264,31 @@ template < typename T >
 void rc_ptr< T >::ReleaseData() {
 #if RSTL_RC_PTR_INLINE_COUNT
   if (--*mCount <= 0) {
+#if defined(TARGET_PC)
+    if constexpr (std::is_same_v< T, CInstruction >) {
+      GetPtr()->~T();
+      ::operator delete(static_cast< void* >(GetPtr()));
+    } else {
+      delete GetPtr();
+    }
+#else
     delete mPtr;
+#endif
     delete mCount;
   }
 #else
   if (mRefData->DelRef() <= 0) {
     T* const ptr = static_cast< T* >(mRefData->GetPtr());
+#if defined(TARGET_PC)
+    if constexpr (std::is_same_v< T, CInstruction >) {
+      ptr->~T();
+      ::operator delete(static_cast< void* >(ptr));
+    } else {
+      delete ptr;
+    }
+#else
     delete ptr;
+#endif
     delete mRefData;
   }
 #endif

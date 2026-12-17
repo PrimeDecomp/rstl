@@ -8,8 +8,13 @@
 #include "Kyoto/Text/TextCommon.hpp"
 
 CTextInstruction* CTextInstruction::Create(const wchar_t* str, const int len) {
+#if defined(TARGET_PC)
+  void* storage =
+      ::operator new(len * sizeof(wchar_t) + sizeof(CTextInstruction) + sizeof(wchar_t));
+#else
   char* storage =
       rs_new_line(24) char[len * sizeof(wchar_t) + sizeof(CTextInstruction) + sizeof(wchar_t)];
+#endif
   return new (storage) CTextInstruction(str, len);
 }
 
@@ -37,4 +42,3 @@ CTextInstruction::CTextInstruction(const wchar_t* str, const int length) : mLeng
     mString[i] = str[i];
   }
 }
-

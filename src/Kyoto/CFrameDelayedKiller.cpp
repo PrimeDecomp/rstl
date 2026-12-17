@@ -87,7 +87,15 @@ CElementAllocationChunk::CElementAllocationChunk()
 : mCapacity(256), mAllocatedWords(0), mAllocationCount(0) {}
 
 bool CElementAllocationChunk::CanAllocate(uint size) const {
+#if defined(TARGET_PC)
+  const uintptr_t allocationStart = reinterpret_cast< uintptr_t >(mData) + mAllocatedWords * sizeof(uint);
+  const uintptr_t alignmentPadding =
+      (alignof(void*) - allocationStart % alignof(void*)) % alignof(void*);
+  const uint paddingWords = alignmentPadding / sizeof(uint);
+  return mCapacity > mAllocatedWords + paddingWords + (size + 3) / 4;
+#else
   return mCapacity > mAllocatedWords + (size + 3) / 4;
+#endif
 }
 
 bool CElementAllocationChunk::Contains(const void* ptr) const {
@@ -101,6 +109,12 @@ bool CElementAllocationChunk::Contains(const void* ptr) const {
 }
 
 void* CElementAllocationChunk::Allocate(uint size) {
+#if defined(TARGET_PC)
+  const uintptr_t allocationStart = reinterpret_cast< uintptr_t >(mData) + mAllocatedWords * sizeof(uint);
+  const uintptr_t alignmentPadding =
+      (alignof(void*) - allocationStart % alignof(void*)) % alignof(void*);
+  mAllocatedWords += alignmentPadding / sizeof(uint);
+#endif
   void* ptr = &mData[mAllocatedWords];
   mAllocatedWords += (size + 3) / 4;
   ++mAllocationCount;
