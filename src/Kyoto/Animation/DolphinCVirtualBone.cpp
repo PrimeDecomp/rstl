@@ -588,7 +588,11 @@ done:
 
 #else // RSTL_PRIME1
 static inline void CopyRow(float* dst, const float* src) {
+#if defined(TARGET_PC)
+  memcpy(dst, src, sizeof(double));
+#else
   *reinterpret_cast< double* >(dst) = *reinterpret_cast< const double* >(src);
+#endif
   dst[2] = src[2];
 }
 

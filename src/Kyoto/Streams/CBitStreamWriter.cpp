@@ -26,6 +26,31 @@ void CBitStreamWriter::Flush() {
 
 void CBitStreamWriter::WriteBits(const uint val, const uint bitCount) {
 
+#if defined(TARGET_PC)
+  if (bitCount == 0) {
+    return;
+  }
+
+  const uint registerOffset = mShiftRegisterOffset;
+  if (registerOffset >= bitCount) {
+    const uint off = registerOffset - bitCount;
+    const uint mask = bitCount != 32 ? (1u << bitCount) - 1u : 0xffffffffu;
+    mShiftRegister |= (val & mask) << off;
+    mShiftRegisterOffset -= bitCount;
+  } else {
+    const uint shiftAmt = bitCount - registerOffset;
+    const uint shiftA = shiftAmt != 32 ? val >> shiftAmt : 0;
+    const uint mask = registerOffset != 32 ? (1u << registerOffset) - 1u : 0xffffffffu;
+
+    mShiftRegister |= shiftA & mask;
+    mShiftRegisterOffset = 0;
+    Flush();
+    const uint shift = 32 - shiftAmt;
+    const uint lowMask = shiftAmt != 32 ? (1u << shiftAmt) - 1u : 0xffffffffu;
+    mShiftRegister = (val & lowMask) << shift;
+    mShiftRegisterOffset -= shiftAmt;
+  }
+#else
   const uint registerOffset = mShiftRegisterOffset;
   if (registerOffset >= bitCount) {
     const uint off = registerOffset - bitCount;
@@ -42,6 +67,7 @@ void CBitStreamWriter::WriteBits(const uint val, const uint bitCount) {
     mShiftRegister = (val & (shiftAmt != 32 ? (1 << shiftAmt) - 1 : 0xffffffff)) << shift;
     mShiftRegisterOffset -= shiftAmt;
   }
+#endif
 }
 
 void CBitStreamWriter::FlushAll() {

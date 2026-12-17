@@ -14,6 +14,10 @@
 #include "rstl/RstlVersions.h"
 #include "rstl/math.hpp"
 
+#if defined(TARGET_PC)
+#include <cstring>
+#endif
+
 #if RSTL_PRIME1
 #include "zlib.h"
 
@@ -305,7 +309,13 @@ bool CResFactory::SLoadingData::PumpDecompression(uint time) {
     }
     inflate(zip, Z_NO_FLUSH);
 #else
+#if defined(TARGET_PC)
+    ushort rawChunkSize;
+    std::memcpy(&rawChunkSize, compressed + mCompressedPos, sizeof(rawChunkSize));
+    chunkSize = BE_SWAP(rawChunkSize);
+#else
     chunkSize = BE_SWAP(*reinterpret_cast< ushort* >(compressed + mCompressedPos));
+#endif
     mCompressedPos += 2;
     uint outSize = length - mDecompressedPos;
     CLZOSupport::Inflate(compressed + mCompressedPos, chunkSize,
