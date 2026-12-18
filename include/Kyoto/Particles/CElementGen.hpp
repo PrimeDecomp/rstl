@@ -207,8 +207,8 @@ public:
 
   virtual const CColor& GetModulationColor() const override;
   virtual float GetGeneratorRate() const override;
-  int GetEmitterTime() const;
-  int GetSystemCount() RSTL_ECHOES_CONST;
+  int GetEmitterTime() const IF_NOT_RSTL_PRIME1(override);
+  int GetSystemCount() RSTL_ECHOES_CONST IF_NOT_RSTL_PRIME1(override);
 
   virtual bool IsSystemDeletable() const override;
   virtual rstl::optional_object< CAABox > GetBounds() const override;
