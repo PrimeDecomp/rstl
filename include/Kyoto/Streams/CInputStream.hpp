@@ -13,7 +13,7 @@
 #endif
 
 #if RSTL_KYOTO_BLOCK_INPUT_STREAM
-#if !defined(__MWERKS__) && !defined(CLANGD)
+#if defined(TARGET_PC)
 #include <cstdlib>
 #include <type_traits>
 #endif
@@ -185,7 +185,7 @@ inline uchar CInputStream::ReadUint8() {
 
 template < typename T >
 inline T cinput_stream_helper(const TType< T >& type, CInputStream& in) {
-#if !defined(__MWERKS__) && !defined(CLANGD)
+#if defined(TARGET_PC)
   if constexpr (!std::is_constructible_v< T, CInputStream& >) {
     abort();
   } else

@@ -55,8 +55,10 @@
 #define frsqrte(x) static_cast< float >(__frsqrte(x))
 #elif CLANGD
 extern "C" float frsqrte(float);
-#else
+#elif defined(TARGET_PC)
 #include "dolphin/ppc_math.h"
+#else
+#define frsqrte(x) static_cast< float >(__frsqrte(x))
 #endif
 #define INVERSE_SQRT(x) frsqrte(x)
 #else // RSTL_PRIME1
