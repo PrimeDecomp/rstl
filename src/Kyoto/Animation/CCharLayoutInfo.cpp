@@ -82,7 +82,7 @@ CSegId CCharLayoutInfo::GetSegIdFromString(const rstl::string& bone) const {
 }
 
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8P_00
+#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION <= RSTL_GM8J_00
 // Stripped by the linker; preserves template helper emission order.
 static void UnusedLayoutOperation(CSegIdList* list, CCharLayoutNode* node,
                                   const CCharLayoutNode& other) {
