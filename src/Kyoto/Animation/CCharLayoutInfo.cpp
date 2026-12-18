@@ -82,7 +82,18 @@ CSegId CCharLayoutInfo::GetSegIdFromString(const rstl::string& bone) const {
 }
 
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8P_00
+// Stripped by the linker; preserves template helper emission order.
+static void UnusedLayoutOperation(CSegIdList* list, CCharLayoutNode* node,
+                                  const CCharLayoutNode& other) {
+  rs_new rstl::vector< CSegId >(other.GetConnectedParts());
+  delete node;
+  delete list;
+  rstl::map< rstl::string, CSegId > names;
+  TSegIdMap< CCharLayoutNode > map(uchar(0));
+  map.insert(CSegId(0), other);
+}
+#elif RSTL_PRIME1
 // Stripped by the linker; preserves template helper emission order.
 static void UnusedLayoutOperation(CSegIdList* list) {
   TSegIdMap< CCharLayoutNode > map(uchar(0));
