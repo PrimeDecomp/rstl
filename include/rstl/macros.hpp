@@ -59,6 +59,16 @@
 #endif
 #endif // ALIGNAS
 
+#ifndef RS_NOINLINE
+// Function declaration decorator: calls inside the function are never inlined. Only the Wii
+// compilers (__MWERKS__ 0x4200 and later) have the attribute; elsewhere it expands to nothing.
+#if defined(__MWERKS__) && __MWERKS__ >= 0x4200
+#define RS_NOINLINE __attribute__((noinlining))
+#else
+#define RS_NOINLINE
+#endif
+#endif // RS_NOINLINE
+
 #ifndef ARRAY_SIZE
 #define ARRAY_SIZE(arr) static_cast< int >(sizeof(arr) / sizeof(arr[0]))
 #endif // ARRAY_SIZE
