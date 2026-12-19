@@ -12,7 +12,7 @@ CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(int count, int withScale, int
 , mScales(withScale == 1 ? count : 0, CVector3f::One())
 , mUnscaledRotations(withScale == 1 ? count : 0, CMatrix3f::Identity())
 , x30_(withOffsets == 1 ? count : 0, CVector3f::Zero())
-, x40_24_(false)
+, mCacheValid(false)
 , mUniformScale(0) {}
 
 const CMatrix3f& CPoseAsTransforms_Linear::GetTransformMinusOffset(const CSegId& seg) const {
@@ -40,7 +40,7 @@ CTransform4f CPoseAsTransforms_Linear::GetTransform(const CSegId& seg) {
 
 void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
-  x40_24_ = false;
+  mCacheValid = false;
   const uchar* translations = data.GetTranslations();
   const CQuaternion* rotations = &data.Rotation(0);
   const CVector3f* scales = &data.Scale(0);
@@ -130,7 +130,7 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
 
 void CPoseAsTransforms_Linear::SetRotation(const CCharLayoutInfo& layout, const CSegId& seg,
                                            const CMatrix3f& rotation) {
-  x40_24_ = false;
+  mCacheValid = false;
   CMatrix3f delta = rotation * GetRotation(seg).GetTranspose();
   RotateHierarchy(layout, seg, delta, 1);
 }
@@ -138,7 +138,7 @@ void CPoseAsTransforms_Linear::SetRotation(const CCharLayoutInfo& layout, const 
 void CPoseAsTransforms_Linear::RotateHierarchy(const CCharLayoutInfo& layout, const CSegId& seg,
                                                const CMatrix3f& rotation, int order) {
   int id = seg.val();
-  x40_24_ = false;
+  mCacheValid = false;
   CElementType& elem = mElements[id];
   if (mScales.size() == 0) {
     if (order == 1) {
