@@ -385,6 +385,9 @@ public:
                              const bool looped = false, const int areaId = kAllAreas);
 #endif
   static void Update(float dt);
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  static void Update();
+#endif
 #if !RSTL_PRIME1
   static CSfxHandle SfxStart(const ushort id, short volume, short pan, int area = kAllAreas,
                              bool useAcoustics = false, bool looped = false,
