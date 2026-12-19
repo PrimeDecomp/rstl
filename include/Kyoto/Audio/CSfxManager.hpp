@@ -329,7 +329,11 @@ public:
 #else
     rstl::reserved_vector< SListener, 4 > mListeners;
 #endif
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+    rstl::reserved_vector< CBaseSfxWrapper*, 128 > mSounds;
+#else
     rstl::reserved_vector< CBaseSfxWrapper*, 72 > mSounds;
+#endif
   };
 
 // TODO: verify that this Prime/Echoes difference is real
@@ -385,7 +389,7 @@ public:
                              const bool looped = false, const int areaId = kAllAreas);
 #endif
   static void Update(float dt);
-#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+#if RSTL_PRIME1
   static void Update();
 #endif
 #if !RSTL_PRIME1

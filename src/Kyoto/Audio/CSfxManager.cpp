@@ -9,6 +9,7 @@
 
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Audio/CAudioSys.hpp"
+#include "Kyoto/Basics/RAssertDolphin.hpp"
 #include "Kyoto/Audio/CSfxHandle.hpp"
 #include "Kyoto/Basics/CCast.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
@@ -1147,11 +1148,20 @@ static inline CSfxManager::CBaseSfxWrapper*& GetSoundSlot(
 }
 #endif
 
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+void CSfxManager::Update() {
+#else
 void CSfxManager::Update(float dt) {
+#endif
 #if RSTL_PRIME1
   short i;
   ushort uVar21 = 0;
+#if RSTL_VERSION == RSTL_GM8EAB_00
+  short playing = 0;
+  short looped = 0;
+#endif
   CSfxChannel& chan = mChannels[mCurrentChannel];
+#if RSTL_VERSION != RSTL_GM8EAB_00
   for (i = 0; i < chan.mSounds.size(); ++i) {
     if (!chan.mSounds[i] || chan.mSounds[i]->IsLooped()) {
       continue;
@@ -1164,7 +1174,12 @@ void CSfxManager::Update(float dt) {
       mDoUpdate = true;
     }
   }
+#endif
+#if RSTL_VERSION == RSTL_GM8EAB_00
+  ushort local_e0[128];
+#else
   ushort local_e0[70];
+#endif
 
   if (mDoUpdate) {
     for (i = 0; i < chan.mSounds.size(); ++i) {
@@ -1186,6 +1201,26 @@ void CSfxManager::Update(float dt) {
         break;
       }
     }
+#if RSTL_VERSION == RSTL_GM8EAB_00
+    if (CAudioSys::GetVerbose()) {
+      static short sLastCount = 0;
+      if (uVar21 != sLastCount) {
+        for (i = 0; i < chan.mSounds.size(); ++i) {
+          if (!chan.mSounds[i]) {
+            continue;
+          }
+          if (chan.mSounds[i]->IsPlaying()) {
+            ++playing;
+          }
+          if (chan.mSounds[i]->IsLooped()) {
+            ++looped;
+          }
+        }
+        rs_debugger_printf("%d sounds, %d playing, %d looped\n", uVar21, playing, looped);
+        sLastCount = uVar21;
+      }
+    }
+#endif
     for (i = 48; i < uVar21; ++i) {
       CBaseSfxWrapper* wrapper = chan.mSounds[local_e0[i]];
       if (!wrapper || !wrapper->IsPlaying()) {
@@ -1228,6 +1263,7 @@ void CSfxManager::Update(float dt) {
     mDoUpdate = true;
   }
 
+#if RSTL_VERSION != RSTL_GM8EAB_00
   if (mAuxProcessingEnabled && mReverbAmount < 1.f) {
     mReverbAmount = rstl::min_val(1.f, mReverbAmount + (dt / (mReverbScale)));
     ApplyReverb();
@@ -1256,6 +1292,7 @@ void CSfxManager::Update(float dt) {
     }
     mTranslationTableTok = nullptr;
   }
+#endif
 #else
   short i;
   ushort count = 0;
