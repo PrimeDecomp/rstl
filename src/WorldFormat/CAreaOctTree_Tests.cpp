@@ -260,9 +260,9 @@ void CAreaOctTree::Node::LineTestExInternal(const CLine& line, const CMaterialFi
 
   if (GetTreeType() == kTT_Leaf) {
     TriListReference triangles = GetTriangleArray();
+    SRayResult candidate;
     float bestT = highT;
     bool foundTriangle = false;
-    SRayResult candidate;
     const int count = triangles.GetSize();
     for (int i = 0; i < count; ++i) {
 #if RSTL_PRIME1
