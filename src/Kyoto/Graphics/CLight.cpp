@@ -219,16 +219,24 @@ float CLight::CalculateLightRadius() const {
 
   float intensity = GetIntensity();
   float ret = 0.f;
-  // Yes, retro really did do this. GameCube Prime compares both constants at runtime.
+  // Yes, retro really did do this. Retail GameCube Prime compares both constants at runtime.
   // With the by-value min_val, the compiler folds the comparison to 1/17.
   if (mDistQ > gkEpsilon32) {
+#if RSTL_VERSION == RSTL_GM8EAB_00
+    const float mulVal = 5.f * intensity / 255.f;
+#else
     const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
+#endif
 
     if (intensity > gkEpsilon32) {
       ret = CMath::SqrtF(intensity / (mulVal * mDistQ));
     }
   } else {
+#if RSTL_VERSION == RSTL_GM8EAB_00
+    const float mulVal = rstl::min_val(5.f * intensity / 255.f, 0.2f);
+#else
     const float mulVal = rstl::min_val(1.f / 17.f, 0.2f);
+#endif
 
     if (mDistL > gkEpsilon32) {
       ret = intensity / (mulVal * mDistL);
