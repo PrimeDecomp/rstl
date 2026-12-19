@@ -656,7 +656,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
           }
           if (delta.CanBeNormalized()) {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00
             CVector3f deltaCross = CVector3f::Cross(delta, camToParticle - swoosh.mTranslation);
 #else
             const CVector3f cameraDelta = camToParticle - swoosh.mTranslation;
