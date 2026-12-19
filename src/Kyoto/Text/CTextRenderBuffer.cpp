@@ -34,7 +34,7 @@ CTextRenderBuffer::CTextRenderBuffer(EMode mode)
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-int CTextRenderBuffer::GetNextAvailablePalette() const {
+void CTextRenderBuffer::GetNextAvailablePalette() const {
   if (mNextPalette >= 64) {
     mNextPalette = 0;
   }
@@ -51,7 +51,7 @@ int CTextRenderBuffer::GetNextAvailablePalette() const {
         rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
         rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16))));
   }
-  return mNextPalette++;
+  mNextPalette++;
 }
 #else
 CGraphicsPalette* CTextRenderBuffer::GetNextAvailablePalette() const {
@@ -154,12 +154,18 @@ void SetFontPalette(EFontMode mode, int layer, CGraphicsPalette& layerPalette,
     for (int i = 0; i < 16; ++i) {
       switch (mode) {
       case kFM_TwoLayers: {
+#if RSTL_PRIME1
+        const int shift = layer * 2;
+        bool first = (i & (1 << shift)) != 0;
+        bool second = (i & (2 << shift)) != 0;
+#else
         int firstMask = 1;
         firstMask <<= layer * 2;
         int secondMask = 2;
         secondMask <<= layer * 2;
         bool first = (i & firstMask) != 0;
         bool second = (i & secondMask) != 0;
+#endif
         if (first && second) {
           layerColors[i] = colors[1];
         } else if (second) {
@@ -179,12 +185,18 @@ void SetFontPalette(EFontMode mode, int layer, CGraphicsPalette& layerPalette,
         }
         break;
       case kFM_TwoLayersOutline: {
+#if RSTL_PRIME1
+        const int shift = layer * 2;
+        bool first = (i & (1 << shift)) != 0;
+        bool second = (i & (2 << shift)) != 0;
+#else
         int firstMask = 1;
         firstMask <<= layer * 2;
         int secondMask = 2;
         secondMask <<= layer * 2;
         bool first = (i & firstMask) != 0;
         bool second = (i & secondMask) != 0;
+#endif
         if (first) {
           layerColors[i] = colors[1];
         } else if (second) {
