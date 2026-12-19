@@ -82,10 +82,12 @@ void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose
   }
 #else
   const CVector3f* offsets = layoutInfo.GetLinearReferenceStanceOffsets().data();
-  const int count = pose.GetElements().size();
+  const long count = pose.GetElements().size();
   const CPoseAsTransforms_Linear::CElementType* elements = pose.GetElements().data();
   for (int i = 0; i < count; ++i) {
-    points[i] = elements[i].mOffset - elements[i].mRotation * offsets[i];
+    const CPoseAsTransforms_Linear::CElementType& element = elements[i];
+    CVector3f& point = points[i];
+    point = element.mOffset - element.mRotation * offsets[i];
   }
 #endif
 
@@ -95,8 +97,7 @@ void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose
     mVirtualBones[i].BuildAccumulatedTransform(pose, points);
   }
 #else
-  const int boneCount = mVirtualBones.size();
-  for (int i = 0; i < boneCount; ++i) {
+  for (int i = 0; i < mVirtualBones.size(); ++i) {
     mVirtualBones[i].BuildAccumulatedTransform(pose, points, out[i]);
   }
 #endif
