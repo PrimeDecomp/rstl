@@ -184,13 +184,20 @@ uint CInputStream::ReadBits(uint bitCount) {
 #define RSTL_INPUT_STREAM_TEMP static
 #endif
 
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+uchar CInputStream::ReadChar() {
+  RSTL_INPUT_STREAM_TEMP uchar c;
+#else
 char CInputStream::ReadChar() {
   RSTL_INPUT_STREAM_TEMP char c;
+#endif
   Get(&c, sizeof(char));
   return c;
 }
 
+#if !(RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00)
 bool CInputStream::ReadBool() { return static_cast< uchar >(ReadChar()) != 0; }
+#endif
 
 ushort CInputStream::ReadShort() {
   RSTL_INPUT_STREAM_TEMP ushort s;

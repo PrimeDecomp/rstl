@@ -95,8 +95,16 @@ public:
   void Read(T& value);
 
   // Prime's names, from the demo map. The block stream defines these out of line.
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  bool ReadBool() { return ReadChar() != 0; }
+#else
   bool ReadBool();
+#endif
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  uchar ReadChar();
+#else
   char ReadChar();
+#endif
   ushort ReadShort();
   uint ReadLong();
   u64 ReadLongLong();
