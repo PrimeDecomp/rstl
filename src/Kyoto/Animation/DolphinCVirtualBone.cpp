@@ -252,7 +252,8 @@ void CVirtualBone::BuildFinalPosMatrix(
 #if RSTL_PRIME1
     pose.AccumulateScaledTransform(id2, rotation, weight2);
 #else
-    rotation.AddScaledMatrix(pose.GetTransformMinusOffset(id2), weight2);
+    const CMatrix3f& rotation2 = pose.GetTransformMinusOffset(id2);
+    rotation.AddScaledMatrix(rotation2, weight2);
 #endif
     offset += weight2 * points[id2.val()];
     OUT_XF = CTransform4f(rotation, offset);
@@ -598,17 +599,18 @@ static inline void CopyRow(float* dst, const float* src) {
 
 void CVirtualBone::BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
                                          bool uniformScale) const {
-  PSMTXConcat(CGraphics::GetGXModelView().GetCStyleMatrix(), xf.GetCStyleMatrix(), out.mPosition);
+  SSkinningMatrices* const matrices = &out;
+  PSMTXConcat(CGraphics::GetGXModelView().GetCStyleMatrix(), xf.GetCStyleMatrix(), matrices->mPosition);
   if (uniformScale) {
-    CopyRow(out.mNormal[0], out.mPosition[0]);
-    CopyRow(out.mNormal[1], out.mPosition[1]);
-    CopyRow(out.mNormal[2], out.mPosition[2]);
+    CopyRow(matrices->mNormal[0], matrices->mPosition[0]);
+    CopyRow(matrices->mNormal[1], matrices->mPosition[1]);
+    CopyRow(matrices->mNormal[2], matrices->mPosition[2]);
   } else {
     Mtx inverseTranspose;
-    PSMTXInvXpose(out.mPosition, inverseTranspose);
-    CopyRow(out.mNormal[0], inverseTranspose[0]);
-    CopyRow(out.mNormal[1], inverseTranspose[1]);
-    CopyRow(out.mNormal[2], inverseTranspose[2]);
+    PSMTXInvXpose(matrices->mPosition, inverseTranspose);
+    CopyRow(matrices->mNormal[0], inverseTranspose[0]);
+    CopyRow(matrices->mNormal[1], inverseTranspose[1]);
+    CopyRow(matrices->mNormal[2], inverseTranspose[2]);
   }
 }
 #endif
