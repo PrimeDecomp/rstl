@@ -62,7 +62,11 @@ inline void FreeSegment(CSegStatement* seg) {
 CSegStatementSet::CSegStatementSet(void* storage)
 : mSegData(static_cast< CSegStatement* >(storage)) {
   for (int i = 0; i < kSegmentCount; ++i) {
+#if RSTL_PRIME1
     new (&mSegData[i]) CSegStatement;
+#else
+    new (&mSegData[static_cast< uint >(i)]) CSegStatement;
+#endif
   }
 }
 
