@@ -350,12 +350,14 @@ public:
   CGenDescription* mLoadedGenDesc;
   EModelOrientationType mOrientType;
   rstl::vector< CParticle > mParticles;
-#if RSTL_PRIME1
+#if RSTL_PRIME1 && RSTL_VERSION != RSTL_GM8EAB_00
   rstl::vector< CVector3f > x40;
 #endif
 
   rstl::vector< CMatrix3f > mParentMatrices;
+#if !(RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00)
   rstl::vector< CAdvancedValues > mAdvValues;
+#endif
   int mInternalStartFrame;
   int mCurFrame;
   double mCurSeconds;
@@ -366,7 +368,9 @@ public:
   int mMAXP;
   short mRandomSeed;
   float mGeneratorRate;
+#if !(RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00)
   float mExternalVars[16];
+#endif
 #if RSTL_PARTICLE_EMITTER_VELOCITY
   rstl::optional_object< CVector3f > mPreviousTranslation; // Guessed name
 #endif
@@ -383,12 +387,19 @@ public:
   CTransform4f mLocalScaleTransform;
   CTransform4f mLocalScaleTransformInverse;
   CTransform4f mOrientation;
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  CTransform4f mOrientationInverse;
+#else
   CMatrix3f mOrientationInverse;
+#endif
   CTransform4f mGlobalOrientation;
   uint mActiveParticleCount;
   uint mCumulativeParticles;
   uint mRecursiveParticleCount;
   int mPSLT;
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  float mUnk218[3];
+#endif
   bool mTranslationDirty : 1;
   bool mLIT_ : 1;
 #if RSTL_PARTICLE_AAPH
@@ -413,7 +424,9 @@ public:
   int mMBSP;
   uchar mBackupLightActive;
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  // The demo has no VMD state here.
+#elif RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_R3IJ
   bool mHasVMD[4];
 #else
@@ -434,7 +447,23 @@ public:
 
   CRandom16 mRandState;
   CModVectorElement* mVELSources[4];
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  int mUnk244;
+#endif
   rstl::vector< CParticleGen* > mActivePartChildren;
+#if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
+  // The demo keeps an offset with each spawned child system, plus one more child slot.
+  int mSISY;
+  int mPISY;
+  int mCSSD;
+  CVector3f mCSPO;
+  int mSSSD;
+  CVector3f mSSPO;
+  int mUnk280;
+  CVector3f mUnk284;
+  int mSESD;
+  CVector3f mSEPO;
+#else
   int mCSSD;
   int mSISY;
   int mPISY;
@@ -442,6 +471,7 @@ public:
   CVector3f mSSPO;
   int mSESD;
   CVector3f mSEPO;
+#endif
   float mUpdateTime; // Guessed name; elapsed update time measured by CStopwatch.
   float mRenderTime; // Guessed name; elapsed render time measured by CStopwatch.
   CVector3f mAabbMin;
@@ -482,7 +512,7 @@ public:
 #endif
 
 };
-CHECK_SIZEOF(CElementGen, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : 0x340)
+CHECK_SIZEOF(CElementGen, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : RSTL_VERSION == RSTL_GM8EAB_00 ? 0x310 : 0x340)
                           : RSTL_PARTICLE_EMITTER_VELOCITY ? 0x350
                                                            : 0x338)
 
