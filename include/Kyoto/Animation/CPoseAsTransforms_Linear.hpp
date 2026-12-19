@@ -48,7 +48,7 @@ private:
   rstl::vector< CVector3f > mScales;
   rstl::vector< CMatrix3f > mUnscaledRotations;
   rstl::vector< CVector3f > x30_;
-  bool x40_24_ : 1;
+  mutable bool x40_24_ : 1;
   uchar mUniformScale;
 };
 CHECK_SIZEOF(CPoseAsTransforms_Linear, 0x44)
