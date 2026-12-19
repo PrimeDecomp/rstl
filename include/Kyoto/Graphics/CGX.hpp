@@ -644,7 +644,7 @@ public:
     GXSetIndTexMtx(mtx_sel, offset, scale_exp);
   }
 #elif SDK_VERSION <= SDK_VERSION_DOLPHIN_2003_02
-  static inline void SetIndTexMtx(const GXIndTexMtxID mtx_sel, f32 offset[2][3], const s8 scale_exp) {
+  static inline void SetIndTexMtx(GXIndTexMtxID mtx_sel, f32 offset[2][3], s8 scale_exp) {
     GXSetIndTexMtx(mtx_sel, offset, scale_exp);
   }
 #else
