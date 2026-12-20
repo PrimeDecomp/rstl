@@ -25,6 +25,8 @@ public:
                           const ushort* extraIndices, const CVector3f* vertices, bool ownsArrays);
   ~CCollisionPrimitiveData();
 
+  int GetVertexCount() const { return mVertexCount; }
+  int GetEdgeCount() const { return mEdgeCount; }
   int GetTriangleCount() const { return mTriangleCount; }
   ushort GetCacheId() const { return mCacheId; }
   // Guessed name/qualifiers, correlated with the native triangle consumers.
