@@ -4,6 +4,7 @@
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/Particles/CSwooshDescription.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
+#include "rstl/optional_object.hpp"
 
 class CInputStream;
 
@@ -12,6 +13,9 @@ class CSwooshDescription;
 
 class CParticleSwooshDataFactory {
 public:
+  // Stripped, inferred from Prime's decal and projectile factories.
+  static rstl::optional_object< TToken< CSwooshDescription > >
+  GetGeneratorDescToken(CInputStream& in, CSimplePool* pool);
   static CSwooshDescription* GetGeneratorDesc(CInputStream& in, CSimplePool* pool);
 #if !RSTL_PRIME1
 private:

@@ -3,6 +3,7 @@
 
 #include "rstl/types.h"
 #include "Kyoto/CFactoryMgr.hpp"
+#include "rstl/optional_object.hpp"
 
 class CInputStream;
 
@@ -13,6 +14,9 @@ class CVParamTransfer;
 // Reconstructed class/method names follow the sibling particle factories; no original export is known.
 class CParticleSpawnSystemDataFactory {
 public:
+  // Stripped, inferred from Prime's decal and projectile factories.
+  static rstl::optional_object< TToken< CSpawnSystemDescription > >
+  GetGeneratorDescToken(CInputStream& in, CSimplePool* pool);
   static CSpawnSystemDescription* GetGeneratorDesc(CInputStream& in, CSimplePool* pool);
 
 private:
