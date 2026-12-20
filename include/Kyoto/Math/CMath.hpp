@@ -157,9 +157,9 @@ public:
   static T Max(const T a, const T b) {
     return b < a ? a : b;
   }
+#endif
 #if RSTL_VERSION >= RSTL_R32J
   static float Max(const float a, const float b) { return FastMax(a, b); }
-#endif
 #endif
 
   static float InvSqrtF(float x);
