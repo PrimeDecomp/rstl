@@ -15,9 +15,13 @@ CFactoryFnReturn FSortedParticleSystemDataFactory(const SObjectTag& tag, CInputS
   return desc;
 }
 
-// Guessed; stands in for a function stripped from the link.
-static void StrippedDestroy(TObjOwnerDerivedFromIObj< CSortedParticleSystemDescription >* obj) {
-  delete obj;
+rstl::optional_object< TToken< CSortedParticleSystemDescription > >
+CParticleSortedSystemDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
+  CSortedParticleSystemDescription* desc = GetGeneratorDesc(in, pool);
+  if (desc == nullptr) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CSortedParticleSystemDescription >(desc);
 }
 
 CSortedParticleSystemDescription*

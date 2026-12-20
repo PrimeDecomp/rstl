@@ -19,15 +19,14 @@ FParticleSwooshDataFactory(const SObjectTag& tag, CInputStream& in,
   return desc;
 }
 
-// Force function ordering
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-static void hack(TObjOwnerDerivedFromIObj< CSwooshDescription >* obj) {
-  obj->~TObjOwnerDerivedFromIObj< CSwooshDescription >();
+rstl::optional_object< TToken< CSwooshDescription > >
+CParticleSwooshDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
+  CSwooshDescription* desc = GetGeneratorDesc(in, pool);
+  if (desc == nullptr) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CSwooshDescription >(desc);
 }
-#else
-static void hack() { TObjOwnerDerivedFromIObj< CSwooshDescription >::GetNewDerivedObject(nullptr); }
-#endif
 
 CSwooshDescription* CParticleSwooshDataFactory::GetGeneratorDesc(CInputStream& in,
                                                                  CSimplePool* pool) {

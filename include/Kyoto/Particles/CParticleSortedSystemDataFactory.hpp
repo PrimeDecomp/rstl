@@ -2,6 +2,7 @@
 #define _CPARTICLESORTEDSYSTEMDATAFACTORY
 
 #include "Kyoto/CFactoryMgr.hpp"
+#include "rstl/optional_object.hpp"
 #include "rstl/types.h"
 
 class CInputStream;
@@ -13,6 +14,9 @@ class CVParamTransfer;
 // Guessed name; class/method spellings follow sibling factories, with no original export known.
 class CParticleSortedSystemDataFactory {
 public:
+  // Stripped, inferred from Prime's decal and projectile factories.
+  static rstl::optional_object< TToken< CSortedParticleSystemDescription > >
+  GetGeneratorDescToken(CInputStream& in, CSimplePool* pool);
   static CSortedParticleSystemDescription* GetGeneratorDesc(CInputStream& in, CSimplePool* pool);
 
 private:
