@@ -25,10 +25,7 @@ int count(It first, It last, const T& val) {
 }
 
 template < class It, class T >
-#ifndef RSTL_DONT_INLINE_ALGORITHM
-inline
-#endif
-    It find(It first, It last, const T& val) {
+inline It find(It first, It last, const T& val) {
   while (first != last && !(*first == val))
     ++first;
   return first;
