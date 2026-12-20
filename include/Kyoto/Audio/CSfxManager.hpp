@@ -36,6 +36,9 @@ struct SBitcrusherAuxParameters;
 struct SPhaserAuxParameters;
 
 class CSfxManager {
+#ifdef ENABLE_DEBUG_TOOLS
+  friend class CDebugAudio;
+#endif
 public:
   // Guessed names for the balanced Wii audio-suppression API.
   static void PushMute();
