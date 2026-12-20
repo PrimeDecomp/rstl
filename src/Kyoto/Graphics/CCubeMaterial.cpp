@@ -182,7 +182,16 @@ static void HandleTev(int tevCur, const uint* materialDataCur, const uint* texMa
   CGX::SetTevKAlphaSel(stage, static_cast< GXTevKAlphaSel >(matFlags >> 0x10 & 0xFF));
 }
 
-#if RSTL_PRIME1
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+static bool sFullBrightWorld = false;
+
+void CCubeMaterial::SetFullBrightWorld(bool enabled) {
+  sFullBrightWorld = enabled;
+  ResetCachedMaterials();
+}
+#endif
+
+#if RSTL_PRIME1 || defined(ENABLE_DEBUG_TOOLS)
 static void SetFullBrightWorldTev(uint stage, uint colorArgs, bool lightmap) {
   // Retain the material's TEV operations and alpha path; replace only lighting inputs.
   uint fullBrightArgs = 0;
@@ -195,7 +204,9 @@ static void SetFullBrightWorldTev(uint stage, uint colorArgs, bool lightmap) {
   }
   CGX::SetTevColorIn_Compressed(static_cast< GXTevStageID >(stage), fullBrightArgs);
 }
-#else
+#endif
+
+#if !RSTL_PRIME1
 static uint HandleThermalTev(int tevCur, const uint* materialDataCur,
                              const uint* texMapTexCoordFlags) {
   const GXTevStageID stage = static_cast< GXTevStageID >(tevCur);
@@ -1253,7 +1264,22 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
     uint finalTevCount = ReadWord(materialDataCur.words);
     ++materialDataCur.words;
     uint tcgCount = 0;
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+    const uint* stages = materialDataCur.words;
+    const uint stageCount = finalTevCount;
+#endif
     sTevHandler(materialDataCur, firstTev, finalTevCount, tcgCount);
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+    if (sFullBrightWorld && model.GetModelIndex() != -1 && !sbRenderModelShadow &&
+        sTevHandler == HandleNormalTevs) {
+      const uint* orders = stages + stageCount * 5;
+      for (uint i = 0; i < stageCount; ++i) {
+        const bool lightmap = (matFlags & kStateFlag_Lightmap) != 0 &&
+                              ((ReadWord(&orders[i]) >> 8) & 0xff) == GX_TEXMAP0;
+        SetFullBrightWorldTev(i, ReadWord(&stages[i * 5]), lightmap);
+      }
+    }
+#endif
 #endif
 
 #if RSTL_PRIME1

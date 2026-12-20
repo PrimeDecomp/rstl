@@ -29,6 +29,9 @@ class CCubeMaterial {
 public:
   explicit CCubeMaterial(const void* data) : mData(data) {}
   static void ResetCachedMaterials();
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+  static void SetFullBrightWorld(bool enabled);
+#endif
   static void EnsureViewDepStateCached(const CCubeSurface* surface);
   static void EnsureTevsDirect();
   static void KillCachedViewDepState();
