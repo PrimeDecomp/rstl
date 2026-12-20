@@ -37,7 +37,8 @@ static bool BoxLineTest(const CAABox& box, const CLine& line, float& lowT, float
 
   for (int i = 0; i < 3; i++) {
     if (_close_enough(direction[i], 0.f, 0.0001f)) {
-      if (origin[i] < min[i] || origin[i] > max[i]) {
+      const float component = origin[i];
+      if (component < min[i] || component > max[i]) {
         return false;
       }
     } else if (direction[i] < 0.f) {
