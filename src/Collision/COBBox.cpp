@@ -122,40 +122,17 @@ bool COBBox::IntersectsAABox(const CAABox& box) const {
   return OBBIntersectsBox(FromAABox(box, CTransform4f::Identity()));
 }
 
-#if RSTL_PRIME1
-static inline CVector3f BoxOffset(const CVector3f& lhs, const CVector3f& rhs) {
-  float left, right;
-  right = rhs[kDY];
-  left = lhs[kDY];
-  float y = left - right;
-
-  right = rhs[kDX];
-  left = lhs[kDX];
-  right = left - right;
-  float x = right;
-
-  right = rhs[kDZ];
-  left = lhs[kDZ];
-  float leftZ = left;
-  right = leftZ - right;
-
-  return CVector3f(x, y, right);
-}
-#endif
-
 bool COBBox::OBBIntersectsBox(const COBBox& other) const {
-#if RSTL_PRIME1
-  const CVector3f delta = BoxOffset(other.mTransform.GetTranslation(), mTransform.GetTranslation());
-#else
-  const CVector3f delta = other.mTransform.GetTranslation() - mTransform.GetTranslation();
-#endif
+  const CVector3f position = mTransform.GetTranslation();
+  const CVector3f otherPosition = other.mTransform.GetTranslation();
   const CVector3f axes[3] = {mTransform.GetColumn(kDX), mTransform.GetColumn(kDY),
                              mTransform.GetColumn(kDZ)};
   const CVector3f otherAxes[3] = {other.mTransform.GetColumn(kDX), other.mTransform.GetColumn(kDY),
                                   other.mTransform.GetColumn(kDZ)};
+  const CVector3f delta = otherPosition - position;
   const CVector3f translation(CVector3f::Dot(delta, axes[0]), CVector3f::Dot(delta, axes[1]),
                               CVector3f::Dot(delta, axes[2]));
-  const CVector3f& extents = mExtents;
+  const float* const extents = mExtents.GetArrayPtr();
   const CVector3f& otherExtents = other.GetSize();
   float rotation[3][3];
   float ra, rb, t;
@@ -177,8 +154,8 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   for (int j = 0; j < 3; ++j) {
-    ra = extents[kDX] * CMath::AbsF(rotation[0][j]) + extents[kDY] * CMath::AbsF(rotation[1][j]) +
-         extents[kDZ] * CMath::AbsF(rotation[2][j]);
+    ra = extents[0] * CMath::AbsF(rotation[0][j]) + extents[1] * CMath::AbsF(rotation[1][j]) +
+         extents[2] * CMath::AbsF(rotation[2][j]);
     rb = otherExtents[j];
     t = CMath::AbsF(translation[0] * rotation[0][j] + translation[1] * rotation[1][j] +
                     translation[2] * rotation[2][j]);
@@ -188,7 +165,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A0 x B0.
-  ra = extents[kDY] * CMath::AbsF(rotation[2][0]) + extents[kDZ] * CMath::AbsF(rotation[1][0]);
+  ra = extents[1] * CMath::AbsF(rotation[2][0]) + extents[2] * CMath::AbsF(rotation[1][0]);
   rb = otherExtents[kDY] * CMath::AbsF(rotation[0][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[0][1]);
   t = CMath::AbsF(translation[2] * rotation[1][0] - translation[1] * rotation[2][0]);
@@ -197,7 +174,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A0 x B1.
-  ra = extents[kDY] * CMath::AbsF(rotation[2][1]) + extents[kDZ] * CMath::AbsF(rotation[1][1]);
+  ra = extents[1] * CMath::AbsF(rotation[2][1]) + extents[2] * CMath::AbsF(rotation[1][1]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[0][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[0][0]);
   t = CMath::AbsF(translation[2] * rotation[1][1] - translation[1] * rotation[2][1]);
@@ -206,7 +183,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A0 x B2.
-  ra = extents[kDY] * CMath::AbsF(rotation[2][2]) + extents[kDZ] * CMath::AbsF(rotation[1][2]);
+  ra = extents[1] * CMath::AbsF(rotation[2][2]) + extents[2] * CMath::AbsF(rotation[1][2]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[0][1]) +
        otherExtents[kDY] * CMath::AbsF(rotation[0][0]);
   t = CMath::AbsF(translation[2] * rotation[1][2] - translation[1] * rotation[2][2]);
@@ -215,7 +192,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A1 x B0.
-  ra = extents[kDX] * CMath::AbsF(rotation[2][0]) + extents[kDZ] * CMath::AbsF(rotation[0][0]);
+  ra = extents[0] * CMath::AbsF(rotation[2][0]) + extents[2] * CMath::AbsF(rotation[0][0]);
   rb = otherExtents[kDY] * CMath::AbsF(rotation[1][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[1][1]);
   t = CMath::AbsF(translation[0] * rotation[2][0] - translation[2] * rotation[0][0]);
@@ -224,7 +201,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A1 x B1.
-  ra = extents[kDX] * CMath::AbsF(rotation[2][1]) + extents[kDZ] * CMath::AbsF(rotation[0][1]);
+  ra = extents[0] * CMath::AbsF(rotation[2][1]) + extents[2] * CMath::AbsF(rotation[0][1]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[1][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[1][0]);
   t = CMath::AbsF(translation[0] * rotation[2][1] - translation[2] * rotation[0][1]);
@@ -233,7 +210,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A1 x B2.
-  ra = extents[kDX] * CMath::AbsF(rotation[2][2]) + extents[kDZ] * CMath::AbsF(rotation[0][2]);
+  ra = extents[0] * CMath::AbsF(rotation[2][2]) + extents[2] * CMath::AbsF(rotation[0][2]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[1][1]) +
        otherExtents[kDY] * CMath::AbsF(rotation[1][0]);
   t = CMath::AbsF(translation[0] * rotation[2][2] - translation[2] * rotation[0][2]);
@@ -242,7 +219,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A2 x B0.
-  ra = extents[kDX] * CMath::AbsF(rotation[1][0]) + extents[kDY] * CMath::AbsF(rotation[0][0]);
+  ra = extents[0] * CMath::AbsF(rotation[1][0]) + extents[1] * CMath::AbsF(rotation[0][0]);
   rb = otherExtents[kDY] * CMath::AbsF(rotation[2][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[2][1]);
   t = CMath::AbsF(translation[1] * rotation[0][0] - translation[0] * rotation[1][0]);
@@ -251,7 +228,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A2 x B1.
-  ra = extents[kDX] * CMath::AbsF(rotation[1][1]) + extents[kDY] * CMath::AbsF(rotation[0][1]);
+  ra = extents[0] * CMath::AbsF(rotation[1][1]) + extents[1] * CMath::AbsF(rotation[0][1]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[2][2]) +
        otherExtents[kDZ] * CMath::AbsF(rotation[2][0]);
   t = CMath::AbsF(translation[1] * rotation[0][1] - translation[0] * rotation[1][1]);
@@ -260,7 +237,7 @@ bool COBBox::OBBIntersectsBox(const COBBox& other) const {
   }
 
   // Test the axis A2 x B2.
-  ra = extents[kDX] * CMath::AbsF(rotation[1][2]) + extents[kDY] * CMath::AbsF(rotation[0][2]);
+  ra = extents[0] * CMath::AbsF(rotation[1][2]) + extents[1] * CMath::AbsF(rotation[0][2]);
   rb = otherExtents[kDX] * CMath::AbsF(rotation[2][1]) +
        otherExtents[kDY] * CMath::AbsF(rotation[2][0]);
   t = CMath::AbsF(translation[1] * rotation[0][2] - translation[0] * rotation[1][2]);
