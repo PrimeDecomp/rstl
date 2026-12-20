@@ -63,12 +63,7 @@ inline
 void operator delete(void* ptr) {
   CMemory::Free(ptr);
 }
-#ifdef WEAK_ARRAY_DELETE_HACK
-__declspec(weak)
-#else
-inline
-#endif
-void operator delete[](void* ptr) {
+inline void operator delete[](void* ptr) {
   CMemory::Free(ptr);
 }
 #endif
