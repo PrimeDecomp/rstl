@@ -79,7 +79,11 @@ public:
     return (&mX)[i];
 #endif
   }
-  RSTL_PRIME1_CONST float operator[](RSTL_PRIME1_CONST int i) const { return (&mX)[i]; }
+#if RSTL_PRIME1
+  const float operator[](const int i) const { return (&mX)[i]; }
+#else
+  const float& operator[](int i) const { return (&mX)[i]; }
+#endif
   const float* GetArrayPtr() const { return &mX; } // Guessed name
   bool IsNonZero() const { return mX != 0.f || mY != 0.f || mZ != 0.f; }
 

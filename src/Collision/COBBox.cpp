@@ -122,37 +122,14 @@ bool COBBox::IntersectsAABox(const CAABox& box) const {
   return OBBIntersectsBox(FromAABox(box, CTransform4f::Identity()));
 }
 
-#if RSTL_PRIME1
-static inline CVector3f BoxOffset(const CVector3f& lhs, const CVector3f& rhs) {
-  float left, right;
-  right = rhs[kDY];
-  left = lhs[kDY];
-  float y = left - right;
-
-  right = rhs[kDX];
-  left = lhs[kDX];
-  right = left - right;
-  float x = right;
-
-  right = rhs[kDZ];
-  left = lhs[kDZ];
-  float leftZ = left;
-  right = leftZ - right;
-
-  return CVector3f(x, y, right);
-}
-#endif
-
 bool COBBox::OBBIntersectsBox(const COBBox& other) const {
-#if RSTL_PRIME1
-  const CVector3f delta = BoxOffset(other.mTransform.GetTranslation(), mTransform.GetTranslation());
-#else
-  const CVector3f delta = other.mTransform.GetTranslation() - mTransform.GetTranslation();
-#endif
+  const CVector3f position = mTransform.GetTranslation();
+  const CVector3f otherPosition = other.mTransform.GetTranslation();
   const CVector3f axes[3] = {mTransform.GetColumn(kDX), mTransform.GetColumn(kDY),
                              mTransform.GetColumn(kDZ)};
   const CVector3f otherAxes[3] = {other.mTransform.GetColumn(kDX), other.mTransform.GetColumn(kDY),
                                   other.mTransform.GetColumn(kDZ)};
+  const CVector3f delta = otherPosition - position;
   const CVector3f translation(CVector3f::Dot(delta, axes[0]), CVector3f::Dot(delta, axes[1]),
                               CVector3f::Dot(delta, axes[2]));
   const CVector3f& extents = mExtents;
