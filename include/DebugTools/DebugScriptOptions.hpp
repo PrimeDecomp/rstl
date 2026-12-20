@@ -1,18 +1,8 @@
 #ifndef _DEBUGTOOLS_DEBUGSCRIPTOPTIONS
 #define _DEBUGTOOLS_DEBUGSCRIPTOPTIONS
 
+#include "DebugTools/DebugScriptFilter.hpp"
 #include "rstl/RstlVersions.h"
-
-enum EDebugScriptOption {
-  kDebugScriptLevel,
-  kDebugScriptSender,
-  kDebugScriptTarget,
-  kDebugScriptType,
-  kDebugScriptExcludeType,
-  kDebugScriptState,
-  kDebugScriptExcludeState,
-  kDebugScriptFilterCount
-};
 
 struct SDebugScriptOption {
   const char* mName;
