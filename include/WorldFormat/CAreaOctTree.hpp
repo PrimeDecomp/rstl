@@ -38,7 +38,7 @@ public:
 #if RSTL_PRIME1
 CUnitVector3f(1.f, 0.f, 0.f)
 #else
-      CVector3f::Right()
+      reinterpret_cast< const CUnitVector3f& >(CVector3f::Right())
 #endif
     )
     , mT(0.f)

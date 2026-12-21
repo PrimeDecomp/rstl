@@ -39,7 +39,7 @@ public:
   , mPlane(0.f, CUnitVector3f(1.f, 0.f, 0.f, CUnitVector3f::kN_Yes))
   , mValid(kI_Invalid)
 #else
-  , mPlane(0.f, CVector3f::Right())
+  , mPlane(0.f, CUnitVector3f::Right())
   , mMaterial()
   , mValid(false)
 #endif

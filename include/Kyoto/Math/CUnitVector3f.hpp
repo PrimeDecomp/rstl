@@ -63,12 +63,14 @@ public:
   // Views the unit vector as a plain CVector3f, selecting CVector3f's operators over the
   // CUnitVector3f ones.
   const CVector3f& AsVector() const { return *this; }
-
-  static CUnitVector3f Forward() {
-    return CUnitVector3f(CVector3f::Forward().GetX(), CVector3f::Forward().GetY(),
-                         CVector3f::Forward().GetZ(), kN_No);
-  }
 #endif
+
+  static const CUnitVector3f& Up() { return sUpVector; }
+  static const CUnitVector3f& Down() { return sDownVector; }
+  static const CUnitVector3f& Left() { return sLeftVector; }
+  static const CUnitVector3f& Right() { return sRightVector; }
+  static const CUnitVector3f& Forward() { return sForwardVector; }
+  static const CUnitVector3f& Back() { return sBackVector; }
 };
 
 CHECK_CHILD_SIZEOF(CUnitVector3f, CVector3f, 0x0)
@@ -79,12 +81,12 @@ inline CUnitVector3f operator-(const CUnitVector3f& vec) {
 }
 #endif
 
-inline const CUnitVector3f& CVector3f::Up() { return sUpVector; }
-inline const CUnitVector3f& CVector3f::Down() { return sDownVector; }
-inline const CUnitVector3f& CVector3f::Left() { return sLeftVector; }
-inline const CUnitVector3f& CVector3f::Right() { return sRightVector; }
-inline const CUnitVector3f& CVector3f::Forward() { return sForwardVector; }
-inline const CUnitVector3f& CVector3f::Back() { return sBackVector; }
+inline const CVector3f& CVector3f::Up() { return sUpVector; }
+inline const CVector3f& CVector3f::Down() { return sDownVector; }
+inline const CVector3f& CVector3f::Left() { return sLeftVector; }
+inline const CVector3f& CVector3f::Right() { return sRightVector; }
+inline const CVector3f& CVector3f::Forward() { return sForwardVector; }
+inline const CVector3f& CVector3f::Back() { return sBackVector; }
 
 #if !RSTL_KYOTO_UNIT_VECTOR_FLAG_ENUM
 #if !RSTL_PRIME1 && defined(__MWERKS__)
