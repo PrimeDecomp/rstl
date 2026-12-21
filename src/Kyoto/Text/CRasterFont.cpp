@@ -85,7 +85,7 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
       mGlyphs.reserve(glyphCount);
 
       for (int i = 0; i < glyphCount; ++i) {
-        ushort chr = in.Get< ushort >();
+        ushort chr = in.ReadShort();
         float startU = in.ReadFloat();
         float startV = in.ReadFloat();
         float endU = in.ReadFloat();
