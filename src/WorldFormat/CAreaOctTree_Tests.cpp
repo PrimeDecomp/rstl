@@ -444,7 +444,6 @@ void CAreaOctTree::Node::LineTestExInternal(const CLine& line, const CMaterialFi
   }
 }
 
-#if RSTL_PRIME1
 CVector3f CAreaOctTree::Node::GetDebugColor() const {
   switch (GetTreeType()) {
   case kTT_Invalid:
@@ -455,4 +454,3 @@ CVector3f CAreaOctTree::Node::GetDebugColor() const {
     return CVector3f(0.f, 0.f, 0.f);
   }
 }
-#endif
