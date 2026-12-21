@@ -236,7 +236,8 @@ inline const uint CInputStream::GetReadPosition() const { return mReadPosition; 
 
 #else
 // The buffer stream. Each read is defined twice, under its typed name and Prime's; the copies must
-// stay exact (a forwarding call changes Echoes' inlining).
+// stay as they are (a forwarding call, or giving ReadUint16 the local that ReadShort has, changes
+// Echoes' code).
 inline char CInputStream::ReadInt8() { return static_cast< char >(ReadUint8()); }
 inline char CInputStream::ReadChar() { return static_cast< char >(ReadUint8()); }
 #if defined(TARGET_PC)
@@ -271,7 +272,10 @@ inline ushort CInputStream::ReadShort() { return ReadUint16(); }
 inline u64 CInputStream::ReadInt64() { return BE_SWAP(*mpBufferAt.p64++); }
 inline u64 CInputStream::ReadLongLong() { return BE_SWAP(*mpBufferAt.p64++); }
 inline ushort CInputStream::ReadUint16() { return BE_SWAP(*mpBufferAt.p16++); }
-inline ushort CInputStream::ReadShort() { return BE_SWAP(*mpBufferAt.p16++); }
+inline ushort CInputStream::ReadShort() {
+  const ushort result = BE_SWAP(*mpBufferAt.p16++);
+  return result;
+}
 #endif
 inline short CInputStream::ReadInt16() {
 #if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
