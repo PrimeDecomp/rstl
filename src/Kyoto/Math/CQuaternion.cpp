@@ -18,9 +18,9 @@ static const CUnitVector3f YAxis(CVector3f(0.f, 1.f, 0.f), CUnitVector3f::kN_No)
 static const CUnitVector3f ZAxis(CVector3f(0.f, 0.f, 1.f), CUnitVector3f::kN_No);
 #else
 const CQuaternion CQuaternion::sNoRotation = CQuaternion(1.f, CVector3f(0.f, 0.f, 0.f));
-static const CUnitVector3f& XAxis = CVector3f::Right();
-static const CUnitVector3f& YAxis = CVector3f::Forward();
-static const CUnitVector3f& ZAxis = CVector3f::Up();
+static const CUnitVector3f& XAxis = CUnitVector3f::Right();
+static const CUnitVector3f& YAxis = CUnitVector3f::Forward();
+static const CUnitVector3f& ZAxis = CUnitVector3f::Up();
 #endif
 
 CQuaternion::CQuaternion(CInputStream& in) : w(in.ReadFloat()), imaginary(in) {}

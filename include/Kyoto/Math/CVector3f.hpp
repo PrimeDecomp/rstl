@@ -136,12 +136,12 @@ public:
 
   static const CVector3f& Zero() { return sZeroVector; }
   static const CVector3f& One() { return sOneVector; }
-  static const CUnitVector3f& Up();
-  static const CUnitVector3f& Down();
-  static const CUnitVector3f& Left();
-  static const CUnitVector3f& Right();
-  static const CUnitVector3f& Forward();
-  static const CUnitVector3f& Back();
+  static const CVector3f& Up();
+  static const CVector3f& Down();
+  static const CVector3f& Left();
+  static const CVector3f& Right();
+  static const CVector3f& Forward();
+  static const CVector3f& Back();
 
 #if RSTL_PRIME1 || RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
   friend CVector3f operator-(const CVector3f& lhs, const CVector3f& rhs);

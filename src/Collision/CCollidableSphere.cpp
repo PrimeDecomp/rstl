@@ -218,13 +218,8 @@ bool Sphere_Sphere(const CInternalCollisionStructure& collision, CCollisionInfoL
   float deltaMagSq = delta.MagSquared();
   float radiusSum = s0.GetRadius() + s1.GetRadius();
   if (deltaMagSq <= radiusSum * radiusSum) {
-    CVector3f normal = delta.CanBeNormalized()
-                           ? (1.f / CMath::SqrtF(deltaMagSq)) * delta
-#if RSTL_PRIME1
-                           : static_cast< const CVector3f& >(CVector3f::Right());
-#else
-                           : CVector3f::Right().AsVector();
-#endif
+    CVector3f normal =
+        delta.CanBeNormalized() ? (1.f / CMath::SqrtF(deltaMagSq)) * delta : CVector3f::Right();
     CVector3f point = s1.GetCenter() + s1.GetRadius() * normal;
 #if RSTL_PRIME1
     list.Add(CCollisionInfo(point, p0.GetMaterial(), p1.GetMaterial(), normal), false);

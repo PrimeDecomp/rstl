@@ -305,6 +305,7 @@ void CAreaOctTree::Node::LineTestExInternal(const CLine& line, const CMaterialFi
       result = candidate;
       result.mPlane = result.mSurface->GetPlane();
     }
+    return;
   } else if (GetTreeType() == kTT_Branch) {
     if (GetChildFlags() == 0xa) {
       SRayResult leftResult;

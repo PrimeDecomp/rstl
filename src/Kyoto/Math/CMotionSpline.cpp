@@ -232,11 +232,9 @@ void CMotionSpline::GetSurroundingPoints(int index,
             break;
           case kST_RoundedCatmullRom: {
             CVector3f first = mControlPoints[count - 2] - mControlPoints[count - 1];
-            first = first.IsNormalizable() ? first.AsNormalized()
-                    : static_cast< const CVector3f& >(CVector3f::Forward());
+            first = first.IsNormalizable() ? first.AsNormalized() : CVector3f::Forward();
             CVector3f second = mControlPoints[count - 3] - mControlPoints[count - 2];
-            second = second.IsNormalizable() ? second.AsNormalized()
-                     : static_cast< const CVector3f& >(CVector3f::Forward());
+            second = second.IsNormalizable() ? second.AsNormalized() : CVector3f::Forward();
             points.push_back(mControlPoints[count - 1] - 1.5f * first + 0.5f * second);
             break;
           }
@@ -269,11 +267,9 @@ void CMotionSpline::GetSurroundingPoints(int index,
         break;
       case kST_RoundedCatmullRom: {
         CVector3f first = mControlPoints[1] - mControlPoints[0];
-        first = first.IsNormalizable() ? first.AsNormalized()
-                : static_cast< const CVector3f& >(CVector3f::Forward());
+        first = first.IsNormalizable() ? first.AsNormalized() : CVector3f::Forward();
         CVector3f second = mControlPoints[2] - mControlPoints[1];
-        second = second.IsNormalizable() ? second.AsNormalized()
-                 : static_cast< const CVector3f& >(CVector3f::Forward());
+        second = second.IsNormalizable() ? second.AsNormalized() : CVector3f::Forward();
         points.push_back(mControlPoints[0] - 1.5f * first + 0.5f * second);
         break;
       }

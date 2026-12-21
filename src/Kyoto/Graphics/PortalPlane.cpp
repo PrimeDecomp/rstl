@@ -11,7 +11,7 @@
 
 namespace PortalPlane {
 CTransform4f sTextureTransform = CTransform4f::Identity();
-CPlane sWorldSpacePlane(0.f, CVector3f::Forward());
+CPlane sWorldSpacePlane(0.f, CUnitVector3f::Forward());
 } // namespace PortalPlane
 
 namespace {
