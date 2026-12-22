@@ -2360,6 +2360,16 @@ void CElementGen::SetParticleBlendMode(int mode) {
 }
 
 #endif
+// Guessed name
+static inline void GetParticleUVs(const CUVElement* texture, int frame, SUVElementSet* uvs) {
+#if RSTL_ECHOES
+  if (uvs)
+#endif
+  {
+    texture->GetValueUV(frame, *uvs);
+  }
+}
+
 void CElementGen::RenderParticles() {
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   CGraphics::CAlphaContextsGuard alphaGuard;
@@ -2386,6 +2396,9 @@ void CElementGen::RenderParticles() {
 
   CGraphics::SetCullMode(kCM_None);
 
+#if RSTL_ECHOES
+  bool constUVs;
+#endif
   bool hasModuColor = mModuColor.GetColor_u32() != 0xFFFFFFFF;
 
   CTransform4f systemViewCopy(CGraphics::GetViewMatrix());
@@ -2406,7 +2419,11 @@ void CElementGen::RenderParticles() {
   CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
 #endif
 
+#if RSTL_ECHOES
+  constUVs = true;
+#else
   bool constUVs = true;
+#endif
 
   SUVElementSet uvs;
   uvs.xMin = 0.f;
@@ -2590,8 +2607,16 @@ void CElementGen::RenderParticles() {
   }
 #endif
 
+#if RSTL_ECHOES
+  int mbspVal = 1;
+  int particleCount = static_cast< int >(mParticles.size());
+  if (mMBSP > 1) {
+    mbspVal = mMBSP;
+  }
+#else
   int particleCount = mParticles.size();
   int mbspVal = rstl::max_val(1, mMBSP);
+#endif
 
   if (!mMBLR) {
     CGX::Begin(GX_QUADS, GX_VTXFMT6, static_cast< ushort >(particleCount * 4));
@@ -2694,7 +2719,7 @@ void CElementGen::RenderParticles() {
           CParticleGlobals::SetCurrentParticle(&particle);
           CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(particleIdx));
 #endif
-          mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
+          GetParticleUVs(mLoadedGenDesc->mTEXR, partFrame, &uvs);
 
           if (noRota) {
             float x = (particle.mLineLengthOrSize * 0.5f) + viewPoint.GetX();
@@ -2885,7 +2910,7 @@ void CElementGen::RenderParticles() {
           CParticleGlobals::SetCurrentParticle(particle);
           CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(particleIdx));
 #endif
-          mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
+          GetParticleUVs(mLoadedGenDesc->mTEXR, partFrame, &uvs);
 
           const CVector3f& vertex = pos;
           pos += 0.5f * right;
@@ -2954,7 +2979,7 @@ void CElementGen::RenderParticles() {
         CParticleGlobals::SetCurrentParticle(particle);
         CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(i));
 #endif
-        mLoadedGenDesc->mTEXR->GetValueUV(partFrame, uvs);
+        GetParticleUVs(mLoadedGenDesc->mTEXR, partFrame, &uvs);
 
         if (noRota) {
           for (int j = 0; j < mbspVal; ++j) {
