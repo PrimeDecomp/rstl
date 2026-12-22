@@ -33,7 +33,11 @@ class CInputStream;
 
 class CColor {
 public:
+#if RSTL_KYOTO_YELLOW_DEFAULT_COLOR
+  CColor() { Set(0xffff00ff); }
+#else
   CColor() { Set(255, 0, 255); }
+#endif
   CColor(RSTL_PRIME1_CONST uint col) { Set(col); }
 
   CColor(CInputStream& in);

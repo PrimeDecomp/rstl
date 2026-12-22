@@ -279,7 +279,7 @@ CVECircleCluster::CVECircleCluster(CVectorElement* circleOffset, CVectorElement*
 
   circleNormal->GetValue(0, normal);
   tmp = normal;
-  if (normal.CanBeNormalized()) {
+  if (RSTL_KYOTO_CAN_BE_NORMALIZED(normal)) {
     normal = normal.AsNormalized();
   } else {
     normal = CVector3f::Up();

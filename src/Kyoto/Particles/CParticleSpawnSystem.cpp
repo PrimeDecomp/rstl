@@ -15,7 +15,7 @@ static const CVector3f skOne(1.f, 1.f, 1.f);
 
 CParticleSpawnSystem::CParticleSpawnSystem(TToken< CSpawnSystemDescription > description,
                                            CElementGen::EOptionalSystemFlags flags,
-                                           const bool modelsUseLights)
+                                           RSTL_KYOTO_SCALAR_PARAM_CONST bool modelsUseLights)
 : mDescription(description)
 , mRandom(sSeed)
 , mPrevFrame(-1)
@@ -356,7 +356,8 @@ void CParticleSpawnSystem::ForceSetGlobalTranslation(const CVector3f& translatio
   UpdateGlobalTranslation(false, true, &translation);
 }
 
-inline void CParticleSpawnSystem::SetLocalParticleEmission(const bool emission) {
+inline void
+CParticleSpawnSystem::SetLocalParticleEmission(RSTL_KYOTO_SCALAR_PARAM_CONST bool emission) {
   mParticleEmission = emission;
 }
 
@@ -490,7 +491,7 @@ void CParticleSpawnSystem::UpdateChildParticleSystems(double dt) {
     rstl::vector< CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo >& spawns =
         mDescription->mSPWN->GetSpawnedSystemsAtFrame(mCurFrame);
     if (!spawns.empty()) {
-      const ushort backupSeed = sSeed;
+      RSTL_KYOTO_SCALAR_PARAM_CONST ushort backupSeed = sSeed;
       mChildren.reserve(spawns.size() + mChildren.size());
       for (int i = 0; i < spawns.size(); ++i) {
         const CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo& spawn = spawns[i];

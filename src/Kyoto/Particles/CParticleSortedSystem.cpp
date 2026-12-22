@@ -1,5 +1,7 @@
 #include "Kyoto/Particles/CParticleSortedSystem.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "Kyoto/Particles/CParticleGlobals.hpp"
 #include "Kyoto/Particles/CSortedParticleSystemDescription.hpp"
@@ -11,7 +13,7 @@ static const CVector3f skOne(1.f, 1.f, 1.f);
 
 CParticleSortedSystem::CParticleSortedSystem(TToken< CSortedParticleSystemDescription > description,
                                              CElementGen::EOptionalSystemFlags flags,
-                                             const bool modelsUseLights)
+                                             RSTL_KYOTO_SCALAR_PARAM_CONST bool modelsUseLights)
 : mDescription(description)
 , mRandom(sSeed)
 , mCurFrame(0)
@@ -103,7 +105,8 @@ void CParticleSortedSystem::SetLocalScale(const CVector3f& scale) {
   }
 }
 
-inline void CParticleSortedSystem::SetLocalParticleEmission(const bool emission) {
+inline void
+CParticleSortedSystem::SetLocalParticleEmission(RSTL_KYOTO_SCALAR_PARAM_CONST bool emission) {
   mParticleEmission = emission;
 }
 
@@ -231,24 +234,41 @@ void CParticleSortedSystem::UpdateChildParticleSystems(double dt) {
     rstl::vector< CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo >& spawns =
         mDescription->mSPWN->GetSpawnedSystemsAtFrame(mCurFrame);
     if (!spawns.empty()) {
-      const ushort backupSeed = sSeed;
+      RSTL_KYOTO_SCALAR_PARAM_CONST ushort backupSeed = sSeed;
       for (int i = 0; i < spawns.size(); ++i) {
         CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo& info = spawns[i];
         const ushort seed = (i + mCurFrame + 1) * 100 + mRandom.GetSeed();
-        if (info.GetType() == 'PART' && mChildren.size() < mChildren.capacity()) {
-          CParticleGen* child = CElementGen::ConstructChildParticleSystem(
-              *info.GetToken(), info.GetType(), seed,
+        if (info.GetType() == 'PART') {
+          if (mChildren.size() < mChildren.capacity()) {
+            CParticleGen* child = CElementGen::ConstructChildParticleSystem(
+                *info.GetToken(), info.GetType(), seed,
 #if RSTL_PARTICLE_SPAWN_OPTIONAL_FLAGS
-              mOptionalFlags,
+                mOptionalFlags,
 #else
-              mEnableOPTS,
+                mEnableOPTS,
 #endif
-              mModelsUseLights, mParticleEmission, CVector3f::Zero(), CTransform4f::Identity(),
-              mGlobalTranslation, mGlobalOrientation, mGlobalScale, CColor::White(),
-              CVector3f::One());
-          if (child) {
-            mChildren.push_back(child);
+                mModelsUseLights, mParticleEmission, CVector3f::Zero(), CTransform4f::Identity(),
+                mGlobalTranslation, mGlobalOrientation, mGlobalScale, CColor::White(),
+                CVector3f::One());
+            if (child) {
+              mChildren.push_back(child);
+            }
+          } else {
+            RS_WARNING_DEBUGGER_STRINGIZE(
+                "BUG: Trying to create more than %d systems in Sorted Particle System (%x).  "
+                "Ignoring extra systems.\n",
+                mChildren.capacity(),
+                static_cast< const TToken< CSortedParticleSystemDescription >& >(mDescription)
+                    .GetTag()
+                    .GetId());
           }
+        } else {
+          RS_WARNING_DEBUGGER_STRINGIZE(
+              "BUG: Sorted Particle System (%x) is attempting to create a non-generic particle "
+              "system.  Ignoring non-generic system.\n",
+              static_cast< const TToken< CSortedParticleSystemDescription >& >(mDescription)
+                  .GetTag()
+                  .GetId());
         }
       }
       sSeed = backupSeed;

@@ -59,6 +59,11 @@ bool CCEConstant::GetValue(int frame, CColor& colorOut) const {
   return false;
 }
 
+#if RSTL_PARTICLE_REORDERED_MATH
+CCEFastConstant::CCEFastConstant(const float r, const float g, const float b, const float a)
+: mVal(CMath::Clamp(0.f, r, 1.f), CMath::Clamp(0.f, g, 1.f), CMath::Clamp(0.f, b, 1.f),
+       CMath::Clamp(0.f, a, 1.f)) {}
+#else
 CCEFastConstant::CCEFastConstant(const float r, const float g, const float b, const float a) {
    float cr = CMath::Clamp(0.f, r, 1.f);
    float cg = CMath::Clamp(0.f, g, 1.f);
@@ -66,6 +71,7 @@ CCEFastConstant::CCEFastConstant(const float r, const float g, const float b, co
    float ca = CMath::Clamp(0.f, a, 1.f);
    mVal.Set(cr, cg, cb, ca);
 }
+#endif
 
 CCEFastConstant::~CCEFastConstant() {}
 
@@ -280,7 +286,8 @@ bool CCEKeyframeInput::GetValue(int frame, CColor& valOut) const {
     bool lerp = idx > 0 && idx < mLoopEnd - 1;
     if (lerp) {
       float t = CMath::Clamp(0.0f, (in - x18_) - static_cast< float >(idx) / x1c_, 1.0f);
-      valOut = CColor::Lerp(mKeys[idx], mKeys[idx + 1], t);
+      const CColor& nextKey = mKeys[idx + 1];
+      valOut = CColor::Lerp(mKeys[idx], nextKey, t);
     } else {
       valOut = mKeys[idx];
     }

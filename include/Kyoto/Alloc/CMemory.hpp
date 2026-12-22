@@ -84,12 +84,17 @@ inline void operator delete[](void* ptr) {
 #if RSTL_KYOTO_DEBUG_BUILD && defined(__MWERKS__)
 #define rs_callstack_line_in(file, line) CCallStack(-1, RS_SOURCE_POSITION(file, line), gkUnknownType)
 #define rs_new_line_in(file, line) new (RS_SOURCE_POSITION(file, line), nullptr)
+// Guessed name
+#define rs_alloc_line_in(file, line, size)                                                         \
+  CMemory::Alloc(size, IAllocator::kHI_None, IAllocator::kSC_Unk1, IAllocator::kTP_Heap,           \
+                 rs_callstack_line_in(file, line))
 #define rs_aligned_new_line_in(file, line, size)                                                   \
   CMemory::Alloc(size, IAllocator::kHI_RoundUpLen, IAllocator::kSC_Unk1, IAllocator::kTP_Heap,     \
                  rs_callstack_line_in(file, line))
 #else
 #define rs_callstack_line_in(file, line) CCallStack(-1, "\?\?(\?\?)")
 #define rs_new_line_in(file, line) rs_new
+#define rs_alloc_line_in(file, line, size) CMemory::Alloc(size)
 #define rs_aligned_new_line_in(file, line, size) rs_aligned_new(size)
 #endif
 

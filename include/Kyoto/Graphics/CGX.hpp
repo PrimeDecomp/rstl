@@ -660,6 +660,7 @@ public:
 #endif
 
   // These streams write directly to the write-gather pipe on console.
+#if RSTL_KYOTO_FIFO_POSITION_BY_REFERENCE
   static inline void Position3f32Fifo(const volatile f32& x, f32 y, f32 z) {
 #ifdef TARGET_PC
     Position3f32(x, y, z);
@@ -669,6 +670,17 @@ public:
     GXWGFifo.f32 = z;
 #endif
   }
+#else
+  static inline void Position3f32Fifo(f32 x, f32 y, f32 z) {
+#ifdef TARGET_PC
+    Position3f32(x, y, z);
+#else
+    WriteFifo(x);
+    WriteFifo(y);
+    WriteFifo(z);
+#endif
+  }
+#endif
   static inline void PositionXZ(const f32* position) {
 #ifdef TARGET_PC
     Position3f32(position[0], 0.f, position[1]);
@@ -690,7 +702,11 @@ public:
 private:
 #ifndef TARGET_PC
   static inline void WriteFifo(f32 value) {
+#if RSTL_KYOTO_VOLATILE_FIFO
     *reinterpret_cast< volatile f32* >(GXFIFO_ADDR) = value;
+#else
+    *reinterpret_cast< f32* >(GXFIFO_ADDR) = value;
+#endif
   }
 #endif
 

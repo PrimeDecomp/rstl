@@ -8,7 +8,19 @@
 #include "Kyoto/Particles/CSwooshDescription.hpp"
 
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
+#if RSTL_KYOTO_BUFFER_FACTORIES
+CFactoryFnReturn FParticleSwooshDataFactory(const SObjectTag& tag,
+                                            const rstl::auto_ptr< uchar >& buffer, int size,
+                                            const CVParamTransfer& transfer) {
+  CMemoryInStream in(buffer.get(), size);
+  rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
+  CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
+  CSwooshDescription* desc = CParticleSwooshDataFactory::GetGeneratorDesc(in, pool);
+  return desc;
+}
+#else
 RSTL_PRIME1_CONST CFactoryFnReturn
 FParticleSwooshDataFactory(const SObjectTag& tag, CInputStream& in,
                            const CVParamTransfer& transfer) {
@@ -18,6 +30,7 @@ FParticleSwooshDataFactory(const SObjectTag& tag, CInputStream& in,
   CSwooshDescription* desc = CParticleSwooshDataFactory::GetGeneratorDesc(in, pool);
   return desc;
 }
+#endif
 
 rstl::optional_object< TToken< CSwooshDescription > >
 CParticleSwooshDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
@@ -30,7 +43,7 @@ CParticleSwooshDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool*
 
 CSwooshDescription* CParticleSwooshDataFactory::GetGeneratorDesc(CInputStream& in,
                                                                  CSimplePool* pool) {
-  rstl::vector< CAssetId > ids;
+  rstl::vector< uint > ids;
   return CreateGeneratorDescription(in, pool);
 }
 
@@ -40,7 +53,7 @@ CSwooshDescription* CParticleSwooshDataFactory::CreateGeneratorDescription(CInpu
   if (classId != 'SWSH') {
     return nullptr;
   }
-  CSwooshDescription* desc = rs_new CSwooshDescription();
+  CSwooshDescription* desc = rs_new_line(86) CSwooshDescription();
 
   CreateWPSM(desc, in, pool);
 
@@ -86,6 +99,17 @@ bool CParticleSwooshDataFactory::CreateWPSM(CSwooshDescription* desc, CInputStre
     case 'SROT':
       desc->mSROT = CParticleDataFactory::GetBool(in);
       break;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    case 'XROT':
+      desc->mXROT = CParticleDataFactory::GetRealElement(in);
+      break;
+    case 'YROT':
+      desc->mYROT = CParticleDataFactory::GetRealElement(in);
+      break;
+    case 'ZROT':
+      desc->mZROT = CParticleDataFactory::GetRealElement(in);
+      break;
+#endif
     case 'IROT':
       desc->mIROT = CParticleDataFactory::GetRealElement(in);
       break;

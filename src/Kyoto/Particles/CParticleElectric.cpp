@@ -32,10 +32,17 @@ static CVector3f sOneVector(1.f, 1.f, 1.f);
 
 ushort CParticleElectric::sSeed = 99;
 
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+void CParticleElectric::ReseedRandom(uint seed) { mRandState = CRandom16(seed); }
+
+#endif
 CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 : mElecDesc(desc)
 , mCurrentFrame(0)
 , mLIFE(0)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mBLDM(0)
+#endif
 , mCurTime(0.0)
 , mTranslation(CVector3f::Zero())
 , mOrientation(CTransform4f::Identity())
@@ -118,7 +125,8 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
   if (mElecDesc->mSSWH) {
     mHaveSSWH = true;
     for (int i = 0; i < mSCNT; ++i) {
-      mSwooshGenerators.push_back(rs_new CParticleSwoosh(mElecDesc->mSSWH->GetToken(), mSSEG));
+      mSwooshGenerators.push_back(rs_new_line(251)
+                                      CParticleSwoosh(mElecDesc->mSSWH->GetToken(), mSSEG));
       CParticleSwoosh& swoosh = *mSwooshGenerators.back();
       const int count = swoosh.GetSwooshCount();
       for (int j = 0; j < count; ++j) {
@@ -140,7 +148,7 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 #if RSTL_PRIME1
       mGPSMGenerators.push_back(rs_new CElementGen(mElecDesc->mGPSM->GetToken()));
 #else
-      mGPSMGenerators.push_back_unsafe(rs_new CElementGen(mElecDesc->mGPSM->GetToken()));
+      mGPSMGenerators.push_back_unsafe(rs_new_line(275) CElementGen(mElecDesc->mGPSM->GetToken()));
 #endif
       mGPSMGenerators.back()->SetParticleEmission(false);
     }
@@ -153,7 +161,7 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 #if RSTL_PRIME1
       mEPSMGenerators.push_back(rs_new CElementGen(mElecDesc->mEPSM->GetToken()));
 #else
-      mEPSMGenerators.push_back_unsafe(rs_new CElementGen(mElecDesc->mEPSM->GetToken()));
+      mEPSMGenerators.push_back_unsafe(rs_new_line(287) CElementGen(mElecDesc->mEPSM->GetToken()));
 #endif
       mEPSMGenerators.back()->SetParticleEmission(false);
     }
@@ -161,7 +169,7 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
   if (mElecDesc->mLWD1 || mElecDesc->mLWD2 || mElecDesc->mLWD3) {
     mHaveLWD = true;
     for (int i = 0; i < mSCNT; ++i) {
-      mLineManagers.push_back(rs_new CLineManager);
+      mLineManagers.push_back(rs_new_line(299) CLineManager);
     }
   }
 }
@@ -288,7 +296,7 @@ void CParticleElectric::CalculatePoints() {
   CVector3f v0 = mCalculatedVerts[0] - mCalculatedVerts[1];
   CVector3f v1 = mCalculatedVerts[mCalculatedVerts.size() - 1] - mCalculatedVerts[1];
   CVector3f up = CVector3f::Up();
-  if (v0.CanBeNormalized() && v1.CanBeNormalized()) {
+  if (RSTL_KYOTO_CAN_BE_NORMALIZED(v0) && RSTL_KYOTO_CAN_BE_NORMALIZED(v1)) {
     v0.Normalize();
     v1.Normalize();
     float dot = CVector3f::Dot(v0, v1);
@@ -482,6 +490,9 @@ const bool CParticleElectric::Update(double dt) {
         mEPSMGenerators[i]->Update(1.0 / 60.0);
       }
     }
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    mElecDesc->mBLDM->GetValue(mCurrentFrame, mBLDM);
+#endif
     updated = true;
     evalTime += 1.0 / 60.0;
     ++mCurrentFrame;
@@ -504,10 +515,17 @@ void CParticleElectric::Render() {
     if (mHaveSSWH) {
       RenderSwooshes();
     }
+#if !RSTL_PARTICLE_ALPHA_CONTEXTS
     if (mHaveLWD) {
       RenderLines();
     }
+#endif
   }
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  if (mHaveLWD) {
+    RenderLines();
+  }
+#endif
   if (mHaveGPSM) {
     for (int i = 0; i < mSCNT; ++i) {
       mGPSMGenerators[i]->Render();
@@ -537,7 +555,54 @@ void CParticleElectric::RenderSwooshes() {
   }
 }
 
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+void CParticleElectric::SetLineBlendMode(int mode) {
+  if (mode == 0) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 5) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 1) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_One, kLO_Clear);
+  } else if (mode == 2) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 3) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 4) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 6) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_None, kBF_One, kBF_Zero, kLO_Clear);
+  } else if (mode == 7) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 8) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 9) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  }
+  if (mode == 2) {
+    CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
+  } else {
+    CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+  }
+}
+
+#endif
 void CParticleElectric::RenderLines() {
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  CGraphics::CAlphaContextsGuard alphaGuard;
+  SetLineBlendMode(mBLDM);
+  CGraphics::SetLightingMode(0);
+  CGraphics::SetDepthWriteMode(true, kE_LEqual, false);
+#else
 #if !RSTL_PRIME1
   if (CElementGen::sMoveRedToAlphaBuffer) {
     CGX::SetAlphaUpdate(GX_FALSE);
@@ -547,6 +612,7 @@ void CParticleElectric::RenderLines() {
   CGraphics::DisableAllLights();
   CGraphics::SetDepthWriteMode(true, kE_LEqual, false);
   CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+#endif
   CGraphics::SetModelMatrix(CTransform4f::Translate(mGlobalTranslation) * mGlobalOrientation *
                             CTransform4f::Translate(mTranslation) * mOrientation *
                             CTransform4f::Scale(mGlobalScale) * CTransform4f::Scale(mLocalScale));
@@ -603,7 +669,9 @@ void CParticleElectric::RenderLines() {
 
   CGraphics::SetCullMode(kCM_Front);
   CGraphics::SetLineWidth(1.f, kTO_Zero);
-#if !RSTL_PRIME1
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
+#elif !RSTL_PRIME1
   if (CElementGen::sMoveRedToAlphaBuffer) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
@@ -621,8 +689,12 @@ void CParticleElectric::SetupLineGXMaterial() {
     CGX::SetNumTexGens(1);
     CGX::SetNumTevStages(1);
     CGX::SetNumIndStages(0);
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+    CGraphics::SetLightingMode(0);
+#else
     CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE,
                      GX_AF_NONE);
+#endif
     CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
     CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_KONST);
     CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
@@ -639,8 +711,12 @@ void CParticleElectric::SetupLineGXMaterial() {
   CGX::SetNumChans(1);
   CGX::SetNumTexGens(0);
   CGX::SetNumTevStages(1);
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  CGraphics::SetLightingMode(0);
+#else
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
   CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_KONST);
   CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_KONST);
   CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
@@ -673,10 +749,17 @@ void CParticleElectric::DrawTexturedLineStrip(
     const rstl::vector< CVector3f, rstl::aligned_allocator >& verts, float width,
     const CColor& color, const SUVElementSet& uvs) {
   const int count = verts.size();
+#if RSTL_ELECTRIC_UV_START_FIRST
+  float u = uvs.xMin;
+  const float du = (uvs.xMax - u) / static_cast< float >(count - 1);
+  float v = uvs.yMin;
+  const float dv = (uvs.yMax - v) / static_cast< float >(count - 1);
+#else
   const float du = (uvs.xMax - uvs.xMin) / static_cast< float >(count - 1);
   const float dv = (uvs.yMax - uvs.yMin) / static_cast< float >(count - 1);
   float u = uvs.xMin;
   float v = uvs.yMin;
+#endif
   CGraphics::SetLineWidth(width, kTO_Zero);
   CGX::SetTevKColor(GX_KCOLOR0, CColor::Modulate(GetModulationColor(), color).GetGXColor());
   CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, count);
@@ -789,8 +872,8 @@ void CParticleElectric::CreateNewParticles(int count) {
         line.mVerts = mCalculatedVerts;
         UpdateLine(allocIdx, 0);
         if (!mHaveSSWH) {
-          mMinBounds = CVector3f(RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX);
-          mMaxBounds = CVector3f(-RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX);
+          mMinBounds = CVector3f(RSTL_FLT_MAX, RSTL_FLT_MAX, RSTL_FLT_MAX);
+          mMaxBounds = CVector3f(-RSTL_FLT_MAX, -RSTL_FLT_MAX, -RSTL_FLT_MAX);
           for (int j = 0; j < mCalculatedVerts.size(); ++j) {
             const CVector3f& vert = mCalculatedVerts[j];
             mMaxBounds = CVector3f(rstl::max_val(vert.GetX(), mMaxBounds.GetX()),
