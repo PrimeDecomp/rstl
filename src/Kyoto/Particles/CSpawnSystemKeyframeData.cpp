@@ -7,7 +7,7 @@
 #if RSTL_PRIME1
 inline CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo::CSpawnSystemKeyframeInfo(
     CInputStream& in)
-: mId(in.Get< uint >())
+: mId(in.Get< CAssetId >())
 , mType(in.Get< uint >())
 , x8_(in.Get< uint >())
 , xc_(in.Get< uint >())
@@ -32,7 +32,11 @@ void CSpawnSystemKeyframeData::LoadAllSpawnedSystemTokens(CSimplePool* pool) {
 
 #if !RSTL_PRIME1
 CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo::CSpawnSystemKeyframeInfo(CInputStream& in)
-: mId(in.Get< uint >())
+#if RSTL_KYOTO_ASSET_ID_CLASS
+: mId(in)
+#else
+: mId(in.Get< CAssetId >())
+#endif
 , mType(in.Get< uint >())
 , x8_(in.Get< uint >())
 , xc_(in.Get< uint >())
@@ -45,8 +49,12 @@ CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo::CSpawnSystemKeyframeInfo(CIn
 
 rstl::vector< CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo >&
 CSpawnSystemKeyframeData::GetSpawnedSystemsAtFrame(uint frame) {
+#if RSTL_PARTICLE_DEFAULT_EMPTY_SPAWNS
+  static rstl::vector< CSpawnSystemKeyframeInfo > emptyList;
+#else
   static rstl::vector< CSpawnSystemKeyframeInfo > emptyList =
       rstl::vector< CSpawnSystemKeyframeInfo >();
+#endif
   if (frame >= mEndFrame) {
     return emptyList;
   }

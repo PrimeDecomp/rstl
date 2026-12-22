@@ -13,6 +13,13 @@
 #include "rstl/optional_object.hpp"
 #include "rstl/vector.hpp"
 
+// Guessed name. The asset ID that stands for no asset in particle data.
+#if RSTL_KYOTO_ASSET_ID_CLASS
+#define kNoParticleAssetId kInvalidAssetId
+#else
+#define kNoParticleAssetId 0
+#endif
+
 class CInputStream;
 
 class CElectricDescription;

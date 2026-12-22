@@ -62,7 +62,7 @@ public:
   static void SetGlobalSeed(ushort seed) { sSeed = seed; }
 
 private:
-  void SetLocalParticleEmission(const bool emission); // Guessed name
+  void SetLocalParticleEmission(RSTL_KYOTO_SCALAR_PARAM_CONST bool emission); // Guessed name
 
   // Guessed names for GIVL's native transform-propagation modes.
   enum ETranslationMode {

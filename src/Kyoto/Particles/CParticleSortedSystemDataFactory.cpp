@@ -1,4 +1,5 @@
 #include "Kyoto/Particles/CParticleSortedSystemDataFactory.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
 #include "Kyoto/CRandom16.hpp"
 #include "Kyoto/CVParamTransfer.hpp"
@@ -6,6 +7,18 @@
 #include "Kyoto/Particles/CSortedParticleSystemDescription.hpp"
 #include "Kyoto/Particles/CSpawnSystemKeyframeData.hpp"
 
+#if RSTL_KYOTO_BUFFER_FACTORIES
+CFactoryFnReturn FSortedParticleSystemDataFactory(const SObjectTag& tag,
+                                                  const rstl::auto_ptr< uchar >& buffer, int size,
+                                                  const CVParamTransfer& transfer) {
+  CMemoryInStream in(buffer.get(), size);
+  rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
+  CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
+  CSortedParticleSystemDescription* desc =
+      CParticleSortedSystemDataFactory::GetGeneratorDesc(in, pool);
+  return desc;
+}
+#else
 CFactoryFnReturn FSortedParticleSystemDataFactory(const SObjectTag& tag, CInputStream& in,
                                                   const CVParamTransfer& transfer) {
   rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
@@ -14,6 +27,7 @@ CFactoryFnReturn FSortedParticleSystemDataFactory(const SObjectTag& tag, CInputS
       CParticleSortedSystemDataFactory::GetGeneratorDesc(in, pool);
   return desc;
 }
+#endif
 
 rstl::optional_object< TToken< CSortedParticleSystemDescription > >
 CParticleSortedSystemDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
@@ -26,7 +40,7 @@ CParticleSortedSystemDataFactory::GetGeneratorDescToken(CInputStream& in, CSimpl
 
 CSortedParticleSystemDescription*
 CParticleSortedSystemDataFactory::GetGeneratorDesc(CInputStream& in, CSimplePool* pool) {
-  rstl::vector< CAssetId > resources;
+  rstl::vector< uint > resources;
   return CreateGeneratorDescription(in, pool);
 }
 
@@ -36,7 +50,7 @@ CParticleSortedSystemDataFactory::CreateGeneratorDescription(CInputStream& in, C
   if (classId != 'SRSM') {
     return nullptr;
   }
-  CSortedParticleSystemDescription* desc = rs_new CSortedParticleSystemDescription();
+  CSortedParticleSystemDescription* desc = rs_new_line(82) CSortedParticleSystemDescription();
   CreateSRSM(desc, in, pool);
   return desc;
 }
@@ -52,7 +66,7 @@ bool CParticleSortedSystemDataFactory::CreateSRSM(CSortedParticleSystemDescripti
     case 'SPWN': {
       const FourCC childId = CParticleDataFactory::GetClassID(in);
       if (childId == 'CNST') {
-        desc->mSPWN = rs_new CSpawnSystemKeyframeData(in);
+        desc->mSPWN = rs_new_line(107) CSpawnSystemKeyframeData(in);
         desc->mSPWN->LoadAllSpawnedSystemTokens(pool);
       }
       break;

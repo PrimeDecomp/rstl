@@ -3,6 +3,7 @@
 
 #include "Kyoto/CRandom16.hpp"
 #include "Kyoto/Math/CAABox.hpp"
+#include "Kyoto/Particles/CParticleCollisionSignal.hpp"
 
 CMVEConstant::CMVEConstant(CRealElement* a, CRealElement* b, CRealElement* c)
 : mX(a), mY(b), mZ(c) {}
@@ -492,6 +493,25 @@ bool CMVEBoxVolume::GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const 
   if (box.PointInside(pPos)) {
     mModifier->GetValue(frame, pVel, pPos);
   }
+  return false;
+}
+#endif
+
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+CMVESweptLineCollision::CMVESweptLineCollision(CRealElement* restitution, CRealElement* damping)
+: mRestitution(restitution), mDamping(damping) {}
+
+CMVESweptLineCollision::~CMVESweptLineCollision() {
+  delete mRestitution;
+  delete mDamping;
+}
+
+bool CMVESweptLineCollision::GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const {
+  float damping = 0.f;
+  mDamping->GetValue(frame, damping);
+  float restitution = 0.5f;
+  mRestitution->GetValue(frame, restitution);
+  gParticleCollisionSignal.Emit(pVel, pPos, restitution, damping);
   return false;
 }
 #endif

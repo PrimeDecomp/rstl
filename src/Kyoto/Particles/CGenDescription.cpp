@@ -7,47 +7,50 @@ static IElement** element_from_desc(CGenDescription* gen, int idx) {
 }
 
 static const size_t skGenOffsets[] = {
-    offsetof(CGenDescription, mPSLT),   offsetof(CGenDescription, mPSWT),
-    offsetof(CGenDescription, mPSTS),   offsetof(CGenDescription, mPOFS),
-    offsetof(CGenDescription, mSEED),  offsetof(CGenDescription, mLENG),
-    offsetof(CGenDescription, mWIDT),  offsetof(CGenDescription, mMAXP),
-    offsetof(CGenDescription, mGRTE),  offsetof(CGenDescription, mCOLR),
-    offsetof(CGenDescription, mLTME),  offsetof(CGenDescription, mEMTR),
-    offsetof(CGenDescription, mMBSP),  offsetof(CGenDescription, mSIZE),
-    offsetof(CGenDescription, mROTA),  offsetof(CGenDescription, mTEXR),
+    offsetof(CGenDescription, mPSLT), offsetof(CGenDescription, mPSWT),
+    offsetof(CGenDescription, mPSTS), offsetof(CGenDescription, mPOFS),
+    offsetof(CGenDescription, mSEED), offsetof(CGenDescription, mLENG),
+    offsetof(CGenDescription, mWIDT), offsetof(CGenDescription, mMAXP),
+    offsetof(CGenDescription, mGRTE), offsetof(CGenDescription, mCOLR),
+    offsetof(CGenDescription, mLTME), offsetof(CGenDescription, mEMTR),
+    offsetof(CGenDescription, mMBSP), offsetof(CGenDescription, mSIZE),
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    offsetof(CGenDescription, mISVF), offsetof(CGenDescription, mSVEO),
+#endif
+    offsetof(CGenDescription, mROTA), offsetof(CGenDescription, mTEXR),
     offsetof(CGenDescription, mTIND),
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    offsetof(CGenDescription, mPBDM),
+#endif
 #if !RSTL_PRIME1
     offsetof(CGenDescription, mXTAD),
 #endif
 #if RSTL_PARTICLE_BOUNDS_MODES
-    offsetof(CGenDescription, mFXBR),
-    offsetof(CGenDescription, mFXBO),
+    offsetof(CGenDescription, mFXBR), offsetof(CGenDescription, mFXBO),
 #endif
-    offsetof(CGenDescription, mPMOP),
-    offsetof(CGenDescription, mPMRT),
-    offsetof(CGenDescription, mPMSC),
-    offsetof(CGenDescription, mPMCL),
+    offsetof(CGenDescription, mPMOP), offsetof(CGenDescription, mPMRT),
+    offsetof(CGenDescription, mPMSC), offsetof(CGenDescription, mPMCL),
 #if !RSTL_PRIME1
     offsetof(CGenDescription, mPMOV),
 #endif
-    offsetof(CGenDescription, mVEL1),
-    offsetof(CGenDescription, mVEL2),  offsetof(CGenDescription, mVEL3),
-    offsetof(CGenDescription, mVEL4),  offsetof(CGenDescription, mNCSY),
-    offsetof(CGenDescription, mCSSD),  offsetof(CGenDescription, mNDSY),
-    offsetof(CGenDescription, mPISY),  offsetof(CGenDescription, mSISY),
-    offsetof(CGenDescription, mSSSD),  offsetof(CGenDescription, mSSPO),
-    offsetof(CGenDescription, mSESD),  offsetof(CGenDescription, mSEPO),
-    offsetof(CGenDescription, mLTYP),  offsetof(CGenDescription, mLCLR),
-    offsetof(CGenDescription, mLINT),  offsetof(CGenDescription, mLOFF),
-    offsetof(CGenDescription, mLDIR),  offsetof(CGenDescription, mLFOT),
-    offsetof(CGenDescription, mLFOR), offsetof(CGenDescription, mLSLA),
-    offsetof(CGenDescription, mADV1), offsetof(CGenDescription, mADV2),
-    offsetof(CGenDescription, mADV3), offsetof(CGenDescription, mADV4),
-    offsetof(CGenDescription, mADV5), offsetof(CGenDescription, mADV6),
-    offsetof(CGenDescription, mADV7), offsetof(CGenDescription, mADV8),
+    offsetof(CGenDescription, mVEL1), offsetof(CGenDescription, mVEL2),
+    offsetof(CGenDescription, mVEL3), offsetof(CGenDescription, mVEL4),
+    offsetof(CGenDescription, mNCSY), offsetof(CGenDescription, mCSSD),
+    offsetof(CGenDescription, mNDSY), offsetof(CGenDescription, mPISY),
+    offsetof(CGenDescription, mSISY), offsetof(CGenDescription, mSSSD),
+    offsetof(CGenDescription, mSSPO), offsetof(CGenDescription, mSESD),
+    offsetof(CGenDescription, mSEPO), offsetof(CGenDescription, mLTYP),
+    offsetof(CGenDescription, mLCLR), offsetof(CGenDescription, mLINT),
+    offsetof(CGenDescription, mLOFF), offsetof(CGenDescription, mLDIR),
+    offsetof(CGenDescription, mLFOT), offsetof(CGenDescription, mLFOR),
+    offsetof(CGenDescription, mLSLA), offsetof(CGenDescription, mADV1),
+    offsetof(CGenDescription, mADV2), offsetof(CGenDescription, mADV3),
+    offsetof(CGenDescription, mADV4), offsetof(CGenDescription, mADV5),
+    offsetof(CGenDescription, mADV6), offsetof(CGenDescription, mADV7),
+    offsetof(CGenDescription, mADV8),
 #if !RSTL_PRIME1
-    offsetof(CGenDescription, mADV9),  offsetof(CGenDescription, mVAV1),
-    offsetof(CGenDescription, mVAV2),  offsetof(CGenDescription, mVAV3),
+    offsetof(CGenDescription, mADV9), offsetof(CGenDescription, mVAV1),
+    offsetof(CGenDescription, mVAV2), offsetof(CGenDescription, mVAV3),
 #endif
 };
 
@@ -97,9 +100,16 @@ CGenDescription::CGenDescription()
 
 , mMBSP(nullptr)
 , mSIZE(nullptr)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mISVF(nullptr)
+, mSVEO(nullptr)
+#endif
 , mROTA(nullptr)
 , mTEXR(nullptr)
 , mTIND(nullptr)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mPBDM(nullptr)
+#endif
 #if !RSTL_PRIME1
 , mXTAD(nullptr)
 #endif

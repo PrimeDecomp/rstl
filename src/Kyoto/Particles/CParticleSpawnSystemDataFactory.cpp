@@ -1,4 +1,5 @@
 #include "Kyoto/Particles/CParticleSpawnSystemDataFactory.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
 #include "Kyoto/CRandom16.hpp"
 #include "Kyoto/CVParamTransfer.hpp"
@@ -6,6 +7,17 @@
 #include "Kyoto/Particles/CSpawnSystemDescription.hpp"
 #include "Kyoto/Particles/CSpawnSystemKeyframeData.hpp"
 
+#if RSTL_KYOTO_BUFFER_FACTORIES
+CFactoryFnReturn FSpawnParticleSystemDataFactory(const SObjectTag& tag,
+                                                 const rstl::auto_ptr< uchar >& buffer, int size,
+                                                 const CVParamTransfer& transfer) {
+  CMemoryInStream in(buffer.get(), size);
+  rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
+  CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
+  CSpawnSystemDescription* desc = CParticleSpawnSystemDataFactory::GetGeneratorDesc(in, pool);
+  return desc;
+}
+#else
 CFactoryFnReturn FSpawnParticleSystemDataFactory(const SObjectTag& tag, CInputStream& in,
                                                  const CVParamTransfer& transfer) {
   rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
@@ -13,6 +25,7 @@ CFactoryFnReturn FSpawnParticleSystemDataFactory(const SObjectTag& tag, CInputSt
   CSpawnSystemDescription* desc = CParticleSpawnSystemDataFactory::GetGeneratorDesc(in, pool);
   return desc;
 }
+#endif
 
 rstl::optional_object< TToken< CSpawnSystemDescription > >
 CParticleSpawnSystemDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
@@ -25,7 +38,7 @@ CParticleSpawnSystemDataFactory::GetGeneratorDescToken(CInputStream& in, CSimple
 
 CSpawnSystemDescription* CParticleSpawnSystemDataFactory::GetGeneratorDesc(CInputStream& in,
                                                                            CSimplePool* pool) {
-  rstl::vector< CAssetId > resources;
+  rstl::vector< uint > resources;
   return CreateGeneratorDescription(in, pool);
 }
 
@@ -35,7 +48,7 @@ CParticleSpawnSystemDataFactory::CreateGeneratorDescription(CInputStream& in, CS
   if (classId != 'SPSM') {
     return nullptr;
   }
-  CSpawnSystemDescription* desc = rs_new CSpawnSystemDescription();
+  CSpawnSystemDescription* desc = rs_new_line(82) CSpawnSystemDescription();
   CreateSPSM(desc, in, pool);
   return desc;
 }
@@ -111,7 +124,7 @@ bool CParticleSpawnSystemDataFactory::CreateSPSM(CSpawnSystemDescription* desc, 
     case 'SPWN': {
       const FourCC childId = CParticleDataFactory::GetClassID(in);
       if (childId == 'CNST') {
-        desc->mSPWN = rs_new CSpawnSystemKeyframeData(in);
+        desc->mSPWN = rs_new_line(207) CSpawnSystemKeyframeData(in);
         desc->mSPWN->LoadAllSpawnedSystemTokens(pool);
       }
       break;
