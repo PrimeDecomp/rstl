@@ -1,6 +1,7 @@
-#include "rstl/RstlVersions.h"
 #include "Kyoto/Text/CRasterFont.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Basics/CBasics.hpp"
+#include "rstl/RstlVersions.h"
 
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
@@ -10,8 +11,9 @@
 #include "Kyoto/Graphics/CColor.hpp"
 #include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CGraphicsPalette.hpp"
-#include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Graphics/CTexture.hpp"
+#include "Kyoto/Streams/CInputStream.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
 #include "Kyoto/Text/CDrawStringOptions.hpp"
 #include "Kyoto/Text/CTextRenderBuffer.hpp"
@@ -29,11 +31,16 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
 , mLineMargin(0) {
   if (in.ReadInt32() == 'FONT') {
     int version = in.ReadInt32();
-#if RSTL_VERSION >= RSTL_GM8P_00
-    if (version >= 0 && version <= 4) {
+#if RSTL_KYOTO_RASTER_FONT_V5
+    if (version < 5) {
+      return;
+    }
+#elif RSTL_VERSION >= RSTL_GM8P_00
+    if (version >= 0 && version <= 4)
 #else
-    if (version >= 0 && version <= 2) {
+    if (version >= 0 && version <= 2)
 #endif
+    {
       mMonoWidth = in.ReadInt32();
       mMonoHeight = in.ReadInt32();
       if (version >= 1) {
@@ -51,7 +58,11 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
       int fInfoC = in.ReadInt32();
       int fontSize = in.ReadInt32();
       rstl::string fontName(in);
+#if RSTL_KYOTO_ASSET_ID_CLASS
+      CAssetId fontId(in);
+#else
       CAssetId fontId = in.ReadInt32();
+#endif
 
       if (store != nullptr) {
         mTexture = store->GetObj(SObjectTag('TXTR', fontId));
@@ -79,13 +90,20 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
         mMode = kFM_TwoLayers;
         break;
 #endif
+      default:
+        RS_VERIFY_THROW(118, false, false, "Unknown font mode");
+        break;
       }
 
       int glyphCount = in.ReadInt32();
       mGlyphs.reserve(glyphCount);
 
       for (int i = 0; i < glyphCount; ++i) {
+#if RSTL_KYOTO_RASTER_FONT_V5
+        ushort chr = in.ReadUint16();
+#else
         ushort chr = in.ReadShort();
+#endif
         float startU = in.ReadFloat();
         float startV = in.ReadFloat();
         float endU = in.ReadFloat();
@@ -325,6 +343,16 @@ const CGlyph* CRasterFont::InternalGetGlyph(const wchar_t chr) const {
   return &it->second;
 }
 
+#if RSTL_KYOTO_BUFFER_FACTORIES
+CFactoryFnReturn FRasterFontFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
+                                    int size, const CVParamTransfer& xfer) {
+  CMemoryInStream in(buffer.get(), size);
+  const rstl::rc_ptr< IVParamObj > obj = xfer.GetObj();
+  CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
+
+  return rs_new_line(483) CRasterFont(in, pool);
+}
+#else
 RSTL_PRIME1_CONST CFactoryFnReturn FRasterFontFactory(const SObjectTag& tag, CInputStream& in,
                                                       const CVParamTransfer& xfer) {
 // TODO: verify that this Prime/Echoes difference is real
@@ -338,6 +366,7 @@ RSTL_PRIME1_CONST CFactoryFnReturn FRasterFontFactory(const SObjectTag& tag, CIn
 
   return rs_new CRasterFont(in, pool);
 }
+#endif
 
 void CRasterFont::SetupRenderState() {
   static const GXVtxDescList skDescList[] = {

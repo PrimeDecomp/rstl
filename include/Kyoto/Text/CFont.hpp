@@ -9,6 +9,35 @@
 
 class CTexture;
 
+#if RSTL_KYOTO_SYSTEM_FONT
+class CFont {
+public:
+  static const int skLineHeight; // Guessed name
+
+  explicit CFont(float scale);
+  CFont(const CFont& other);
+  ~CFont();
+  int CharWidth(char) const;
+  int CharsWidth(const char* text, unsigned int length) const;
+  int StringWidth(const char* text) const;
+  int GetFontSize() const { return mFontSize; }
+  void DrawString(const char* str, long x, long y, const CColor& col) const;
+
+private:
+  static const float skAdvance;  // Guessed name
+  static const float skCellSize; // Guessed name
+
+  static void BindSystemFont();
+  static void LinearToTile8(unsigned char* destination, unsigned char* source);
+  static void TileCopy8(unsigned char* destination, unsigned char* source);
+
+  static unsigned char sSystemFont[65536];
+  static bool sFontInitialized;
+
+  int mFontSize;
+  float mScale;
+};
+#else
 class CFont {
 public:
   CFont(float scale);
@@ -35,6 +64,7 @@ private:
   int mFontSize;
   float mScale;
 };
+#endif
 CHECK_SIZEOF(CFont, 0x8)
 
 #endif // _CFONT

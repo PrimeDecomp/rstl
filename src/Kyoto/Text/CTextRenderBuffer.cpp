@@ -72,13 +72,17 @@ void CTextRenderBuffer::GetNextAvailablePalette() const {
     mNextPalette = 0;
   }
   if (mNextPalette < mPalettes.size()) {
-    mPalettes[mNextPalette] = SFontPalette(
-        kFM_None, rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16), rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
-        rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16), rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16));
+    mPalettes[mNextPalette] =
+        SFontPalette(kFM_None, rs_new_line(50) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                     rs_new_line(51) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                     rs_new_line(52) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                     rs_new_line(53) CGraphicsPalette(kPaletteFormat_RGB5A3, 16));
   } else {
-    mPalettes.push_back(SFontPalette(
-        kFM_None, rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16), rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
-        rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16), rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)));
+    mPalettes.push_back(SFontPalette(kFM_None,
+                                     rs_new_line(58) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                                     rs_new_line(59) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                                     rs_new_line(60) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
+                                     rs_new_line(61) CGraphicsPalette(kPaletteFormat_RGB5A3, 16)));
   }
   ++mNextPalette;
 }
@@ -499,6 +503,20 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
 #endif
 
             CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
+#if RSTL_TEXT_CENTERED_GLYPHS
+            const int width = glyph->GetCellWidth();
+            const int height = glyph->GetCellHeight();
+            const float offset = (width - glyph->GetB()) / 2.f;
+            float xpos = x - offset;
+            CGX::Position3f32(xpos, 0.f, y);
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetStartV());
+            CGX::Position3f32(xpos, 0.f, y + height);
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
+            CGX::Position3f32(width + xpos, 0.f, y);
+            CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetStartV());
+            CGX::Position3f32(width + xpos, 0.f, y + height);
+            CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetEndV());
+#else
             CGX::Position3f32(x, 0.f, y);
             CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetStartV());
 #if !RSTL_PRIME1
@@ -515,6 +533,7 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
 
             CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y + glyph->GetCellHeight());
             CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetEndV());
+#endif
             CGX::End();
           }
         }
