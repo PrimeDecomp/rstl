@@ -18,6 +18,27 @@
 #include "Metaforce/Audio.hpp"
 #endif
 
+#if RSTL_STUBBED_AUDIO_STREAMS
+const int kDSPStreamBlockSize = 0;
+
+void CDSPStreamManager::Initialize() {}
+
+void CDSPStreamManager::Shutdown() {}
+
+int CDSPStreamManager::StartStreaming(const rstl::string&, int, int) {
+  static unsigned int lastHandle = 0;
+  ++lastHandle;
+  if (static_cast< int >(lastHandle) == -1) {
+    ++lastHandle;
+  }
+
+  return static_cast< int >(lastHandle);
+}
+
+void CDSPStreamManager::StopStreaming(int) {}
+
+void CDSPStreamManager::UpdateVolume(int, int) {}
+#else
 #if RSTL_PRIME1
 CDSPStreamManager g_Streams[4] = {CDSPStreamManager(), CDSPStreamManager(), CDSPStreamManager(),
                                   CDSPStreamManager()};
@@ -919,4 +940,5 @@ CDSPStreamManager::EState CDSPStreamManager::GetStreamState(int handle) {
   }
   return kS_Oneshot;
 }
+#endif
 #endif

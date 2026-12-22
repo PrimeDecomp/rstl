@@ -3,7 +3,11 @@
 
 #include "Kyoto/Audio/CAIInterruptManager.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
+#if RSTL_RSF_AUDIO_MIX_OUT
+#include "Kyoto/Audio/CAudioManager.hpp"
+#endif
 #include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/Audio/CAudioSys.hpp"
 
@@ -37,13 +41,16 @@ CRSFAudio::CRSFAudio(const rstl::string& audioFile, const int loopStart, const i
 , mLoopStartSamp(loopStart & ~1)
 , mLoopEndSamp(loopEnd & ~1)
 , mCurBuf(0)
-, mDmaBufferA(static_cast< uchar* >(CMemory::Alloc(640, IAllocator::kHI_RoundUpLen)))
-, mDmaBufferB(static_cast< uchar* >(CMemory::Alloc(640, IAllocator::kHI_RoundUpLen)))
+, mDmaBufferA(static_cast< uchar* >(rs_aligned_new_line(640, 69)))
+, mDmaBufferB(static_cast< uchar* >(rs_aligned_new_line(640, 70)))
 , mVolume(32768) {
+  // clang-format off
+  RS_VERIFY_THROW(74, CDvdFile::FileExists( audioFile.c_str() ), false, CBasics::Stringize("RSFAudio: File %s does not exist!", audioFile.c_str()));
+  // clang-format on
   CDvdFile dvdFile(audioFile.data());
   mRsfRem = dvdFile.GetFileSize();
   mRsfLength = mRsfRem;
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_RSF_AUDIO_MIX_OUT
   uint bufferSize;
 #endif
   int bufferCount = ((mRsfRem - 1) + kRSFBufferSize) / kRSFBufferSize;
@@ -51,7 +58,7 @@ CRSFAudio::CRSFAudio(const rstl::string& audioFile, const int loopStart, const i
   mDvdRequests.reserve(bufferCount);
 
   for (int i = mRsfRem; i > 0; i -= kRSFBufferSize) {
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_RSF_AUDIO_MIX_OUT
     uint bufferSize = kRSFBufferSize;
 #else
     bufferSize = kRSFBufferSize;
@@ -60,8 +67,7 @@ CRSFAudio::CRSFAudio(const rstl::string& audioFile, const int loopStart, const i
       bufferSize = (i + 31) & ~31;
     }
 
-    rstl::auto_ptr< uchar > buf(
-        static_cast< uchar* >(CMemory::Alloc(bufferSize, IAllocator::kHI_RoundUpLen)));
+    rstl::auto_ptr< uchar > buf(static_cast< uchar* >(rs_aligned_new_line(bufferSize, 89)));
 #if RSTL_PRIME1
     mBuffers.push_back(buf);
     mDvdRequests.push_back(dvdFile.SyncRead(buf.get(), bufferSize));
@@ -72,12 +78,43 @@ CRSFAudio::CRSFAudio(const rstl::string& audioFile, const int loopStart, const i
   }
 }
 
-CRSFAudio::~CRSFAudio() { Stop(); }
+CRSFAudio::~CRSFAudio() {
+#if RSTL_RSF_AUDIO_MIX_OUT
+  StopMixOut();
+#else
+  Stop();
+#endif
+}
 
 const bool CRSFAudio::IsFullyLoaded() const {
   return !mDvdRequests.empty() ? mDvdRequests.back()->IsComplete() : true;
 }
 
+#if RSTL_RSF_AUDIO_MIX_OUT
+void CRSFAudio::StartMixOut() {
+  RS_VERIFY_THROW(156, IsFullyLoaded(), false,
+                  "Trying to play RSF Audio before it's fully loaded!");
+  RS_VERIFY_THROW(157, !sPlayingAudio || sPlayingAudio == this, false,
+                  "Trying to play two RSF Audios in a row!");
+  if (sPlayingAudio == this) {
+    return;
+  }
+
+  mDvdRequests = rstl::vector< rstl::auto_ptr< CDvdRequest > >();
+  mCurSamp = 0;
+  g72x_init_state(&mLeftState);
+  g72x_init_state(&mRightState);
+  sPlayingAudio = this;
+  CAIInterruptManager::RunDMACallback(MixCallback);
+}
+
+void CRSFAudio::StopMixOut() {
+  if (sPlayingAudio == this) {
+    CAIInterruptManager::CancelDMACallback(MixCallback);
+    sPlayingAudio = nullptr;
+  }
+}
+#else
 void CRSFAudio::Play() {
 #if IS_TARGET_PC
   const metaforce::AudioLockGuard lock;
@@ -112,6 +149,7 @@ void CRSFAudio::Stop() {
     sPlayingAudio = nullptr;
   }
 }
+#endif
 
 void CRSFAudio::MixCallback(IF_TARGET_PC(short* output, size_t frames, u32 rate, u32 channels)) {
   sPlayingAudio->DoMix(IF_TARGET_PC(output, frames, rate, channels));
@@ -180,7 +218,8 @@ static void MixToMono(ushort* data, int numSamples); // Guessed name
 void MixStereoToMono(short* buf, int numSamples);
 #endif
 
-void CRSFAudio::Decode(ushort* out, const ushort* in, const int numSamples) {
+void CRSFAudio::Decode(ushort* out, const ushort* in,
+                       RSTL_KYOTO_SCALAR_PARAM_CONST int numSamples) {
 #if RSTL_RSF_AUDIO_MUTE_PASSTHROUGH
   if (sMuteCount > 0) {
     CBasics::CopyMemory(out, in, 2 * numSamples * sizeof(*out));
@@ -197,7 +236,11 @@ void CRSFAudio::Decode(ushort* out, const ushort* in, const int numSamples) {
   DecodeMonoAndMix(out + 1, in + 1, numSamples, curSamp + halfLen, loopEndSamp + halfLen,
                    loopStartSamp + halfLen, mVolume, mRightState);
 
-#if !RSTL_PRIME1
+#if RSTL_RSF_AUDIO_MIX_OUT
+  if (CAudioManager::GetSpeakerModeIndex() == 0) {
+    MixToMono(out, numSamples);
+  }
+#elif !RSTL_PRIME1
   if (CAudioSys::GetSurroundMode() == CAudioSys::kSM_Mono) {
     MixToMono(out, numSamples);
   }
@@ -257,9 +300,14 @@ void MixStereoToMono(short* buf, int numSamples) {
 #endif
 
 void CRSFAudio::DecodeMonoAndMix(ushort* out, const ushort* in, int numSamples, int startSample,
-                                 int sampleEnd, const int sampleStart, int vol, g72x_state& state) {
+                                 int sampleEnd, RSTL_KYOTO_SCALAR_PARAM_CONST int sampleStart,
+                                 int vol, g72x_state& state) {
   int remBytes = numSamples / 2;
+#if RSTL_RSF_AUDIO_MIX_OUT
+  int curSample = startSample;
+#else
   long curSample = startSample;
+#endif
   const ushort* inCursor = in;
   ushort* outCursor = out;
   while (remBytes != 0) {
