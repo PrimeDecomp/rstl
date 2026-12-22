@@ -49,6 +49,8 @@ public:
   ~CSkinnedModelState();
 
   const SSkinningWorkspace& GetWorkspace() const { return mWorkspace; }
+  // Guessed name
+  const CTransform4f* GetTransforms() const { return mWorkspace.mTransforms; }
 
 private:
   CSkinnedModelState& operator=(const CSkinnedModelState&);
