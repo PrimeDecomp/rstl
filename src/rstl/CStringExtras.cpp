@@ -17,9 +17,7 @@
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 #endif
 
-#if RSTL_STRING_CREATE_FROM_REAL
 #include <stdio.h>
-#endif
 #include <string.h>
 
 int CStringExtras::IndexOfSubstring(const rstl::string& left, const rstl::string& right) {
@@ -36,13 +34,7 @@ int CStringExtras::IndexOfSubstring(const rstl::string& left, const rstl::string
     int j = 0;
     for (; j < rightSize; ++j) {
       const int index = i + j;
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
       if (ConvertToUpperCase(right[j]) != ConvertToUpperCase(left[index])) {
-#else
-      const int leftUpper = ConvertToUpperCase(left.at(index));
-      const int rightUpper = ConvertToUpperCase(right.at(j));
-      if (rightUpper != leftUpper) {
-#endif
         break;
       }
     }
@@ -54,31 +46,16 @@ int CStringExtras::IndexOfSubstring(const rstl::string& left, const rstl::string
 }
 
 int CStringExtras::CompareCaseInsensitive(const rstl::string& left, const rstl::string& right) {
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
   int leftLength = left.length();
-#endif
   int rightLength = right.length();
-#if RSTL_STRING_EXTRAS_AT_ACCESS
-  int leftLength = left.length();
-#endif
   int commonLength = rstl::min_val(leftLength, rightLength);
 
   for (int idx = 0; idx < commonLength; ++idx) {
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
     if (ConvertToUpperCase(left[idx]) < ConvertToUpperCase(right[idx])) {
-#else
-    int rightUpper = ConvertToUpperCase(right.at(idx));
-    if (ConvertToUpperCase(left.at(idx)) < rightUpper) {
-#endif
       return -1;
     }
 
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
     if (ConvertToUpperCase(left[idx]) > ConvertToUpperCase(right[idx])) {
-#else
-    rightUpper = ConvertToUpperCase(right.at(idx));
-    if (ConvertToUpperCase(left.at(idx)) > rightUpper) {
-#endif
       return 1;
     }
   }
@@ -141,14 +118,10 @@ CStringExtrasLowerChar CStringExtras::ConvertToLowerCase(CStringExtrasLowerChar 
 rstl::string CStringExtras::CreateFromInteger(int v) {
   int magnitude = v < 0 ? -v : v;
   int count = 0;
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
-  schar digits[24];
-#else
 #if RSTL_STRING_EXTRAS_PROTO_API
   char digits[24];
 #else
-  signed char digits[24];
-#endif
+  schar digits[24];
 #endif
   if (v == 0) {
     return rstl::string_l("0");
@@ -172,30 +145,26 @@ rstl::string CStringExtras::CreateFromInteger(int v) {
   return ret;
 }
 
-#if RSTL_STRING_CREATE_FROM_REAL
 rstl::string CStringExtras::CreateFromReal(float v, int i) {
   char a[16];
-  char b[RSTL_STRING_EXTRAS_PROTO_API ? 128 : 136];
+  char b[128];
 
-#if RSTL_STRING_EXTRAS_PROTO_API
   int precision = i > 12 ? 12 : i;
   precision = precision > 0 ? precision : 0;
   auto_sprintf(a, "%%.%df", precision);
-#else
-  auto_sprintf(b, "%%.%df", (i > 12) ? 12 : i);
-#endif
   auto_sprintf(b, a, v);
   return rstl::string(b);
 }
-#endif
 
-#if RSTL_STRING_EXTRAS_PROTO_API
+#if RSTL_STRING_EXTRAS_ECHOES_API
 float CStringExtras::ConvertToReal(const rstl::string& str) {
   float result = 0.f;
   sscanf(TrimString(str).data(), "%f", &result);
   return result;
 }
+#endif
 
+#if RSTL_STRING_EXTRAS_PROTO_API
 int CStringExtras::ConvertToInteger(const rstl::string& str) {
   rstl::string::const_iterator begin = str.begin();
   rstl::string::const_iterator end = str.end();
@@ -231,7 +200,6 @@ int CStringExtras::ConvertToInteger(const rstl::string& str) {
   } while (end != begin);
   return result;
 }
-
 #endif
 
 rstl::string CStringExtras::ConvertToANSI(const rstl::wstring& str) {
@@ -248,7 +216,7 @@ rstl::string CStringExtras::ConvertToANSI(const rstl::wstring& str) {
 #endif
 
   for (int i = 0; i < static_cast< int >(str.size()); ++i) {
-#if !RSTL_STRING_EXTRAS_AT_ACCESS
+#if !RSTL_STRING_EXTRAS_ECHOES_API
     ret.assign(ret + static_cast< char >(str.at(i)));
 #else
     const char c = static_cast< char >(str.at(i));
@@ -327,7 +295,7 @@ rstl::vector< rstl::string > CStringExtras::TokenizeString(const rstl::string& s
   return ret;
 }
 
-#if RSTL_STRING_EXTRAS_PROTO_API
+#if RSTL_STRING_EXTRAS_ECHOES_API
 rstl::string CStringExtras::TrimString(const rstl::string& str) {
   rstl::string whitespace = rstl::string_l(" \t\n\r\"");
   return TrimString(str, whitespace);
@@ -350,7 +318,9 @@ rstl::string CStringExtras::TrimString(const rstl::string& str, const rstl::stri
   }
   return str.substr(first, last - first);
 }
+#endif
 
+#if RSTL_STRING_EXTRAS_PROTO_API
 rstl::string CStringExtras::Format(const char* fmt, ...) {
   va_list args;
   va_start(args, fmt);
