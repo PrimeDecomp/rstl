@@ -3,21 +3,32 @@
 #include "rstl/RstlVersions.h"
 
 #include "Kyoto/Animation/CPOINode.hpp"
+#include "rstl/static_assert.hpp"
 
 class CBoolPOINode : public CPOINode {
 public:
-// TODO: verify that this Prime/Echoes difference is real
+  CBoolPOINode(
 #if RSTL_PRIME1
-  CBoolPOINode(const rstl::string name = ""
+      const rstl::string name = "",
 #else
-  CBoolPOINode(uint name = -1
+      uint name = -1,
 #endif
-               , RSTL_PRIME1_CONST EPOIType type = kPT_EmptyBool,
-               const CCharAnimTime& time = CCharAnimTime(), RSTL_PRIME1_CONST int index = -1,
-               RSTL_PRIME1_CONST bool unique = false, RSTL_PRIME1_CONST float weight = 1.f,
-               RSTL_PRIME1_CONST int charIdx = -1, RSTL_PRIME1_CONST int flags = 0,
-               RSTL_PRIME1_CONST bool value = false)
-  : CPOINode(name, type, time, index, unique, weight, charIdx, flags), mVal(value) {}
+      RSTL_PRIME1_CONST EPOIType type = kPT_EmptyBool, const CCharAnimTime& time = CCharAnimTime(),
+      RSTL_PRIME1_CONST int index = -1, RSTL_PRIME1_CONST bool unique = false,
+      RSTL_PRIME1_CONST float weight = 1.f, RSTL_PRIME1_CONST int charIdx = -1,
+      RSTL_PRIME1_CONST int flags = 0,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
+#endif
+      RSTL_PRIME1_CONST bool value = false)
+  : CPOINode(name, type, time, index, unique, weight, charIdx, flags
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+             ,
+             unk2C, segId
+#endif
+             )
+  , mVal(value) {
+  }
 
   CBoolPOINode(CInputStream& in);
   static CBoolPOINode CopyNodeMinusStartTime(const CBoolPOINode& node,
@@ -27,5 +38,8 @@ public:
 private:
   bool mVal;
 };
+#if !RSTL_PRIME1
+CHECK_CHILD_SIZEOF(CBoolPOINode, CPOINode, 0x4)
+#endif
 
 #endif // _CBOOLPOINODE

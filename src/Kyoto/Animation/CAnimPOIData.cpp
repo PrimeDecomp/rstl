@@ -1,3 +1,5 @@
+#define RS_TTOKEN_FILE "TToken.H"
+
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CAnimPOIData.hpp"
 
@@ -11,18 +13,36 @@
 #if RSTL_PRIME1
 #include "dolphin/types.h"
 #endif
+#include "Kyoto/CFactoryMgr.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
 CAnimPOIData::CAnimPOIData(CInputStream& in)
 : mVersion(in.Get< uint >()), mBoolNodes(in), mInt32Nodes(in), mParticleNodes(in) {
   if (mVersion > 1) {
-    mSoundNodes = in;
+    mSoundNodes = rstl::vector< CSoundPOINode >(in);
   }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  if (mVersion > 2) {
+    mAssetSoundNodes = rstl::vector< CAssetSoundPOINode >(in);
+  }
+  if (mVersion > 3) {
+    mAssetNodes = rstl::vector< CAssetPOINode >(in);
+  }
+#endif
 }
 
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+// Guessed name
+static CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag,
+                                           const rstl::auto_ptr< uchar >& buffer, int size,
+                                           const CVParamTransfer& xfer) {
+  CMemoryInStream in(buffer.get(), size);
+#else
 const CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag, CInputStream& in,
-                                    const CVParamTransfer& xfer) {
-  return rs_new CAnimPOIData(in);
+                                          const CVParamTransfer& xfer) {
+#endif
+  return rs_new_line(238) CAnimPOIData(in);
 }
 #endif
 

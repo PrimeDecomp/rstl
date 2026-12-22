@@ -22,6 +22,18 @@ enum ELocomotionType {
   kLT_Internal12 = 12,
   kLT_Internal13 = 13,
   kLT_Internal14 = 14
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kLT_Internal15 = 15,
+  kLT_Internal16 = 16,
+  kLT_Internal17 = 17,
+  kLT_Internal18 = 18,
+  kLT_Internal19 = 19,
+  kLT_Internal20 = 20,
+  kLT_Internal21 = 21,
+  kLT_Internal22 = 22,
+  kLT_Internal23 = 23
+#endif
 };
 
 enum ELocomotionAnim {
@@ -65,12 +77,29 @@ enum EAnimationState {
   kAS_AdditiveReaction = 24
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kAS_AdditiveDirectionalReaction = 25 // Guessed name
-  , kAS_Unknown26 = 26
-  , kAS_Unknown27 = 27
-  , kAS_AdditiveLoopReaction = 28 // Guessed name
+  ,
+  kAS_AdditiveDirectionalReaction = 25 // Guessed name
+  ,
+  kAS_Unknown26 = 26
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kAS_AdditiveLoopReaction = 27 // Guessed name
+  ,
+  kAS_CodeDriven = 28 // Guessed name
+  ,
+  kAnimState_FirstValid = kAS_Fall,
+  kAnimState_LastValid = kAS_CodeDriven
+#else
+  ,
+  kAS_Unknown27 = 27,
+  kAS_AdditiveLoopReaction = 28 // Guessed name
+#endif
 #endif
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+// Guessed name
+const char* GetAnimationStateName(EAnimationState state);
+#endif
 
 enum EHurledState {
   kHS_Invalid = -1,
@@ -138,10 +167,16 @@ enum EStepDirection {
   kSD_Down = 5
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kSD_ForwardLeft = 6 // Guessed name
-  , kSD_ForwardRight = 7 // Guessed name
-  , kSD_BackwardLeft = 8 // Guessed name
-  , kSD_BackwardRight = 9 // Guessed name
+  ,
+  kSD_ForwardLeft = 6 // Guessed name
+  ,
+  kSD_ForwardRight = 7 // Guessed name
+  ,
+  kSD_BackwardLeft = 8 // Guessed name
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kSD_BackwardRight = 9 // Guessed name
+#endif
 #endif
 };
 
@@ -178,9 +213,13 @@ enum ELoopAttackType {
   kLAT_Three
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kLAT_Four
-  , kLAT_Five
-  , kLAT_Six
+  ,
+  kLAT_Four
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kLAT_Five,
+  kLAT_Six
+#endif
 #endif
 };
 
@@ -197,7 +236,13 @@ enum EGenerateType {
   kGType_Eight
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kGType_Nine // Guessed name
+  ,
+  kGType_Nine // Guessed name
+#endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kGType_Ten,
+  kGType_Eleven
 #endif
 };
 
@@ -210,15 +255,30 @@ enum ETauntType {
   kTT_Two
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kTT_Three // Guessed name
-  , kTT_Four // Guessed name; Rezbit alert taunt.
-  , kTT_Five // Guessed name
-  , kTT_Six = 6 // Guessed name
-  , kTT_Seven // Guessed name
-  , kTT_Eight // Guessed name
-  , kTT_Nine = 9 // Guessed name
-  , kTT_Ten // Guessed name
-  , kTT_Eleven // Guessed name
+  ,
+  kTT_Three // Guessed name
+  ,
+  kTT_Four // Guessed name; Rezbit alert taunt.
+  ,
+  kTT_Five // Guessed name
+  ,
+  kTT_Six = 6 // Guessed name
+  ,
+  kTT_Seven // Guessed name
+  ,
+  kTT_Eight // Guessed name
+  ,
+  kTT_Nine = 9 // Guessed name
+  ,
+  kTT_Ten // Guessed name
+  ,
+  kTT_Eleven // Guessed name
+#endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kTT_Twelve,
+  kTT_Thirteen,
+  kTT_Fourteen
 #endif
 };
 
@@ -263,6 +323,10 @@ enum EBodyType {
 #else
   kBT_AiMovedFlyer, // Cross-game name (DKCR HD); Echoes factory corroborated.
   kBT_4WayBlended   // Guessed name from DKCR HD; Echoes blends four movement directions.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kBT_Unknown9
+#endif
 #endif
 };
 
@@ -275,6 +339,9 @@ enum EBodyStateCmd {
   kBSC_MeleeAttack,
   kBSC_ProjectileAttack,
   kBSC_LoopAttack,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  kBSC_Unknown8, // Guessed name
+#endif
   kBSC_LoopReaction,
   kBSC_LoopHitReaction,
   kBSC_ExitState,
@@ -288,8 +355,13 @@ enum EBodyStateCmd {
   kBSC_Hurled,
   kBSC_Jump,
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   kBSC_Unknown18,
+#endif
   kBSC_Unknown19,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  kBSC_Unknown20,
+#endif
 #endif
   kBSC_Slide,
   kBSC_Taunt,
@@ -297,6 +369,10 @@ enum EBodyStateCmd {
   kBSC_Cover,
   kBSC_WallHang,
   kBSC_Locomotion,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  kBSC_Unknown27,
+  kBSC_Unknown28,
+#endif
   kBSC_AdditiveIdle,
   kBSC_AdditiveAim,
   kBSC_AdditiveFlinch,
@@ -304,9 +380,18 @@ enum EBodyStateCmd {
   kBSC_StopReaction
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-  , kBSC_AdditiveLoopReaction // Guessed name
-  , kBSC_AdditiveWeight // Guessed name
-  , kBSC_Unknown33
+  ,
+  kBSC_AdditiveLoopReaction // Guessed name
+  ,
+  kBSC_AdditiveWeight // Guessed name
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ,
+  kBSC_Unknown36,
+  kBSC_Unknown37
+#else
+  ,
+  kBSC_Unknown33
+#endif
 #endif
 };
 

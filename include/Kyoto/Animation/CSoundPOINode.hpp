@@ -23,9 +23,14 @@ public:
   CSoundPOINode(uint nameHash = -1, EPOIType type = kPT_Sound,
                 const CCharAnimTime& time = CCharAnimTime(), int index = -1,
                 const bool unique = false, float weight = 1.f, int charIdx = -1, int flags = 0,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
+#endif
                 int sfxId = 0, float fallOff = 0.f, float maxDist = 0.f,
-                const CSegId& segId = CSegId(0), ushort pitchStart = 0, ushort pitchEnd = 0,
-                float pitchDuration = 0.f);
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+                const CSegId& segId = CSegId(0),
+#endif
+                ushort pitchStart = 0, ushort pitchEnd = 0, float pitchDuration = 0.f);
 #endif
   CSoundPOINode(CInputStream& in);
 #if !RSTL_PRIME1
@@ -36,7 +41,9 @@ public:
   float GetFallOff() const { return mFalloff; }
   float GetMaxDistance() const { return mMaxDist; }
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CSegId& GetLocator() const { return mSegId; }
+#endif
   const ushort GetPitchStart() const { return mPitchStart; }
   const ushort GetPitchEnd() const { return mPitchEnd; }
   float GetPitchDuration() const { return mPitchDuration; }
@@ -60,7 +67,9 @@ private:
   float mFalloff;
   float mMaxDist;
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   CSegId mSegId;
+#endif
   ushort mPitchStart;
   ushort mPitchEnd;
   float mPitchDuration;
@@ -70,7 +79,7 @@ private:
 inline CSoundPOINode::CSoundPOINode(CInputStream& in)
 : CPOINode(in), mSfxId(in.ReadInt32()), mFalloff(in.Get< float >()), mMaxDist(in.Get< float >()) {}
 #else
-CHECK_CHILD_SIZEOF(CSoundPOINode, CPOINode, 0x18)
+CHECK_CHILD_SIZEOF(CSoundPOINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x14 : 0x18)
 #endif
 
 #endif // _CSOUNDPOINODE
