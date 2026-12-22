@@ -516,7 +516,7 @@ public:
 
   static bool IsPAL() { return sIsPAL; } // Guessed name; PAL TV format.
 
-  static const CTransform4f& GetViewMatrix() { return mViewMatrix; }
+  static CTransform4f& GetViewMatrix() { return mViewMatrix; }
   static const Mtx& GetCameraMtx() { return mCameraMtx; }
   // Guessed name
   static const CTransform4f& GetCameraTransform() {
