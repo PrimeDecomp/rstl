@@ -67,6 +67,9 @@ public:
 #endif
 
   explicit CTextRenderBuffer(EMode mode);
+#if RSTL_TEXT_RENDER_BUFFER_COPY_CTOR
+  CTextRenderBuffer(const CTextRenderBuffer& other);
+#endif
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1

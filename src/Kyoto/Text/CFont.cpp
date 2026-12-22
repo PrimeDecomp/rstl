@@ -1,9 +1,174 @@
-#include "rstl/RstlVersions.h"
 #include "Kyoto/Text/CFont.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
+#include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
 #include "Kyoto/Graphics/CTexture.hpp"
+#include "dolphin/os.h"
+#include "rstl/RstlVersions.h"
 
+#if RSTL_KYOTO_SYSTEM_FONT
+extern "C" void* memcpy(void* destination, const void* source, unsigned long length);
+
+// Guessed name. Native direct position, color and texture-coordinate descriptors.
+static const GXVtxDescList skFontVertexDesc[] = {
+    {GX_VA_POS, GX_DIRECT},
+    {GX_VA_CLR0, GX_DIRECT},
+    {GX_VA_TEX0, GX_DIRECT},
+    {GX_VA_NULL, GX_NONE},
+};
+
+bool CFont::sFontInitialized = false;
+
+unsigned char ATTRIBUTE_ALIGN(32) CFont::sSystemFont[65536] = {
+#include "Kyoto/Text/SystemFont.inc"
+};
+
+// Guessed name. Set up the native unlit, textured two-dimensional font pass.
+extern "C" CGraphics::SLightingState CFont_SetupDrawState() {
+  Mtx44 projection;
+  const CViewport& viewport = CGraphics::GetViewport();
+  MTXOrtho(projection, viewport.mHeight / 2, -viewport.mHeight / 2, -viewport.mWidth / 2,
+           viewport.mWidth / 2, -1.f, -10.f);
+  CGX::SetProjection(projection, GX_ORTHOGRAPHIC);
+  Mtx model;
+  MTXIdentity(model);
+  CGX::LoadPosMtxImm(model, GX_PNMTX0);
+  CGraphics::SLightingState state = CGraphics::CaptureLightingState();
+  CGraphics::SetLightingMode(3);
+  CGX::SetVtxDescv(skFontVertexDesc);
+  CGX::SetNumChans(1);
+  CGX::SetNumTexGens(1);
+  CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+  CGX::SetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
+  CGX::SetNumIndStages(0);
+  CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+  CGX::SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+  CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvModulate);
+  return state;
+}
+
+// Guessed name. Restore the lighting, projection and model matrix after drawing text.
+extern "C" void CFont_RestoreDrawState(const CGraphics::SLightingState& state) {
+  CGraphics::RestoreLightingState(state);
+  CGraphics::SetProjectionState(CGraphics::GetProjectionState());
+  CGraphics::SetModelMatrix(CGraphics::GetModelMatrix());
+}
+
+// Guessed name. Draw a glyph with half-texel coordinates in the current viewport.
+extern "C" void CFont_DrawGlyphQuad(int textureWidth, int textureHeight, int x, int y, int sourceX,
+                                    int sourceY, int sourceWidth, int sourceHeight, int width,
+                                    int height, const CColor& color) {
+  const float x0 = x - CGraphics::GetViewport().mWidth / 2;
+  const float y0 = y - CGraphics::GetViewport().mHeight / 2;
+  const float x1 = x0 + width;
+  const float y1 = y0 + height;
+  const float texWidth = textureWidth;
+  const float texHeight = textureHeight;
+  const float s0 = (0.5f + sourceX) / texWidth;
+  const float s1 = (0.5f + (sourceX + sourceWidth)) / texWidth;
+  const float t0 = (0.5f + sourceY) / texHeight;
+  const float t1 = (0.5f + (sourceY + sourceHeight)) / texHeight;
+
+  float z = 1.f;
+  CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
+  CGX::Position3f32(x0, y0, z);
+  CGX::Color1u32(color.GetColor_u32());
+  CGX::TexCoord2f32(s0, t1);
+  CGX::Position3f32(x1, y0, z);
+  CGX::Color1u32(color.GetColor_u32());
+  CGX::TexCoord2f32(s1, t1);
+  CGX::Position3f32(x0, y1, z);
+  CGX::Color1u32(color.GetColor_u32());
+  CGX::TexCoord2f32(s0, t0);
+  CGX::Position3f32(x1, y1, z);
+  CGX::Color1u32(color.GetColor_u32());
+  CGX::TexCoord2f32(s1, t0);
+  CGX::End();
+}
+
+void CFont::TileCopy8(unsigned char* destination, unsigned char* source) {
+  for (unsigned int row = 0; row < 4; ++row) {
+    for (unsigned int column = 0; column < 8; ++column) {
+      destination[column] = source[column];
+    }
+    source += 256;
+    destination += 8;
+  }
+}
+
+void CFont::LinearToTile8(unsigned char* destination, unsigned char* source) {
+  int offset;
+  int rowOffset;
+  short y;
+  y = 0;
+  rowOffset = 0;
+  for (; y < 256; y += 4) {
+    offset = rowOffset;
+    for (short x = 0; x < 256; x += 8) {
+      TileCopy8(destination, source + offset);
+      destination += 32;
+      offset += 8;
+    }
+    rowOffset += 1024;
+  }
+}
+
+void CFont::BindSystemFont() {
+  CGraphics::LoadDolphinSpareTexture(256, 256, GX_TF_I8, sSystemFont, GX_TEXMAP0, GX_NEAR);
+}
+
+CFont::CFont(float scale) : mFontSize(static_cast< int >(skCellSize * scale)), mScale(scale) {
+  if (!sFontInitialized) {
+    sFontInitialized = true;
+    unsigned char* tiled = rs_new_line_in("DolphinCFont.cpp", 193) unsigned char[65536];
+    LinearToTile8(tiled, sSystemFont);
+    memcpy(sSystemFont, tiled, sizeof(sSystemFont));
+    CMemory::Free(tiled);
+    DCFlushRange(sSystemFont, sizeof(sSystemFont));
+  }
+}
+
+CFont::CFont(const CFont& other) : mFontSize(other.mFontSize), mScale(other.mScale) {}
+
+CFont::~CFont() {}
+
+int CFont::CharWidth(char) const { return static_cast< int >(skAdvance * mScale); }
+
+int CFont::StringWidth(const char* text) const {
+  int width = 0;
+  unsigned char character = *text;
+  while (character != 0) {
+    character = *++text;
+    width += static_cast< int >(skAdvance * mScale);
+  }
+  return width;
+}
+
+int CFont::CharsWidth(const char*, unsigned int length) const {
+  return length * static_cast< int >(skAdvance * mScale);
+}
+
+void CFont::DrawString(const char* text, long x, long y, const CColor& color) const {
+  CGraphics::SLightingState state = CFont_SetupDrawState();
+  BindSystemFont();
+
+  unsigned char character = *text;
+  while (character != 0) {
+    ++text;
+    CFont_DrawGlyphQuad(256, 256, x, y, (character % 16) * 16, character & 0xf0, 16, 16,
+                        static_cast< int >(skCellSize * mScale),
+                        static_cast< int >(skCellSize * mScale), color);
+    character = *text;
+    x += static_cast< int >(skAdvance * mScale);
+  }
+
+  CFont_RestoreDrawState(state);
+}
+
+const int CFont::skLineHeight = 16;
+const float CFont::skAdvance = 15.f;
+const float CFont::skCellSize = 16.f;
+#else
 #if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
 #include "Kyoto/Text/SystemFont.inc"
 
@@ -72,4 +237,4 @@ void CFont::DrawString(const char* str, long x, long y, const CColor& col) const
   CGraphics::EndRender2D(lightsWereOn);
 #endif
 }
-
+#endif

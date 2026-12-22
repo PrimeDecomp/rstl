@@ -1,8 +1,9 @@
-#include "rstl/RstlVersions.h"
 #include "Kyoto/Text/CTextParser.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/Math/CVector2f.hpp"
 #include "Kyoto/SObjectTag.hpp"
-#include "Kyoto/IObjectStore.hpp"
+#include "rstl/RstlVersions.h"
 
 #include "Kyoto/Text/CRasterFont.hpp"
 #include "Kyoto/Text/CTextExecuteBuffer.hpp"
@@ -16,7 +17,7 @@
 
 #include "stdlib.h"
 
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_KYOTO_ASSET_ID_CLASS
 // Unused asset-ID format retained in the original string pool.
 static const char* const skAssetIdFormat = "%02x%02x%02x%02x";
 #endif
@@ -59,6 +60,106 @@ void CTextParser::ParseText(CTextExecuteBuffer& buffer, const wchar_t* str, int 
   }
 }
 
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+CAssetId ParseWideHexAssetIdentifier(const wchar_t* str) {
+  if (str[0] == '0' && CStringExtras::ConvertToLowerCase(static_cast< char >(str[1])) == 'x') {
+    u64 id = 0;
+    for (int i = 0; i < 8; ++i) {
+      id = (id << 8) | CTextParser::GetColorValue(str + 2 + i * 2);
+    }
+    return CAssetId(id);
+  }
+  return kInvalidAssetId;
+}
+
+CAssetId CTextParser::GetAssetIdFromString(
+    const rstl::string& text, const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap) {
+  const rstl::wstring str = CStringExtras::ConvertToUNICODE(text);
+  const CAssetId id = ParseWideHexAssetIdentifier(str.data());
+  if (textureMap) {
+    typedef rstl::pair< CAssetId, CAssetId > AssetPair;
+    rstl::vector< AssetPair >::const_iterator it = rstl::binary_find(
+        textureMap->begin(), textureMap->end(), id,
+        rstl::pair_sorter_finder< AssetPair, rstl::less< CAssetId > >(rstl::less< CAssetId >()));
+    if (it != textureMap->end()) {
+      return it->second;
+    }
+  }
+  return id;
+}
+
+rstl::optional_object< TToken< CRasterFont > > CTextParser::GetFont(const wchar_t* str, int len) {
+  const CAssetId id = ParseWideHexAssetIdentifier(str);
+  if (id == kInvalidAssetId) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CRasterFont >(mObjectStore.GetObj(SObjectTag('FONT', id)));
+}
+
+rstl::optional_object< CFontImageDef >
+CTextParser::GetImage(const wchar_t* str, int len,
+                      const rstl::vector< rstl::pair< CAssetId, CAssetId > >* vec) {
+  const rstl::string text = CStringExtras::ConvertToANSI(rstl::wstring(str, len));
+  int commaCount = 0;
+  int pos = 0;
+  while (true) {
+    pos = text.find(',', pos);
+    if (pos == -1) {
+      break;
+    }
+    ++commaCount;
+    ++pos;
+  }
+  if (commaCount > 0) {
+    const rstl::vector< rstl::string > tokens =
+        CStringExtras::TokenizeString(text, ",", commaCount + 1);
+    if (rstl::operator==(rstl::istring(tokens[0].c_str()), rstl::istring_l("A"))) {
+      const float fps = atof(tokens[1].c_str());
+      rstl::vector< TToken< CTexture > > textures;
+      textures.reserve(tokens.size() - 2);
+      for (int i = 2; i < tokens.size(); ++i) {
+        const CAssetId id = GetAssetIdFromString(tokens[i], vec);
+        if (id == kInvalidAssetId) {
+          return rstl::optional_object_null();
+        }
+        textures.push_back(mObjectStore.GetObj(SObjectTag('TXTR', id)));
+      }
+      return CFontImageDef(textures, fps, CVector2f(1.f, 1.f));
+    }
+    if (rstl::operator==(rstl::istring(tokens[0].c_str()), rstl::istring_l("SA")) &&
+        tokens.size() >= 5) {
+      const float fps = atof(tokens[1].c_str());
+      const float cropX = atof(tokens[2].c_str());
+      const float cropY = atof(tokens[3].c_str());
+      rstl::vector< TToken< CTexture > > textures;
+      textures.reserve(tokens.size() - 4);
+      for (int i = 4; i < tokens.size(); ++i) {
+        const CAssetId id = GetAssetIdFromString(tokens[i], vec);
+        if (id == kInvalidAssetId) {
+          return rstl::optional_object_null();
+        }
+        textures.push_back(mObjectStore.GetObj(SObjectTag('TXTR', id)));
+      }
+      return CFontImageDef(textures, fps, CVector2f(cropX, cropY));
+    }
+    if (rstl::operator==(rstl::istring(tokens[0].c_str()), rstl::istring_l("SI")) &&
+        tokens.size() == 4) {
+      const float cropX = atof(tokens[1].c_str());
+      const float cropY = atof(tokens[2].c_str());
+      const CAssetId id = GetAssetIdFromString(tokens[3], vec);
+      if (id == kInvalidAssetId) {
+        return rstl::optional_object_null();
+      }
+      return CFontImageDef(mObjectStore.GetObj(SObjectTag('TXTR', id)), CVector2f(cropX, cropY));
+    }
+  }
+  const CAssetId id = GetAssetIdFromString(text, vec);
+  if (id == kInvalidAssetId) {
+    return rstl::optional_object_null();
+  }
+  return CFontImageDef(mObjectStore.GetObj(SObjectTag('TXTR', id)), CVector2f(1.f, 1.f));
+}
+#else
 RSTL_PRIME1_CONST CAssetId CTextParser::GetAssetIdFromString(
     const rstl::string& inStr, const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap) {
 // TODO: verify that this Prime/Echoes difference is real
@@ -156,6 +257,7 @@ CFontImageDef CTextParser::GetImage(const wchar_t* str, int len,
   return CFontImageDef(mObjectStore.GetObj(SObjectTag('TXTR', GetAssetIdFromString(text, vec))),
                        CVector2f(1.f, 1.f));
 }
+#endif
 
 uint CTextParser::HandleUserTag(CTextExecuteBuffer& buffer, const wchar_t* string, int len) {
   return 0;
@@ -164,11 +266,31 @@ uint CTextParser::HandleUserTag(CTextExecuteBuffer& buffer, const wchar_t* strin
 void CTextParser::ParseTag(CTextExecuteBuffer& buffer, const wchar_t* string, int len,
                            const rstl::vector< rstl::pair< CAssetId, CAssetId > >* vec) {
   if (BeginsWith(string, len, L"font=")) {
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+    rstl::optional_object< TToken< CRasterFont > > font = GetFont(string + 5, len - 5);
+    if (font) {
+      buffer.AddFont(*font);
+    } else {
+      rs_debugger_printf("Warning: Couldn't parse font tag with %s\n",
+                         CStringExtras::ConvertToANSI(string).c_str());
+    }
+#else
     TToken< CRasterFont > font = GetFont(string + 5, len - 5);
     buffer.AddFont(font);
+#endif
   } else if (BeginsWith(string, len, L"image=")) {
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+    rstl::optional_object< CFontImageDef > texture = GetImage(string + 6, len - 6, vec);
+    if (texture) {
+      buffer.AddImage(*texture);
+    } else {
+      rs_debugger_printf("Warning: Couldn't parse image tag with %s\n",
+                         CStringExtras::ConvertToANSI(string).c_str());
+    }
+#else
     CFontImageDef texture = GetImage(string + 6, len - 6, vec);
     buffer.AddImage(texture);
+#endif
   } else if (BeginsWith(string, len, L"fg-color=")) {
     buffer.AddColor(kCT_Foreground, ParseColor(string + 9, len - 9));
   } else if (BeginsWith(string, len, L"main-color=")) {
@@ -180,6 +302,9 @@ void CTextParser::ParseTag(CTextExecuteBuffer& buffer, const wchar_t* string, in
   } else if (BeginsWith(string, len, L"color")) {
     int idx = string[6] - L'0';
     if (idx < 0 || idx > 9) {
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+      rs_console_printf("Invalid color tag\n");
+#endif
       return;
     }
     const wchar_t* str_remain = string + 7;
@@ -312,7 +437,7 @@ int CTextParser::ParseInt(const wchar_t* str, int len, bool signVal) {
   return neg ? -val : val;
 }
 
-int CTextParser::FromHex(wchar_t ch) {
+int CTextParser::FromHex(RSTL_CORRUPTION_CONST wchar_t ch) {
   if (ch >= L'0' && ch <= L'9') {
     return ch - L'0';
   }
@@ -326,12 +451,7 @@ int CTextParser::FromHex(wchar_t ch) {
 }
 
 RSTL_PRIME1_CONST int CTextParser::GetColorValue(const wchar_t* str) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   return FromHex(str[1]) + (FromHex(str[0]) << 4);
-#else
-  return (FromHex(str[0]) * 16) + FromHex(str[1]);
-#endif
 }
 
 CTextColor CTextParser::ParseColor(const wchar_t* str, int len) {
@@ -350,7 +470,7 @@ CTextColor CTextParser::ParseColor(const wchar_t* str, int len) {
   return CTextColor(r, g, b, a);
 }
 
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_KYOTO_ASSET_ID_CLASS
 // Guessed: an unreferenced helper (dead-stripped from the DOL) whose format string still leads
 // this TU's string pool; it is the inverse of GetAssetIdFromString.
 static void FormatAssetId(char* out, CAssetId id) {

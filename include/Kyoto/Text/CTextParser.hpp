@@ -3,9 +3,10 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
+#include "Kyoto/SObjectTag.hpp"
 #include "Kyoto/TToken.hpp"
 #include "Kyoto/Text/CFontImageDef.hpp"
-#include "Kyoto/SObjectTag.hpp"
+#include "rstl/optional_object.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/vector.hpp"
 
@@ -19,6 +20,10 @@ class CTextExecuteBuffer;
 
 class CRasterFont;
 
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+CAssetId ParseWideHexAssetIdentifier(const wchar_t* str); // Guessed name
+#endif
+
 class CTextParser {
 public:
   CTextParser(IObjectStore& store);
@@ -28,9 +33,16 @@ public:
   GetAssetIdFromString(const rstl::string& str,
                        const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap);
 
+#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
+  rstl::optional_object< TToken< CRasterFont > > GetFont(const wchar_t* str, int len);
+  rstl::optional_object< CFontImageDef >
+  GetImage(const wchar_t* str, int len,
+           const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap);
+#else
   TToken< CRasterFont > GetFont(const wchar_t* str, int len);
   CFontImageDef GetImage(const wchar_t* str, int len,
                          const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap);
+#endif
 
   uint HandleUserTag(CTextExecuteBuffer& buffer, const wchar_t* str, int len);
   void ParseTag(CTextExecuteBuffer& buffer, const wchar_t* str, int len,
@@ -40,7 +52,7 @@ public:
   static bool Equals(const wchar_t* str1, int len, const wchar_t* str2);
   static int ParseInt(const wchar_t* str, int len, bool allowSign);
 
-  static int FromHex(wchar_t c);
+  static int FromHex(RSTL_CORRUPTION_CONST wchar_t c);
   static RSTL_PRIME1_CONST int GetColorValue(const wchar_t* str);
 
   CTextColor ParseColor(const wchar_t* str, int len);

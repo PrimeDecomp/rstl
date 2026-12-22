@@ -6,12 +6,13 @@
 
 #include "Kyoto/Graphics/CColor.hpp"
 #include "Kyoto/Math/CVector2i.hpp"
+#include "Kyoto/SObjectTag.hpp"
 #include "Kyoto/Text/CTextExecuteBuffer.hpp"
 #include "Kyoto/Text/CTextRenderBuffer.hpp"
-#include "Kyoto/SObjectTag.hpp"
 #include "rstl/list.hpp"
 #include "rstl/optional_object.hpp"
 #include "rstl/pair.hpp"
+#include "rstl/single_ptr.hpp"
 #include "rstl/string.hpp"
 
 class CGuiTextProperties {
@@ -76,6 +77,9 @@ public:
     mExtraLineSpacing = lineExtraSpace;
     mExtraCharacterSpacing = characterExtraSpace;
   }
+  void SetExtraLineSpacing(int spacing) { mExtraLineSpacing = spacing; }           // Guessed name
+  void SetExtraCharacterSpacing(int spacing) { mExtraCharacterSpacing = spacing; } // Guessed name
+  void SetLineSpacingScale(float scale) { mLineSpacing = scale; }                  // Guessed name
 #endif
 
   void SetExtentX(int extent) {
@@ -89,10 +93,25 @@ public:
   }
 
 private:
+#if RSTL_GUI_TEXT_BUFFER_STATE
+  // Guessed name
+  struct STextBufferState {
+    STextBufferState() : mBounds(CVector2i(0, 0), CVector2i(0, 0)) {}
+
+    CTextExecuteBuffer mExecuteBuffer;
+    rstl::optional_object< CTextRenderBuffer > mRenderBuffer;
+    rstl::vector< CToken > mAssets;
+    rstl::pair< CVector2i, CVector2i > mBounds;
+    rstl::list< CTextRenderBuffer > mPages;
+  };
+
+#endif
   bool _GetIsTextSupportFinishedLoading() const;
 
   CSimplePool* mPool;
+#if !RSTL_GUI_TEXT_BUFFER_STATE
   mutable CTextExecuteBuffer mExecuteBuffer;
+#endif
   rstl::wstring mText;
   float mCurrentTimeMod900;
   CGuiTextProperties mProperties;
@@ -113,19 +132,23 @@ private:
   float mCharacterFadeTime;
   float mCharacterRate;
   CAssetId mFontId;
+#if RSTL_GUI_TEXT_BUFFER_STATE
+  rstl::single_ptr< STextBufferState > mTextBufferState;
+  rstl::optional_object< CToken > mFont;
+#else
   mutable rstl::optional_object< CTextRenderBuffer > mRenderBuffer;
   mutable rstl::vector< CToken > mAssets;
   rstl::optional_object< TToken< CRasterFont > > mFont;
   mutable rstl::pair< CVector2i, CVector2i > mBounds;
   mutable rstl::list< CTextRenderBuffer > mPages;
+#endif
   int mPageCounter;
   bool mMultipage;
 };
 
 CHECK_SIZEOF(CGuiTextProperties, 0x10)
-CHECK_SIZEOF(CGuiTextSupport,
-             RSTL_CORRUPTION ? 0xd18
-             : RSTL_GUI_TEXT_LINE_SPACING ? (RSTL_ECHOES_GC ? 0xd0c : 0xcdc)
-                                          : 0xd08)
+CHECK_SIZEOF(CGuiTextSupport, RSTL_GUI_TEXT_BUFFER_STATE   ? 0x90
+                              : RSTL_GUI_TEXT_LINE_SPACING ? (RSTL_ECHOES_GC ? 0xd0c : 0xcdc)
+                                                           : 0xd08)
 
 #endif // _CGUITEXTSUPPORT
