@@ -16,6 +16,12 @@
 
 #include "string.h"
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+// Guessed name
+static uint sSkippedMaterialFlags = 0x100;
+bool CCubeModel::sDrawingWireframe = false;
+#else
 #if RSTL_PRIME1
 static bool sDrawingOccluders = false;
 
@@ -28,8 +34,48 @@ static uint sSkippedMaterialFlags = 0x8200;
 #endif
 
 static bool sDrawingWireframe = false;
+#endif
 bool CCubeModel::sUsingPackedLightmaps = false;
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+CCubeModel::CCubeModel(CSimplePool* pool, rstl::vector< void* >* surfaces, const void* materialData,
+                       const void* positions, const void* normals, const void* colors,
+                       const void* uvs, const CAABox& bounds, const uchar flags,
+                       const bool texturesLoaded, const uint idx)
+: mInstance(*surfaces, materialData, positions, normals, colors, uvs)
+, mMaterials(CMaterialDataFactory::BuildMaterialRecords(materialData))
+, mTextureState(mMaterials, pool)
+, mBounds(bounds)
+, mFirstUnsorted(nullptr)
+, mFirstSorted(nullptr)
+, mLoadTextures(static_cast< uchar >(!texturesLoaded))
+, mVisible(false)
+, x40_(0)
+, mFlags(flags)
+, mIdx(idx) {
+  rstl::vector< void* >& surf = mInstance.Surfaces();
+  for (rstl::vector< void* >::iterator it = surf.begin(); it != surf.end(); ++it) {
+    CCubeSurface::SSurfaceData* data = static_cast< CCubeSurface::SSurfaceData* >(*it);
+    data->mParent = this;
+  }
+
+  for (int i = surf.size(); i > 0; --i) {
+    void*& data = surf[i - 1];
+    if (GetMaterial(CCubeSurface(data)).mHeader.mFlags & 0x28) {
+      static_cast< CCubeSurface::SSurfaceData* >(data)->mNextSurface = mFirstSorted.mData;
+      mFirstSorted.mData = static_cast< CCubeSurface::SSurfaceData* >(data);
+    } else {
+      static_cast< CCubeSurface::SSurfaceData* >(data)->mNextSurface = mFirstUnsorted.mData;
+      mFirstUnsorted.mData = static_cast< CCubeSurface::SSurfaceData* >(data);
+    }
+  }
+
+  if (mLoadTextures) {
+    mTextureState.LockTextures();
+    mTextureState.TryCacheTextures();
+  }
+}
+#else
 inline uint GetMaterialOffset(const uchar* materialData, const int idx) {
   materialData += (idx * 4);
   return CBasics::SwapBytes(*reinterpret_cast< const uint* >(materialData - 4));
@@ -140,8 +186,19 @@ void CCubeModel::MakeTexturesFromMats(TModelData data,
     ++textureIds;
   }
 }
+#endif
 
 void CCubeModel::SetStaticArraysCurrent() const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  CGX::SetArray(GX_VA_CLR0, mInstance.GetColorPointer(), sizeof(CColor));
+  const void* texCoords = mInstance.GetTCPointer();
+  if (texCoords) {
+    for (int i = 0; i <= GX_VA_TEX7 - GX_VA_TEX0; ++i) {
+      CGX::SetArray(static_cast< GXAttr >(i + GX_VA_TEX0), texCoords, sizeof(CVector2f));
+    }
+  }
+  CCubeMaterial::KillCachedViewDepState();
+#else
   CGX_SET_ARRAY(GX_VA_CLR0, mInstance.GetColorPointer(),
                 sizeof(CColor), mInstance.GetArrays().colors.size(), false);
   const void* packed = mInstance.GetPackedTCPointer();
@@ -170,6 +227,7 @@ void CCubeModel::SetStaticArraysCurrent() const {
   }
 
   CCubeMaterial::KillCachedViewDepState();
+#endif
 }
 
 void CCubeModel::SetArraysCurrent() const {
@@ -180,6 +238,7 @@ void CCubeModel::SetArraysCurrent() const {
                 stride, mInstance.GetArrays().normals.size(), TARGET_LITTLE_ENDIAN);
   SetStaticArraysCurrent();
 }
+#if !RSTL_KYOTO_MATERIAL_RECORDS
 
 void CCubeModel::SetSkinningArraysCurrent(TModelPositions positions, TModelNormals normals) const {
 #if defined(TARGET_PC)
@@ -218,6 +277,7 @@ void CCubeModel::SetUsingPackedLightmaps(const bool use) const {
   }
 }
 
+#endif
 #if RSTL_PRIME1
 CCubeMaterial CCubeModel::GetMaterialByIndex(const int idx) const {
 #if defined(TARGET_PC)
@@ -243,6 +303,16 @@ CCubeMaterial CCubeModel::GetMaterialByIndex(const int idx) const {
 }
 #endif
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CCubeModel::DrawSurface(CCubeSurface surface, const CModelFlags& modelFlags) const {
+  const CMaterialDataFactory::SMaterial& material = GetMaterial(surface);
+  if (material.mHeader.mFlags & sSkippedMaterialFlags) {
+    return;
+  }
+
+  CCubeMaterial::DrawMaterialSurface(modelFlags, surface, *this);
+}
+#else
 void CCubeModel::DrawSurface(const CCubeSurface& surface, const CModelFlags& modelFlags) const {
   const CCubeMaterial material = GET_MATERIAL_FROM_SURFACE(surface);
   if (IF_RSTL_PRIME1_ELSE(material.IsFlagSet(kStateFlag_ShadowOccluderMesh) && !sDrawingOccluders,
@@ -253,8 +323,19 @@ void CCubeModel::DrawSurface(const CCubeSurface& surface, const CModelFlags& mod
   material.SetCurrent(modelFlags, surface, *this);
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
 }
+#endif
 
 #if !RSTL_PRIME1
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CCubeModel::DrawSurfaceFlat(CCubeSurface surface) const {
+  const CMaterialDataFactory::SMaterial& material = GetMaterial(surface);
+  if (material.mHeader.mFlags & sSkippedMaterialFlags) {
+    return;
+  }
+  CGX::SetVtxDescv_Compressed(material.mHeader.mVertexDesc);
+  CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+}
+#else
 void CCubeModel::DrawSurfaceFlat(const CCubeSurface& surface) const {
   const CCubeMaterial material = GetMaterial(surface);
   if (material.GetFlags() & sSkippedMaterialFlags) {
@@ -263,6 +344,7 @@ void CCubeModel::DrawSurfaceFlat(const CCubeSurface& surface) const {
   CGX::SetVtxDescv_Compressed(material.GetVertexDesc());
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
 }
+#endif
 #endif
 
 static inline const ushort proxy_to_uint(const uchar* data) {
@@ -278,6 +360,166 @@ static inline const ushort proxy_to_uint(const uchar* data) {
 #endif
 }
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CCubeModel::DrawSurfaceWireframe(CCubeSurface surface) const {
+  const CMaterialDataFactory::SMaterial& material = GetMaterial(surface);
+  CGraphics::CAlphaContextGuard alphaGuard(0);
+  uint vertexAttributes;
+  static uint sLastDesc = 0;
+  static uint sAttrCount = 0;
+  static uint sMatrixIndexCount = 0;   // Guessed name
+  static bool sUseMatrixIndex = false; // Guessed name
+  CGraphics::EnableDestinationAlpha(0, 0);
+  vertexAttributes = material.mHeader.mVertexDesc;
+
+  if (vertexAttributes != sLastDesc) {
+    sAttrCount = 0;
+    sMatrixIndexCount = 0;
+    sUseMatrixIndex = false;
+    for (int i = GX_VA_POS; i <= GX_VA_TEX7; ++i) {
+      if ((vertexAttributes >> ((i - GX_VA_POS) * 2)) & 3) {
+        sAttrCount++;
+      }
+    }
+    for (int i = 0; i < 8; ++i) {
+      if ((vertexAttributes >> (i + 24)) & 1) {
+        sMatrixIndexCount++;
+      }
+    }
+    sLastDesc = vertexAttributes;
+  }
+
+  const int matrixIndexCount = sMatrixIndexCount;
+  const int vertexStride = sAttrCount * 2 + matrixIndexCount;
+  static const GXVtxDescList sDesc[] = {
+      {GX_VA_POS, GX_INDEX16},
+      {GX_VA_NULL, GX_NONE},
+  };
+  static const GXVtxDescList sMatrixDesc[] = {
+      {GX_VA_PNMTXIDX, GX_DIRECT},
+      {GX_VA_POS, GX_INDEX16},
+      {GX_VA_NULL, GX_NONE},
+  };
+  CGX::SetVtxDescv(sUseMatrixIndex ? sMatrixDesc : sDesc);
+  CGX::SetTevDirect(GX_TEVSTAGE0);
+  CGX::SetNumIndStages(0);
+  CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ONE);
+  CGX::SetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  CGX::SetNumChans(0);
+  CGX::SetNumTexGens(1);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+
+  const int displayListSize = surface.GetDisplayListSize();
+  const uchar* dispList = static_cast< const uchar* >(surface.GetDisplayList());
+  for (int bytesRead = 0; bytesRead < displayListSize;) {
+    const uchar pType = *dispList & 0xf8;
+    if (!pType) {
+      break;
+    }
+    bytesRead += 3;
+    int elementCount = proxy_to_uint(dispList + 1);
+    dispList += 3;
+    if (elementCount < 3U) {
+      break;
+    }
+
+    CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 4);
+    if (sUseMatrixIndex) {
+      CGX::MatrixIndex1u8(0);
+    }
+    CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+    if (sUseMatrixIndex) {
+      CGX::MatrixIndex1u8(0);
+    }
+    CGX::Position1x16(proxy_to_uint(dispList + vertexStride + matrixIndexCount));
+    if (sUseMatrixIndex) {
+      CGX::MatrixIndex1u8(0);
+    }
+    CGX::Position1x16(proxy_to_uint(dispList + vertexStride * 2 + matrixIndexCount));
+    if (sUseMatrixIndex) {
+      CGX::MatrixIndex1u8(0);
+    }
+    CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+    CGX::End();
+    bytesRead += elementCount * vertexStride;
+    dispList += vertexStride * 3;
+    if (pType == GX_TRIANGLES) {
+      const ushort remaining = elementCount - 3;
+      for (int j = 0; j < remaining; j += 3) {
+        CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 4);
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + vertexStride + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + vertexStride * 2 + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+        CGX::End();
+        dispList += vertexStride * 3;
+      }
+    } else if (pType == GX_TRIANGLESTRIP) {
+      const ushort remaining = elementCount - 3;
+      uint winding = 1;
+      for (int j = 0; j < remaining; ++j) {
+        CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 3);
+        const uchar* last = dispList - vertexStride * ((winding ^ 1) + 1);
+        const uchar* first = dispList - vertexStride * (winding + 1);
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(first + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(last + matrixIndexCount));
+        CGX::End();
+        dispList += vertexStride;
+        winding ^= 1;
+      }
+    } else {
+      if (pType != GX_TRIANGLEFAN) {
+        break;
+      }
+      const ushort remaining = elementCount - 3;
+      const uchar* indices = dispList - vertexStride * 3 + matrixIndexCount;
+
+      for (int j = 0; j < remaining; ++j) {
+        const uchar* previous = dispList - vertexStride;
+        CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, 3);
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(previous + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(dispList + matrixIndexCount));
+        if (sUseMatrixIndex) {
+          CGX::MatrixIndex1u8(0);
+        }
+        CGX::Position1x16(proxy_to_uint(indices));
+        CGX::End();
+        dispList += vertexStride;
+      }
+    }
+  }
+}
+#else
 void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
   const CCubeMaterial material = GET_MATERIAL_FROM_SURFACE(surface);
 
@@ -403,8 +645,19 @@ void CCubeModel::DrawSurfaceWireframe(const CCubeSurface& surface) const {
     }
   }
 }
+#endif
 
 bool CCubeModel::TryLockTextures() const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  if (!mLoadTextures) {
+    CMaterialTextureState& textures = mTextureState;
+    textures.LockTextures();
+    if (textures.TryCacheTextures()) {
+      mLoadTextures = true;
+    }
+  }
+  return !!mLoadTextures;
+#else
   if (!mLoadTextures) {
     bool texturesLoading = false;
     for (int i = 0; i < mTextures->size(); ++i) {
@@ -424,7 +677,14 @@ bool CCubeModel::TryLockTextures() const {
   }
 
   return !!mLoadTextures;
+#endif
 }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+bool CCubeModel::AreRequestedTexturesLoaded() const {
+  return mTextureState.HasLockedTextures() ? TryLockTextures() : false;
+}
+#endif
 
 void CCubeModel::DrawSurfaces(const CModelFlags& flags) const {
   if (sDrawingWireframe) {
@@ -445,6 +705,9 @@ void CCubeModel::DrawSurfaces(const CModelFlags& flags) const {
          surface = surface.GetNextSurface()) {
       DrawSurface(surface, flags);
     }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    CCubeMaterial::EnsureTevsDirect();
+#endif
   }
 }
 
@@ -462,15 +725,27 @@ void CCubeModel::DrawSurfaces(u64 mask, const CModelFlags& flags) const {
   } else if ((flags.GetOtherFlags() & CModelFlags::kF_NoTextureLock) || TryLockTextures()) {
     for (CCubeSurface surface = GetNormalSurfaces(); surface.IsValid();
          surface = surface.GetNextSurface()) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+      if (GetMaterial(surface).mHeader.mCollisionFlags & mask) {
+        DrawSurface(surface, flags);
+      }
+#else
       if (GetMaterial(surface).GetMaterialMask() & mask) {
         DrawSurface(surface, flags);
       }
+#endif
     }
     for (CCubeSurface surface = GetAlphaSurfaces(); surface.IsValid();
          surface = surface.GetNextSurface()) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+      if (GetMaterial(surface).mHeader.mCollisionFlags & mask) {
+        DrawSurface(surface, flags);
+      }
+#else
       if (GetMaterial(surface).GetMaterialMask() & mask) {
         DrawSurface(surface, flags);
       }
+#endif
     }
   }
 }
@@ -487,6 +762,9 @@ void CCubeModel::DrawNormalSurfaces(const CModelFlags& flags) const {
          surface = surface.GetNextSurface()) {
       DrawSurface(surface, flags);
     }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    CCubeMaterial::EnsureTevsDirect();
+#endif
   }
 }
 
@@ -501,9 +779,35 @@ void CCubeModel::DrawAlphaSurfaces(const CModelFlags& flags) const {
          surface = surface.GetNextSurface()) {
       DrawSurface(surface, flags);
     }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    CCubeMaterial::EnsureTevsDirect();
+#endif
   }
 }
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CCubeModel::DrawFlat(int which) const {
+  SetArraysCurrent();
+
+  if (which != kSS_Sorted) {
+    for (CCubeSurface surface = mFirstUnsorted; surface.IsValid();
+         surface = surface.GetNextSurface()) {
+      const CMaterialDataFactory::SMaterial& material = GetMaterial(surface);
+      CGX::SetVtxDescv_Compressed(material.mHeader.mVertexDesc);
+      CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+    }
+  }
+
+  if (which != kSS_Unsorted) {
+    for (CCubeSurface surface = mFirstSorted; surface.IsValid();
+         surface = surface.GetNextSurface()) {
+      const CMaterialDataFactory::SMaterial& material = GetMaterial(surface);
+      CGX::SetVtxDescv_Compressed(material.mHeader.mVertexDesc);
+      CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+    }
+  }
+}
+#else
 #if RSTL_PRIME1
 void CCubeModel::DrawFlat(TModelPositions positions, TModelNormals normals,
                           ESurfaceSelection which) const
@@ -538,6 +842,7 @@ void CCubeModel::DrawFlat(int which) const
     }
   }
 }
+#endif
 
 void CCubeModel::Draw(const CModelFlags& flags) const {
   CCubeMaterial::KillCachedViewDepState();
@@ -580,13 +885,36 @@ void CCubeModel::SetDrawingOccluders(const bool drawOccluders) {
   sDrawingOccluders = drawOccluders;
 #else
   if (drawOccluders) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    sSkippedMaterialFlags &= ~0x100;
+#else
     sSkippedMaterialFlags &= ~kStateFlag_ShadowOccluderMesh;
+#endif
   } else {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    sSkippedMaterialFlags |= 0x100;
+#else
     sSkippedMaterialFlags |= kStateFlag_ShadowOccluderMesh;
+#endif
   }
 #endif
 }
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CCubeModel::DrawNormal(ESurfaceSelection which) const {
+  CGX::SetNumIndStages(0);
+  CGX::SetNumTevStages(1);
+  CGX::SetNumTexGens(1);
+  CGX::SetZMode(true, GX_LEQUAL, true);
+  CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+  CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+  CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ONE, GX_LO_CLEAR);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  DrawFlat(which);
+}
+#else
 void CCubeModel::SetModelWireframe(const bool drawWireframe) { sDrawingWireframe = drawWireframe; }
 
 void CCubeModel::UnlockTextures() const {
@@ -627,8 +955,10 @@ void CCubeModel::DrawNormal(IF_RSTL_PRIME1(TModelPositions positions, TModelNorm
   DrawFlat(which);
 #endif
 }
+#endif
 
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_MATERIAL_RECORDS
 void CCubeModel::CacheMaterialData() {
   const uint* data = static_cast< const uint* >(mInstance.GetMaterialPointer());
   data += mTextures->size() + 1;
@@ -637,4 +967,5 @@ void CCubeModel::CacheMaterialData() {
   data += materialCount;
   mMaterialData = reinterpret_cast< const uchar* >(data);
 }
+#endif
 #endif

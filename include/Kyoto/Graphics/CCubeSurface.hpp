@@ -24,7 +24,11 @@ public:
     mutable CCubeModel* mParent;
     mutable const void* mNextSurface;
     uint mExtraSize;
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    CVector3f mNormal;
+#else
     CUnitVector3f mNormal;
+#endif
 #if !RSTL_PRIME1
     short mMatrixBank;
     short x2e_;
@@ -43,9 +47,16 @@ public:
   CCubeSurface(const void* data) : mData(static_cast< const SSurfaceData* >(data)) {}
 
   const CVector3f& GetCenter() const { return mData->mCenter; }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  const CVector3f& GetNormalHint() const { return mData->mNormal; }
+#else
   const CUnitVector3f& GetNormalHint() const { return mData->mNormal; }
+#endif
   uint GetMaterialIndex() const { return mData->mMaterialIndex; }
   CAABox GetBounds() const;
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  uchar GetDrawMaskBitIndex() const; // Guessed name
+#endif
   CCubeModel* GetParent() const { return mData->mParent; }
 #if !RSTL_PRIME1
   short GetMatrixBank() const { return mData->mMatrixBank; } // Guessed name.

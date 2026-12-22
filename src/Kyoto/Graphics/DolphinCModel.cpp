@@ -37,6 +37,8 @@ namespace {
 constexpr borealis::Log Log{"CModel"};
 } // namespace
 #endif
+#include "Kyoto/Alloc/Assert.hpp"
+#include "rstl/types.h"
 
 static bool sIsTextureTimeoutEnabled = true;
 uint CModel::sTotalMemory = 0;
@@ -45,11 +47,39 @@ CModel* CModel::sThisFrameList = nullptr;
 CModel* CModel::sOneFrameList = nullptr;
 CModel* CModel::sTwoFrameList = nullptr;
 #else
+#if RSTL_KYOTO_MATERIAL_RECORDS
+static uint sFrameCounter = 0;
+static const uint skVersion = 5;
+#else
 CModel::SShader* CModel::sThisFrameList = nullptr;
 CModel::SShader* CModel::sOneFrameList = nullptr;
 CModel::SShader* CModel::sTwoFrameList = nullptr;
 #endif
+#endif
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+namespace {
+// GX matrix arrays must be 32-byte aligned.
+struct SSkinMatrices {
+  CTransform4f mModelView;
+  float mNormal[3][3];
+} ATTRIBUTE_ALIGN(32);
+
+class CSkinMatricesGuard {
+public:
+  CSkinMatricesGuard(void* matrices) : mActive(matrices != nullptr) {}
+  ~CSkinMatricesGuard() {
+    if (mActive) {
+      GPUMemory::ReleaseAllocation();
+      CGX::SetCurrentMtx(GX_PNMTX0);
+    }
+  }
+
+private:
+  bool mActive;
+};
+} // namespace
+#else
 static uint sFrameCounter = 0;
 namespace {
 
@@ -74,6 +104,7 @@ private:
 };
 
 } // namespace
+#endif
 
 #if !defined(TARGET_PC)
 static uchar* MemoryFromPartData(uchar*& dataCur, int*& secSizeCur) {
@@ -83,6 +114,7 @@ static uchar* MemoryFromPartData(uchar*& dataCur, int*& secSizeCur) {
   return ret;
 }
 #endif
+#if !RSTL_KYOTO_MATERIAL_RECORDS
 
 #if !RSTL_PRIME1
 CModel::SShader::SShader(TModelData data, CModel* owner)
@@ -137,7 +169,65 @@ void CModel::SShader::UnlockTextures() const {
   }
 }
 #endif
+#endif
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& store)
+: mData(data.release())
+, mDataLen(length)
+, mModelInstance(nullptr)
+, mLastFrame(CGraphics::GetFrameCounter() - 2)
+, mCurrentMatxIdx(0)
+, mInitialTextureLocksReleased(false)
+, mHasSkinMatrices(false) {
+  uchar* byte_data = data.get();
+  RS_VERIFY_THROW_DIRECT(87, uint32 ( byte_data ) == OSRoundUp32B ( uint32 ( byte_data ) ), false,
+                         "Somehow got unaligned data");
+  if (*reinterpret_cast< const uint* >(byte_data) != 0xdeadbabe) {
+    RS_VERIFY_THROW(92, false, false, "Bad CModel signature");
+  }
+  // Guessed name
+  struct SFakeHeader {
+    uint magic;
+    uint version;
+  };
+  const SFakeHeader* fakeHeader = reinterpret_cast< const SFakeHeader* >(byte_data);
+  RS_VERIFY_THROW_DIRECT(
+      94, fakeHeader->version == skVersion, false,
+      CBasics::Stringize("Bad model version %d (expected %d)", fakeHeader->version, skVersion));
+
+  mHasSkinMatrices = *reinterpret_cast< const uint* >(byte_data + 8) & 1;
+  const int sectionCount = *reinterpret_cast< const int* >(byte_data + 0x24);
+  const uint flags = *reinterpret_cast< const uint* >(byte_data + 8);
+  const uint hasShortNormals = (flags >> 1) & 1;
+  const int numMatSets = *reinterpret_cast< const int* >(byte_data + 0x28);
+  uchar* dataCur = byte_data + OSRoundUp32B(0x2c + sectionCount * 4);
+  int* secSizeCur = reinterpret_cast< int* >(byte_data + 0x2c);
+  const void* materialData = MemoryFromPartData(dataCur, secSizeCur);
+  for (int i = 1; i < numMatSets; ++i) {
+    MemoryFromPartData(dataCur, secSizeCur);
+  }
+
+  const void* positions = MemoryFromPartData(dataCur, secSizeCur);
+  const void* normals = MemoryFromPartData(dataCur, secSizeCur);
+  const void* vtxColors = MemoryFromPartData(dataCur, secSizeCur);
+  const void* floatUvs = MemoryFromPartData(dataCur, secSizeCur);
+  const uint surfaceCount =
+      CBasics::SwapBytes(*reinterpret_cast< uint* >(MemoryFromPartData(dataCur, secSizeCur)));
+  mSurfaces.reserve(surfaceCount);
+  for (uint i = 0; i < surfaceCount; ++i) {
+    mSurfaces.push_back_unsafe(MemoryFromPartData(dataCur, secSizeCur));
+  }
+
+  mModelInstance = rs_new_line(131)
+      CCubeModel(static_cast< CSimplePool* >(&store), &mSurfaces, materialData, positions, normals,
+                 vtxColors, floatUvs, *reinterpret_cast< const CAABox* >(byte_data + 0xc),
+                 hasShortNormals ? 1 : 0, true, -1);
+  mModelInstance->TryLockTextures();
+  AddToTotal(mDataLen);
+  DCFlushRange(mData.get(), length);
+}
+#else
 CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& store)
 : mData(data.release())
 , mDataLen(length)
@@ -298,6 +388,7 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
   AddToTotal(mDataLen);
   DCFlushRange(mData.get(), length);
 }
+#endif
 
 CModel::~CModel() {
 #if RSTL_PRIME1
@@ -318,7 +409,9 @@ CModel::~CModel() {
 void CModel::PreDrawModel(const CModelFlags& flags) const {
   CCubeMaterial::ResetCachedMaterials();
   UpdateLastFrame();
+#if !RSTL_KYOTO_MATERIAL_RECORDS
   VerifyCurrentShader(flags.GetShaderSet());
+#endif
 }
 
 void* CModel::SetupSkinMatrices() const {
@@ -349,6 +442,19 @@ void* CModel::SetupSkinMatrices() const {
 }
 #endif
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CModel::Draw(const CModelFlags& flags) const {
+  PreDrawModel(flags);
+  if (mModelInstance->AreRequestedTexturesLoaded()) {
+    CSkinMatricesGuard guard(SetupSkinMatrices());
+    if (flags.GetOtherFlags() & CModelFlags::kF_DrawNormal) {
+      mModelInstance->DrawNormal(kSS_All);
+    }
+    mModelInstance->Draw(flags);
+  }
+}
+
+#else
 void CModel::Draw(const CModelFlags& flags) const {
 #if !RSTL_PRIME1
   PreDrawModel(flags);
@@ -364,6 +470,7 @@ void CModel::Draw(const CModelFlags& flags) const {
   mModelInstance->Draw(flags);
 }
 
+#endif
 #if !RSTL_PRIME1
 void CModel::Draw(u64 mask, const CModelFlags& flags) const {
   PreDrawModel(flags);
@@ -376,6 +483,19 @@ void CModel::Draw(u64 mask, const CModelFlags& flags) const {
 #endif
 
 void CModel::DrawUnsortedParts(const CModelFlags& flags) const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  if (!HasUnsortedSurfaces()) {
+    return;
+  }
+  PreDrawModel(flags);
+  if (mModelInstance->AreRequestedTexturesLoaded()) {
+    CSkinMatricesGuard guard(SetupSkinMatrices());
+    if (flags.GetOtherFlags() & CModelFlags::kF_DrawNormal) {
+      mModelInstance->DrawNormal(kSS_Unsorted);
+    }
+    mModelInstance->DrawNormal(flags);
+  }
+#else
 #if !RSTL_PRIME1
   PreDrawModel(flags);
 #endif
@@ -388,9 +508,23 @@ void CModel::DrawUnsortedParts(const CModelFlags& flags) const {
   CSkinMatricesGuard guard(SetupSkinMatrices());
 #endif
   mModelInstance->DrawNormal(flags);
+#endif
 }
 
 void CModel::DrawSortedParts(const CModelFlags& flags) const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  if (!HasSortedSurfaces()) {
+    return;
+  }
+  PreDrawModel(flags);
+  if (mModelInstance->AreRequestedTexturesLoaded()) {
+    CSkinMatricesGuard guard(SetupSkinMatrices());
+    if (flags.GetOtherFlags() & CModelFlags::kF_DrawNormal) {
+      mModelInstance->DrawNormal(kSS_Sorted);
+    }
+    mModelInstance->DrawAlpha(flags);
+  }
+#else
 #if !RSTL_PRIME1
   PreDrawModel(flags);
 #endif
@@ -403,8 +537,14 @@ void CModel::DrawSortedParts(const CModelFlags& flags) const {
   CSkinMatricesGuard guard(SetupSkinMatrices());
 #endif
   mModelInstance->DrawAlpha(flags);
+#endif
 }
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+bool CModel::HasSortedSurfaces() const { return mModelInstance->GetAlphaSurfaces().IsValid(); }
+
+bool CModel::HasUnsortedSurfaces() const { return mModelInstance->GetNormalSurfaces().IsValid(); }
+#endif
 #if RSTL_PRIME1
 void CModel::Draw(TModelPositions positions, TModelNormals normals,
                   const CModelFlags& flags) const {
@@ -424,6 +564,7 @@ void CModel::DolphinDrawFlat(EDrawFlatFlags flags) const {
   mModelInstance->DrawFlat(flags);
 }
 #endif
+#if !RSTL_KYOTO_MATERIAL_RECORDS
 
 void CModel::VerifyCurrentShader(int shader) const {
   if (shader >= mMatSets.size()) {
@@ -458,6 +599,7 @@ void CModel::VerifyCurrentShader(int shader) const {
   }
 #endif
 }
+#endif
 
 RSTL_PRIME1_CONST CFactoryFnReturn FModelFactory(const SObjectTag& tag,
                                                  const rstl::auto_ptr< uchar >& ptr, int len,
@@ -465,7 +607,7 @@ RSTL_PRIME1_CONST CFactoryFnReturn FModelFactory(const SObjectTag& tag,
   rstl::rc_ptr< IVParamObj > obj = xfer.GetObj();
   CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
   CGX::InvalidateVtxCache();
-  return rs_new CModel(ptr, len, *pool);
+  return rs_new_line(335) CModel(ptr, len, *pool);
 }
 
 const float* CModel::GetPositions() const {
@@ -482,7 +624,9 @@ void CModel::Touch(int shader) const {
 #else
   UpdateLastFrame();
 #endif
+#if !RSTL_KYOTO_MATERIAL_RECORDS
   VerifyCurrentShader(shader);
+#endif
 #if RSTL_PRIME1
   if (mModelInstance->TryLockTextures()) {
     const rstl::vector< TCachedToken< CTexture > >& textures = mModelInstance->GetTextures();
@@ -498,6 +642,10 @@ void CModel::Touch(int shader) const {
 }
 
 bool CModel::IsLoaded(int shader) const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  VerifyCurrentShader(shader);
+  return mModelInstance->AreRequestedTexturesLoaded();
+#else
   VerifyCurrentShader(shader);
 
   const rstl::vector< TCachedToken< CTexture > >& textures = mModelInstance->GetTextures();
@@ -508,6 +656,7 @@ bool CModel::IsLoaded(int shader) const {
     }
   }
   return true;
+#endif
 }
 
 #if RSTL_PRIME1
@@ -552,6 +701,9 @@ void CModel::SShader::UnlockTextures() {
 }
 #endif
 
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CModel::FrameDone() { ++sFrameCounter; }
+#else
 void CModel::FrameDone() {
   ++sFrameCounter;
   if (!sIsTextureTimeoutEnabled) {
@@ -588,6 +740,7 @@ void CModel::FrameDone() {
   sOneFrameList = sThisFrameList;
   sThisFrameList = nullptr;
 }
+#endif
 
 void CModel::DisableTextureTimeout() { sIsTextureTimeoutEnabled = false; }
 
@@ -619,6 +772,36 @@ inline void RemapPointer(T*& pointer, uintptr_t offset) {
 } // namespace
 
 #if !defined(TARGET_PC)
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CModel::RemapData(CSimplePool* pool, uchar* data) {
+  uintptr_t offset =
+      reinterpret_cast< uintptr_t >(data) - reinterpret_cast< uintptr_t >(mData.release());
+  mData = data;
+
+  const CCubeModel::ModelInstance& instance = mModelInstance->GetModelInstance();
+  const uchar* materialData = static_cast< const uchar* >(instance.GetMaterialPointer());
+  const uchar* positions = static_cast< const uchar* >(instance.GetVertexPointer());
+  const uchar* normals = static_cast< const uchar* >(instance.GetNormalPointer());
+  const uchar* colors = static_cast< const uchar* >(instance.GetColorPointer());
+  const uchar* uvs = static_cast< const uchar* >(instance.GetTCPointer());
+  const CAABox bounds = mModelInstance->GetBoundingBox();
+  uchar flags = mModelInstance->GetModelFlags();
+  bool texturesLoaded = mModelInstance->AreTexturesLoaded();
+  const int index = mModelInstance->GetModelIndex();
+  RemapPointer(materialData, offset);
+  RemapPointer(positions, offset);
+  RemapPointer(normals, offset);
+  RemapPointer(colors, offset);
+  RemapPointer(uvs, offset);
+  for (int i = 0; i < mSurfaces.size(); ++i) {
+    RemapPointer(mSurfaces[i], offset);
+  }
+
+  mModelInstance = rs_new_line(452) CCubeModel(pool, &mSurfaces, materialData, positions, normals,
+                                               colors, uvs, bounds, flags, texturesLoaded, index);
+  UpdateLastFrame();
+}
+#else
 void CModel::RemapData(uchar* data) {
   uintptr_t offset =
       reinterpret_cast< uintptr_t >(data) - reinterpret_cast< uintptr_t >(mData.release());
@@ -656,6 +839,7 @@ void CModel::RemapData(uchar* data) {
 #endif
 }
 #endif
+#endif
 
 void CModel::UpdateLastFrame() const { mLastFrame = CGraphics::GetFrameCounter(); }
 
@@ -669,6 +853,13 @@ const CAABox& CModel::GetAABB() const { return mModelInstance->GetBoundingBox();
 
 #if !RSTL_PRIME1
 void CModel::UnlockTextures() {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  if (mInitialTextureLocksReleased) {
+    return;
+  }
+
+  mInitialTextureLocksReleased = true;
+#else
   if (mInitialTextureLocksReleased) {
     return;
   }
@@ -685,5 +876,11 @@ void CModel::UnlockTextures() {
     }
     mMatSets[i].UnlockTextures();
   }
+#endif
 }
+#endif
+
+#if RSTL_KYOTO_MATERIAL_RECORDS
+void CModel::VerifyCurrentShader(int shader) const {}
+
 #endif
