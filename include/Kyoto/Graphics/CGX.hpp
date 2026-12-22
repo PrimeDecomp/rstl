@@ -673,9 +673,9 @@ public:
 #ifdef TARGET_PC
     Position3f32(position[0], 0.f, position[1]);
 #else
-    WriteFifo(position[0]);
-    WriteFifo(0.f);
-    WriteFifo(position[1]);
+    GXWGFifo.f32 = position[0];
+    GXWGFifo.f32 = 0.f;
+    GXWGFifo.f32 = position[1];
 #endif
   }
   static inline void TexCoord2f32Fifo(const f32& s, const f32& t) {
@@ -690,11 +690,7 @@ public:
 private:
 #ifndef TARGET_PC
   static inline void WriteFifo(f32 value) {
-#if RSTL_VERSION >= RSTL_R3IJ
     *reinterpret_cast< volatile f32* >(GXFIFO_ADDR) = value;
-#else
-    *reinterpret_cast< f32* >(GXFIFO_ADDR) = value;
-#endif
   }
 #endif
 
