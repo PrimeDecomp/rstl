@@ -52,6 +52,7 @@ public:
     return CVector3f(m03, m13, m23);
 #endif
   }
+  CVector3f GetRight() { return CVector3f(m00, m10, m20); }
   CVector3f GetRight() const {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
