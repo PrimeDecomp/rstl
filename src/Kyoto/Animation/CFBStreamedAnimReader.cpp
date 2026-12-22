@@ -17,12 +17,25 @@
 #include "Kyoto/Animation/CSegStatementSet.hpp"
 #include "Kyoto/Math/CMath.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/Basics/CCast.hpp"
-
+#include "Kyoto/Math/CloseEnough.hpp"
+#include "rstl/types.h"
+#include "stddef.h"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CAssetId gCurrentModelId = kInvalidAssetId;
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
 const uchar CFBStreamedAnimReaderTotals::kRotationValueCount = 4;
 const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+bool CFBStreamedCompression::HasScaleData() const {
+  return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
+}
+#endif
 
 bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
@@ -32,6 +45,18 @@ bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   }
   return false;
 }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
+  for (const_iterator it = begin(); it != end(); ++it) {
+    if (it->GetScaleBitStorage().GetWidth() != 0) {
+      return true;
+    }
+  }
+  return false;
+}
+#endif
 #endif
 
 CFBStreamedAnimReaderTotals::CFBStreamedAnimReaderTotals(const CFBStreamedCompression& source)
@@ -68,7 +93,12 @@ uchar CFBStreamedAnimReaderTotals::GetValuesPerChannel() const {
   if (mHasScaleData) {
     values += 4;
   }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return values;
+#else
   return static_cast< uchar >(values);
+#endif
 }
 #endif
 
@@ -96,7 +126,7 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   const uint size =
       shortsSize + rotationFlagsSize + offsetFlagsSize + scaleFlagsSize + idsSize + floatsSize;
   const uint bufferSize = size + (4 - size % 4);
-  mBuffer = rs_new uchar[bufferSize];
+  mBuffer = rs_new_line(111) uchar[bufferSize];
   mBufferSize = bufferSize;
   CCharAnimMemoryMetrics::AddToTotalSize(mBufferSize, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -146,6 +176,7 @@ void CFBStreamedAnimReaderTotals::SetToReadStart(const CFBStreamedCompression& s
     for (uint i = 0; i < 4; ++i) {
       *values++ = rotation->GetInitialValue(i);
     }
+
 #if !RSTL_PRIME1
     mHasRotation[channel] = rotation->GetWidth() != 0;
 #endif
@@ -172,14 +203,14 @@ void CFBStreamedAnimReaderTotals::SetToReadStart(const CFBStreamedCompression& s
 }
 
 void CFBStreamedAnimReaderTotals::CalculateDown() {
-  float scale = (M_PIF / 2.f) / mRotDiv;
+  const float rotationScale = (M_PIF / 2.f) / mRotDiv;
   const short* values = mCumulativeInts;
   float* computed = mComputedFloats;
   for (uint i = 0; i < mBoneChanCount; ++i) {
     if (IF_RSTL_PRIME1_ELSE(true, mHasRotation[i])) {
-      computed[1] = CMath::FastSinR(scale * CCast::StoF(values[1]));
-      computed[2] = CMath::FastSinR(scale * CCast::StoF(values[2]));
-      computed[3] = CMath::FastSinR(scale * CCast::StoF(values[3]));
+      computed[1] = CMath::FastSinR(rotationScale * CCast::StoF(values[1]));
+      computed[2] = CMath::FastSinR(rotationScale * CCast::StoF(values[2]));
+      computed[3] = CMath::FastSinR(rotationScale * CCast::StoF(values[3]));
       const float sum =
           computed[1] * computed[1] + computed[2] * computed[2] + computed[3] * computed[3];
       float w = CMath::SqrtF(CMath::Max(0.f, 1.f - sum));
@@ -264,7 +295,7 @@ float CFBStreamedPairOfTotals::GetT() const { return mAspects.GetT(); }
 
 #if !RSTL_PRIME1
 CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
-  for (uint i = 0; i < 100; ++i) {
+  for (uint i = 0; i < RSTL_KYOTO_SEGMENT_COUNT; ++i) {
     mIndices[i] = ~0u;
   }
   uint count = totals.NumEntries();
@@ -325,7 +356,7 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
 CFBStreamedAnimReader::CFBStreamedAnimReader(
     const TSubAnimTypeToken< CFBStreamedCompression >& source,
     CCharAnimTime time IF_NOT_RSTL_PRIME1(, const CAnimPOIData* poiData))
-: CAnimSourceReaderBase(rs_new TAnimSourceInfo< CFBStreamedCompression >(source)
+: CAnimSourceReaderBase(rs_new_line(484) TAnimSourceInfo< CFBStreamedCompression >(source)
                             IF_NOT_RSTL_PRIME1(, poiData))
 , mSource(source)
 , mSteadyStateInfo(mSource->GetSteadyStateAnimInfo())
@@ -350,7 +381,7 @@ CFBStreamedAnimReader::~CFBStreamedAnimReader() {
 
 rstl::ownership_transfer< IAnimReader > CFBStreamedAnimReader::VClone() const {
   return rstl::ownership_transfer< IAnimReader >(
-      rs_new CFBStreamedAnimReader(mSource, mCurTime IF_NOT_RSTL_PRIME1(, mPOIData)));
+      rs_new_line(519) CFBStreamedAnimReader(mSource, mCurTime IF_NOT_RSTL_PRIME1(, mPOIData)));
 }
 
 CCharAnimTime CFBStreamedAnimReader::VGetTimeRemaining() const {
@@ -402,9 +433,15 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
     mCurTime = CCharAnimTime::ZeroFlat();
     SetReadTime(mCurTime);
     mPassedBoolCount = 0;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     mPassedIntCount = 0;
+#endif
     mPassedParticleCount = 0;
     mPassedSoundCount = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mPassedAssetSoundCount = 0;
+    mPassedAssetCount = 0;
+#endif
     return SAdvancementResults(time, CAdvancementDeltas());
   }
   if (time.EqualsZero()) {
@@ -418,17 +455,27 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
   if (!mTotals.Next().AmCalculatedDown()) {
     mTotals.Next().CalculateDown();
   }
+
   GetSegStatement(prior, CSegId::Root());
+
   mCurTime += time;
   CCharAnimTime remainder = CCharAnimTime::ZeroFlat();
   if (mCurTime > duration) {
     remainder = mCurTime - duration;
     mCurTime = duration;
   }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  if (close_enough(mCurTime.GetSeconds(), duration.GetSeconds())) {
+    mCurTime = duration;
+  }
+#endif
+
   SetReadTime(mCurTime);
   if (IF_RSTL_PRIME1_ELSE(mSource->HasPOIData(), true)) {
     UpdatePOIStates();
   }
+
   const CCharAnimTime interval = mSource->FinestSample();
   if (!mTotals.Prior().AmCalculatedDown()) {
     mTotals.Prior().CalculateDown();
@@ -440,6 +487,7 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
   GetSegStatement(next, CSegId::Root());
   const CQuaternion priorRotation = prior.GetOrientation();
   const CQuaternion nextRotation = next.GetOrientation();
+
   const CQuaternion priorInverse = priorRotation.BuildInverted();
   CVector3f offset(0.f, 0.f, 0.f);
   if (VHasOffset(CSegId::Root())) {
@@ -447,6 +495,7 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
     const CQuaternion nextInverse = nextRotation.BuildInverted();
     offset = nextInverse.Transform(offset);
   }
+
   return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
 }
 
@@ -457,9 +506,15 @@ void CFBStreamedAnimReader::VSetPhase(float phase) {
     UpdatePOIStates();
     if (!mCurTime.GreaterThanZero()) {
       mPassedBoolCount = 0;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       mPassedIntCount = 0;
+#endif
       mPassedParticleCount = 0;
       mPassedSoundCount = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      mPassedAssetSoundCount = 0;
+      mPassedAssetCount = 0;
+#endif
     }
   }
 }
@@ -617,7 +672,10 @@ CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
 }
 
 #if !RSTL_PRIME1
-void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+inline
+#endif
+    void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {
     statement.Set(CQuaternion::NoRotation());
@@ -641,7 +699,13 @@ void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSeg
   }
 }
 
-// Guessed name.
+// Guessed names.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+typedef uint TJointIndex;
+#else
+typedef unsigned long TJointIndex;
+#endif
+
 static inline CQuaternion SlerpRotation(const CQuaternion& a, const CQuaternion& b, float t) {
   return CAnimMathUtils::Slerp(a, b, t);
 }
@@ -660,18 +724,34 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
   const CFBStreamedAnimReaderTotals& prior = mTotals.Prior();
   const bool hasOffset = next.HasOffsetData();
   const bool hasScale = next.HasScaleData();
+
   UJointCursor rotations = data.GetRotations();
   UJointCursor translations = data.GetTranslations();
   UJointCursor scales = data.GetScales();
   const uint stride = data.GetStride();
-  const uint count = next.NumEntries();
+  const uint numJoints = next.NumEntries();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  // clang-format off
+  RS_VERIFY_THROW(1048, numJoints == (uint32) layout.GetBodyPartSegIds().size(), false,
+                  CBasics::Stringize("Number of seg id's doesn't match in "
+                                     "CFBStreamedAnimReader::VGetJointData_Linear for CMDL %s, ANIM %s",
+                                     gCurrentModelId.ToHexString().data(),
+                                     TToken< CAllFormatsAnimSource >(mSource).GetTag().GetId().ToHexString().data()));
+  RS_VERIFY_THROW(1051, next.NumEntries() == prior.NumEntries(), false,
+                  CBasics::Stringize("Number of seg id's doesn't match in "
+                                     "CFBStreamedAnimReader::VGetJointData_Linear for CMDL %s, ANIM %s",
+                                     gCurrentModelId.ToHexString().data(),
+                                     TToken< CAllFormatsAnimSource >(mSource).GetTag().GetId().ToHexString().data()));
+#endif
+
   if (!hasScale && data.HasScales()) {
     data.ResetScales();
   }
+
   const float t = mTotals.GetT();
   const bool* rotationFlags = next.GetRotationFlags();
   if (!hasScale && !hasOffset) {
-    for (unsigned long i = 0; i < count; ++i, ++rotationFlags) {
+    for (TJointIndex i = 0; i < numJoints; ++i, ++rotationFlags) {
       if (*rotationFlags) {
         *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
       } else {
@@ -679,11 +759,12 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
       }
       rotations.mBytes += stride;
     }
+
   } else if (!hasScale && hasOffset) {
     data.SetHasOffsets(true);
     const bool* offsetFlags = next.GetOffsetFlags();
     if (data.UsesZeroOffsets()) {
-      for (unsigned long i = 0; i < count; ++i) {
+      for (TJointIndex i = 0; i < numJoints; ++i) {
         if (*rotationFlags) {
           *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
@@ -701,7 +782,7 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
-      for (unsigned long i = 0; i < count; ++i) {
+      for (TJointIndex i = 0; i < numJoints; ++i) {
         if (*rotationFlags) {
           *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
@@ -725,7 +806,7 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
     const bool* offsetFlags = next.GetOffsetFlags();
     const bool* scaleFlags = next.GetScaleFlags();
     if (data.UsesZeroOffsets()) {
-      for (unsigned long i = 0; i < count; ++i) {
+      for (TJointIndex i = 0; i < numJoints; ++i) {
         if (*rotationFlags) {
           *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
@@ -750,7 +831,7 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
-      for (unsigned long i = 0; i < count; ++i) {
+      for (TJointIndex i = 0; i < numJoints; ++i) {
         if (*rotationFlags) {
           *rotations.mRotation = SlerpRotation(prior.GetQuat(i), next.GetQuat(i), t);
         } else {
@@ -785,4 +866,17 @@ void CFBStreamedAnimReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
                                                  CJointData_LinearStorage& data) const {
   VGetJointData_Linear(layout, data, mCurTime);
 }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader*
+CFBStreamedAnimReader::VGetVisibilityDataAtCurrentTime() const {
+  return nullptr;
+}
+
+const CVisibilityAnimationDataReader*
+CFBStreamedAnimReader::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return nullptr;
+}
+#endif
 #endif

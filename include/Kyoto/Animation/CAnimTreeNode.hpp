@@ -27,11 +27,17 @@ public:
   virtual uint Depth() const = 0;
 
   virtual CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  virtual uint VGetNumDirectChildren() const = 0; // Guessed name
+#endif
 
   virtual uint VGetNumChildren() const = 0;
   virtual rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const = 0;
   virtual void VGetWeightedReaders(
       float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  virtual rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const = 0; // Guessed name
+#endif
 
   CAnimTreeEffectiveContribution GetContributionOfHighestInfluence() const {
     return VGetContributionOfHighestInfluence();

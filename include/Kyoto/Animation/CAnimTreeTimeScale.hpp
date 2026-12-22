@@ -12,10 +12,11 @@ public:
   CAnimTreeTimeScale(const rstl::ncrc_ptr< CAnimTreeNode >& node, float scale,
                      const rstl::string& name)
   : CAnimTreeSingleChild(node, name)
-  , mTimeScale(rs_new CConstantAnimationTimeScale(scale))
+  , mTimeScale(rs_new_line_in("CAnimTreeTimeScale.h", 61) CConstantAnimationTimeScale(scale))
   , mCurAccelTime(0.f)
   , mTargetAccelTime(CCharAnimTime::Infinity())
   , mInitialTime(CCharAnimTime::ZeroFlat()) {}
+
   CAnimTreeTimeScale(const rstl::ncrc_ptr< CAnimTreeNode >& node,
                      const rstl::ownership_transfer< IVaryingAnimationTimeScale >& timeScale,
                      const CCharAnimTime& time, const rstl::string& name);
@@ -28,26 +29,28 @@ public:
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
-                       uint iterator, int additive) const override;
-
+                       uint iterator, TPOIFilter filter) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#endif
 
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, int additive) const override;
+                           uint iterator, TPOIFilter filter) const override;
 
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  bool VGetBoolPOIState(const char* name) const override;
-  s32 VGetInt32POIState(const char* name) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(const char* name) const override;
-#else
-  bool VGetBoolPOIState(uint nameHash) const override;
-  s32 VGetInt32POIState(uint nameHash) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(uint nameHash) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
+                             uint iterator, TPOIFilter filter) const override;
+  uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
 #endif
+  bool VGetBoolPOIState(TPOIName name) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  s32 VGetInt32POIState(TPOIName name) const override;
+#endif
+  CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   rstl::ownership_transfer< IAnimReader > VClone() const override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;

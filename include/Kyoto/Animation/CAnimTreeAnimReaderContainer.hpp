@@ -8,6 +8,13 @@
 
 class CAnimTreeAnimReaderContainer : public CAnimTreeNode {
 public:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CAnimTreeAnimReaderContainer(const rstl::ownership_transfer< IAnimReader >& reader,
+                               const CPrimitive& primitive)
+  : CAnimTreeNode(primitive.GetName()), mReader(reader), mPrimitive(primitive) {}
+  // IAnimReader
+  ~CAnimTreeAnimReaderContainer() override {}
+#else
   ~CAnimTreeAnimReaderContainer() override {
 #if RSTL_PRIME1
     CCharAnimMemoryMetrics::SubtractFromTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
@@ -28,6 +35,7 @@ public:
     CCharAnimMemoryMetrics::AddToTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
 #endif
   }
+#endif
 
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
@@ -37,26 +45,28 @@ public:
   CVector3f VGetOffset(const CSegId& seg) const override;
   CQuaternion VGetRotation(const CSegId& seg) const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
-                       uint iterator, int additive) const override;
-
+                       uint iterator, TPOIFilter filter) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#endif
 
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, int additive) const override;
+                           uint iterator, TPOIFilter filter) const override;
 
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  bool VGetBoolPOIState(const char* name) const override;
-  s32 VGetInt32POIState(const char* name) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(const char* name) const override;
-#else
-  bool VGetBoolPOIState(uint nameHash) const override;
-  s32 VGetInt32POIState(uint nameHash) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(uint nameHash) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
+                             uint iterator, TPOIFilter filter) const override;
+  uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
 #endif
+  bool VGetBoolPOIState(TPOIName name) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  s32 VGetInt32POIState(TPOIName name) const override;
+#endif
+  CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut) const override;
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
@@ -66,6 +76,11 @@ public:
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
 #endif
 
   rstl::ownership_transfer< IAnimReader > VClone() const override;
@@ -80,17 +95,32 @@ public:
 #if !RSTL_PRIME1
   uint Depth() const override { return 1; }
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetNumDirectChildren() const override { return 0; }
+#endif
   uint VGetNumChildren() const override { return 0; }
 #endif
   rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override {
+    return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+  }
+#endif
 
 private:
   rstl::object_owner< IAnimReader, rstl::call_deep_clone< IAnimReader > > mReader;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CPrimitive mPrimitive;
+#else
   uint mAnimDbIdx;
+#endif
 };
-CHECK_CHILD_SIZEOF(CAnimTreeAnimReaderContainer, CAnimTreeNode, (RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ) ? 0x10 : 0xc)
+CHECK_CHILD_SIZEOF(CAnimTreeAnimReaderContainer, CAnimTreeNode,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS              ? 0x2c
+                   : (RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ) ? 0x10
+                                                                : 0xc)
 
 #endif // _CANIMTREEANIMREADERCONTAINER

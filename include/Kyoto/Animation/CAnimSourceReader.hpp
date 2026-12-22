@@ -3,7 +3,9 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
+#endif
 #include "Kyoto/Animation/CAnimSource.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
@@ -14,7 +16,9 @@ public:
   explicit CAnimSourceInfo(const TSubAnimTypeToken< CAnimSource >& source) : mSource(source) {}
 
   // IAnimSourceInfo
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   ~CAnimSourceInfo() override {}
+#endif
 
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
@@ -35,6 +39,9 @@ public:
 
 #if !RSTL_PRIME1
   bool HasScaleData() const override { return mSource->HasScaleData(); }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ~CAnimSourceInfo() override {}
+#endif
 #endif
 
 private:
@@ -68,6 +75,11 @@ public:
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
 #endif
 
   rstl::ownership_transfer< IAnimReader > VClone() const override;
@@ -81,11 +93,24 @@ public:
   CAnimSourceReader(const TSubAnimTypeToken< CAnimSource >& source, const CCharAnimTime& time);
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CAnimSourceReader(
+      const TSubAnimTypeToken< CAnimSource >& source, const CAnimPOIData* poiData,
+      const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo, int passedBoolCount,
+      int passedParticleCount, int passedSoundCount, int passedAssetSoundCount,
+      int passedAssetCount, const rstl::vector< rstl::pair< uint, bool > >& boolStates,
+      const rstl::vector< rstl::pair< uint, CParticleData::EParentedMode > >& particleStates)
+  : CAnimSourceReaderBase(rs_new_line_in("CAnimSourceReader.H", 85) CAnimSourceInfo(source),
+                          poiData, time, passedBoolCount, passedParticleCount, passedSoundCount,
+                          passedAssetSoundCount, passedAssetCount, boolStates, particleStates)
+#else
   CAnimSourceReader(const TSubAnimTypeToken< CAnimSource >& source
 #if !RSTL_PRIME1
-                    , const CAnimPOIData* poiData
+                    ,
+                    const CAnimPOIData* poiData
 #endif
-                    , const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo,
+                    ,
+                    const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo,
                     int passedBoolCount, int passedIntCount, int passedParticleCount,
                     int passedSoundCount,
 // TODO: verify that this Prime/Echoes difference is real
@@ -102,16 +127,21 @@ private:
 #endif
   : CAnimSourceReaderBase(rs_new CAnimSourceInfo(source)
 #if !RSTL_PRIME1
-                          , poiData
+                              ,
+                          poiData
 #endif
-                          , time, passedBoolCount, passedIntCount, passedParticleCount,
+                          ,
+                          time, passedBoolCount, passedIntCount, passedParticleCount,
                           passedSoundCount, boolStates, intStates, particleStates)
+#endif
   , mSource(source)
-  , mSteadyStateInfo(steadyStateInfo) {}
+  , mSteadyStateInfo(steadyStateInfo) {
+  }
 
   TSubAnimTypeToken< CAnimSource > mSource;
   CSteadyStateAnimInfo mSteadyStateInfo;
 };
-CHECK_CHILD_SIZEOF(CAnimSourceReader, CAnimSourceReaderBase, 0x28)
+CHECK_CHILD_SIZEOF(CAnimSourceReader, CAnimSourceReaderBase,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x38 : 0x28)
 
 #endif // _CANIMSOURCEREADER

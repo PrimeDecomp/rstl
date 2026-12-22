@@ -16,6 +16,9 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
                                          const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                          const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                          const CCharAnimTime& duration,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                         int blendCurve,
+#endif
                                          RSTL_PRIME1_CONST bool runA, RSTL_PRIME1_CONST int flags,
                                          const rstl::string& name)
 : CAnimTreeTweenBase(characterSpaceBlend, a, b, flags, name)
@@ -28,28 +31,35 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
 #else
 , mLoopA(a->GetBoolPOIState(GetLoopPOIHash()))
 #endif
-, mInitialized(false) {
+, mInitialized(false)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+, mBlendCurve(blendCurve)
+#endif
+{
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::AddToTotalSize(19, CCharAnimMemoryMetrics::kASS_Two);
 #endif
 }
 
-CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
-                                         const rstl::ncrc_ptr< CAnimTreeNode >& a,
-                                         const rstl::ncrc_ptr< CAnimTreeNode >& b,
-                                         const CCharAnimTime& duration,
-                                         const CCharAnimTime& timeInTrans,
-                                         RSTL_KYOTO_SCALAR_PARAM_CONST bool runA,
-                                         RSTL_KYOTO_SCALAR_PARAM_CONST bool loopA,
-                                         RSTL_PRIME1_CONST int flags, const rstl::string& name,
-                                         RSTL_PRIME1_CONST bool initialized)
+CAnimTreeTransition::CAnimTreeTransition(
+    const bool characterSpaceBlend, const rstl::ncrc_ptr< CAnimTreeNode >& a,
+    const rstl::ncrc_ptr< CAnimTreeNode >& b, const CCharAnimTime& duration,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    int blendCurve,
+#endif
+    const CCharAnimTime& timeInTrans, const bool runA, RSTL_KYOTO_SCALAR_PARAM_CONST bool loopA,
+    RSTL_PRIME1_CONST int flags, const rstl::string& name, RSTL_PRIME1_CONST bool initialized)
 : CAnimTreeTweenBase(characterSpaceBlend, a, b, flags, name)
 , mTransDur(duration)
 , mTimeInTrans(timeInTrans)
 , mRunA(runA)
 , mLoopA(loopA)
-, mInitialized(initialized) {
+, mInitialized(initialized)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+, mBlendCurve(blendCurve)
+#endif
+{
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::AddToTotalSize(19, CCharAnimMemoryMetrics::kASS_Two);
@@ -103,15 +113,26 @@ CAnimTreeTransition::AdvanceViewForTransitionalPeriod(const CCharAnimTime& time)
   }
   const CAdvancementDeltas& leftDeltas = res.GetLeftAdvancementDeltas();
   const CAdvancementDeltas& rightDeltas = res.GetRightAdvancementDeltas();
-
-  if (GetBlendRoot() & kBlendRoot_Offset)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  switch (GetBlendRoot() & (kBlendRoot_Offset | kBlendRoot_Rotation)) {
+  case kBlendRoot_Offset:
+    return rstl::pair< CCharAnimTime, CAdvancementDeltas >(
+        trueAdvancement, CAdvancementDeltas::InterpolateTranslationOnly(leftDeltas, rightDeltas,
+                                                                        oldWeight, newWeight));
+  case kBlendRoot_Rotation:
+    return rstl::pair< CCharAnimTime, CAdvancementDeltas >(
+        trueAdvancement,
+        CAdvancementDeltas::InterpolateRotationOnly(leftDeltas, rightDeltas, oldWeight, newWeight));
+  case kBlendRoot_Offset | kBlendRoot_Rotation:
+#else
+  if (GetBlendRoot() & kBlendRoot_Offset) {
+#endif
     return rstl::pair< CCharAnimTime, CAdvancementDeltas >(
         trueAdvancement,
         CAdvancementDeltas::Interpolate(leftDeltas, rightDeltas, oldWeight, newWeight));
+  }
   return rstl::pair< CCharAnimTime, CAdvancementDeltas >(trueAdvancement, rightDeltas);
-
 }
-
 SAdvancementResults CAnimTreeTransition::VAdvanceView(const CCharAnimTime& time) {
 
   if (time.EqualsZero()) {
@@ -148,15 +169,54 @@ SAdvancementResults CAnimTreeTransition::VAdvanceView(const CCharAnimTime& time)
 
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+SAdvancementResults
+CAnimTreeTransition::VGetAdvancementResults(const CCharAnimTime& time,
+                                            const CCharAnimTime& startOffset) const {
+  if (GetBlendRoot() && startOffset + time < mTransDur) {
+    SAdvancementResults a =
+        mLoopA
+            ? mA->VGetAdvancementResults(time, startOffset)
+            : SAdvancementResults(CCharAnimTime::ZeroFlat(),
+                                  CAdvancementDeltas(CVector3f::Zero(), CQuaternion::NoRotation()));
+    SAdvancementResults b = mB->VGetAdvancementResults(time, startOffset);
+    float inverseDuration = 1.f / mTransDur.GetSeconds();
+    float startWeight = inverseDuration * startOffset.GetSeconds();
+    float endWeight = inverseDuration * (startOffset + time).GetSeconds();
+    switch (GetBlendRoot() & (kBlendRoot_Offset | kBlendRoot_Rotation)) {
+    case kBlendRoot_Offset:
+      return SAdvancementResults(b.mRemTime, CAdvancementDeltas::InterpolateTranslationOnly(
+                                                 a.mDeltas, b.mDeltas, startWeight, endWeight));
+    case kBlendRoot_Rotation:
+      return SAdvancementResults(b.mRemTime, CAdvancementDeltas::InterpolateRotationOnly(
+                                                 a.mDeltas, b.mDeltas, startWeight, endWeight));
+    case kBlendRoot_Offset | kBlendRoot_Rotation:
+      return SAdvancementResults(b.mRemTime, CAdvancementDeltas::Interpolate(
+                                                 a.mDeltas, b.mDeltas, startWeight, endWeight));
+    }
+  }
+  return mB->VGetAdvancementResults(time, startOffset);
+}
+#endif
+
 rstl::ownership_transfer< IAnimReader > CAnimTreeTransition::VClone() const {
-  return rs_new CAnimTreeTransition(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()),
-                                    mTransDur, mTimeInTrans, mRunA, mLoopA, GetBlendRoot(), mName,
-                                    mInitialized);
+  return rs_new_line(339)
+      CAnimTreeTransition(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()), mTransDur,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                          mBlendCurve,
+#endif
+                          mTimeInTrans, mRunA, mLoopA, GetBlendRoot(), mName, mInitialized);
 }
 
 float CAnimTreeTransition::VGetBlendingWeight() const {
   if (mTransDur.GreaterThanZero()) {
-    return (1.f / mTransDur.GetSeconds()) * mTimeInTrans.GetSeconds();
+    float t = 1.f / mTransDur.GetSeconds() * mTimeInTrans.GetSeconds();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    if (mBlendCurve == 1)
+      return 0.5f - 0.5f * CMath::FastCosR(3.1415927f * t);
+#endif
+    return t;
   }
   return 1.f;
 }
@@ -171,13 +231,11 @@ CCharAnimTime CAnimTreeTransition::VGetTimeRemaining() const {
 }
 
 CSteadyStateAnimInfo CAnimTreeTransition::VGetSteadyStateAnimInfo() const {
-// TODO: verify that this Prime/Echoes difference is real
+  CSteadyStateAnimInfo info = mB->GetSteadyStateAnimInfo();
 #if RSTL_PRIME1
-  CSteadyStateAnimInfo bInfo = mB->GetSteadyStateAnimInfo();
-  return CSteadyStateAnimInfo(bInfo.IsLooping(), rstl::max_val(mTransDur, bInfo.GetDuration()),
-                              bInfo.GetOffset());
+  return CSteadyStateAnimInfo(info.IsLooping(), rstl::max_val(mTransDur, info.GetDuration()),
+                              info.GetOffset());
 #else
-  CSteadyStateAnimInfo info = mB->VGetSteadyStateAnimInfo();
   return CSteadyStateAnimInfo(info.IsLooping(),
                               rstl::max_val< const CCharAnimTime& >(mTransDur, info.GetDuration()),
                               info.GetOffset());
@@ -204,7 +262,53 @@ rstl::rc_ptr< CAnimTreeNode > CAnimTreeTransition::VGetBestUnblendedChild() cons
   return best;
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+uint CAnimTreeTransition::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
+                                          uint capacity, uint iterator, TPOIFilter filter) const {
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetBoolPOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->GetBoolPOIList(time, listOut, capacity, iterator, filter);
+}
+
+uint CAnimTreeTransition::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
+                                              uint capacity, uint iterator,
+                                              TPOIFilter filter) const {
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->GetParticlePOIList(time, listOut, capacity, iterator, filter);
+}
+
+uint CAnimTreeTransition::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
+                                           uint capacity, uint iterator, TPOIFilter filter) const {
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetSoundPOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->GetSoundPOIList(time, listOut, capacity, iterator, filter);
+}
+
+uint CAnimTreeTransition::VGetAssetSoundPOIList(const CCharAnimTime& time,
+                                                CAssetSoundPOINode* listOut, uint capacity,
+                                                uint iterator, TPOIFilter filter) const {
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+}
+
+uint CAnimTreeTransition::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
+                                           uint capacity, uint iterator, TPOIFilter filter) const {
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->GetAssetPOIList(time, listOut, capacity, iterator, filter);
+}
+#else
+
 #if !RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE
 const int CAnimTreeTweenBase::kBlendRoot_Offset = 1;
 const int CAnimTreeTweenBase::kBlendRoot_Rotation = 2;
+#endif
 #endif

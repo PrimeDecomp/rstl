@@ -6,7 +6,9 @@
 #include "Kyoto/Animation/CAnimSysContext.hpp"
 #include "Kyoto/Animation/CAnimTreeSingleChild.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CSequenceHelper.hpp"
+#endif
 #include "Kyoto/Animation/CSequenceFundamentals.hpp"
 
 #include "rstl/rc_ptr.hpp"
@@ -29,13 +31,16 @@ public:
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
-                      uint iterator, int) const override;
+                       uint iterator, TPOIFilter filter) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                       uint iterator, int) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#endif
+
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                          uint iterator, int) const override;
+                           uint iterator, TPOIFilter filter) const override;
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                       uint iterator, int) const override;
+                        uint iterator, TPOIFilter filter) const override;
   rstl::ownership_transfer< IAnimReader > VClone() const override;
 
   // CAnimTreeNode
@@ -52,6 +57,9 @@ private:
   CSequenceFundamentals mFundamentals;
   CCharAnimTime mCurTime;
 };
-CHECK_CHILD_SIZEOF(CAnimTreeSequence, CAnimTreeSingleChild, RSTL_PRIME1 ? 0x84 : (RSTL_VERSION >= RSTL_R32J ? 0x78 : 0x8c))
+CHECK_CHILD_SIZEOF(CAnimTreeSequence, CAnimTreeSingleChild,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0xc0
+                   : RSTL_PRIME1                   ? 0x84
+                                                   : (RSTL_VERSION >= RSTL_R32J ? 0x78 : 0x8c))
 
 #endif // _CANIMTREESEQUENCE

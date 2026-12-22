@@ -1,18 +1,23 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CAnimSourceReader.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Math/CloseEnough.hpp"
+#endif
 
 CAnimSourceReader::CAnimSourceReader(const TSubAnimTypeToken< CAnimSource >& source,
                                      const CCharAnimTime& time
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-                                     , const CAnimPOIData* poiData
+                                     ,
+                                     const CAnimPOIData* poiData
 #endif
                                      )
-: CAnimSourceReaderBase(rs_new CAnimSourceInfo(source)
+: CAnimSourceReaderBase(rs_new_line(31) CAnimSourceInfo(source)
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-                        , poiData
+                            ,
+                        poiData
 #endif
                         )
 , mSource(source)
@@ -27,9 +32,16 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
   if (previousTime == duration) {
     mCurTime = CCharAnimTime::ZeroFlat();
     mPassedBoolCount = 0;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     mPassedIntCount = 0;
+#endif
     mPassedParticleCount = 0;
     mPassedSoundCount = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mPassedAssetSoundCount = 0;
+    mPassedAssetCount = 0;
+#endif
+
     return SAdvancementResults(dt, CAdvancementDeltas(
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
@@ -37,7 +49,6 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
             , CQuaternion::NoRotation()
 #endif
             ));
-
   }
   if (dt.EqualsZero()) {
     return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas(
@@ -56,6 +67,11 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
     remainingTime = mCurTime - duration;
     mCurTime = duration;
   }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  if (close_enough(mCurTime.GetSeconds(), duration.GetSeconds())) {
+    mCurTime = duration;
+  }
+#endif
 #if RSTL_PRIME1
   if (mSource->HasPOIData())
 #endif
@@ -126,6 +142,17 @@ void CAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
                                              const CCharAnimTime& time) const {
   mSource->GetJointData_Linear(layout, data, time);
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader* CAnimSourceReader::VGetVisibilityDataAtCurrentTime() const {
+  return mSource->GetVisibilityDataAtTime(mCurTime);
+}
+
+const CVisibilityAnimationDataReader*
+CAnimSourceReader::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return mSource->GetVisibilityDataAtTime(time);
+}
+#endif
 
 void CAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
                                              CJointData_LinearStorage& data) const {
@@ -134,14 +161,33 @@ void CAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
 #endif
 
 rstl::ownership_transfer< IAnimReader > CAnimSourceReader::VClone() const {
-  return rstl::ownership_transfer< IAnimReader >(rs_new CAnimSourceReader(
-      mSource
+  return rstl::ownership_transfer< IAnimReader >(
+      rs_new_line(212) CAnimSourceReader(mSource
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-      , mPOIData
+                                         ,
+                                         mPOIData
 #endif
-      , mCurTime, mSteadyStateInfo, mPassedBoolCount, mPassedIntCount, mPassedParticleCount,
-      mPassedSoundCount, mBoolStates, mInt32States, mParticleStates));
+                                         ,
+                                         mCurTime, mSteadyStateInfo, mPassedBoolCount
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                         ,
+                                         mPassedIntCount
+#endif
+                                         ,
+                                         mPassedParticleCount, mPassedSoundCount
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                         ,
+                                         mPassedAssetSoundCount, mPassedAssetCount
+#endif
+                                         ,
+                                         mBoolStates
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                         ,
+                                         mInt32States
+#endif
+                                         ,
+                                         mParticleStates));
 }
 
 SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
@@ -205,6 +251,9 @@ void CAnimSourceReader::VSetPhase(float phase) {
   mCurTime = CCharAnimTime(
       phase * mSource->GetSteadyStateAnimInfo(mCurTime).GetDuration().GetSeconds());
   if (mSource->HasPOIData())
+#elif RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CSteadyStateAnimInfo& steadyStateInfo = mSource->GetSteadyStateAnimInfo(mCurTime);
+  mCurTime = CCharAnimTime(phase * steadyStateInfo.GetDuration().GetSeconds());
 #else
   const CCharAnimTime duration = mSource->GetSteadyStateAnimInfo(mCurTime).GetDuration();
   mCurTime = CCharAnimTime(phase * duration.GetSeconds());
@@ -213,9 +262,15 @@ void CAnimSourceReader::VSetPhase(float phase) {
     UpdatePOIStates();
     if (!mCurTime.GreaterThanZero()) {
       mPassedBoolCount = 0;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       mPassedIntCount = 0;
+#endif
       mPassedParticleCount = 0;
       mPassedSoundCount = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      mPassedAssetSoundCount = 0;
+      mPassedAssetCount = 0;
+#endif
     }
   }
 }

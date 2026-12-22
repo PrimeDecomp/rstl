@@ -30,7 +30,11 @@ public:
   const rstl::rc_ptr< CAnimTreeNode >& GetAnimationTree() const { return mAnim; }
   rstl::ncrc_ptr< CAnimTreeNode >& AnimationTree() { return mAnim; }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  float GetWeight() const { return mCurWeight; }
+#else
   float GetWeight() const { return mTargetWeight; }
+#endif
   void SetWeight(float weight);
 
   EPlaybackPhase GetFadingMode() const { return mPhase; }
@@ -54,6 +58,8 @@ private:
   EPlaybackPhase mPhase;
   bool mNeedsFadeOut;
 };
-CHECK_SIZEOF(CAdditiveAnimPlayback, RSTL_PRIME1 ? 0x24 : 0x28)
+CHECK_SIZEOF(CAdditiveAnimPlayback, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x28
+                                    : RSTL_PRIME1                   ? 0x24
+                                                                    : 0x28)
 
 #endif // _CADDITIVEANIMPLAYBACK

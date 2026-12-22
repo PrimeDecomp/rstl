@@ -6,11 +6,17 @@
 #include "Kyoto/Animation/CAnimTreeDoubleChild.hpp"
 
 class CAnimTreeTweenBase : public CAnimTreeDoubleChild {
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   static s32 sAdvancementDepth;
+#endif
 
 public:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  enum { kBlendRoot_Offset = 1, kBlendRoot_Rotation = 2 };
+#else
   static const int kBlendRoot_Offset;
   static const int kBlendRoot_Rotation;
+#endif
   CAnimTreeTweenBase(const bool characterSpaceBlend, const rstl::ncrc_ptr< CAnimTreeNode >& a,
                      const rstl::ncrc_ptr< CAnimTreeNode >& b, int flags, const rstl::string& name);
 
@@ -27,6 +33,11 @@ public:
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
 #endif
 
@@ -86,6 +97,9 @@ private:
                     rstl::optional_object< CCharAnimTime > time) const;
   void BlendSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
                             rstl::optional_object< CCharAnimTime > time) const;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  static s32 sAdvancementDepth;
+#endif
 };
 CHECK_CHILD_SIZEOF(CAnimTreeTweenBase, CAnimTreeDoubleChild, 0x8)
 
