@@ -1,14 +1,18 @@
+#include "rstl/RstlVersions.h"
+
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CPoseAsTransforms.hpp"
+#endif
 #include "Kyoto/Animation/CPoseAsTransforms_Linear.hpp"
 #include "Kyoto/Animation/CVirtualBone.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
-#include "rstl/RstlVersions.h"
 
 #include "Kyoto/Basics/CBasics.hpp"
 #include "dolphin/mtx.h"
 
 #include "rstl/math.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "string.h"
 
 static rstl::reserved_vector< SSkinWeighting, 3 > StreamInSkinWeighting(CInputStream& in) {
@@ -202,6 +206,60 @@ void Transform2FromMatrixData(CTransform4f* xf, const CMatrix3f* rot, const CVec
 }
 #endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+void CVirtualBone::BuildFinalPosMatrix(const CPoseAsTransforms_Linear& pose,
+                                       CTransform4f& out) const {
+  switch (mWeights.size()) {
+  case 1: {
+    const CSegId id = mWeights[0].mId;
+    const CMatrix3f& rotation = pose.GetTransformMinusOffset(id);
+    const CVector3f& offset = pose.GetSkinningOffset(id);
+    TransformFromMatrixDelta(&out, &rotation, &offset);
+    break;
+  }
+  case 2: {
+    const CSegId& id0 = mWeights[0].mId;
+    const float weight0 = mWeights[0].mWeight;
+    const CSegId& id1 = mWeights[1].mId;
+    const float weight1 = mWeights[1].mWeight;
+    const CMatrix3f& rotation0 = pose.GetTransformMinusOffset(id0);
+    const CMatrix3f& rotation1 = pose.GetTransformMinusOffset(id1);
+    const CVector3f& offset0 = pose.GetSkinningOffset(id0);
+    const CVector3f& offset1 = pose.GetSkinningOffset(id1);
+    Transform2FromMatrixData(&out, &rotation0, &offset0, weight0, &rotation1, &offset1, weight1);
+    break;
+  }
+  case 3: {
+    const CSegId& id0 = mWeights[0].mId;
+    const float weight0 = mWeights[0].mWeight;
+    const CSegId& id1 = mWeights[1].mId;
+    const float weight1 = mWeights[1].mWeight;
+    const CSegId& id2 = mWeights[2].mId;
+    const float weight2 = mWeights[2].mWeight;
+    const CMatrix3f& rotation0 = pose.GetTransformMinusOffset(id0);
+    const CMatrix3f& rotation1 = pose.GetTransformMinusOffset(id1);
+    const CVector3f& offset0 = pose.GetSkinningOffset(id0);
+    const CVector3f& offset1 = pose.GetSkinningOffset(id1);
+    CMatrix3f rotation(rotation0, weight0, rotation1, weight1);
+    CVector3f offset = weight0 * offset0 + weight1 * offset1;
+    rotation.AddScaledMatrix(pose.GetTransformMinusOffset(id2), weight2);
+    offset += weight2 * pose.GetSkinningOffset(id2);
+    out = CTransform4f(rotation, offset);
+    break;
+  }
+  default:
+    RS_VERIFY_THROW(244, false, false, "Huh?  This is impossible");
+    RS_VERIFY_THROW(249, false, false, "Huh?  This is impossible");
+    out = CTransform4f::Identity();
+    break;
+  }
+}
+
+void CVirtualBone::BuildAccumulatedTransform(const CPoseAsTransforms_Linear& pose,
+                                             CTransform4f& out) const {
+  BuildFinalPosMatrix(pose, out);
+}
+#else
 void CVirtualBone::BuildFinalPosMatrix(
 #if RSTL_PRIME1
     const CPoseAsTransforms& pose,
@@ -289,6 +347,7 @@ void CVirtualBone::BuildAccumulatedTransform(
   mRotation = pose.GetRotation(mWeights[0].mId);
 #endif
 }
+#endif
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -599,6 +658,20 @@ static inline void CopyRow(float* dst, const float* src) {
 
 void CVirtualBone::BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
                                          bool uniformScale) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  PSMTXConcat(CGraphics::GetGXModelView().GetCStyleMatrix(), xf.GetCStyleMatrix(), out.mPosition);
+  if (uniformScale) {
+    CopyRow(out.mNormal[0], out.mPosition[0]);
+    CopyRow(out.mNormal[1], out.mPosition[1]);
+    CopyRow(out.mNormal[2], out.mPosition[2]);
+  } else {
+    Mtx inverseTranspose;
+    PSMTXInvXpose(out.mPosition, inverseTranspose);
+    CopyRow(out.mNormal[0], inverseTranspose[0]);
+    CopyRow(out.mNormal[1], inverseTranspose[1]);
+    CopyRow(out.mNormal[2], inverseTranspose[2]);
+  }
+#else
   SSkinningMatrices* const matrices = &out;
   PSMTXConcat(CGraphics::GetGXModelView().GetCStyleMatrix(), xf.GetCStyleMatrix(), matrices->mPosition);
   if (uniformScale) {
@@ -612,6 +685,7 @@ void CVirtualBone::BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatric
     CopyRow(matrices->mNormal[1], inverseTranspose[1]);
     CopyRow(matrices->mNormal[2], inverseTranspose[2]);
   }
+#endif
 }
 #endif
 

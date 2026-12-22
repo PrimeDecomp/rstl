@@ -23,7 +23,9 @@
 typedef rstl::vector< uchar, rstl::aligned_allocator > TCardFileBuffer;
 #endif
 
+#if !RSTL_KYOTO_CARD_SYNC_IO
 typedef rstl::vector< char, rstl::aligned_allocator > TCardWorkArea;
+#endif
 
 class CTexture;
 
@@ -72,7 +74,9 @@ CHECK_SIZEOF(CardStat, 0x6C);
 
 class CMemoryCardSys {
 public:
-  enum EMemoryCardPort { kCS_SlotA, kCS_SlotB };
+  enum EMemoryCardPort { kCardPort_Invalid = -1, kCS_SlotA, kCS_SlotB };
+
+  static const int kSupportedSectorSize = 0x2000;
 
 #if RSTL_VERSION == RSTL_GM8EAB_00
   struct CCardFileInfo {
@@ -96,19 +100,19 @@ public:
     };
 
     enum EStatus {
-      kS_Standby,
-      kS_Transferring,
-      kS_Done,
-      kS_ReadingFirstBlock,
-      kS_ReadingSecondBlock,
-      kS_WritingHeader,
-      kS_WritingBlock,
-      kS_WritingBothBlocks,
-      kS_SettingStatus
+      kState_Standby,
+      kState_Transferring,
+      kState_Done,
+      kState_ReadingFirstBlock,
+      kState_ReadingData1,
+      kState_WritingHeader,
+      kState_WritingBlock,
+      kState_WritingBothBlocks,
+      kState_WritingStatus
     };
 
     struct SSaveBlock {
-      uint mSequence;
+      int mSequence;
       bool mCorrupted;
       rstl::vector< uchar, rstl::aligned_allocator > mData;
 
@@ -116,15 +120,17 @@ public:
       void Check();
     };
 
+    enum { kHeaderSize = 8 };
+
 #if RSTL_CARD_SAVE_BLOCKS
     typedef rstl::vector< uchar > TCardFileBuffer;
 
     int mBlockCount;
-    int mBlockSize;
+    int mAlignedUserDataSize;
     int mWriteBlock;
-    uint mSequence;
+    int mSequence;
 #endif
-    EStatus mStatus;
+    EStatus mState;
 #if RSTL_CARD_SAVE_BLOCKS
     bool mWriteBothBlocks;
 #endif
@@ -140,7 +146,7 @@ public:
     rstl::reserved_vector< SSaveBlock, 2 > mSaveBlocks;
 #endif
     rstl::vector< uchar > mSaveBuffer;
-    TCardFileBuffer mCardBuffer;
+    TCardFileBuffer mUserDataWrite;
 
   public:
     CCardFileInfo(EMemoryCardPort port, const rstl::string& name);
@@ -153,6 +159,7 @@ public:
 
     ECardResult Open();
     ECardResult CreateFile();
+    ECardResult CreateFileSync(); // Guessed name
     ECardResult CloseFile();
     ECardResult StartRead();
     ECardResult TryFileRead();
@@ -160,6 +167,7 @@ public:
     ECardResult FinishRead();
     ECardResult CheckHeader();
     ECardResult WriteFile();
+    ECardResult WriteFileSync(); // Guessed name
     ECardResult WriteBlock(int index);
     ECardResult PumpCardTransfer();
     ECardResult GetStatus(CardStat& stat);
@@ -174,9 +182,9 @@ public:
     void WriteBannerData(COutputStream& out) RSTL_ECHOES_CONST;
     void WriteIconData(COutputStream& out) RSTL_ECHOES_CONST;
 
-    bool IsRepairingHeader() const { return mStatus == kS_Done; }
+    bool IsRepairingHeader() const { return mState == kState_Done; }
     rstl::vector< uchar >& SaveBuffer() { return mSaveBuffer; }
-    TCardFileBuffer& CardBuffer() { return mCardBuffer; }
+    TCardFileBuffer& CardBuffer() { return mUserDataWrite; }
     CMemoryStreamOut BeginMemoryOut(uint sz);
   };
 #endif
@@ -206,15 +214,21 @@ public:
   static ECardResult CheckCard(EMemoryCardPort port);
   static ECardResult GetStatus(EMemoryCardPort port, int fileNo, CardStat& statOut);
   static ECardResult SetStatus(EMemoryCardPort port, int fileNo, const CardStat& stat);
+  // Guessed name
+  static ECardResult SetStatusSync(EMemoryCardPort port, int fileNo, const CardStat& stat);
   static ECardResult DeleteFile(EMemoryCardPort port, const rstl::string& name);
   static ECardResult FastDeleteFile(EMemoryCardPort port, int fileNo);
   static ECardResult FormatCard(EMemoryCardPort port);
+  static ECardResult FormatCardSync(EMemoryCardPort port); // Guessed name
 
   static ProbeResults IsMemoryCardInserted(EMemoryCardPort);
   static ECardResult GetSerialNo(EMemoryCardPort port, long long& serialOut);
   static ECardResult UnmountCard(EMemoryCardPort);
   static ECardResult Rename(EMemoryCardPort, const rstl::string&, const rstl::string&);
   static ECardResult GetNumFreeBytes(EMemoryCardPort port, uint& freeBytes, uint& freeFiles);
+#if RSTL_KYOTO_CARD_SYNC_IO
+  typedef rstl::vector< char, rstl::aligned_allocator > TCardWorkArea;
+#endif
   static TCardWorkArea& WorkAreaVector(EMemoryCardPort port);
   static char* AllocCardWorkArea(EMemoryCardPort port);
   static void FreeCardWorkArea(EMemoryCardPort port);
@@ -231,7 +245,10 @@ private:
 };
 
 #if RSTL_VERSION != RSTL_GM8EAB_00
-NESTED_CHECK_SIZEOF(CMemoryCardSys, CCardFileInfo, RSTL_CARD_SAVE_BLOCKS ? 0x16c : 0x114)
+NESTED_CHECK_SIZEOF(CMemoryCardSys, CCardFileInfo,
+                    RSTL_CORRUPTION         ? 0x190
+                    : RSTL_CARD_SAVE_BLOCKS ? 0x16c
+                                            : 0x114)
 
 #if !RSTL_CARD_SAVE_BLOCKS
 inline CMemoryCardSys::CCardFileInfo::~CCardFileInfo() {}
@@ -245,6 +262,7 @@ inline CMemoryStreamOut CMemoryCardSys::CCardFileInfo::BeginMemoryOut(uint sz) {
 #endif
 #endif // RSTL_VERSION != RSTL_GM8EAB_00
 
+#if !RSTL_KYOTO_CARD_SYNC_IO
 struct SMemoryCardFileInfo {
   CARDFileInfo mFileInfo;
   rstl::string mName;
@@ -269,6 +287,7 @@ struct SMemoryCardFileInfo {
   ECardResult GetSaveDataOffset(uint& offOut);
 };
 CHECK_SIZEOF(SMemoryCardFileInfo, 0x44);
+#endif
 
 extern CMemoryCardSys* gpMemoryCardSys;
 

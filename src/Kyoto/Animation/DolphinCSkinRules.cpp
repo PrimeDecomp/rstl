@@ -1,13 +1,16 @@
+#include "rstl/RstlVersions.h"
+
 #include "Kyoto/Animation/CSkinRules.hpp"
 
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CPoseAsTransforms.hpp"
+#endif
 #include "Kyoto/Animation/CPoseAsTransforms_Linear.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/Graphics/CModel.hpp"
 #include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Platform.h"
-#include "rstl/RstlVersions.h"
 
 #include "dolphin/gx.h"
 #include "dolphin/os/OSCache.h"
@@ -20,6 +23,36 @@ namespace {
 constexpr borealis::Log Log{"CSkinRules"};
 } // namespace
 #endif
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CSkinRules::ReadHeader(CInputStream& in) {
+  const uint header = in.ReadInt32();
+  // clang-format off
+  RS_VERIFY_THROW(62, header =='SKIN', false, "Reading invalid skin rules file!");
+  // clang-format on
+  return in.ReadInt32();
+}
+
+CSkinRules::CSkinRules(CInputStream& in)
+: mVersion(ReadHeader(in))
+, mBones(in)
+, mMatrixIndices(in)
+, mUnsortedBoneIndices(in)
+, mSortedBoneIndices(in)
+, mVertexCount(in.ReadInt32())
+, mVertexToBone(nullptr) {
+  if (mVertexCount > 0) {
+    mVertexToBone = rs_new_line(80) uchar[mVertexCount];
+    in.Get(mVertexToBone.get(), mVertexCount);
+  }
+  RS_VERIFY_THROW(84, mBones.size() < SkinRules::kMaximumBones, false,
+                  CBasics::Stringize("Too many bones!  Has %d, max %d", mBones.size(),
+                                     SkinRules::kMaximumBones));
+  CModel::AddToTotal(sizeof(CSkinRules) + mBones.size() * sizeof(CVirtualBone));
+}
+#else
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -56,10 +89,63 @@ CSkinRules::CSkinRules(CInputStream& in)
 #endif
   CModel::AddToTotal(mVirtualBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
 }
+#endif
 
 CSkinRules::~CSkinRules() {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CModel::RemoveFromTotal(sizeof(CSkinRules) + mBones.size() * sizeof(CVirtualBone));
+#else
   CModel::RemoveFromTotal(mVirtualBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
+#endif
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose, CTransform4f* out,
+                                            int count, const uchar* boneIndices) const {
+  const int boneCount = mBones.size();
+  if (count == boneCount) {
+    for (int i = 0; i < boneCount; ++i) {
+      const CVirtualBone& bone = mBones[i];
+      bone.BuildAccumulatedTransform(pose, out[i]);
+    }
+  } else {
+    for (int i = 0; i < count; ++i) {
+      mBones[boneIndices[i]].BuildAccumulatedTransform(pose, out[i]);
+    }
+  }
+}
+
+CFactoryFnReturn FSkinRulesFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
+                                   int size, const CVParamTransfer& params) {
+  CMemoryInStream in(buffer.get(), size);
+  return rs_new_line(143) CSkinRules(in);
+}
+
+void CSkinRules::LoadMatrixBank(int bank, const uchar* remap) const {
+  int start = bank * 10;
+  const int end = start + 10 > mMatrixIndices.size() ? mMatrixIndices.size() : start + 10;
+  CGX::Flush();
+  for (int i = start; i < end; ++i) {
+    int index = mMatrixIndices[i];
+    if (index != -1) {
+      if (remap != nullptr) {
+        index = remap[index];
+      }
+      CGX::LoadPosMtxIndx(index, (i - start) * 3);
+    }
+  }
+  for (int i = start; i < end; ++i) {
+    int index = mMatrixIndices[i];
+    if (index != -1) {
+      if (remap != nullptr) {
+        index = remap[index];
+      }
+      CGX::LoadNrmMtxIndx3x3(index, (i - start) * 3);
+    }
+  }
+  CGX::Flush();
+}
+#else
 
 #if RSTL_PRIME1
 void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms& pose,
@@ -300,4 +386,5 @@ void CSkinRules::LoadMatrixBank(int bank) const {
     }
   }
 }
+#endif
 #endif

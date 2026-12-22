@@ -5,6 +5,19 @@
 
 #include "Kyoto/Animation/CMetaTransFactory.hpp"
 #include "Kyoto/Animation/IMetaTrans.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CTransition::CTransition(CInputStream& in)
+: mVersion(in.Get< uchar >())
+, mFromAnim(in.Get< CAssetId >())
+, mToAnim(in.Get< CAssetId >())
+, mMetaTrans(CMetaTransFactory::CreateMetaTrans(in)) {}
+
+const rstl::rc_ptr< IMetaTrans >& CTransition::GetMetaTrans() const { return mMetaTrans; }
+
+const CAssetId& CTransition::GetFromAnimId() const { return mFromAnim; }
+
+const CAssetId& CTransition::GetToAnimId() const { return mToAnim; }
+#else
 
 CTransition::CTransition(CInputStream& in)
 : mId(in.Get< uint >())
@@ -16,4 +29,4 @@ CTransition::CTransition(CInputStream& in)
 , mAnimPair(in)
 #endif
 , mTrans(CMetaTransFactory::CreateMetaTrans(in)) {}
-
+#endif

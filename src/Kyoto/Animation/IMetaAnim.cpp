@@ -55,6 +55,16 @@ void IMetaAnim::PutTo(COutputStream& out) const {
   out.WriteInt32(GetType());
   WriteAnimData(out);
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimReader&) {
+  if (ind.IsTime()) {
+    return ind.GetTime();
+  }
+
+  return CCharAnimTime::ZeroFlat();
+}
+#else
 
 CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimReader& anim) {
   if (ind.IsTime()) {
@@ -86,6 +96,7 @@ CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimRea
   }
   return CCharAnimTime::ZeroFlat();
 }
+#endif
 
 void IMetaAnim::AdvanceAnim(IAnimReader& anim, const CCharAnimTime& dt) {
   CCharAnimTime remaining = dt;
