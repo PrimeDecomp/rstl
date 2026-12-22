@@ -660,13 +660,13 @@ public:
 #endif
 
   // These streams write directly to the write-gather pipe on console.
-  static inline void Position3f32Fifo(f32 x, f32 y, f32 z) {
+  static inline void Position3f32Fifo(const volatile f32& x, f32 y, f32 z) {
 #ifdef TARGET_PC
     Position3f32(x, y, z);
 #else
-    WriteFifo(x);
-    WriteFifo(y);
-    WriteFifo(z);
+    GXWGFifo.f32 = x;
+    GXWGFifo.f32 = y;
+    GXWGFifo.f32 = z;
 #endif
   }
   static inline void PositionXZ(const f32* position) {
