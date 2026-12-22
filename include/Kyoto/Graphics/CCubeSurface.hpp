@@ -46,6 +46,9 @@ public:
   const CUnitVector3f& GetNormalHint() const { return mData->mNormal; }
   uint GetMaterialIndex() const { return mData->mMaterialIndex; }
   CAABox GetBounds() const;
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  uchar GetDrawMaskBitIndex() const; // Guessed name
+#endif
   CCubeModel* GetParent() const { return mData->mParent; }
 #if !RSTL_PRIME1
   short GetMatrixBank() const { return mData->mMatrixBank; } // Guessed name.
