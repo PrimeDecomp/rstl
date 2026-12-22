@@ -13,6 +13,7 @@
 
 class CCharLayoutInfo;
 class CJointData_LinearStorage;
+class CPoseAsQuaternions;
 
 class CPoseAsTransforms_Linear {
 public:
@@ -27,6 +28,7 @@ public:
   };
 
   CPoseAsTransforms_Linear(int count, int withScale, int withOffsets);
+  explicit CPoseAsTransforms_Linear(const CPoseAsQuaternions& pose);
 
   void AllocateScale();
   void SetUniformScale(bool uniform) { mUniformScale = uniform; } // Guessed name.
