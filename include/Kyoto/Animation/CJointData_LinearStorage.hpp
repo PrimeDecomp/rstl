@@ -8,6 +8,7 @@
 #include "Kyoto/Math/CVector3f.hpp"
 
 class CCharLayoutInfo;
+class CJointPoseCursor;
 
 // Guessed name. A strided cursor into the joint pose arrays.
 union UJointCursor {
@@ -82,6 +83,8 @@ public:
   void ResetScales(); // Guessed name.
 
 private:
+  friend class CJointPoseCursor;
+
   // Guessed name; may change the selected allocation policy on pool exhaustion.
   static void* Allocate(int count, EAllocateFrom requested, EAllocateFrom& selected);
 
@@ -97,5 +100,40 @@ private:
   int mStride;
 };
 CHECK_SIZEOF(CJointData_LinearStorage, 0x20)
+
+// Guessed names. Walks the joint pose arrays, which share one stride.
+class CJointPoseCursor {
+public:
+  explicit CJointPoseCursor(const CJointData_LinearStorage& data)
+  : mData(data)
+  , mRotations(data.GetRotations())
+  , mTranslations(data.GetTranslations())
+  , mScales(data.GetScales())
+  , mStride(data.mStride) {}
+
+  const CQuaternion& GetRotation() const {
+    return *reinterpret_cast< const CQuaternion* >(mRotations);
+  }
+  const CVector3f& GetTranslation() const {
+    return *reinterpret_cast< const CVector3f* >(mTranslations);
+  }
+  const CVector3f& GetScale() const { return *reinterpret_cast< const CVector3f* >(mScales); }
+
+  // Reads the scale of any joint, wherever the cursor is.
+  const CVector3f& GetJointScale(int index) const {
+    return *reinterpret_cast< const CVector3f* >(mData.GetScales() + mStride * index);
+  }
+
+  void NextRotation() { mRotations += mStride; }
+  void NextTranslation() { mTranslations += mStride; }
+  void NextScale() { mScales += mStride; }
+
+private:
+  const CJointData_LinearStorage& mData;
+  const uchar* mRotations;
+  const uchar* mTranslations;
+  const uchar* mScales;
+  int mStride;
+};
 
 #endif // _CJOINTDATA_LINEARSTORAGE

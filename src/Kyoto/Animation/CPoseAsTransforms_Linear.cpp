@@ -2,6 +2,7 @@
 
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
+#include "Kyoto/Animation/CPoseAsQuaternions.hpp"
 #include "Kyoto/Math/CQuaternion.hpp"
 
 static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayoutInfo& layout,
@@ -14,6 +15,27 @@ CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(int count, int withScale, int
 , x30_(withOffsets == 1 ? count : 0, CVector3f::Zero())
 , mCacheValid(false)
 , mUniformScale(0) {}
+
+CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(const CPoseAsQuaternions& pose)
+: mElements(pose.GetNumSegments(),
+            CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero()))
+, mScales(pose.HasScales() ? pose.GetNumSegments() : 0, CVector3f::One())
+, mUnscaledRotations(pose.HasScales() ? pose.GetNumSegments() : 0, CMatrix3f::Identity())
+, mCacheValid(false) {
+  const int count = mElements.size();
+  for (int i = 0; i < count; ++i) {
+    const CSegId seg(i);
+    if (pose.HasScales()) {
+      mElements[i].mRotation = pose.GetTransformMinusOffset(seg);
+      mElements[i].mOffset = pose.GetOffset(seg);
+      mUnscaledRotations[i] = pose.GetRotation(seg).BuildTransform();
+      mScales[i] = pose.GetScale(seg);
+    } else {
+      mElements[i].mRotation = pose.GetRotation(seg).BuildTransform();
+      mElements[i].mOffset = pose.GetOffset(seg);
+    }
+  }
+}
 
 const CMatrix3f& CPoseAsTransforms_Linear::GetTransformMinusOffset(const CSegId& seg) const {
   return mElements[seg.val()].mRotation;
@@ -41,15 +63,11 @@ CTransform4f CPoseAsTransforms_Linear::GetTransform(const CSegId& seg) {
 void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
   mCacheValid = false;
-  const uchar* translations = data.GetTranslations();
-  const CQuaternion* rotations = &data.Rotation(0);
-  const CVector3f* scales = &data.Scale(0);
-  int stride = data.GetStride();
+  CJointPoseCursor joint(data);
 
-  const CSegId* parent;
   if (mScales.size() != 0) {
+    rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
     rstl::vector< CElementType >::iterator elem = mElements.begin();
-    parent = layout.GetLinearParents().data();
     rstl::vector< CMatrix3f >::iterator unscaled = mUnscaledRotations.begin();
     rstl::vector< CVector3f >::iterator scale = mScales.begin();
 
@@ -58,70 +76,56 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     *unscaled = CMatrix3f::Identity();
     *scale++ = CVector3f::One();
 
-    const uchar* scaleBase = data.GetScales();
     ++parent;
-    long i = 1;
-    const long count = mElements.size();
-    translations += stride;
-    rotations = reinterpret_cast< const CQuaternion* >(
-        reinterpret_cast< const uchar* >(rotations) + stride);
-    ++unscaled;
     ++elem;
-    scales = reinterpret_cast< const CVector3f* >(
-        reinterpret_cast< const uchar* >(scales) + stride);
+    ++unscaled;
+    joint.NextRotation();
+    joint.NextTranslation();
+    joint.NextScale();
 
-    for (; i < count; ++i) {
+    const long count = mElements.size();
+    for (int i = 1; i < count; ++i) {
       const int parentId = parent->val();
       const CElementType& parentElem = mElements[parentId];
       const CMatrix3f& parentRotation = mUnscaledRotations[parentId];
-      *scale = *scales;
-      *unscaled =
-          parentRotation * rotations->BuildTransform();
+      *scale = joint.GetScale();
+      *unscaled = parentRotation * joint.GetRotation().BuildTransform();
       elem->mRotation = *unscaled * CMatrix3f::Scale(scale->GetX(), scale->GetY(), scale->GetZ());
-      const CVector3f& localOffset = *reinterpret_cast< const CVector3f* >(translations);
-      elem->mLocalOffset = localOffset;
-      const CVector3f& parentScale =
-          *reinterpret_cast< const CVector3f* >(scaleBase + stride * parentId);
+      elem->mLocalOffset = joint.GetTranslation();
       elem->mOffset = parentElem.mOffset +
-                      parentRotation *
-                          CVector3f::ByElementMultiply(
-                              elem->mLocalOffset,
-                              parentScale);
+                      parentRotation * CVector3f::ByElementMultiply(elem->mLocalOffset,
+                                                                    joint.GetJointScale(parentId));
 
-      rotations = reinterpret_cast< const CQuaternion* >(
-        reinterpret_cast< const uchar* >(rotations) + stride);
-      translations += stride;
-      scales = reinterpret_cast< const CVector3f* >(
-        reinterpret_cast< const uchar* >(scales) + stride);
+      joint.NextRotation();
+      joint.NextTranslation();
+      joint.NextScale();
       ++parent;
       ++unscaled;
       ++scale;
       ++elem;
     }
   } else {
-    CElementType* elem = mElements.data();
-    parent = layout.GetLinearParents().data();
+    const CSegId* parent = layout.GetLinearParents().data();
+    CElementType* const elements = mElements.data();
+    CElementType* elem = elements;
 
     elem->mRotation = CMatrix3f::Identity();
     elem->mOffset = CVector3f::Zero();
-    translations += stride;
-    rotations = reinterpret_cast< const CQuaternion* >(
-        reinterpret_cast< const uchar* >(rotations) + stride);
-    const long count = mElements.size();
-    long i = 1;
-    ++elem;
-    parent = rstl::advance_iterator(parent, 1);
 
-    for (; i < count; ++i) {
+    joint.NextRotation();
+    joint.NextTranslation();
+    ++parent;
+    ++elem;
+
+    const long count = mElements.size();
+    for (int i = 1; i < count; ++i) {
       const CElementType& parentElem = mElements[parent->val()];
-      elem->mRotation = parentElem.mRotation *
-                        rotations->BuildTransform();
-      elem->mLocalOffset = *reinterpret_cast< const CVector3f* >(translations);
+      elem->mRotation = parentElem.mRotation * joint.GetRotation().BuildTransform();
+      elem->mLocalOffset = joint.GetTranslation();
       elem->mOffset = parentElem.mOffset + parentElem.mRotation * elem->mLocalOffset;
 
-      rotations = reinterpret_cast< const CQuaternion* >(
-        reinterpret_cast< const uchar* >(rotations) + stride);
-      translations += stride;
+      joint.NextRotation();
+      joint.NextTranslation();
       ++parent;
       ++elem;
     }
