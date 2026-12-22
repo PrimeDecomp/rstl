@@ -15,12 +15,7 @@ CCharAnimTime CAnimTreeAnimReaderContainer::VGetTimeRemaining() const {
 }
 
 CSteadyStateAnimInfo CAnimTreeAnimReaderContainer::VGetSteadyStateAnimInfo() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   return mReader->GetSteadyStateAnimInfo();
-#else
-  return mReader->VGetSteadyStateAnimInfo();
-#endif
 }
 
 bool CAnimTreeAnimReaderContainer::VHasOffset(const CSegId& seg) const {
@@ -50,6 +45,13 @@ CQuaternion CAnimTreeAnimReaderContainer::VGetRotation(const CSegId& seg) const 
 #endif
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeAnimReaderContainer::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
+                                                   uint capacity, uint iterator,
+                                                   const CSegIdMaskMap& mask) const {
+  return mReader->GetBoolPOIList(time, listOut, capacity, iterator, mask);
+}
+#else
 uint CAnimTreeAnimReaderContainer::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                                    uint capacity, uint iterator,
                                                    int additive) const {
@@ -61,13 +63,54 @@ uint CAnimTreeAnimReaderContainer::VGetInt32POIList(const CCharAnimTime& time,
                                                     uint iterator, int additive) const {
   return mReader->GetInt32POIList(time, listOut, capacity, iterator, additive);
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeAnimReaderContainer::VGetParticlePOIList(const CCharAnimTime& time,
+                                                       CParticlePOINode* listOut, uint capacity,
+                                                       uint iterator,
+                                                       const CSegIdMaskMap& mask) const {
+  return mReader->GetParticlePOIList(time, listOut, capacity, iterator, mask);
+}
+#else
 uint CAnimTreeAnimReaderContainer::VGetParticlePOIList(const CCharAnimTime& time,
                                                        CParticlePOINode* listOut, uint capacity,
                                                        uint iterator, int additive) const {
   return mReader->GetParticlePOIList(time, listOut, capacity, iterator, additive);
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeAnimReaderContainer::VGetSoundPOIList(const CCharAnimTime& time,
+                                                    CSoundPOINode* listOut, uint capacity,
+                                                    uint iterator,
+                                                    const CSegIdMaskMap& mask) const {
+  return mReader->GetSoundPOIList(time, listOut, capacity, iterator, mask);
+}
+
+uint CAnimTreeAnimReaderContainer::VGetAssetSoundPOIList(const CCharAnimTime& time,
+                                                         CAssetSoundPOINode* listOut, uint capacity,
+                                                         uint iterator,
+                                                         const CSegIdMaskMap& mask) const {
+  return mReader->GetAssetSoundPOIList(time, listOut, capacity, iterator, mask);
+}
+
+uint CAnimTreeAnimReaderContainer::VGetAssetPOIList(const CCharAnimTime& time,
+                                                    CAssetPOINode* listOut, uint capacity,
+                                                    uint iterator,
+                                                    const CSegIdMaskMap& mask) const {
+  return mReader->GetAssetPOIList(time, listOut, capacity, iterator, mask);
+}
+
+bool CAnimTreeAnimReaderContainer::VGetBoolPOIState(uint nameHash) const {
+  return mReader->VGetBoolPOIState(nameHash);
+}
+
+CParticleData::EParentedMode
+CAnimTreeAnimReaderContainer::VGetParticlePOIState(uint nameHash) const {
+  return mReader->VGetParticlePOIState(nameHash);
+}
+#else
 uint CAnimTreeAnimReaderContainer::VGetSoundPOIList(const CCharAnimTime& time,
                                                     CSoundPOINode* listOut, uint capacity,
                                                     uint iterator, int additive) const {
@@ -121,6 +164,7 @@ CParticleData::EParentedMode CAnimTreeAnimReaderContainer::VGetParticlePOIState(
   return mReader->VGetParticlePOIState(name);
 #endif
 }
+#endif
 
 void CAnimTreeAnimReaderContainer::VGetSegStatementSet(const CSegIdList& list,
                                                        CSegStatementSet& setOut) const {
@@ -154,14 +198,34 @@ void CAnimTreeAnimReaderContainer::VGetJointData_Linear(const CCharLayoutInfo& l
                                                         CJointData_LinearStorage& data) const {
   mReader->VGetJointData_Linear(layout, data);
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader*
+CAnimTreeAnimReaderContainer::VGetVisibilityDataAtCurrentTime() const {
+  return mReader->GetVisibilityDataAtCurrentTime();
+}
+
+const CVisibilityAnimationDataReader*
+CAnimTreeAnimReaderContainer::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return mReader->GetVisibilityDataAtTime(time);
+}
+#endif
 #endif
 
 rstl::ownership_transfer< IAnimReader > CAnimTreeAnimReaderContainer::VClone() const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return rs_new_line(194) CAnimTreeAnimReaderContainer(mReader->Clone(), mPrimitive);
+#else
   return rs_new CAnimTreeAnimReaderContainer(mReader->Clone(), mName, mAnimDbIdx);
+#endif
 }
 
 CAnimTreeEffectiveContribution
 CAnimTreeAnimReaderContainer::VGetContributionOfHighestInfluence() const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return CAnimTreeEffectiveContribution(1.f, mPrimitive, mReader->GetSteadyStateAnimInfo(),
+                                        mReader->VGetTimeRemaining());
+#else
   return CAnimTreeEffectiveContribution(1.f, mName
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -170,6 +234,7 @@ CAnimTreeAnimReaderContainer::VGetContributionOfHighestInfluence() const {
                                         , mReader->VGetSteadyStateAnimInfo()
 #endif
                                         , mReader->GetTimeRemaining(), mAnimDbIdx);
+#endif
 }
 
 rstl::optional_object< rstl::ownership_transfer< IAnimReader > >

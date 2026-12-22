@@ -9,15 +9,18 @@
 #if !RSTL_PRIME1
 #include "math.h"
 #endif
+#include "Kyoto/Alloc/Assert.hpp"
 
 const float CAnimMathUtils::kInterpolationThreshold = 0.0001f;
 #if !RSTL_PRIME1
 bool CAnimMathUtils::sUseFastSlerp; // Guessed name.
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 
 // Guessed name; stands in for a stripped function that read quaternion lists.
 rstl::vector< CQuaternion > LoadQuaternions(CInputStream& in) {
   return rstl::vector< CQuaternion >(in);
 }
+#endif
 #endif
 
 CQuaternion CAnimMathUtils::Slerp(const CQuaternion& start, const CQuaternion& end, float t) {
@@ -35,6 +38,10 @@ CQuaternion CAnimMathUtils::Slerp(const CQuaternion& start, const CQuaternion& e
   if (dot > 0.95f) {
 #else
   if (dot < -0.9999999f) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    RS_VERIFY_FAILURE(39, "false", "false",
+                      "CAnimMathUtils::Slerp: Quaternions are nearly/exactly opposite.")
+#endif
     return t < 0.5f ? start : end;
   }
 

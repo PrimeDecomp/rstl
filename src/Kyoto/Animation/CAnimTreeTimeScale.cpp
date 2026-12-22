@@ -5,6 +5,10 @@
 #include "Kyoto/Animation/CInt32POINode.hpp"
 #include "Kyoto/Animation/CParticlePOINode.hpp"
 #include "Kyoto/Animation/CSoundPOINode.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CAssetPOINode.hpp"
+#include "Kyoto/Animation/CAssetSoundPOINode.hpp"
+#endif
 
 SAdvancementResults CAnimTreeTimeScale::VAdvanceView(const CCharAnimTime& dt) {
   if (dt.EqualsZero() && dt > CCharAnimTime::ZeroFlat()) {
@@ -61,7 +65,7 @@ CSteadyStateAnimInfo CAnimTreeTimeScale::VGetSteadyStateAnimInfo() const {
   CCharAnimTime originalDuration = info.GetDuration();
   if (mTargetAccelTime == CCharAnimTime::Infinity()) {
     const CCharAnimTime duration =
-        mTimeScale->FindUpperLimit(CCharAnimTime::ZeroFlat(), originalDuration);
+        mTimeScale->FindUpperLimit(CCharAnimTime::ZeroFlat(), info.GetDuration());
     return CSteadyStateAnimInfo(info.IsLooping(), duration, info.GetOffset());
   } else {
     CCharAnimTime time = mCurAccelTime.GreaterThanZero()
@@ -74,15 +78,16 @@ CSteadyStateAnimInfo CAnimTreeTimeScale::VGetSteadyStateAnimInfo() const {
 }
 
 rstl::ownership_transfer< IAnimReader > CAnimTreeTimeScale::VClone() const {
-  return rs_new CAnimTreeTimeScale(Cast(mChild->Clone()), mTimeScale->Clone(), mCurAccelTime,
-                                   mTargetAccelTime, mInitialTime, mName);
+  return rs_new_line(139) CAnimTreeTimeScale(Cast(mChild->Clone()), mTimeScale->Clone(),
+                                             mCurAccelTime, mTargetAccelTime, mInitialTime, mName);
 }
 
 rstl::rc_ptr< CAnimTreeNode > CAnimTreeTimeScale::VGetBestUnblendedChild() const {
   rstl::rc_ptr< CAnimTreeNode > child = mChild->GetBestUnblendedChild();
   if (child) {
-    return rs_new CAnimTreeTimeScale(Cast(child->Clone()), mTimeScale->Clone(), mCurAccelTime,
-                                     mTargetAccelTime, mInitialTime, mName);
+    return rs_new_line(154)
+        CAnimTreeTimeScale(Cast(child->Clone()), mTimeScale->Clone(), mCurAccelTime,
+                           mTargetAccelTime, mInitialTime, mName);
   }
   return child;
 }
@@ -90,13 +95,35 @@ rstl::rc_ptr< CAnimTreeNode > CAnimTreeTimeScale::VGetBestUnblendedChild() const
 CAnimTreeEffectiveContribution CAnimTreeTimeScale::VGetContributionOfHighestInfluence() const {
   CAnimTreeEffectiveContribution contribution = mChild->GetContributionOfHighestInfluence();
   float weight = contribution.GetContributionWeight();
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::string name = contribution.GetPrimitiveName();
+#endif
   CSteadyStateAnimInfo info = GetSteadyStateAnimInfo();
   CCharAnimTime time = GetTimeRemaining();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return CAnimTreeEffectiveContribution(weight, contribution.GetPrimitive(), info, time);
+#else
   return CAnimTreeEffectiveContribution(weight, name, info, time,
                                         contribution.GetAnimDatabaseIndex());
+#endif
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeTimeScale::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
+                                         uint capacity, uint iterator,
+                                         const CSegIdMaskMap& mask) const {
+  const CCharAnimTime useTime =
+      time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
+  const uint ret = mChild->GetBoolPOIList(useTime, listOut, capacity, iterator, mask);
+  if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
+    for (uint i = 0; i < ret; ++i) {
+      CCharAnimTime realTime = GetRealLifeTime(listOut[i].GetTime());
+      listOut[iterator + i].SetTime(realTime);
+    }
+  }
+  return ret;
+}
+#else
 uint CAnimTreeTimeScale::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                          uint capacity, uint iterator, int additive) const {
   const CCharAnimTime useTime =
@@ -124,7 +151,24 @@ uint CAnimTreeTimeScale::VGetInt32POIList(const CCharAnimTime& time, CInt32POINo
   }
   return ret;
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeTimeScale::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
+                                             uint capacity, uint iterator,
+                                             const CSegIdMaskMap& mask) const {
+  const CCharAnimTime useTime =
+      time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
+  const uint ret = mChild->GetParticlePOIList(useTime, listOut, capacity, iterator, mask);
+  if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
+    for (uint i = 0; i < ret; ++i) {
+      CCharAnimTime realTime = GetRealLifeTime(listOut[i].GetTime());
+      listOut[i + iterator].SetTime(realTime);
+    }
+  }
+  return ret;
+}
+#else
 uint CAnimTreeTimeScale::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                              uint capacity, uint iterator, int additive) const {
   const CCharAnimTime useTime =
@@ -138,7 +182,62 @@ uint CAnimTreeTimeScale::VGetParticlePOIList(const CCharAnimTime& time, CParticl
   }
   return ret;
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeTimeScale::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
+                                          uint capacity, uint iterator,
+                                          const CSegIdMaskMap& mask) const {
+  const CCharAnimTime useTime =
+      time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
+  const uint ret = mChild->GetSoundPOIList(useTime, listOut, capacity, iterator, mask);
+  if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
+    for (uint i = 0; i < ret; ++i) {
+      CCharAnimTime realTime = GetRealLifeTime(listOut[i].GetTime());
+      listOut[i + iterator].SetTime(realTime);
+    }
+  }
+  return ret;
+}
+
+uint CAnimTreeTimeScale::VGetAssetSoundPOIList(const CCharAnimTime& time,
+                                               CAssetSoundPOINode* listOut, uint capacity,
+                                               uint iterator, const CSegIdMaskMap& mask) const {
+  const CCharAnimTime useTime =
+      time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
+  const uint ret = mChild->GetAssetSoundPOIList(useTime, listOut, capacity, iterator, mask);
+  if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
+    for (uint i = 0; i < ret; ++i) {
+      CCharAnimTime realTime = GetRealLifeTime(listOut[i].GetTime());
+      listOut[i + iterator].SetTime(realTime);
+    }
+  }
+  return ret;
+}
+
+uint CAnimTreeTimeScale::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
+                                          uint capacity, uint iterator,
+                                          const CSegIdMaskMap& mask) const {
+  const CCharAnimTime useTime =
+      time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
+  const uint ret = mChild->GetAssetPOIList(useTime, listOut, capacity, iterator, mask);
+  if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
+    for (uint i = 0; i < ret; ++i) {
+      CCharAnimTime realTime = GetRealLifeTime(listOut[i].GetTime());
+      listOut[i + iterator].SetTime(realTime);
+    }
+  }
+  return ret;
+}
+
+bool CAnimTreeTimeScale::VGetBoolPOIState(uint nameHash) const {
+  return mChild->VGetBoolPOIState(nameHash);
+}
+
+CParticleData::EParentedMode CAnimTreeTimeScale::VGetParticlePOIState(uint nameHash) const {
+  return mChild->VGetParticlePOIState(nameHash);
+}
+#else
 uint CAnimTreeTimeScale::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                           uint capacity, uint iterator, int additive) const {
   const CCharAnimTime useTime =
@@ -198,13 +297,13 @@ CParticleData::EParentedMode CAnimTreeTimeScale::VGetParticlePOIState(
   return mChild->VGetParticlePOIState(name);
 #endif
 }
+#endif
 
 rstl::optional_object< rstl::ownership_transfer< IAnimReader > > CAnimTreeTimeScale::VSimplified() {
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > simp = mChild->Simplified();
   if (simp) {
-    return rstl::ownership_transfer< IAnimReader >(
-        rs_new CAnimTreeTimeScale(Cast(*simp), mTimeScale->Clone(), mCurAccelTime,
-                                  mTargetAccelTime, mInitialTime, mName));
+    return rstl::ownership_transfer< IAnimReader >(rs_new_line(393) CAnimTreeTimeScale(
+        Cast(*simp), mTimeScale->Clone(), mCurAccelTime, mTargetAccelTime, mInitialTime, mName));
   }
   if (mCurAccelTime == mTargetAccelTime) {
     return mChild->Clone();
@@ -234,7 +333,11 @@ CCharAnimTime CAnimTreeTimeScale::GetRealLifeTime(const CCharAnimTime& time) con
         CCharAnimTime upper = mTimeScale->FindUpperLimit(mCurAccelTime, ret);
         return upper - mCurAccelTime;
       } else {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+        return accelRemaining + (ret - integral);
+#else
         return integral + (ret - integral);
+#endif
       }
     }
   }

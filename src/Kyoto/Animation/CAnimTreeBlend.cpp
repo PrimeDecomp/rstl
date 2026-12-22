@@ -2,8 +2,8 @@
 #include "Kyoto/Animation/CAnimTreeBlend.hpp"
 
 rstl::ownership_transfer< IAnimReader > CAnimTreeBlend::VClone() const {
-  return rs_new CAnimTreeBlend(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()),
-                               mBlendWeight, mName);
+  return rs_new_line(36) CAnimTreeBlend(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()),
+                                        mBlendWeight, mName);
 }
 
 float CAnimTreeBlend::VGetBlendingWeight() const { return mBlendWeight; }
@@ -24,7 +24,7 @@ CSteadyStateAnimInfo CAnimTreeBlend::VGetSteadyStateAnimInfo() const {
   CVector3f offsetB = infoB.GetOffset();
   CCharAnimTime durationA = infoA.GetDuration();
   CCharAnimTime durationB = infoB.GetDuration();
-  CVector3f offset;
+  CVector3f offset(0.f, 0.f, 0.f);
   if (durationA < durationB) {
     RSTL_ECHOES_CONST float scale = durationB / durationA;
     offset = offsetA * scale * mBlendWeight + offsetB * (1.f - mBlendWeight);
@@ -53,6 +53,40 @@ rstl::string CAnimTreeBlend::CreatePrimitiveName(const rstl::ncrc_ptr< CAnimTree
 
 void CAnimTreeBlend::SetBlendingWeight(float weight) { mBlendWeight = weight; }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
+  IncAdvancementDepth();
+  SAdvancementResults resA = mA->AdvanceView(time);
+  SAdvancementResults resB = mB->AdvanceView(time);
+  DecAdvancementDepth();
+
+  if (ShouldCullTree()) {
+    if (GetBlendingWeight() < 0.5f)
+      mCullSelector = 1;
+    else
+      mCullSelector = 2;
+  }
+
+  const CCharAnimTime remainder =
+      rstl::max_val< const CCharAnimTime& >(resA.GetRemainder(), resB.GetRemainder());
+  const CAdvancementDeltas& deltasA = resA.mDeltas;
+  const CAdvancementDeltas& deltasB = resB.mDeltas;
+  switch (GetBlendRoot() & (kBlendRoot_Offset | kBlendRoot_Rotation)) {
+  case kBlendRoot_Offset:
+    return SAdvancementResults(
+        remainder, CAdvancementDeltas::BlendTranslationOnly(deltasA, deltasB, GetBlendingWeight()));
+  case kBlendRoot_Rotation:
+    return SAdvancementResults(
+        remainder, CAdvancementDeltas::BlendRotationOnly(deltasA, deltasB, GetBlendingWeight()));
+  case kBlendRoot_Offset | kBlendRoot_Rotation:
+    return SAdvancementResults(remainder,
+                               CAdvancementDeltas::Blend(deltasA, deltasB, GetBlendingWeight()));
+  default:
+    return resB;
+  }
+}
+
+#else
 SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
 
   IncAdvancementDepth();
@@ -101,3 +135,4 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
   return resB;
 }
 
+#endif

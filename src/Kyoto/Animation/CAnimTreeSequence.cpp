@@ -6,9 +6,12 @@
 #include "Kyoto/Animation/CParticlePOINode.hpp"
 #include "Kyoto/Animation/CSequenceHelper.hpp"
 
+#include "Kyoto/Animation/CSegIdMaskMap.hpp"
 #include "Kyoto/Animation/CSoundPOINode.hpp"
 #include "Kyoto/Animation/CTreeUtils.hpp"
 #include "Kyoto/Animation/IMetaAnim.hpp"
+#include "Kyoto/Math/CMatrix3f.hpp"
+#include "Kyoto/Math/CTransform4f.hpp"
 
 #if RSTL_PRIME1
 // Unused, but declaring it is required for Prime's object to match.
@@ -17,6 +20,30 @@ static inline T& GetOutputNode(T* list, uint idx) { return list[idx]; }
 #endif
 
 template < class T >
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iterator,
+                 const CSegIdMaskMap& mask, rstl::vector< T > stream,
+                 const CCharAnimTime& curTime) {
+  CCharAnimTime curTimeCopy(curTime);
+  uint count = stream.size();
+  CCharAnimTime tmpTime = curTime + time;
+  uint ret = 0;
+  uint it = iterator;
+  while (it < count) {
+    T node(stream[it]);
+    if (node.GetTime() > tmpTime)
+      break;
+    if ((node.GetUnk2C() & mask.GetMask(node.GetSegId())) && node.GetTime() >= curTimeCopy) {
+      T adjustedNode = T::CopyNodeMinusStartTime(node, curTimeCopy);
+      if (iterator + ret < capacity) {
+        listOut[iterator + ret++] = adjustedNode;
+      }
+    }
+    ++it;
+  }
+  return ret;
+}
+#else
 uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iterator, int additive,
                  rstl::vector< T > stream, const CCharAnimTime& curTime) {
   CCharAnimTime curTimeCopy(curTime);
@@ -38,6 +65,7 @@ uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iter
   }
   return ret;
 }
+#endif
 
 CAnimTreeSequence::CAnimTreeSequence(const rstl::vector< rstl::rc_ptr< IMetaAnim > >& seq,
                                      const CAnimSysContext& animSys, const rstl::string& name)
@@ -60,9 +88,13 @@ CAnimTreeSequence::CAnimTreeSequence(const rstl::ncrc_ptr< CAnimTreeNode >& curN
 , mSequence(metaAnims)
 , mCurIdx(curIdx)
 , mFundamentals(fundamentals)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+, mCurTime(time){}
+#else
 , mCurTime(time) {
   mChild->VGetTimeRemaining();
 }
+#endif
 
 SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
 
@@ -77,10 +109,17 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
     mFundamentals = CSequenceHelper(mSequence, mAnimCtx).ComputeSequenceFundamentals();
     mCurIdx = 0;
     mCurTime = CCharAnimTime::ZeroFlat();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    rstl::ncrc_ptr< CAnimTreeNode > newChild = CTreeUtils::GetTransitionTree(
+        curChild,
+        mSequence[mCurIdx]->GetAnimationTree(mAnimCtx, CMetaAnimTreeBuildOrders::NoSpecialOrders()),
+        mAnimCtx, true);
+#else
     rstl::ncrc_ptr< CAnimTreeNode > newChild = CTreeUtils::GetTransitionTree(
         curChild,
         mSequence[mCurIdx]->GetAnimationTree(mAnimCtx, CMetaAnimTreeBuildOrders::NoSpecialOrders()),
         mAnimCtx);
+#endif
     mChild = newChild;
     curChild = mChild;
   }
@@ -91,11 +130,19 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
     if (chRem.EqualsZero()) {
       ++mCurIdx;
       if (mCurIdx < seqSize) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+        rstl::ncrc_ptr< CAnimTreeNode > newChild = CTreeUtils::GetTransitionTree(
+            curChild,
+            mSequence[mCurIdx]->GetAnimationTree(mAnimCtx,
+                                                 CMetaAnimTreeBuildOrders::NoSpecialOrders()),
+            mAnimCtx, true);
+#else
         rstl::ncrc_ptr< CAnimTreeNode > newChild = CTreeUtils::GetTransitionTree(
             curChild,
             mSequence[mCurIdx]->GetAnimationTree(mAnimCtx,
                                                        CMetaAnimTreeBuildOrders::NoSpecialOrders()),
             mAnimCtx);
+#endif
         mChild = newChild;
       }
     }
@@ -114,18 +161,35 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
       remTime = res.mRemTime;
       totalDelta += prevRemTime - remTime;
       const CAdvancementDeltas& deltas = res.mDeltas;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 
       posDelta += deltas.mPosDelta;
+#endif
       rotDelta *= deltas.mRotDelta;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      const CMatrix3f rotation = deltas.mRotDelta.BuildTransform();
+      posDelta += rotation * deltas.mPosDelta;
+#endif
     }
   }
 
   mCurTime += totalDelta;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CTransform4f rotation = rotDelta.BuildTransform4f();
+  return SAdvancementResults(dt - totalDelta,
+                             CAdvancementDeltas(rotation.TransposeRotate(posDelta), rotDelta));
+#else
   return SAdvancementResults(dt - totalDelta, CAdvancementDeltas(posDelta, rotDelta));
 
+#endif
 }
 
 CCharAnimTime CAnimTreeSequence::VGetTimeRemaining() const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CCharAnimTime remaining = mChild->GetTimeRemaining();
+  remaining += mFundamentals.GetSteadyStateAnimInfo().GetDurationFromIndex(mCurIdx + 1);
+  return remaining;
+#else
   if (mCurIdx == mSequence.size() - 1) {
 #if RSTL_PRIME1
     return mChild->VGetTimeRemaining();
@@ -135,12 +199,21 @@ CCharAnimTime CAnimTreeSequence::VGetTimeRemaining() const {
   }
   CCharAnimTime dur = mFundamentals.GetSteadyStateAnimInfo().GetDuration();
   return dur - mCurTime;
+#endif
 }
 
 CSteadyStateAnimInfo CAnimTreeSequence::VGetSteadyStateAnimInfo() const {
   return mFundamentals.GetSteadyStateAnimInfo();
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeSequence::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
+                                        uint capacity, uint iterator,
+                                        const CSegIdMaskMap& mask) const {
+  return _getPOIList(time, listOut, capacity, iterator, mask,
+                     mFundamentals.GetBoolPointsOfInterest(), mCurTime);
+}
+#else
 uint CAnimTreeSequence::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                         uint capacity, uint iterator, int additive) const {
   return _getPOIList(time, listOut, capacity, iterator, additive,
@@ -152,29 +225,48 @@ uint CAnimTreeSequence::VGetInt32POIList(const CCharAnimTime& time, CInt32POINod
   return _getPOIList(time, listOut, capacity, iterator, additive,
                      mFundamentals.GetInt32PointsOfInterest(), mCurTime);
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeSequence::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
+                                            uint capacity, uint iterator,
+                                            const CSegIdMaskMap& mask) const {
+  return _getPOIList(time, listOut, capacity, iterator, mask,
+                     mFundamentals.GetParticlePointsOfInterest(), mCurTime);
+}
+#else
 uint CAnimTreeSequence::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                             uint capacity, uint iterator, int additive) const {
   return _getPOIList(time, listOut, capacity, iterator, additive,
                      mFundamentals.GetParticlePointsOfInterest(), mCurTime);
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeSequence::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
+                                         uint capacity, uint iterator,
+                                         const CSegIdMaskMap& mask) const {
+  return _getPOIList(time, listOut, capacity, iterator, mask,
+                     mFundamentals.GetSoundPointsOfInterest(), mCurTime);
+}
+#else
 uint CAnimTreeSequence::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                          uint capacity, uint iterator, int additive) const {
   return _getPOIList(time, listOut, capacity, iterator, additive,
                      mFundamentals.GetSoundPointsOfInterest(), mCurTime);
 }
+#endif
 
 rstl::ownership_transfer< IAnimReader > CAnimTreeSequence::VClone() const {
-  return rs_new CAnimTreeSequence(Cast(mChild->Clone()), mSequence, mAnimCtx, mCurIdx, mName,
-                                  mFundamentals, mCurTime);
+  return rs_new_line(293) CAnimTreeSequence(Cast(mChild->Clone()), mSequence, mAnimCtx, mCurIdx,
+                                            mName, mFundamentals, mCurTime);
 }
 
 rstl::rc_ptr< CAnimTreeNode > CAnimTreeSequence::VGetBestUnblendedChild() const {
   rstl::rc_ptr< CAnimTreeNode > ch = mChild->GetBestUnblendedChild();
   if (ch)
-    return rs_new CAnimTreeSequence(Cast(ch->Clone()), mSequence, mAnimCtx, mCurIdx, mName,
-                                    mFundamentals, mCurTime);
+    return rs_new_line(308) CAnimTreeSequence(Cast(ch->Clone()), mSequence, mAnimCtx, mCurIdx,
+                                              mName, mFundamentals, mCurTime);
   return ch;
 }
 

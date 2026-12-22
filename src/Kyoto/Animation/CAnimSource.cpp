@@ -10,12 +10,15 @@
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
 #endif
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Animation/CSegIdList.hpp"
 #include "Kyoto/Animation/CSegStatementSet.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
+#include "Kyoto/Basics/CCast.hpp"
 #include "Kyoto/Math/CMath.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
-#include "Kyoto/Basics/CCast.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "rstl/types.h"
 
 // Guessed name, corroborated by Prime and the native frame-sampling consumers.
 #ifdef __MWERKS__
@@ -70,12 +73,13 @@ RotationAndOffsetStorage::GetRotationsAndOffsets(const rstl::vector< CQuaternion
                                                  uint numFrames) {
   mRotationsPerFrame = rotations.size() / numFrames;
   mOffsetsPerFrame = offsets.size() / numFrames;
-  rstl::auto_ptr< uint > storage(rs_new uint[DataSizeInBytes(rotations.size() / numFrames, //
-                                                             offsets.size() / numFrames,   //
-                                                             numFrames                     //
-                                                             ) /
-                                                 4 +
-                                             1]);
+  rstl::auto_ptr< uint > storage(rs_new_line(72)
+                                     uint[DataSizeInBytes(rotations.size() / numFrames, //
+                                                          offsets.size() / numFrames,   //
+                                                          numFrames                     //
+                                                          ) /
+                                              4 +
+                                          1]);
   CopyRotationsAndOffsets(rotations, offsets, numFrames, reinterpret_cast< float* >(storage.get()));
 
   return storage;
@@ -116,6 +120,27 @@ inline
 #endif
 RotationAndOffsetStorage::CRotationAndOffsetVectors::CRotationAndOffsetVectors(CInputStream& in)
 : mRotations(in), mOffsets(in) {}
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+CAnimSource::CAnimSource(CInputStream& in)
+: mVersion(in.Get< ushort >())
+, mDuration(in)
+, mInterval(in)
+, mFrameCount(in.Get< uint >())
+, mRoot(in)
+, mSegmentChannels(in)
+, mRotationChannels(in)
+, mOffsetChannels(in)
+, mScaleChannels(in)
+, mScales(in)
+, mScalesPerFrame(mScales.size() / mFrameCount)
+, mStorage(RotationAndOffsetStorage::CRotationAndOffsetVectors(in), mFrameCount)
+, mRootDisplacement(CVector3f::Zero())
+, mVisibilityData(in) {
+  CalcAverageVelocity();
+  CCharAnimMemoryMetrics::AddToTotalSize(GetSize(), CCharAnimMemoryMetrics::kASS_Two);
+}
+#else
 
 CAnimSource::CAnimSource(CInputStream& in
 // TODO: verify that this Prime/Echoes difference is real
@@ -160,6 +185,7 @@ CAnimSource::CAnimSource(CInputStream& in
   CCharAnimMemoryMetrics::AddToTotalSize(GetSize(), CCharAnimMemoryMetrics::kASS_Two);
 #endif
 }
+#endif
 
 CAnimSource::~CAnimSource() {
 // TODO: verify that this Prime/Echoes difference is real
@@ -193,6 +219,17 @@ bool CAnimSource::HasOffset(const CSegId& seg) const {
 bool CAnimSource::HasScale(const CSegId& seg) const {
   return mScaleChannels[mSegmentChannels[seg.val()]] >= 0;
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader*
+CAnimSource::GetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  const int index = mVisibilityData.FindRecordIndexAtTime(time, 0);
+  if (index >= 0) {
+    return mVisibilityData.GetRecordByIndex(index);
+  }
+  return nullptr;
+}
+#endif
 #endif
 
 CVector3f CAnimSource::GetOffset(const CSegId& seg, const CCharAnimTime& animTime) const {
@@ -292,8 +329,23 @@ CQuaternion CAnimSource::GetRotation(const CSegId& seg, const CCharAnimTime& ani
 
   return CQuaternion::NoRotation();
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+float CAnimSource::GetAverageVelocity() const {
+  const float duration = mDuration.GetSeconds();
+  return mRootDisplacement.Magnitude() / duration;
+}
+#endif
 
 void CAnimSource::CalcAverageVelocity() {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const uint channel = mOffsetChannels[mSegmentChannels[0]];
+  mRootDisplacement = CVector3f::Zero();
+  for (uint frame = 1; frame < mFrameCount; ++frame) {
+    mRootDisplacement +=
+        mStorage.GetOffset(channel, frame) - mStorage.GetOffset(channel, frame - 1);
+  }
+#else
   const float invDuration = 1.f / mDuration.GetSeconds();
   float distance = 0.f;
 // TODO: verify that this Prime/Echoes difference is real
@@ -313,6 +365,7 @@ void CAnimSource::CalcAverageVelocity() {
 
   distance *= invDuration;
   mAverageVelocity = distance;
+#endif
 }
 
 #if RSTL_PRIME1
@@ -381,6 +434,252 @@ void CAnimSource::GetSegStatement(const CSegId& seg, uint frame, uint nextFrame,
 }
 #endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+void CAnimSource::GetSegStatementSet(const CSegIdList& list, CSegStatementSet& set,
+                                     const CCharAnimTime& time) const {
+  const float frameTime = time.GetSeconds();
+  const float interval = GetTimePerFrame().GetSeconds();
+  const float inverseInterval = __fres(interval);
+  uint frame = CCast::ToUint32(frameTime * inverseInterval);
+  float remainder = interval * frame;
+  remainder = frameTime - remainder;
+  if (CMath::AbsF(remainder) < Real32::Epsilon()) {
+    remainder = 0.f;
+  }
+  float weight = clamp_zero_to_one(remainder * inverseInterval);
+  uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
+  const int count = list.size();
+  const float inverseWeight = 1.f - weight;
+  for (int i = 0; i < count; ++i) {
+    const CSegId& seg = list[i];
+    const int channel = mSegmentChannels[seg.val()];
+    if (channel >= 0) {
+      CSegStatement& statement = set[seg];
+      GetSegStatement(seg, frame, nextFrame, weight, statement);
+      if (HasScale(seg)) {
+        const uint scaleChannel = mScaleChannels[channel];
+        if (inverseWeight < CAnimMathUtils::kInterpolationThreshold) {
+          statement.SetScale(mScales[nextFrame * mScalesPerFrame + scaleChannel]);
+        } else if (weight < CAnimMathUtils::kInterpolationThreshold) {
+          statement.SetScale(mScales[frame * mScalesPerFrame + scaleChannel]);
+        } else {
+          const CVector3f& a = mScales[frame * mScalesPerFrame + scaleChannel];
+          const CVector3f& b = mScales[nextFrame * mScalesPerFrame + scaleChannel];
+          statement.SetScale(CVector3f::Lerp(a, b, weight));
+        }
+      }
+    } else {
+      set[seg].Set(CQuaternion::NoRotation());
+    }
+  }
+}
+
+void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
+                                      CJointData_LinearStorage& storage,
+                                      const CCharAnimTime& time) const {
+  const float frameTime = time.GetSeconds();
+  const float interval = GetTimePerFrame().GetSeconds();
+  const float inverseInterval = __fres(interval);
+  uint frame = CCast::ToUint32(frameTime * inverseInterval);
+  float remainder = interval * frame;
+  remainder = frameTime - remainder;
+  if (CMath::AbsF(remainder) < Real32::Epsilon()) {
+    remainder = 0.f;
+  }
+  float weight = clamp_zero_to_one(remainder * inverseInterval);
+  const uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
+  const uint32 numJoints = mRotationChannels.size();
+  // clang-format off
+  RS_VERIFY_THROW(507, numJoints == (uint32) layout.GetBodyPartSegIds().size(), false,
+                  CBasics::Stringize("Number of seg id's doesn't match in "
+                                     "CAnimSource::GetJointData_Linear. (Anim = %i, Skeleton = %i)",
+                                     numJoints, layout.GetBodyPartSegIds().size()));
+  RS_VERIFY_THROW(508, numJoints == CCast::ToUint32( storage.GetNumJoints() ), false,
+                  CBasics::Stringize("Number of joints in animation does not match the joint "
+                                     "storage in CAnimSource::GetJointData_Linear.",
+                                     numJoints, storage.GetNumJoints()));
+  // clang-format on
+  const bool hasOffsets = mStorage.GetOffsetCount() != 0;
+  const bool hasScales = !mScales.empty();
+  if (!hasScales && storage.HasScales()) {
+    storage.ResetScales();
+  }
+
+  u32 copyFrame = ~0u;
+  const float inverseWeight = 1.f - weight;
+  uchar* rotations = storage.GetRotations().mBytes;
+  uchar* offsets = storage.GetTranslations().mBytes;
+  uchar* scales = storage.GetScales().mBytes;
+  const uint stride = storage.GetStride();
+  if (inverseWeight < CAnimMathUtils::kInterpolationThreshold) {
+    copyFrame = nextFrame;
+  } else if (weight < CAnimMathUtils::kInterpolationThreshold) {
+    copyFrame = frame;
+  }
+  const signed char* rotationChannels = mRotationChannels.data();
+  const signed char* offsetChannels = mOffsetChannels.data();
+  const signed char* scaleChannels = mScaleChannels.data();
+  const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
+
+  if (copyFrame != ~0u) {
+    const CQuaternion* sourceRotations =
+        reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(copyFrame));
+    const CVector3f* sourceOffsets = mStorage.StartOffsetsForFrame(copyFrame);
+    if (!hasScales && !hasOffsets) {
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) = *sourceRotations++;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+      }
+    } else if (!hasScales && hasOffsets) {
+      storage.SetHasOffsets(true);
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) = *sourceRotations++;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+        if (*offsetChannels != -1) {
+          *reinterpret_cast< CVector3f* >(offsets) = *sourceOffsets++;
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CVector3f* >(offsets) = CVector3f::Zero();
+        } else {
+          *reinterpret_cast< CVector3f* >(offsets) = *referenceOffsets;
+        }
+        offsets += stride;
+        ++referenceOffsets;
+        ++offsetChannels;
+      }
+    } else {
+      const CVector3f* sourceScales = mScales.data() + mScalesPerFrame * copyFrame;
+      storage.SetHasOffsets(true);
+      storage.SetHasScales(true);
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) = *sourceRotations++;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+        if (*offsetChannels != -1) {
+          *reinterpret_cast< CVector3f* >(offsets) = *sourceOffsets++;
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CVector3f* >(offsets) = CVector3f::Zero();
+        } else {
+          *reinterpret_cast< CVector3f* >(offsets) = *referenceOffsets;
+        }
+        offsets += stride;
+        ++referenceOffsets;
+        ++offsetChannels;
+        if (*scaleChannels != -1) {
+          *reinterpret_cast< CVector3f* >(scales) = *sourceScales++;
+        } else {
+          *reinterpret_cast< CVector3f* >(scales) = CVector3f::One();
+        }
+        scales += stride;
+        ++scaleChannels;
+      }
+    }
+  } else {
+    const CQuaternion* priorRotations =
+        reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(frame));
+    const CVector3f* priorOffsets = mStorage.StartOffsetsForFrame(frame);
+    const CQuaternion* nextRotations =
+        reinterpret_cast< const CQuaternion* >(mStorage.StartForFrame(nextFrame));
+    const CVector3f* nextOffsets = mStorage.StartOffsetsForFrame(nextFrame);
+    if (!hasScales && !hasOffsets) {
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) =
+              CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+      }
+    } else if (!hasScales && hasOffsets) {
+      storage.SetHasOffsets(true);
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) =
+              CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+        if (*offsetChannels != -1) {
+          *reinterpret_cast< CVector3f* >(offsets) =
+              CVector3f::Lerp(*priorOffsets++, *nextOffsets++, weight);
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CVector3f* >(offsets) = CVector3f::Zero();
+        } else {
+          *reinterpret_cast< CVector3f* >(offsets) = *referenceOffsets;
+        }
+        offsets += stride;
+        ++referenceOffsets;
+        ++offsetChannels;
+      }
+    } else {
+      storage.SetHasOffsets(true);
+      storage.SetHasScales(true);
+      const CVector3f* priorScales = mScales.data() + mScalesPerFrame * frame;
+      const CVector3f* nextScales = mScales.data() + mScalesPerFrame * nextFrame;
+      for (uint i = 0; i < numJoints; ++i) {
+        if (*rotationChannels != -1) {
+          *reinterpret_cast< CQuaternion* >(rotations) =
+              CAnimMathUtils::Slerp(*priorRotations, *nextRotations, weight);
+          ++priorRotations;
+          ++nextRotations;
+        } else {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+        }
+        rotations += stride;
+        ++rotationChannels;
+        if (*offsetChannels != -1) {
+          *reinterpret_cast< CVector3f* >(offsets) =
+              CVector3f::Lerp(*priorOffsets++, *nextOffsets++, weight);
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CVector3f* >(offsets) = CVector3f::Zero();
+        } else {
+          *reinterpret_cast< CVector3f* >(offsets) = *referenceOffsets;
+        }
+        offsets += stride;
+        ++referenceOffsets;
+        ++offsetChannels;
+        if (*scaleChannels != -1) {
+          *reinterpret_cast< CVector3f* >(scales) =
+              CVector3f::Lerp(*priorScales++, *nextScales++, weight);
+        } else {
+          *reinterpret_cast< CVector3f* >(scales) = CVector3f::One();
+        }
+        scales += stride;
+        ++scaleChannels;
+      }
+    }
+  }
+}
+
+uint CAnimSource::GetSize() const {
+  uint size = sizeof(CAnimSource) + mSegmentChannels.size();
+  size += mRotationChannels.size();
+  size += mOffsetChannels.size();
+  size += mFrameCount * mStorage.GetFrameSizeInBytes();
+  return size;
+}
+#else
 void CAnimSource::GetSegStatementSet(const CSegIdList& list, CSegStatementSet& set,
                                      const CCharAnimTime& animTime) const {
 #if RSTL_PRIME1
@@ -677,4 +976,5 @@ uint CAnimSource::GetSize() const {
   size += mFrameCount * mStorage.GetFrameSizeInBytes();
   return size;
 }
+#endif
 #endif

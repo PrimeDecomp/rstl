@@ -14,6 +14,10 @@
 
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "stdlib.h"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CAssetPOINode.hpp"
+#include "Kyoto/Animation/CAssetSoundPOINode.hpp"
+#endif
 
 CAnimTreeDoubleChild::CAnimTreeDoubleChild(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                            const rstl::ncrc_ptr< CAnimTreeNode >& b,
@@ -47,6 +51,19 @@ CAnimTreeDoubleChild::~CAnimTreeDoubleChild() {
 #endif
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeDoubleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
+                                           uint capacity, uint iterator,
+                                           const CSegIdMaskMap& mask) const {
+  uint count = mA->GetBoolPOIList(time, listOut, capacity, iterator, mask);
+  count += mB->GetBoolPOIList(time, listOut, capacity, count + iterator, mask);
+  if (count > capacity) {
+    count = capacity;
+  }
+  qsort(listOut, count, sizeof(CBoolPOINode), CPOINode::compare);
+  return count;
+}
+#else
 uint CAnimTreeDoubleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                            uint capacity, uint iterator, int additive) const {
 // TODO: verify that this Prime/Echoes difference is real
@@ -80,7 +97,21 @@ uint CAnimTreeDoubleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POI
   qsort(listOut, count, sizeof(CInt32POINode), CPOINode::compare);
   return count;
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeDoubleChild::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
+                                               uint capacity, uint iterator,
+                                               const CSegIdMaskMap& mask) const {
+  uint count = mA->GetParticlePOIList(time, listOut, capacity, iterator, mask);
+  count += mB->GetParticlePOIList(time, listOut, capacity, count + iterator, mask);
+  if (count > capacity) {
+    count = capacity;
+  }
+  qsort(listOut, count, sizeof(CParticlePOINode), CPOINode::compare);
+  return count;
+}
+#else
 uint CAnimTreeDoubleChild::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                                uint capacity, uint iterator, int additive) const {
 // TODO: verify that this Prime/Echoes difference is real
@@ -97,7 +128,53 @@ uint CAnimTreeDoubleChild::VGetParticlePOIList(const CCharAnimTime& time, CParti
   qsort(listOut, count, sizeof(CParticlePOINode), CPOINode::compare);
   return count;
 }
+#endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeDoubleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
+                                            uint capacity, uint iterator,
+                                            const CSegIdMaskMap& mask) const {
+  uint count = mA->GetSoundPOIList(time, listOut, capacity, iterator, mask);
+  count += mB->GetSoundPOIList(time, listOut, capacity, count + iterator, mask);
+  if (count > capacity) {
+    count = capacity;
+  }
+  qsort(listOut, count, sizeof(CSoundPOINode), CPOINode::compare);
+  return count;
+}
+
+uint CAnimTreeDoubleChild::VGetAssetSoundPOIList(const CCharAnimTime& time,
+                                                 CAssetSoundPOINode* listOut, uint capacity,
+                                                 uint iterator, const CSegIdMaskMap& mask) const {
+  uint count = mA->GetAssetSoundPOIList(time, listOut, capacity, iterator, mask);
+  count += mB->GetAssetSoundPOIList(time, listOut, capacity, count + iterator, mask);
+  if (count > capacity) {
+    count = capacity;
+  }
+  qsort(listOut, count, sizeof(CAssetSoundPOINode), CPOINode::compare);
+  return count;
+}
+
+uint CAnimTreeDoubleChild::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
+                                            uint capacity, uint iterator,
+                                            const CSegIdMaskMap& mask) const {
+  uint count = mA->GetAssetPOIList(time, listOut, capacity, iterator, mask);
+  count += mB->GetAssetPOIList(time, listOut, capacity, count + iterator, mask);
+  if (count > capacity) {
+    count = capacity;
+  }
+  qsort(listOut, count, sizeof(CAssetPOINode), CPOINode::compare);
+  return count;
+}
+
+bool CAnimTreeDoubleChild::VGetBoolPOIState(uint nameHash) const {
+  return mB->VGetBoolPOIState(nameHash);
+}
+
+CParticleData::EParentedMode CAnimTreeDoubleChild::VGetParticlePOIState(uint nameHash) const {
+  return mB->VGetParticlePOIState(nameHash);
+}
+#else
 uint CAnimTreeDoubleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                             uint capacity, uint iterator, int additive) const {
 // TODO: verify that this Prime/Echoes difference is real
@@ -147,8 +224,20 @@ CParticleData::EParentedMode CAnimTreeDoubleChild::VGetParticlePOIState(
     ) const {
   return mB->VGetParticlePOIState(name);
 }
+#endif
 
 CAnimTreeEffectiveContribution CAnimTreeDoubleChild::VGetContributionOfHighestInfluence() const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
+  CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
+  const float leftWeight = a.GetContributionWeight() * GetLeftChildWeight();
+  const float rightWeight = b.GetContributionWeight() * GetRightChildWeight();
+  return leftWeight > rightWeight
+             ? CAnimTreeEffectiveContribution(leftWeight, a.GetPrimitive(),
+                                              a.GetSteadyStateAnimInfo(), a.GetTimeRemaining())
+             : CAnimTreeEffectiveContribution(rightWeight, b.GetPrimitive(),
+                                              b.GetSteadyStateAnimInfo(), b.GetTimeRemaining());
+#else
   CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
   CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
   RSTL_ECHOES_CONST float leftWeight = a.GetContributionWeight() * GetLeftChildWeight();
@@ -160,6 +249,7 @@ CAnimTreeEffectiveContribution CAnimTreeDoubleChild::VGetContributionOfHighestIn
              : CAnimTreeEffectiveContribution(rightWeight, b.GetPrimitiveName(),
                                               b.GetSteadyStateAnimInfo(), b.GetTimeRemaining(),
                                               b.GetAnimDatabaseIndex());
+#endif
 }
 
 uint CAnimTreeDoubleChild::VGetNumChildren() const {
@@ -173,6 +263,17 @@ uint CAnimTreeDoubleChild::VGetNumChildren() const {
   return mA->VGetNumChildren() + 2 + rightCount;
 #endif
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+uint CAnimTreeDoubleChild::VGetNumDirectChildren() const { return 2; }
+
+rstl::rc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetDirectChild(uint index) const {
+  if (index < 2) {
+    return index == 0 ? GetLeftChild() : GetRightChild();
+  }
+  return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+}
+#endif
 
 CAnimTreeDoubleChild::CDoubleChildAdvancementResult::CDoubleChildAdvancementResult(
     const CCharAnimTime& time, const CAdvancementDeltas& left, const CAdvancementDeltas& right)
