@@ -26,6 +26,6 @@ public:
 private:
   rstl::rc_ptr< IMetaAnim > mMetaAnim;
 };
-CHECK_SIZEOF(CMetaTransMetaAnim, RSTL_PRIME1 ? 0x8 : 0xc)
+CHECK_SIZEOF(CMetaTransMetaAnim, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0xc : RSTL_PRIME1 ? 0x8 : 0xc)
 
 #endif // _CMETATRANSMETAANIM

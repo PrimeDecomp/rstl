@@ -32,8 +32,8 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
 #endif
     ++it;
   }
-  return rs_new CAnimTreeSequence(mSequence, animSys,
-                                  CAnimTreeSequence::CreatePrimitiveName(names));
+  return rs_new_line(72)
+      CAnimTreeSequence(mSequence, animSys, CAnimTreeSequence::CreatePrimitiveName(names));
 }
 
 void CMetaAnimSequence::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const {

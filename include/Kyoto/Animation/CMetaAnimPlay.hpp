@@ -38,6 +38,6 @@ private:
   CPrimitive mPrimitive;
   CCharAnimTime mStartTime;
 };
-CHECK_SIZEOF(CMetaAnimPlay, 0x24)
+CHECK_SIZEOF(CMetaAnimPlay, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x30 : 0x24)
 
 #endif // _CMETAANIMPLAY

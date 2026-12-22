@@ -9,10 +9,12 @@
 
 #include "Kyoto/Animation/CPASAnimState.hpp"
 
+#include "rstl/bit_vector.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/vector.hpp"
 
 class CPASAnimParmData;
+class CRandom16;
 
 class CPASDatabase {
 
@@ -22,8 +24,8 @@ public:
   bool HasState(int id) const;
   const CPASAnimState* GetAnimState(int) const;
 
-  rstl::pair< float, int > FindBestAnimation(const CPASAnimParmData& data, int ignoreAnim) const;
-  rstl::pair< float, int > FindBestAnimation(const CPASAnimParmData&, CRandom16&, int) const;
+  SPASAnimSelection FindBestAnimation(const CPASAnimParmData& data, int ignoreAnim) const;
+  SPASAnimSelection FindBestAnimation(const CPASAnimParmData&, CRandom16&, int) const;
 
   size_t GetNumAnimStates() const;
   const CPASAnimState* GetAnimStateByIndex(int index) const;
@@ -35,10 +37,10 @@ public:
 private:
   rstl::vector< CPASAnimState > mStates;
   int mDefaultState;
-};
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1 || RSTL_VERSION < RSTL_R3IJ
-CHECK_SIZEOF(CPASDatabase, 0x14)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::bit_vector<> mStatePresent; // Guessed name.
 #endif
+};
+CHECK_SIZEOF(CPASDatabase, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x28 : 0x14)
 
 #endif // _CPASDATABASE

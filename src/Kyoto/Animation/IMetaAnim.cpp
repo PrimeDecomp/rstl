@@ -61,6 +61,7 @@ CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimRea
     return ind.GetTime();
   }
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   CBoolPOINode nodes[64];
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -82,8 +83,8 @@ CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimRea
         && node.GetValue()) {
       return node.GetTime();
     }
-
   }
+#endif
   return CCharAnimTime::ZeroFlat();
 }
 
