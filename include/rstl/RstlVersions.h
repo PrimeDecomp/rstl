@@ -569,14 +569,26 @@
 #define RSTL_ECHOES_CONST const
 #define RSTL_PRIME1_INLINE
 #endif
+#if RSTL_CORRUPTION
+#define RSTL_CORRUPTION_CONST const
+#else
+#define RSTL_CORRUPTION_CONST
+#endif
+// CColor() is yellow instead of magenta.
+#define RSTL_KYOTO_YELLOW_DEFAULT_COLOR (RSTL_CORRUPTION)
+// CGX::Position3f32Fifo reads x from memory.
+#define RSTL_KYOTO_FIFO_POSITION_BY_REFERENCE (!RSTL_PRIME1)
+// CGX writes the pipe through a volatile pointer.
+#define RSTL_KYOTO_VOLATILE_FIFO (!RSTL_PRIME1 || RSTL_VERSION >= RSTL_R3IJ)
+
 // Two different vector tests: Corruption's `IsNormalizable` and the others' `CanBeNormalized`.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_CAN_BE_NORMALIZED(v) (v).IsNormalizable()
 #else
 #define RSTL_KYOTO_CAN_BE_NORMALIZED(v) (v).CanBeNormalized()
 #endif
-// `const` by-value scalar parameters and returns that Prime and Echoes declare and the prototype
-// does not.
+// `const` by-value scalar parameters, returns and locals that Prime and Echoes declare and the
+// prototype does not.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_SCALAR_PARAM_CONST
 #else
@@ -635,6 +647,9 @@
 #define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
 // CModel keeps a texture list per material set (SShader); the Corruption prototype's keeps none.
 #define RSTL_KYOTO_MODEL_SHADER_SETS (RSTL_VERSION != RSTL_G2MEAB)
+// CCubeModel reads its materials into CMaterialDataFactory records and CCubeMaterial draws them in
+// passes, with the textures tracked by CMaterialTextureState.
+#define RSTL_KYOTO_MATERIAL_RECORDS (RSTL_VERSION == RSTL_G2MEAB)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.
@@ -735,6 +750,12 @@
 #define RSTL_KYOTO_SEGMENT_COUNT 100
 #define RSTL_KYOTO_SEGMENT_SLOT_COUNT (RSTL_PRIME1 ? 5 : 3)
 #endif
+// CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
+// SMemoryCardFileInfo is absent.
+#define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
+// Animation sets key animations by asset ID; points of interest can name assets and carry a segment
+// mask, and animations have visibility tracks.
+#define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_VERSION == RSTL_G2MEAB)
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
 //
@@ -755,7 +776,13 @@
 // Wii Echoes zeroes the audio effect with CBasics and defines the name methods out of line.
 #define RSTL_AUDIO_EFFECT_WII (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 // GameCube RSF audio and the G.721 decoder share one translation unit.
-#define RSTL_RSF_AUDIO_INCLUDES_G721 (RSTL_VERSION >= RSTL_GM8E_00 && RSTL_VERSION <= RSTL_G2MJ)
+#define RSTL_RSF_AUDIO_INCLUDES_G721                                                               \
+  ((RSTL_VERSION >= RSTL_GM8E_00 && RSTL_VERSION <= RSTL_G2MJ) || RSTL_VERSION == RSTL_G2MEAB)
+// CRSFAudio names its controls StartMixOut and StopMixOut and asks CAudioManager for the speaker
+// mode.
+#define RSTL_RSF_AUDIO_MIX_OUT (RSTL_VERSION == RSTL_G2MEAB)
+// DSP streams and DVD audio are stubbed out.
+#define RSTL_STUBBED_AUDIO_STREAMS (RSTL_VERSION == RSTL_G2MEAB)
 // Wii Echoes passes the input mix through while RSF decoding is muted.
 #define RSTL_RSF_AUDIO_MUTE_PASSTHROUGH (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 
@@ -999,8 +1026,6 @@
 #define RSTL_PARTICLE_ELEMENT_GEN_RETAIL (!RSTL_PRIME1 && !RSTL_ECHOES_DEMO)
 // Element generator behaviour confined to CElementGen.cpp that Corruption changed.
 #define RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION (RSTL_CORRUPTION)
-// CElementGen::CParticle builds its default colour from one packed value in Corruption.
-#define RSTL_PARTICLE_PACKED_DEFAULT_COLOR (RSTL_CORRUPTION)
 // `const` on the swoosh record constructor's `active` parameter, which only Echoes declares.
 #if RSTL_ECHOES
 #define RSTL_PARTICLE_SWOOSH_ACTIVE_CONST const
@@ -1025,6 +1050,22 @@
 // Description elements Corruption adds (PART ISVF/SVEO/PBDM, ELSC BLDM, SWHC XROT/YROT/ZROT) and
 // the generator state they drive.
 #define RSTL_PARTICLE_CORRUPTION_ELEMENTS (RSTL_CORRUPTION)
+// Swooshes and electrics render through the alpha contexts and lighting modes.
+#define RSTL_PARTICLE_ALPHA_CONTEXTS (RSTL_CORRUPTION)
+// Color, emitter and swoosh calculations run in a different order.
+#define RSTL_PARTICLE_REORDERED_MATH (RSTL_CORRUPTION)
+// GetConeVelocity measures the distance along Y only where it needs it.
+#define RSTL_PARTICLE_CONE_LATE_Y_DISTANCE (RSTL_VERSION == RSTL_G2MEAB)
+// Textured electric line strips step from the already loaded UV start.
+#define RSTL_ELECTRIC_UV_START_FIRST (RSTL_VERSION == RSTL_G2MEAB)
+// CSpawnSystemKeyframeData default-constructs its empty spawn list.
+#define RSTL_PARTICLE_DEFAULT_EMPTY_SPAWNS (RSTL_CORRUPTION)
+// Flags read while building real and velocity elements are const locals.
+#if RSTL_CORRUPTION
+#define RSTL_PARTICLE_FLAG_CONST const
+#else
+#define RSTL_PARTICLE_FLAG_CONST
+#endif
 // The generator tracks its emitter's velocity and passes it to new particles.
 #define RSTL_PARTICLE_EMITTER_VELOCITY (RSTL_CORRUPTION)
 // The model-render state carries the blend mode, set through `SetParticleBlendMode`.
@@ -1070,6 +1111,20 @@
 // Japanese GameCube Echoes and later builds use a line-spacing override.
 #define RSTL_GUI_TEXT_LINE_SPACING (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_G2MJ)
 
+// CGuiTextSupport keeps its buffers in a separately allocated state object.
+#define RSTL_GUI_TEXT_BUFFER_STATE (RSTL_CORRUPTION)
+// CFont draws with a built-in system font.
+#define RSTL_KYOTO_SYSTEM_FONT (RSTL_VERSION == RSTL_G2MEAB)
+// CTextRenderBuffer declares its copy constructor, which only CGuiTextSupport defines.
+#define RSTL_TEXT_RENDER_BUFFER_COPY_CTOR (RSTL_VERSION == RSTL_G2MEAB)
+// CTextRenderBuffer centers each glyph's cell on its advance width.
+#define RSTL_TEXT_CENTERED_GLYPHS (RSTL_CORRUPTION)
+// CTextExecuteBuffer ranks characters to choose where a word breaks.
+#define RSTL_TEXT_WORD_BREAK_RANKS (!RSTL_STANDALONE_CORRUPTION)
+// CTextParser looks up 64-bit asset IDs and reports tags whose asset is missing.
+#define RSTL_TEXT_PARSER_OPTIONAL_ASSETS (RSTL_CORRUPTION)
+// CRasterFont only loads version 5 fonts and later.
+#define RSTL_KYOTO_RASTER_FONT_V5 (RSTL_CORRUPTION)
 // CStringTable has reload support
 #define RSTL_CSTRINGTABLE_RELOAD_SUPPORT (RSTL_VERSION >= RSTL_GM8P_00)
 

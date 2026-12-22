@@ -1,11 +1,12 @@
 #include "Kyoto/Particles/CManagedParticleGen.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Particles/CElementGen.hpp"
 #include "Kyoto/Particles/CParticleElectric.hpp"
+#include "Kyoto/Particles/CParticleSortedSystem.hpp"
 #include "Kyoto/Particles/CParticleSpawnSystem.hpp"
 #include "Kyoto/Particles/CParticleSwoosh.hpp"
-#include "Kyoto/Particles/CParticleSortedSystem.hpp"
-#include "Kyoto/Alloc/CMemory.hpp"
 
 CManagedParticleGen::CManagedParticleGen(const CToken& effect, const CDependencyGroupToken& group)
 : mEffect(effect)
@@ -100,35 +101,96 @@ void CManagedParticleGen::Unload() {
   mCreatePending = false;
 }
 
+const CElementGen* CManagedParticleGen::GetElementGen() const {
+  RS_VERIFY_THROW(309, mAssetTag.GetType() == CElementGen::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::GetElementGen().");
+  return static_cast< const CElementGen* >(mGenerator.get());
+}
+
+CElementGen* CManagedParticleGen::ElementGen() {
+  RS_VERIFY_THROW(317, mAssetTag.GetType() == CElementGen::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::ElementGen().");
+  return static_cast< CElementGen* >(mGenerator.get());
+}
+
+const CParticleSwoosh* CManagedParticleGen::GetSwoosh() const {
+  RS_VERIFY_THROW(325, mAssetTag.GetType() == CParticleSwoosh::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::GetSwoosh().");
+  return static_cast< const CParticleSwoosh* >(mGenerator.get());
+}
+
+CParticleSwoosh* CManagedParticleGen::Swoosh() {
+  RS_VERIFY_THROW(333, mAssetTag.GetType() == CParticleSwoosh::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::Swoosh().");
+  return static_cast< CParticleSwoosh* >(mGenerator.get());
+}
+
+const CParticleElectric* CManagedParticleGen::GetElectric() const {
+  RS_VERIFY_THROW(341, mAssetTag.GetType() == CParticleElectric::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::GetElectric().");
+  return static_cast< const CParticleElectric* >(mGenerator.get());
+}
+
+CParticleElectric* CManagedParticleGen::Electric() {
+  RS_VERIFY_THROW(349, mAssetTag.GetType() == CParticleElectric::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::Electric().");
+  return static_cast< CParticleElectric* >(mGenerator.get());
+}
+
+const CParticleSortedSystem* CManagedParticleGen::GetSortedSystem() const {
+  RS_VERIFY_THROW(357, mAssetTag.GetType() == CParticleSortedSystem::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::GetSortedSystem().");
+  return static_cast< const CParticleSortedSystem* >(mGenerator.get());
+}
+
+CParticleSortedSystem* CManagedParticleGen::SortedSystem() {
+  RS_VERIFY_THROW(365, mAssetTag.GetType() == CParticleSortedSystem::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::SortedSystem().");
+  return static_cast< CParticleSortedSystem* >(mGenerator.get());
+}
+
+const CParticleSpawnSystem* CManagedParticleGen::GetSpawnSystem() const {
+  RS_VERIFY_THROW(373, mAssetTag.GetType() == CParticleSpawnSystem::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::GetSpawnSystem().");
+  return static_cast< const CParticleSpawnSystem* >(mGenerator.get());
+}
+
+CParticleSpawnSystem* CManagedParticleGen::SpawnSystem() {
+  RS_VERIFY_THROW(381, mAssetTag.GetType() == CParticleSpawnSystem::ResType(), false,
+                  "Token types don't match in CManagedParticleGen::SpawnSystem().");
+  return static_cast< CParticleSpawnSystem* >(mGenerator.get());
+}
+
 void CManagedParticleGen::CreateGenerator() {
   CParticleGen* gen;
   switch (mAssetTag.type) {
   case 'PART': {
     TLockedToken< CGenDescription > desc(mEffect);
-    gen = rs_new CElementGen(desc, CElementGen::kMOT_Normal, CElementGen::kOSF_One);
+    gen = rs_new_line(431) CElementGen(desc, CElementGen::kMOT_Normal, CElementGen::kOSF_One);
     break;
   }
   case 'SWHC': {
     TToken< CSwooshDescription > desc(mEffect);
-    gen = rs_new CParticleSwoosh(desc, 0);
+    gen = rs_new_line(438) CParticleSwoosh(desc, 0);
     break;
   }
   case 'ELSC': {
     TToken< CElectricDescription > desc(mEffect);
-    gen = rs_new CParticleElectric(desc);
+    gen = rs_new_line(444) CParticleElectric(desc);
     break;
   }
   case 'SPSC': {
     TToken< CSpawnSystemDescription > desc(mEffect);
-    gen = rs_new CParticleSpawnSystem(desc, CElementGen::kOSF_One, false);
+    gen = rs_new_line(450) CParticleSpawnSystem(desc, CElementGen::kOSF_One, false);
     break;
   }
   case 'SRSC': {
     TToken< CSortedParticleSystemDescription > desc(mEffect);
-    gen = rs_new CParticleSortedSystem(desc, CElementGen::kOSF_One, false);
+    gen = rs_new_line(456) CParticleSortedSystem(desc, CElementGen::kOSF_One, false);
     break;
   }
   default:
+    RS_WARNING_PRINT("Unsupported spawned particle asset type %d\n", mAssetTag.type);
     return;
   }
   mGenerator = gen;

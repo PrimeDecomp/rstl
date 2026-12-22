@@ -5,9 +5,22 @@
 #include "Kyoto/CVParamTransfer.hpp"
 
 #include "Kyoto/Particles/CElectricDescription.hpp"
+#include "Kyoto/Particles/CIntElement.hpp"
 #include "Kyoto/Particles/CParticleDataFactory.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 
+#if RSTL_KYOTO_BUFFER_FACTORIES
+CFactoryFnReturn FParticleElectricDataFactory(const SObjectTag& tag,
+                                              const rstl::auto_ptr< uchar >& buffer, int size,
+                                              const CVParamTransfer& transfer) {
+  CMemoryInStream in(buffer.get(), size);
+  rstl::rc_ptr< IVParamObj > obj = transfer.GetObj();
+  CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
+  CElectricDescription* desc = CParticleElectricDataFactory::GetGeneratorDesc(in, pool);
+  return desc;
+}
+#else
 RSTL_PRIME1_CONST CFactoryFnReturn
 FParticleElectricDataFactory(const SObjectTag& tag, CInputStream& in,
                              const CVParamTransfer& transfer) {
@@ -17,10 +30,11 @@ FParticleElectricDataFactory(const SObjectTag& tag, CInputStream& in,
   CElectricDescription* desc = CParticleElectricDataFactory::GetGeneratorDesc(in, pool);
   return desc;
 }
+#endif
 
 CElectricDescription* CParticleElectricDataFactory::GetGeneratorDesc(CInputStream& in,
                                                                      CSimplePool* pool) {
-  rstl::vector< CAssetId > resources;
+  rstl::vector< uint > resources;
   return CreateGeneratorDescription(in, pool);
 }
 
@@ -30,7 +44,7 @@ CElectricDescription* CParticleElectricDataFactory::CreateGeneratorDescription(C
   if (classId != 'ELSM') {
     return nullptr;
   }
-  CElectricDescription* desc = rs_new CElectricDescription();
+  CElectricDescription* desc = rs_new_line(90) CElectricDescription();
   CreateELSM(desc, in, pool);
   LoadELSMTokens(desc);
   return desc;
@@ -89,9 +103,12 @@ bool CParticleElectricDataFactory::CreateELSM(CElectricDescription* desc, CInput
     case 'SSWH': {
       const FourCC childId = CParticleDataFactory::GetClassID(in);
       if (childId != 'NONE') {
-        const CAssetId id = in.ReadLong();
-
-        if (id != 0) {
+#if RSTL_KYOTO_ASSET_ID_CLASS
+        const CAssetId id(in);
+#else
+        const CAssetId id = in.Get< CAssetId >();
+#endif
+        if (id != kNoParticleAssetId) {
           desc->mSSWH = TCachedToken< CSwooshDescription >(pool->GetObj(SObjectTag('SWHC', id)));
         }
       }
@@ -141,19 +158,35 @@ bool CParticleElectricDataFactory::CreateELSM(CElectricDescription* desc, CInput
       desc->mTEXR = CParticleDataFactory::GetTextureElement(in, pool);
       break;
 #endif
-
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    case 'BLDM':
+      desc->mBLDM = CParticleDataFactory::GetIntElement(in);
+      break;
+#endif
+#if !RSTL_PARTICLE_CORRUPTION_ELEMENTS
     case '_END':
       done = true;
       break;
+#endif
 #if !RSTL_PRIME1
     case 'DFLG':
       desc->mDFLG = CParticleDataFactory::GetBitflag(in);
+      break;
+#endif
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    case '_END':
+      done = true;
       break;
 #endif
     default:
       return false;
     }
   }
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  if (desc->mBLDM == nullptr) {
+    desc->mBLDM = rs_new_line(284) CIEConstant(0);
+  }
+#endif
   return true;
 }
 

@@ -1,6 +1,7 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Particles/CParticleSwoosh.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Basics/CStopwatch.hpp"
 
 #include "Kyoto/Graphics/CGX.hpp"
@@ -80,6 +81,11 @@ CParticleSwoosh::CParticleSwoosh(const TToken< CSwooshDescription > desc, const 
 , mRand(mDesc->mCRND ? CCast::ToInt16(CStopwatch::GetGlobalMicros()) : CCast::ToInt16(99))
 , mUpdateTime(0.f)
 , mRenderTime(0.f)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mXROT(0.f)
+, mYROT(0.f)
+, mZROT(0.f)
+#endif
 , mEmitting(true)
 , mForceOneUpdate(false)
 , mRenderGaps(false)
@@ -233,6 +239,20 @@ const bool CParticleSwoosh::Update(double dt) {
       mCurParticle = 0;
     }
     if (mEmitting && mCurFrame < mPSLT) {
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+      if (mDesc->mXROT) {
+        mDesc->mXROT->GetValue(mCurFrame, mXROT);
+      }
+      if (mDesc->mYROT) {
+        mDesc->mYROT->GetValue(mCurFrame, mYROT);
+      }
+      if (mDesc->mZROT) {
+        mDesc->mZROT->GetValue(mCurFrame, mZROT);
+      }
+      mRotation = CTransform4f::FromEulerAngles(mZROT * (M_PIF / 180.f), mYROT * (M_PIF / 180.f),
+                                                mXROT * (M_PIF / 180.f), CVector3f::Zero());
+      mOrientation = mBaseOrientation * mRotation;
+#endif
       UpdateSwooshTranslation(mTranslation);
       if (mDesc->mIROT) {
         mDesc->mIROT->GetValue(mCurFrame, mSwooshes[mCurParticle].mInitialRot);
@@ -283,8 +303,14 @@ const bool CParticleSwoosh::Update(double dt) {
 }
 
 void CParticleSwoosh::SetOrientation(const CTransform4f& orientation) {
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  mBaseOrientation = orientation;
+  mInvOrientation = orientation.GetQuickInverse();
+  mOrientation = mBaseOrientation * mRotation;
+#else
   mOrientation = orientation;
   mInvOrientation = mOrientation.GetQuickInverse();
+#endif
   mSwooshes[mCurParticle].mOrientation = mOrientation;
 }
 
@@ -293,8 +319,8 @@ void CParticleSwoosh::UpdateTranslationAndOrientation() {
     return;
   }
   mMaxRadius = 0.f;
-  mAabbMin = CVector3f(RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX);
-  mAabbMax = CVector3f(-RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX);
+  mAabbMin = CVector3f(RSTL_FLT_MAX, RSTL_FLT_MAX, RSTL_FLT_MAX);
+  mAabbMax = CVector3f(-RSTL_FLT_MAX, -RSTL_FLT_MAX, -RSTL_FLT_MAX);
   CParticleGlobals::SetParticleLifetime(mLENG);
   CParticleGlobals::SetEmitterTime(mCurFrame);
   int i = 0;
@@ -411,7 +437,10 @@ void CParticleSwoosh::Render() {
       && ShouldDraw()
 #endif
   ) {
-#if !RSTL_PRIME1
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+    CGraphics::CAlphaContextsGuard alphaGuard;
+    CGraphics::DisableAlphaUpdate(0);
+#elif !RSTL_PRIME1
     if (CElementGen::sMoveRedToAlphaBuffer) {
       CGX::SetAlphaUpdate(GX_FALSE);
     }
@@ -420,7 +449,11 @@ void CParticleSwoosh::Render() {
     CStopwatch timer;
     CParticleGlobals::SetParticleLifetime(mLENG);
     CGlobalRandom random(mRand);
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+    CGraphics::SetLightingMode(0);
+#else
     CGraphics::DisableAllLights();
+#endif
     CGraphics::SetDepthWriteMode(true, kE_LEqual, mDesc->mZBUF);
     if (mAALP) {
       CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
@@ -490,7 +523,7 @@ void CParticleSwoosh::Render() {
     }
     mRenderTime = timer.GetElapsedTime();
     CGraphics::SetCullMode(kCM_Front);
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_ALPHA_CONTEXTS
     if (CElementGen::sMoveRedToAlphaBuffer) {
       CGX::SetAlphaUpdate(GX_TRUE);
     }
@@ -654,7 +687,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
           if (otherIdx == mCurParticle) {
             delta = swoosh.mTranslation - mSwooshes[(curIdx + 1) % mSwooshes.size()].mTranslation;
           }
-          if (delta.CanBeNormalized()) {
+          if (RSTL_KYOTO_CAN_BE_NORMALIZED(delta)) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00
             CVector3f deltaCross = CVector3f::Cross(delta, camToParticle - swoosh.mTranslation);
@@ -663,7 +696,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
             CVector3f deltaCross = CVector3f::Cross(delta, cameraDelta);
 #endif
 
-            if (deltaCross.CanBeNormalized()) {
+            if (RSTL_KYOTO_CAN_BE_NORMALIZED(deltaCross)) {
               deltaCross.Normalize();
               dotVec = (CVector3f::Dot(deltaCross, dotVec) < 0.f ? -1.f : 1.f) * deltaCross;
               const CVector3f v0 =
@@ -887,11 +920,17 @@ void CParticleSwoosh::Render3SidedSolidNoSplineNoGaps() {
                                              {GX_VA_TEX0, GX_DIRECT},
                                              {GX_VA_NULL, GX_NONE}};
   CGX::SetVtxDescv(skDescList);
+#if !RSTL_PARTICLE_ALPHA_CONTEXTS
   CGX::SetNumChans(1);
+#endif
   CGX::SetNumTexGens(1);
   CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  CGraphics::SetLightingMode(3);
+#else
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
   int cur = 0;
   int prev = 1;
@@ -937,13 +976,18 @@ void CParticleSwoosh::Render3SidedSolidNoSplineNoGaps() {
     p1[cur] = swoosh.mOrientation * b + offset;
     p2[cur] = swoosh.mOrientation * c + offset;
     prevColor = color;
+#if RSTL_PARTICLE_REORDERED_MATH
+    color = CColor::Modulate(swoosh.mColor, mModuColor).GetColor_u32();
+#endif
     if (!swoosh.mActive) {
       lastActive = false;
     } else if (!lastActive) {
       lastActive = true;
     } else {
       lastActive = true;
+#if !RSTL_PARTICLE_REORDERED_MATH
       color = CColor::Modulate(swoosh.mColor, mModuColor).GetColor_u32();
+#endif
       const float prevUv = uv;
       uv += mUvSpan;
       CGX::Begin(GX_QUADS, GX_VTXFMT0, 12);
@@ -1001,13 +1045,20 @@ void CParticleSwoosh::Render3SidedSolidSpline() {
                                              {GX_VA_TEX0, GX_DIRECT},
                                              {GX_VA_NULL, GX_NONE}};
   CGX::SetVtxDescv(skDescList);
+#if !RSTL_PARTICLE_ALPHA_CONTEXTS
   CGX::SetNumChans(1);
+#endif
   CGX::SetNumTexGens(1);
   CGX::SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+#if RSTL_PARTICLE_ALPHA_CONTEXTS
+  CGraphics::SetLightingMode(3);
+#else
   CGX::SetChanCtrl(CGX::Channel0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE,
                    GX_AF_NONE);
+#endif
   CGX::SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, false, GX_PTIDENTITY);
   float uvDelta;
+  uint priorColor;
   uint prevColor = 0;
   uint color = 0;
   int curIdx = mCurParticle;
@@ -1063,7 +1114,11 @@ void CParticleSwoosh::Render3SidedSolidSpline() {
     mP0[0] = swoosh.mOrientation * a + offset;
     mP0[1] = swoosh.mOrientation * b + offset;
     mP0[2] = swoosh.mOrientation * c + offset;
+#if RSTL_PARTICLE_REORDERED_MATH
+    priorColor = prevColor;
+#else
     const uint priorColor = prevColor;
+#endif
     prevColor = color;
     if (swoosh.mActive) {
       const float prevUvSpan = curUvSpan;
@@ -1392,8 +1447,8 @@ rstl::optional_object< CAABox > CParticleSwoosh::GetBounds() const {
 #if !RSTL_PRIME1
 void CParticleSwoosh::UpdateAllBounds() {
   mMaxRadius = 0.f;
-  mAabbMin = CVector3f(RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX);
-  mAabbMax = CVector3f(-RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX, -RSTL_KYOTO_FLT_MAX);
+  mAabbMin = CVector3f(RSTL_FLT_MAX, RSTL_FLT_MAX, RSTL_FLT_MAX);
+  mAabbMax = CVector3f(-RSTL_FLT_MAX, -RSTL_FLT_MAX, -RSTL_FLT_MAX);
   for (int i = 0; i < mSwooshes.capacity(); ++i) {
     SSwooshData& swoosh = mSwooshes.data()[i];
     if (!swoosh.mActive) {
@@ -1425,6 +1480,7 @@ int CParticleSwoosh::GetEmitterTime() const { return mCurFrame; }
 #endif
 
 CLight CParticleSwoosh::GetLight() const {
+  RS_VERIFY_THROW(2263, false, 0, "Swooshes do not contain a light");
   return CLight::BuildLocalAmbient(CVector3f::Zero(), CColor::White());
 }
 

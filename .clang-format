@@ -11,3 +11,11 @@ SpacesInAngles: Always # for C++98-compatible nested template arguments
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
 ConstructorInitializerIndentWidth: 0
 BreakConstructorInitializers: BeforeComma
+# These asserts store the text of their condition.
+WhitespaceSensitiveMacros: [
+  RS_VERIFY_THROW,
+  RS_VERIFY_THROW_DIRECT,
+  RS_VERIFY_THROW_AS,
+  RS_VERIFY_THROW_IN,
+  RS_VERIFY_THROW_DIRECT_IN
+]

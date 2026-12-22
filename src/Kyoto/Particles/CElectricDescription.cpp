@@ -25,6 +25,9 @@ CElectricDescription::CElectricDescription()
 , mLCL3(nullptr)
 #if !RSTL_PRIME1
 , mTEXR(nullptr)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mBLDM(nullptr)
+#endif
 , mDFLG(0)
 #endif
 
@@ -49,6 +52,9 @@ CElectricDescription::~CElectricDescription() {
   delete mLCL3;
 #if !RSTL_PRIME1
   delete mTEXR;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  delete mBLDM;
+#endif
 #endif
 
 }

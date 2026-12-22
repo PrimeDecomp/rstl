@@ -28,6 +28,13 @@ extern void (*rs_console_printf)(const char* format, ...);
     rs_debugger_printf(__VA_ARGS__);                                                               \
   } while (0)
 
+// Guessed name. RS_WARNING_DEBUGGER_PRINT of a message formatted once by CBasics::Stringize.
+#define RS_WARNING_DEBUGGER_STRINGIZE(...)                                                         \
+  do {                                                                                             \
+    const char* message = CBasics::Stringize(__VA_ARGS__);                                         \
+    RS_WARNING_DEBUGGER_PRINT(message);                                                            \
+  } while (0)
+
 // Guessed name. Only the warning callback, with a format and optional arguments.
 #define RS_WARNING_PRINT(...) rs_console_printf(__VA_ARGS__)
 
@@ -98,6 +105,7 @@ extern void (*rs_console_printf)(const char* format, ...);
 // not evaluate its arguments.
 #define RS_DEBUGGER_WARNING(...) (void)(0)
 #define RS_WARNING_DEBUGGER_PRINT(...) (void)(0)
+#define RS_WARNING_DEBUGGER_STRINGIZE(...) (void)(0)
 #define RS_DEBUGGER_WARNING_ARG(message, arg) (void)(0)
 #define RS_WARNING_PRINT(...) (void)(0)
 #define RS_DEBUGGER_PRINT(...) (void)(0)

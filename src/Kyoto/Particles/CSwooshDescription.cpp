@@ -15,6 +15,11 @@ CSwooshDescription::CSwooshDescription()
 , mLENG(nullptr)
 , mCOLR(nullptr)
 , mSIDE(nullptr)
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+, mZROT(nullptr)
+, mYROT(nullptr)
+, mXROT(nullptr)
+#endif
 , mIROT(nullptr)
 , mROTM(nullptr)
 , mPOFS(nullptr)
@@ -53,6 +58,11 @@ CSwooshDescription::~CSwooshDescription() {
   delete mLENG;
   delete mCOLR;
   delete mSIDE;
+#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
+  delete mZROT;
+  delete mYROT;
+  delete mXROT;
+#endif
   delete mIROT;
   delete mROTM;
   delete mPOFS;
