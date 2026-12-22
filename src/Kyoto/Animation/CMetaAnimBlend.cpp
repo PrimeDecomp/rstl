@@ -20,8 +20,8 @@ CMetaAnimBlend::VGetAnimationTree(const CAnimSysContext& animSys,
           : CMetaAnimTreeBuildOrders::NoSpecialOrders();
   rstl::ncrc_ptr< CAnimTreeNode > a = mAnimA->GetAnimationTree(animSys, oa);
   rstl::ncrc_ptr< CAnimTreeNode > b = mAnimB->GetAnimationTree(animSys, ob);
-  return rs_new CAnimTreeBlend(mCharacterSpaceBlend, a, b, mBlend,
-                               CAnimTreeBlend::CreatePrimitiveName(a, b, mBlend));
+  return rs_new_line(57) CAnimTreeBlend(mCharacterSpaceBlend, a, b, mBlend,
+                                        CAnimTreeBlend::CreatePrimitiveName(a, b, mBlend));
 }
 
 void CMetaAnimBlend::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const {

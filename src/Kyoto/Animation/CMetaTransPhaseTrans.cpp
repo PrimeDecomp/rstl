@@ -42,21 +42,29 @@ CMetaTransPhaseTrans::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& 
   float scaleB = durationB / durationA;
   CAnimTreeEffectiveContribution contribution = a->GetContributionOfHighestInfluence();
   rstl::optional_object< float > phase = contribution.GetPhase();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  b->VSetPhase(*phase);
+#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   b->SetPhase(*phase);
 #else
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   b->VSetPhase(*phase);
 #endif
+#endif
   rstl::ownership_transfer< IVaryingAnimationTimeScale > timeScaleA =
-      rs_new CLinearAnimationTimeScale(CCharAnimTime::ZeroFlat(), 1.f, mTransDur, scaleA);
+      rs_new_line(87) CLinearAnimationTimeScale(CCharAnimTime::ZeroFlat(), 1.f, mTransDur, scaleA);
   rstl::ownership_transfer< IVaryingAnimationTimeScale > timeScaleB =
-      rs_new CLinearAnimationTimeScale(CCharAnimTime::ZeroFlat(), scaleB, mTransDur, 1.f);
-  rstl::ncrc_ptr< CAnimTreeNode > treeA = rs_new CAnimTreeTimeScale(
+      rs_new_line(92) CLinearAnimationTimeScale(CCharAnimTime::ZeroFlat(), scaleB, mTransDur, 1.f);
+  rstl::ncrc_ptr< CAnimTreeNode > treeA = rs_new_line(97) CAnimTreeTimeScale(
       a, timeScaleA, mTransDur, CAnimTreeTimeScale::CreatePrimitiveName(a, 1.f, mTransDur, scaleA));
-  rstl::ncrc_ptr< CAnimTreeNode > treeB = rs_new CAnimTreeTimeScale(
+  rstl::ncrc_ptr< CAnimTreeNode > treeB = rs_new_line(105) CAnimTreeTimeScale(
       b, timeScaleB, mTransDur, CAnimTreeTimeScale::CreatePrimitiveName(b, scaleB, mTransDur, 1.f));
-  return rs_new CAnimTreeTransition(
+  return rs_new_line(114) CAnimTreeTransition(
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      mCharacterSpaceBlend, treeA, treeB, mTransDur, 0, mRunA, mFlags,
+#else
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       xc_,
@@ -64,6 +72,7 @@ CMetaTransPhaseTrans::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& 
       mCharacterSpaceBlend,
 #endif
       treeA, treeB, mTransDur, mRunA, mFlags,
+#endif
       CAnimTreeTransition::CreatePrimitiveName(treeA, treeB, mTransDur.GetSeconds()));
 }
 

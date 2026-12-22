@@ -14,13 +14,20 @@ rstl::rc_ptr< IMetaTrans > CMetaTransFactory::CreateMetaTrans(CInputStream& in) 
   EMetaTransType type = static_cast< EMetaTransType >(in.ReadLong());
   switch (type) {
   case kMTT_MetaAnim:
-    return rs_new CMetaTransMetaAnim(in);
+    return rs_new_line(19) CMetaTransMetaAnim(in);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  case 1:
+#endif
   case kMTT_Trans:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    return rs_new_line(26) CMetaTransTrans(in, type);
+#else
     return rs_new CMetaTransTrans(in);
+#endif
   case kMTT_PhaseTrans:
-    return rs_new CMetaTransPhaseTrans(in);
+    return rs_new_line(32) CMetaTransPhaseTrans(in);
   case kMTT_Snap:
-    return rs_new CMetaTransSnap;
+    return rs_new_line(38) CMetaTransSnap;
   default:
     return rstl::rc_ptr< IMetaTrans >();
   }

@@ -3,11 +3,29 @@
 #if !RSTL_PRIME1
 #include "float.h"
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CParticlePOINode::CParticlePOINode(CInputStream& in)
+: CPOINode(in)
+, mDuration(in.Get< int >())
+, mParticleType(in.ReadInt32())
+, mParticleId(in.Get< CAssetId >())
+, mScale(in.ReadFloat())
+, mParentMode(CParticleData::EParentedMode(in.Get< int >())) {}
+#else
 
 CParticlePOINode::CParticlePOINode(CInputStream& in) : CPOINode(in), mData(in) {}
+#endif
 
 CParticlePOINode CParticlePOINode::CopyNodeMinusStartTime(const CParticlePOINode& node,
                                                           const CCharAnimTime& startTime) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const SObjectTag tag = node.GetParticleAssetInfo();
+  return CParticlePOINode(node.GetNameHash(), node.GetPoiType(), node.GetTime() - startTime,
+                          node.GetIndex(), node.GetSaveState(), node.GetWeight(),
+                          node.GetCharacterIndex(), node.GetFlags(), node.GetUnk2C(),
+                          node.GetSegId(), node.GetDuration(), tag.GetType(), tag.GetId(),
+                          node.GetScale(), node.GetParentedMode());
+#else
   return CParticlePOINode(
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -17,6 +35,7 @@ CParticlePOINode CParticlePOINode::CopyNodeMinusStartTime(const CParticlePOINode
 #endif
       node.GetPoiType(), node.GetTime() - startTime, node.GetIndex(), node.GetSaveState(),
       node.GetWeight(), node.GetCharacterIndex(), node.GetFlags(), node.GetParticleData());
+#endif
 }
 
 #if !RSTL_PRIME1
@@ -30,7 +49,7 @@ float CParticlePOINode::GetMaximumDistance() const {
   if (GetFlags() & 0x2000000) {
     return 20.f;
   }
-  return RSTL_KYOTO_FLT_MAX;
+  return 3.4028235e38f;
 }
 #endif
 

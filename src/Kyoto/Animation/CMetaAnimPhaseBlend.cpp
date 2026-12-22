@@ -33,14 +33,15 @@ CMetaAnimPhaseBlend::VGetAnimationTree(const CAnimSysContext& animSys,
   CCharAnimTime duration = durationA + (durationB - durationA) * mBlend;
   float scaleA = durationA / duration;
   float scaleB = durationB / duration;
-  rstl::ncrc_ptr< CAnimTreeNode > scaledA = rs_new CAnimTreeTimeScale(
+  rstl::ncrc_ptr< CAnimTreeNode > scaledA = rs_new_line(83) CAnimTreeTimeScale(
       a, scaleA,
       CAnimTreeTimeScale::CreatePrimitiveName(a, scaleA, CCharAnimTime::Infinity(), -1.f));
-  rstl::ncrc_ptr< CAnimTreeNode > scaledB = rs_new CAnimTreeTimeScale(
+  rstl::ncrc_ptr< CAnimTreeNode > scaledB = rs_new_line(87) CAnimTreeTimeScale(
       b, scaleB,
       CAnimTreeTimeScale::CreatePrimitiveName(b, scaleB, CCharAnimTime::Infinity(), -1.f));
-  return rs_new CAnimTreeBlend(mCharacterSpaceBlend, scaledA, scaledB, mBlend,
-                               CAnimTreeBlend::CreatePrimitiveName(scaledA, scaledB, mBlend));
+  return rs_new_line(93)
+      CAnimTreeBlend(mCharacterSpaceBlend, scaledA, scaledB, mBlend,
+                     CAnimTreeBlend::CreatePrimitiveName(scaledA, scaledB, mBlend));
 }
 
 void CMetaAnimPhaseBlend::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const {

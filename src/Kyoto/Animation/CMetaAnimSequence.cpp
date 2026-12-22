@@ -20,8 +20,12 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator it = mSequence.begin();
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator end = mSequence.end();
   rstl::vector< rstl::string > names;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  names.reserve(end - it);
+#else
   AUTO(len, end - it);
   names.reserve(len++);
+#endif
   while (it != end) {
     rstl::rc_ptr< IMetaAnim > anim = *it;
     rstl::ncrc_ptr< CAnimTreeNode > tree = anim->GetAnimationTree(animSys, orders);
@@ -32,8 +36,8 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
 #endif
     ++it;
   }
-  return rs_new CAnimTreeSequence(mSequence, animSys,
-                                  CAnimTreeSequence::CreatePrimitiveName(names));
+  return rs_new_line(72)
+      CAnimTreeSequence(mSequence, animSys, CAnimTreeSequence::CreatePrimitiveName(names));
 }
 
 void CMetaAnimSequence::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const {
