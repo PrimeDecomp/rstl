@@ -29,8 +29,12 @@ private:
   uint mIntegerTime;
   float mRemainder;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CIntegerTimeAndRemainder, 0xc)
+#else
 DECLARE_FULL_SIZE_FOR(CIntegerTimeAndRemainder, 0xc)
 CHECK_SIZEOF(CIntegerTimeAndRemainder, CIntegerTimeAndRemainder_FULL_SIZE)
+#endif
 
 class CTimeRemainderAndFraction : public CIntegerTimeAndRemainder {
 public:
@@ -49,6 +53,10 @@ private:
   float mFraction;
   float mFinestSample;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CTimeRemainderAndFraction, 0x14)
+#else
 CHECK_CHILD_SIZEOF(CTimeRemainderAndFraction, CIntegerTimeAndRemainder, 0x8)
+#endif
 
 #endif

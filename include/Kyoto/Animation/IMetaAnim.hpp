@@ -22,15 +22,22 @@ class CPrimitive;
 class CCharAnimTime;
 class IAnimReader;
 class CAnimSysContext;
+class CAnimTreeNode;
 
 class CPreAdvanceIndicator {
 public:
   explicit CPreAdvanceIndicator(const CCharAnimTime& time) : mIsTime(true), mTime(time) {}
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  bool IsTime() const { return mIsTime; }
+  bool IsString() const { return !mIsTime; }
+  const CCharAnimTime& GetTime() const { return mTime; }
+#else
   explicit CPreAdvanceIndicator(const char* string);
   bool IsTime() const;
   const CCharAnimTime& GetTime() const;
   bool IsString() const;
   const char* GetString() const;
+#endif
 #if !RSTL_PRIME1
   uint GetNameHash() const { return mNameHash; } // Guessed name.
 #endif
@@ -44,6 +51,12 @@ private:
   uint mNameHash;
 #endif
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CPreAdvanceIndicator, 0x10)
+namespace rstl {
+RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CPreAdvanceIndicator)
+} // namespace rstl
+#else
 CHECK_SIZEOF(CPreAdvanceIndicator, RSTL_PRIME1 ? 0x40 : 0x10)
 
 #if !RSTL_PRIME1
@@ -56,6 +69,7 @@ inline const CCharAnimTime& CPreAdvanceIndicator::GetTime() const { return mTime
 namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CPreAdvanceIndicator)
 } // namespace rstl
+#endif
 #endif
 
 class CMetaAnimTreeBuildOrders {

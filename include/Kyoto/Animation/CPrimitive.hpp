@@ -15,8 +15,12 @@ class CPrimitive {
 public:
   CPrimitive(CInputStream& in);
   void PutTo(COutputStream& out) const;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CAssetId& GetResourceId() const { return mAnimId; }
+#else
   CAssetId GetResourceId() const { return mAnimId; }
 // TODO: verify that this Prime/Echoes difference is real
+#endif
 #if RSTL_PRIME1
   uint GetAnimDatabaseIndex() const { return mAnimIdx; }
 #else
@@ -38,8 +42,13 @@ private:
   rstl::string mAnimName;
 };
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CPrimitive, 0x20)
+inline bool operator<(const CPrimitive& a, const CPrimitive& b) { return a.Compare(b) < 0; }
+#else
 CHECK_SIZEOF(CPrimitive, 0x18)
 
 inline bool operator<(const CPrimitive& a, const CPrimitive& b) { return a.Compare(b) < 0; }
+#endif
 
 #endif // _CPRIMITIVE

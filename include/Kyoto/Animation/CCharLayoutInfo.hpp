@@ -18,6 +18,9 @@
 
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Math/CMatrix3f.hpp"
+#endif
 
 class CCharLayoutNode {
 public:
@@ -51,15 +54,24 @@ private:
 
   rstl::vector< CSegId > mConnectedParts;
 };
-CHECK_SIZEOF(CCharLayoutNode, RSTL_PRIME1 ? 0x20 : 0x40)
+CHECK_SIZEOF(CCharLayoutNode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x40 : RSTL_PRIME1 ? 0x20 : 0x40)
 
 class CCharLayoutInfo {
 public:
   explicit CCharLayoutInfo(CInputStream& in);
 
   CSegId GetSegIdFromString(const rstl::string& bone) const;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::map< rstl::string, CSegId >& GetNameMap() const { return mNameMap; }
+#endif
   const CCharLayoutNode& GetSegmentData(const CSegId& seg) const { return (*mNodes)[seg]; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  // Guessed name.
+  rstl::vector< CSegId >::const_iterator GetConnectedPartsEnd(const CSegId& seg) const {
+    const CCharLayoutNode& node = GetSegmentData(seg);
+    return node.GetConnectedParts().begin() + node.GetNumConnectedParts();
+  }
+#endif
 #if !RSTL_PRIME1
 
   int GetNumSegments() const { return mNodes->GetNumNodes(); }
@@ -84,6 +96,13 @@ public:
 
   // Guessed name
   const rstl::vector< CQuaternion >& GetLinearRotations() const { return mLinearRotations; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  // Guessed names
+  const rstl::vector< CMatrix3f >& GetLinearRotationMatrices() const {
+    return mLinearRotationMatrices;
+  }
+  const rstl::map< rstl::string, CSegId >& GetNameMap() const { return mNameMap; }
+#endif
 #endif
 
   CVector3f GetFromParentUnrotated(const CSegId& id) const {
@@ -115,9 +134,13 @@ private:
   rstl::vector< CVector3f > mLinearReferenceStanceOffsets;
   rstl::vector< CVector3f > mLinearParentOffsets;
   rstl::vector< CQuaternion > mLinearRotations;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::vector< CMatrix3f > mLinearRotationMatrices; // Guessed name
+#else
   rstl::vector< CQuaternion > mLinearLocalRotations;
 #endif
+#endif
 };
-CHECK_SIZEOF(CCharLayoutInfo, RSTL_PRIME1 ? 0x2c : 0x7c)
+CHECK_SIZEOF(CCharLayoutInfo, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x7c : RSTL_PRIME1 ? 0x2c : 0x7c)
 
 #endif // _CCHARLAYOUTINFO

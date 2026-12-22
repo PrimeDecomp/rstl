@@ -20,12 +20,21 @@ public:
   , mFalloff(fallOff)
   , mMaxDist(maxDist) {}
 #else
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CSoundPOINode(uint nameHash = -1, EPOIType type = kPT_Sound,
+                const CCharAnimTime& time = CCharAnimTime(), int index = -1,
+                const bool unique = false, float weight = 1.f, int charIdx = -1, int flags = 0,
+                int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(), int sfxId = 0,
+                float fallOff = 0.f, float maxDist = 0.f, ushort pitchStart = 0,
+                ushort pitchEnd = 0, float pitchDuration = 0.f);
+#else
   CSoundPOINode(uint nameHash = -1, EPOIType type = kPT_Sound,
                 const CCharAnimTime& time = CCharAnimTime(), int index = -1,
                 const bool unique = false, float weight = 1.f, int charIdx = -1, int flags = 0,
                 int sfxId = 0, float fallOff = 0.f, float maxDist = 0.f,
                 const CSegId& segId = CSegId(0), ushort pitchStart = 0, ushort pitchEnd = 0,
                 float pitchDuration = 0.f);
+#endif
 #endif
   CSoundPOINode(CInputStream& in);
 #if !RSTL_PRIME1
@@ -36,9 +45,14 @@ public:
   float GetFallOff() const { return mFalloff; }
   float GetMaxDistance() const { return mMaxDist; }
 #if !RSTL_PRIME1
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ushort GetPitchStart() const { return mPitchStart; }
+  ushort GetPitchEnd() const { return mPitchEnd; }
+#else
   const CSegId& GetLocator() const { return mSegId; }
   const ushort GetPitchStart() const { return mPitchStart; }
   const ushort GetPitchEnd() const { return mPitchEnd; }
+#endif
   float GetPitchDuration() const { return mPitchDuration; }
 #endif
 
@@ -60,7 +74,9 @@ private:
   float mFalloff;
   float mMaxDist;
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   CSegId mSegId;
+#endif
   ushort mPitchStart;
   ushort mPitchEnd;
   float mPitchDuration;
@@ -70,7 +86,11 @@ private:
 inline CSoundPOINode::CSoundPOINode(CInputStream& in)
 : CPOINode(in), mSfxId(in.ReadInt32()), mFalloff(in.Get< float >()), mMaxDist(in.Get< float >()) {}
 #else
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CSoundPOINode, 0x48)
+#else
 CHECK_CHILD_SIZEOF(CSoundPOINode, CPOINode, 0x18)
+#endif
 #endif
 
 #endif // _CSOUNDPOINODE

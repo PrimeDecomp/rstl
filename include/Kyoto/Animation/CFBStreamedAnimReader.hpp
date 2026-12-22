@@ -6,7 +6,9 @@
 #if RSTL_PRIME1
 #include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
 #endif
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/TLoadedContainer.hpp"
+#endif
 #include "Kyoto/Animation/TLoadedVal.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
@@ -17,6 +19,11 @@
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
 
 #include "rstl/math.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CFBStreamedCompression.hpp"
+#include "Kyoto/Animation/TAnimSourceInfo.hpp"
+#include "Kyoto/CAssetId.hpp"
+#endif
 
 class CFBStreamedCompression;
 class CMemoryInputToBitLevelLoader;
@@ -25,6 +32,9 @@ class CBitLevelLoader;
 class CSegStatement;
 class CFBKeyFrameReductionPerChannel_HeaderForAll;
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+extern CAssetId gCurrentModelId; // Guessed name
+#else
 template < typename T >
 class TAnimSourceInfo : public IAnimSourceInfo {
 public:
@@ -53,6 +63,7 @@ public:
 private:
   TSubAnimTypeToken< T > mSource;
 };
+#endif
 
 class CFBStreamedAnimReaderTotals {
 public:
@@ -147,7 +158,9 @@ private:
   uchar mValuesPerChannel;
 #endif
 };
-CHECK_SIZEOF(CFBStreamedAnimReaderTotals, RSTL_PRIME1 ? 0x28 : 0x3c)
+CHECK_SIZEOF(CFBStreamedAnimReaderTotals, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x3c
+                                          : RSTL_PRIME1                   ? 0x28
+                                                                          : 0x3c)
 
 class CFBFullBodyAspectsForStream {
 public:
@@ -191,7 +204,9 @@ private:
   CFBFullBodyAspectsForStream mAspects;
   uint mCurKey;
 };
-CHECK_SIZEOF(CFBStreamedPairOfTotals, RSTL_PRIME1 ? 0x88 : 0xb0)
+CHECK_SIZEOF(CFBStreamedPairOfTotals, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0xb0
+                                      : RSTL_PRIME1                   ? 0x88
+                                                                      : 0xb0)
 
 class CMemoryInputToBitLevelLoader {
   friend class CBitLevelLoader< CMemoryInputToBitLevelLoader >;
@@ -292,9 +307,13 @@ public:
   uint SegIdToIndex(uint seg) const { return mIndices[seg]; }
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint mIndices[150];
+#else
   uint mIndices[100];
+#endif
 };
-CHECK_SIZEOF(CSegIdToIndexConverter, 0x190)
+CHECK_SIZEOF(CSegIdToIndexConverter, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x258 : 0x190)
 
 #if RSTL_PRIME1
 inline CSegIdToIndexConverter::CSegIdToIndexConverter(const CFBStreamedAnimReaderTotals& totals) {
@@ -330,6 +349,11 @@ public:
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
 #endif
 
   rstl::ownership_transfer< IAnimReader > VClone() const override;
@@ -353,6 +377,10 @@ private:
   mutable CBitLevelLoader< CMemoryInputToBitLevelLoader > mBitLoader;
   CSegIdToIndexConverter mSegIdToIndex;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CFBStreamedAnimReader, 0x39c)
+#else
 CHECK_CHILD_SIZEOF(CFBStreamedAnimReader, CAnimSourceReaderBase, RSTL_PRIME1 ? 0x250 : 0x278)
+#endif
 
 #endif // _CFBSTREAMEDANIMREADER

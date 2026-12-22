@@ -4,16 +4,105 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CAnimation.hpp"
+#include "Kyoto/Animation/CNamedAnimPOIData.hpp"
+#include "Kyoto/Animation/CPASDatabase.hpp"
+#include "Kyoto/Animation/CParticleResData.hpp"
+#include "Kyoto/CAssetId.hpp"
+#include "Kyoto/CAssetIdList.hpp"
+#include "Kyoto/Math/CAABox.hpp"
+
+#include "Corruption/MetroidPrime/CJointCollisionDescription.hpp"
+#else
 #include "Kyoto/Particles/CEffectComponent.hpp"
 
 #include "Kyoto/Animation/CPASDatabase.hpp"
 #include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/Math/CAABox.hpp"
+#endif
 
 #include "rstl/pair.hpp"
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
 
+class CInputStream;
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+// Guessed name
+class ICECharacterInfo {
+public:
+  virtual ~ICECharacterInfo() {}
+  virtual const rstl::vector< CNamedAnimPOIData >& GetNamedPOIEntries() const = 0;
+  virtual int MapAnimationIndex(int index) const = 0; // Guessed name
+  virtual void AppendAnimationIndices(rstl::vector< uint >& out) const = 0;
+  virtual const rstl::string& GetName() const = 0;
+  virtual const CPASDatabase& GetPASDatabase() const = 0;
+  virtual const CParticleResData& GetParticleResData() const = 0;
+  virtual const CAssetIdList& GetAssetIdList() const = 0;
+  virtual CAABox GetBoundsForAssetKey(const CAssetId& id) const = 0;
+  virtual CAABox GetCombinedAssetBounds() const = 0;
+  virtual rstl::string GetAnimationNameByIndex(uint index) const = 0;
+  virtual CAssetId GetModelId() const = 0;
+  virtual CAssetId GetSkinRulesId() const = 0;
+  virtual bool GetFlagByIndex(uint index) const = 0;
+  virtual const rstl::vector< CJointCollisionDescription >*
+  FindCollisionDescriptions(const rstl::string& name) const = 0;
+};
+class CCECharacterInfo : public ICECharacterInfo {
+public:
+  typedef ::CParticleResData CParticleResData;
+  // Guessed name
+  typedef rstl::pair< CAssetId, CAABox > TAssetBounds;
+  typedef rstl::pair< rstl::string, rstl::vector< CJointCollisionDescription > > TCollisionDescList;
+  explicit CCECharacterInfo(CInputStream& in);
+  // ICECharacterInfo
+  ~CCECharacterInfo() override;
+  const rstl::vector< CNamedAnimPOIData >& GetNamedPOIEntries() const override {
+    return mNamedPOIEntries;
+  }
+  int MapAnimationIndex(int index) const override { return index; }
+  void AppendAnimationIndices(rstl::vector< uint >& out) const override;
+  const rstl::string& GetName() const override { return mName; }
+  const CPASDatabase& GetPASDatabase() const override { return mPasDatabase; }
+  const CParticleResData& GetParticleResData() const override { return mParticleRes; }
+  const CAssetIdList& GetAssetIdList() const override { return mAssetIdList; }
+  CAABox GetBoundsForAssetKey(const CAssetId& id) const override;
+  CAABox GetCombinedAssetBounds() const override;
+  rstl::string GetAnimationNameByIndex(uint index) const override;
+  CAssetId GetModelId() const override { return mModelId; }
+  CAssetId GetSkinRulesId() const override { return mSkinRulesId; }
+  bool GetFlagByIndex(uint index) const override;
+  const rstl::vector< CJointCollisionDescription >*
+  FindCollisionDescriptions(const rstl::string& name) const override;
+  CAssetId GetCharLayoutInfoId() const { return mCharLayoutInfoId; }
+  CAssetId GetAnimSetId() const { return mAnimSetId; } // Guessed name
+  const rstl::vector< CAnimation >& GetAnimations() const { return mAnimations; }
+  int GetCharacterIndex() const { return mCharacterIndex; } // Guessed name
+  bool GetAnimatedScale() const { return mFlag; }           // Guessed name
+private:
+  uchar mVersion;
+  uchar mCharacterIndex; // Guessed name
+  rstl::string mName;
+  CAssetId mModelId;
+  CAssetId mSkinRulesId;
+  CAssetId mCharLayoutInfoId;
+  CAssetId mAnimSetId; // Guessed name
+  CPASDatabase mPasDatabase;
+  CParticleResData mParticleRes;
+  rstl::vector< CNamedAnimPOIData > mNamedPOIEntries;
+  rstl::vector< CAnimation > mAnimations;
+  rstl::vector< TAssetBounds > mAssetBounds; // Sorted by asset id.
+  bool mFlag;                                // Guessed name
+  rstl::vector< bool > mFlags;
+  rstl::vector< TCollisionDescList > mCollisionDescs; // Sorted by name.
+  CAssetIdList mAssetIdList;
+};
+CHECK_SIZEOF(CCECharacterInfo, 0x128)
+namespace rstl {
+RSTL_DECLARE_BITWISE_CONSTRUCTION(CCECharacterInfo::TAssetBounds)
+}
+#else
 class CCECharacterInfo {
 public:
   typedef rstl::vector< CEffectComponent > CEffectComponents;
@@ -99,5 +188,6 @@ template <> struct vector_copy_construction_policy< pair< uint, CAABox > > {
   }
 };
 } // namespace rstl
+#endif
 
 #endif // _CCECHARACTERINFO

@@ -1,6 +1,7 @@
 #ifndef _CPOSEASQUATERNIONS
 #define _CPOSEASQUATERNIONS
 
+#include "rstl/RstlVersions.h"
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
@@ -41,6 +42,6 @@ private:
   TSegIdMap< CElementType > mSegments;
   rstl::auto_ptr< TSegIdMap< CVector3f > > mScales;
 };
-CHECK_SIZEOF(CPoseAsQuaternions, 0xe0)
+CHECK_SIZEOF(CPoseAsQuaternions, RSTL_CORRUPTION ? 0x144 : 0xe0)
 
 #endif // _CPOSEASQUATERNIONS

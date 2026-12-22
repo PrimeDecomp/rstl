@@ -35,10 +35,17 @@ CHECK_SIZEOF(SSkinWeighting, 0x8)
 class CPoseAsTransforms;
 #if !RSTL_PRIME1
 // Guessed name. GPU matrix records occupy three cache lines.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+struct SSkinningMatrices {
+  Mtx mPosition;
+  float mNormal[3][3];
+} ATTRIBUTE_ALIGN(32);
+#else
 struct SSkinningMatrices {
   ATTRIBUTE_ALIGN_DECL(32, Mtx mPosition);
   float mNormal[3][3];
 };
+#endif
 CHECK_SIZEOF(SSkinningMatrices, 0x60)
 
 class CPoseAsTransforms_Linear;
@@ -48,6 +55,14 @@ class CVirtualBone {
 public:
   explicit CVirtualBone(CInputStream& in);
   const rstl::reserved_vector< SSkinWeighting, 3 >& GetWeights() const { return mWeights; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint GetVertexCount() const { return mVertexCount; }
+  void BuildAccumulatedTransform(const CPoseAsTransforms_Linear& pose, CTransform4f& out) const;
+  void BuildFinalPosMatrix(const CPoseAsTransforms_Linear& pose, CTransform4f& out) const;
+  // Guessed name.
+  void BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
+                             const bool uniformScale) const;
+#else
   int GetNumIndices() const { return mVertexCount; }
 #if RSTL_PRIME1
   const CTransform4f& GetTransform() const { return mXf; }
@@ -69,15 +84,20 @@ public:
   void BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
                              const bool uniformScale) const;
 #endif
+#endif
 
 private:
   rstl::reserved_vector< SSkinWeighting, 3 > mWeights;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint mVertexCount;
+#else
   int mVertexCount;
+#endif
 #if RSTL_PRIME1
   mutable CTransform4f mXf;
   mutable CMatrix3f mRotation;
 #endif
 };
-CHECK_SIZEOF(CVirtualBone, RSTL_PRIME1 ? 0x74 : 0x20)
+CHECK_SIZEOF(CVirtualBone, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x20 : RSTL_PRIME1 ? 0x74 : 0x20)
 
 #endif // _CVIRTUALBONE

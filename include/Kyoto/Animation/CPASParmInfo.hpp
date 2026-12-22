@@ -35,6 +35,12 @@ private:
   CPASAnimParm::UParmValue mMin;
   CPASAnimParm::UParmValue mMax;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+namespace rstl {
+RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CPASParmInfo)
+} // namespace rstl
+CHECK_SIZEOF(CPASParmInfo, 0x14)
+#else
 CHECK_SIZEOF(CPASParmInfo, 0x14)
 
 #if RSTL_KYOTO_CONSTRUCTION_POLICIES
@@ -51,6 +57,7 @@ template <> struct vector_copy_construction_policy< CPASParmInfo > {
   }
 };
 } // namespace rstl
+#endif
 #endif
 
 #endif // _CPASPARMINFO

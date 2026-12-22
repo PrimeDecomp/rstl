@@ -13,6 +13,9 @@
 #if RSTL_PRIME1
 #include "string.h"
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Alloc/Assert.hpp"
+#endif
 
 #include "Kyoto/Animation/CSegId.hpp"
 #include "Kyoto/Animation/IAnimReader.hpp"
@@ -34,6 +37,21 @@ class IObjectStore;
 class CStandardMultiFormatHeader {
 public:
   explicit CStandardMultiFormatHeader(CInputStream& in)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  : mVersionNumber(in.ReadInt8())
+  , mMaxTime(in.ReadFloat())
+  , mStandardInterval(in.ReadFloat())
+  , mRootBoneId(in.ReadInt32())
+  , mLooping(in.ReadInt32())
+  , mRotationValueForOne(in.ReadInt32())
+  , mOffsetResolution(in.ReadFloat())
+  , mScaleResolution(in.ReadFloat())
+  , mBoneChannelCount(in.ReadInt32())
+  , x24_(in.ReadInt32()) {
+    RS_VERIFY_THROW_IN("CMultiFormatAnimSource.H", 75, mVersionNumber == kCurrentVersionNumber, 0,
+                       "Compressed Animation Header has wrong version number");
+  }
+#else
 #if RSTL_PRIME1
   : x0_(in.Get< uint >())
   , mMaxTime(in.Get< float >())
@@ -58,6 +76,7 @@ public:
 #endif
   {
   }
+#endif
 
   const void* AfterEnd() const { return this + 1; }
   CCharAnimTime GetMaxTime() const { return CCharAnimTime(mMaxTime); }
@@ -70,7 +89,11 @@ public:
 #endif
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  static const uchar kCurrentVersionNumber;
+#else
 // TODO: verify that this Prime/Echoes difference is real
+#endif
 #if RSTL_PRIME1
   uint x0_;
 #else
@@ -95,6 +118,10 @@ private:
   uint x24_;
 #endif
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CStandardMultiFormatHeader, 0x28)
+// Variable-length payloads follow these headers in the resource buffer.
+#else
 CHECK_SIZEOF(CStandardMultiFormatHeader, RSTL_PRIME1 ? 0x24 : 0x28)
 
 static inline short ReadPackedChannelSample(const uchar* bytes) {
@@ -106,6 +133,7 @@ static inline short ReadPackedChannelSample(const uchar* bytes) {
 }
 
 // The variable-length payload follows the fixed header without padding.
+#endif
 template < uint Components, uint ConstantComponent, uint SignComponent >
 class CFBBitCompressedDataChannelHeader {
 public:
@@ -113,6 +141,9 @@ public:
 #if RSTL_PRIME1
   static void Write(uchar* out, short value) { TLoadedVal< short >::Write(out, value); }
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint GetWidth() const { return *mWidth; }
+#else
   const TLoadedVal< ushort >& Width() const { return mWidth; }
   uint GetWidth() const {
 #if RSTL_PRIME1
@@ -121,6 +152,7 @@ public:
     return *mWidth;
 #endif
   }
+#endif
 #if RSTL_PRIME1
   static uint Height() { return Components; }
 #endif
@@ -155,6 +187,20 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
 #endif
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+short CFBBitCompressedDataChannelHeader< Components, ConstantComponent,
+                                         SignComponent >::GetInitialValue(uint component) const {
+  if (component == SignComponent) {
+    return 0;
+  }
+  uint index = component;
+  if (SignComponent < Components) {
+    --index;
+  }
+  return TLoadedVal< short >::Read(reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
+                                   index * 3);
+}
+#else
 RSTL_KYOTO_ANIMATION_INLINE short
 CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::GetInitialValue(
     uint component) const {
@@ -168,6 +214,7 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
   return ReadPackedChannelSample(reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
                                  index * 3);
 }
+#endif
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
 RSTL_KYOTO_ANIMATION_INLINE uint
@@ -181,6 +228,33 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
 }
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::
+    CFBBitCompressedDataChannelHeader(CInputStream& in) {
+  ushort width = in.ReadUint16();
+  TLoadedVal< ushort >::Write(this, width);
+  uchar* data = reinterpret_cast< uchar* >(this) + sizeof(ushort);
+  if (width != 0) {
+    for (uint i = 0; i < Components; ++i) {
+      if (i != SignComponent) {
+        TLoadedVal< short >::Write(data, in.ReadInt16());
+        data[2] = in.ReadInt8();
+        data += 3;
+      }
+    }
+  }
+}
+template < uint Components, uint ConstantComponent, uint SignComponent >
+const uchar*
+CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::AfterEnd()
+    const {
+  if (GetWidth() == 0) {
+    return reinterpret_cast< const uchar* >(this) + sizeof(ushort);
+  }
+  return reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
+         3 * (Components - (SignComponent < Components));
+}
+#else
 #if RSTL_PRIME1
 RSTL_KYOTO_ANIMATION_INLINE const uchar*
 CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::AfterEnd() const
@@ -217,6 +291,7 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
          3 * (Components - (SignComponent < Components));
 #endif
 }
+#endif
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
 RSTL_KYOTO_ANIMATION_INLINE uint CFBBitCompressedDataChannelHeader<
@@ -311,7 +386,9 @@ private:
   CSegId mSegId;
 #endif
 };
-CHECK_SIZEOF(CFBStreamedPerChannelHeader, RSTL_PRIME1 ? 0x4 : 0x1)
+CHECK_SIZEOF(CFBStreamedPerChannelHeader, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x1
+                                          : RSTL_PRIME1                   ? 0x4
+                                                                          : 0x1)
 
 #include "Kyoto/Animation/TLoadedContainer.hpp"
 
@@ -400,9 +477,13 @@ public:
 private:
   uint mBitCount;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CFBKeyFrameReductionPerChannel_HeaderForAll, 0x4)
+#else
 DECLARE_FULL_SIZE_FOR(CFBKeyFrameReductionPerChannel_HeaderForAll, 0x4)
 CHECK_SIZEOF(CFBKeyFrameReductionPerChannel_HeaderForAll,
              CFBKeyFrameReductionPerChannel_HeaderForAll_FULL_SIZE)
+#endif
 
 class CFBStreamedCompressionTimeHeader : public CFBKeyFrameReductionPerChannel_HeaderForAll {
 public:
@@ -416,8 +497,12 @@ public:
   : CFBKeyFrameReductionPerChannel_HeaderForAll(in) {
   }
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CFBStreamedCompressionTimeHeader, 0x4)
+#else
 CHECK_CHILD_SIZEOF(CFBStreamedCompressionTimeHeader, CFBKeyFrameReductionPerChannel_HeaderForAll,
                    0x0)
+#endif
 
 class CFBStreamedCompression {
 public:
@@ -471,6 +556,9 @@ public:
   }
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  enum { kCurrentVersionNumber = 1 };
+#endif
   static rstl::auto_ptr< uint > GetRotationsAndOffsets(uint words, CInputStream& in);
 
   uint mScratchSize;
@@ -491,6 +579,7 @@ CHECK_SIZEOF(CFBStreamedCompression, 0x20)
 #endif
 
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetScaleBitStorage().GetWidth() != 0) {
@@ -503,6 +592,7 @@ inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 inline bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
+#endif
 
 #endif
 

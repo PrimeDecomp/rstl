@@ -35,6 +35,9 @@ public:
   void Blend(const CJointData_LinearStorage& other, float weight);
   // Guessed name; clears flags without modifying the stored pose.
   void ResetFlags();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  void ResetTransforms(); // Guessed name.
+#endif
 
   UJointCursor GetRotations() { return mRotations; }
   const uchar* GetRotations() const { return mRotations.mBytes; }
@@ -44,6 +47,9 @@ public:
 
   UJointCursor GetScales() { return mScales; }
   const uchar* GetScales() const { return mScales.mBytes; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  int GetNumJoints() const { return mCount; }
+#endif
 
   int GetStride() const { return mStride; }
 
@@ -64,7 +70,11 @@ public:
   }
 
   CVector3f& Scale(int index) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    return *reinterpret_cast< CVector3f* >(mScales.mBytes + index * mStride);
+#else
     return *reinterpret_cast< CVector3f* >(mScales.mBytes + mStride * index);
+#endif
   }
 
   const CVector3f& Scale(int index) const {
@@ -83,7 +93,9 @@ public:
   void ResetScales(); // Guessed name.
 
 private:
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   friend class CJointPoseCursor;
+#endif
 
   // Guessed name; may change the selected allocation policy on pool exhaustion.
   static void* Allocate(int count, EAllocateFrom requested, EAllocateFrom& selected);
@@ -101,6 +113,7 @@ private:
 };
 CHECK_SIZEOF(CJointData_LinearStorage, 0x20)
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Guessed names. Walks the joint pose arrays, which share one stride.
 class CJointPoseCursor {
 public:
@@ -135,5 +148,6 @@ private:
   const uchar* mScales;
   int mStride;
 };
+#endif
 
 #endif // _CJOINTDATA_LINEARSTORAGE

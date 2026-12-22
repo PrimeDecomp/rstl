@@ -25,6 +25,13 @@ private:
   int mId;
   rstl::reserved_vector< CPASAnimParm::UParmValue, 8 > mParms;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+namespace rstl {
+RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(CPASAnimInfo)
+RSTL_DECLARE_BITWISE_CONSTRUCTION(CPASAnimInfo)
+} // namespace rstl
+CHECK_SIZEOF(CPASAnimInfo, 0x28)
+#else
 CHECK_SIZEOF(CPASAnimInfo, 0x28)
 
 #if RSTL_KYOTO_CONSTRUCTION_POLICIES
@@ -42,6 +49,7 @@ template <> struct vector_copy_construction_policy< CPASAnimInfo > {
   }
 };
 } // namespace rstl
+#endif
 #endif
 
 #endif // _CPASANIMINFO

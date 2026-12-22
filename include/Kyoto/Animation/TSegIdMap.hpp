@@ -19,9 +19,34 @@ public:
 #endif
   TSegIdMap(uchar count);
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  TSegIdMap(CInputStream& in)
+  : mBoneCount(0)
+  , mCapacity(in.Get< uint >())
+  , mIndirectionMap(150, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
+  , mNodes(reinterpret_cast< T* >(
+        rs_new_line_in("TSegIdMapVariableSize.h", 118) char[mCapacity * sizeof(T)]))
+  , mCurPrevBone(CSegId::Null()) {
+    for (int i = 0; i < mCapacity; ++i) {
+      CSegId seg(in);
+      T node(in);
+      insert(seg, node);
+    }
+    CCharAnimMemoryMetrics::AddToTotalSize(mCapacity, CCharAnimMemoryMetrics::kASS_Two);
+  }
+#else
   TSegIdMap(CInputStream& in);
+#endif
 
   ~TSegIdMap();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  T& operator[](const CSegId& id) { return mNodes[mIndirectionMap[id.val()].second.val()]; }
+  const T& operator[](const CSegId& id) const {
+    return mNodes[mIndirectionMap[id.val()].second.val()];
+  }
+  int GetNumNodes() const { return mBoneCount; }
+  const T& AccessElement(int index) const { return mNodes[index]; }
+#else
   T& operator[](const CSegId& id) {
 #if RSTL_PRIME1
     int index = mIndirectionMap[id.val()].second;
@@ -40,6 +65,7 @@ public:
     return mNodes[mIndirectionMap[id.val()].second.val()];
 #endif
   }
+#endif
 
   bool ContainsDataFor(const CSegId& id) const {
 #if RSTL_PRIME1
@@ -49,6 +75,7 @@ public:
            rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null());
 #endif
   }
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #if !RSTL_PRIME1
   int GetNumNodes() const { return mBoneCount; }
 #endif
@@ -61,17 +88,22 @@ public:
 #endif
 
   const T& AccessElement(int index) const { return mNodes[index]; }
+#endif
 
   void insert(const CSegId& id, const T& value);
 
 private:
   char mBoneCount;
   char mCapacity;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::reserved_vector< rstl::pair< CSegId, CSegId >, 150 > mIndirectionMap;
+#else
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   rstl::reserved_vector< rstl::pair< char, char >, 100 > mIndirectionMap;
 #else
   rstl::reserved_vector< rstl::pair< CSegId, CSegId >, 100 > mIndirectionMap;
+#endif
 #endif
 
   T* mNodes;
@@ -82,6 +114,20 @@ private:
   CSegId mCurPrevBone;
 #endif
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+typedef TSegIdMap< uchar > TSegIdMapSizeCheck;
+CHECK_SIZEOF(TSegIdMapSizeCheck, 0x13c)
+template < typename T >
+TSegIdMap< T >::TSegIdMap(uchar count)
+: mBoneCount(0)
+, mCapacity(count)
+, mIndirectionMap(150, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
+, mNodes(nullptr)
+, mCurPrevBone(CSegId::Null()) {
+  mNodes = reinterpret_cast< T* >(rs_new uchar[count * sizeof(T)]);
+  CCharAnimMemoryMetrics::AddToTotalSize(mCapacity, CCharAnimMemoryMetrics::kASS_Two);
+}
+#else
 #if !RSTL_PRIME1
 typedef TSegIdMap< uchar > TSegIdMapSizeCheck;
 CHECK_SIZEOF(TSegIdMapSizeCheck, 0xd8)
@@ -138,6 +184,7 @@ TSegIdMap< T >::TSegIdMap(uchar count)
   CCharAnimMemoryMetrics::AddToTotalSize(mCapacity, CCharAnimMemoryMetrics::kASS_Two);
 #endif
 }
+#endif
 
 template < typename T >
 TSegIdMap< T >::~TSegIdMap() {
@@ -147,14 +194,20 @@ TSegIdMap< T >::~TSegIdMap() {
   CSegId id(mCurPrevBone);
   while (id != CSegId::Null()) {
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     const int index = id.val();
 #endif
+#endif
     (*this)[id].~T();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    id = mIndirectionMap[id.val()].first;
+#else
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     id = CSegId(links[static_cast< int >(id.val())].first);
 #else
     id = mIndirectionMap.begin()[index].first;
+#endif
 #endif
   }
 #if !RSTL_PRIME1

@@ -10,7 +10,11 @@ class COutputStream;
 
 class CAnimSysContext;
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+enum EMetaTransType { kMTT_MetaAnim = 0, kMTT_PhaseTrans = 2, kMTT_Snap = 3, kMTT_Trans = 4 };
+#else
 enum EMetaTransType { kMTT_MetaAnim, kMTT_Trans, kMTT_PhaseTrans, kMTT_Snap };
+#endif
 
 class IMetaTrans {
 public:

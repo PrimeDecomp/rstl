@@ -32,7 +32,11 @@ public:
 
   virtual ~IAnimSourceInfo() {}
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(IAnimSourceInfo, 0x4)
+#else
 DECLARE_FULL_SIZE_FOR(IAnimSourceInfo, 0x4)
 CHECK_SIZEOF(IAnimSourceInfo, IAnimSourceInfo_FULL_SIZE)
+#endif
 
 #endif // _IANIMSOURCEINFO
