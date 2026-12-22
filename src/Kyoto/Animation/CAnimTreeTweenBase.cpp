@@ -49,6 +49,16 @@ bool CAnimTreeTweenBase::VHasOffset(const CSegId& seg) const {
 }
 
 CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  float weight = GetBlendingWeight();
+  if (weight >= 1.0 || !(GetBlendRoot() & kBlendRoot_Offset)) {
+    return mB->VGetOffset(seg);
+  } else {
+    CVector3f startOffset = mA->VGetOffset(seg);
+    CVector3f endOffset = mB->VGetOffset(seg);
+    return CVector3f::Lerp(startOffset, endOffset, weight);
+  }
+#else
   float blend_weight = GetBlendingWeight();
   if (blend_weight >= 1.0) {
     return mB->VGetOffset(seg);
@@ -57,10 +67,20 @@ CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
     CVector3f end_offset = mB->VGetOffset(seg);
     return start_offset.Lerp(start_offset, end_offset, blend_weight);
   }
+#endif
 }
 
 CQuaternion CAnimTreeTweenBase::VGetRotation(const CSegId& seg) const {
   float blend_weight = GetBlendingWeight();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  if (blend_weight >= 1.0 || !(GetBlendRoot() & kBlendRoot_Rotation)) {
+    return mB->VGetRotation(seg);
+  } else {
+    CQuaternion start_offset = mA->VGetRotation(seg);
+    CQuaternion end_offset = mB->VGetRotation(seg);
+    return CAnimMathUtils::SlerpLocal(start_offset, end_offset, blend_weight);
+  }
+#else
   if (blend_weight >= 1.0) {
     return mB->VGetRotation(seg);
   } else {
@@ -68,6 +88,7 @@ CQuaternion CAnimTreeTweenBase::VGetRotation(const CSegId& seg) const {
     CQuaternion end_offset = mB->VGetRotation(seg);
     return CAnimMathUtils::SlerpLocal(start_offset, end_offset, blend_weight);
   }
+#endif
 }
 
 // TODO: verify that this Prime/Echoes difference is real
@@ -295,3 +316,14 @@ void CAnimTreeTweenBase::VGetWeightedReaders(
   mA->VGetWeightedReaders(leftWeight, out);
   mB->VGetWeightedReaders(weight * blendWeight, out);
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader* CAnimTreeTweenBase::VGetVisibilityDataAtCurrentTime() const {
+  return mB->GetVisibilityDataAtCurrentTime();
+}
+
+const CVisibilityAnimationDataReader*
+CAnimTreeTweenBase::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return mB->GetVisibilityDataAtTime(time);
+}
+#endif
