@@ -227,7 +227,7 @@ public:
 
   template < typename It >
   basic_string(It first, It last, const Alloc& = rmemory_allocator()) {
-    const int len = rstl::distance(first, last);
+    typename iterator_traits< It >::difference_type len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
     for (It it = first; it != last; ++it) {
