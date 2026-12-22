@@ -20,6 +20,9 @@
 #include "rstl/math.hpp"
 
 #include "rstl/vector.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CVisibilityAnimationDataList.hpp"
+#endif
 
 class CInputStream;
 
@@ -54,12 +57,20 @@ public:
   uint GetFrameSizeInBytes() const;
 
   const uint* StartForFrame(uint frame) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    return mStorage.get() + FrameWordOffset(frame);
+  }
+  const CVector3f* StartOffsetsForFrame(uint frame) const { // Guessed name
+    return reinterpret_cast< const CVector3f* >(mStorage.get() +
+                                                (FrameWordOffset(frame) + mRotationsPerFrame * 4));
+#else
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     return mStorage.get() + frame * (mRotationsPerFrame * 4 + mOffsetsPerFrame * 3);
 #else
     return mStorage.get() +
            (mRotationsPerFrame * 4 + mOffsetsPerFrame * 3) * rstl::min_val(frame, mNumFrames - 1);
+#endif
 #endif
   }
 
@@ -74,20 +85,30 @@ public:
     return *reinterpret_cast< const CVector3f* >(start + offset);
   }
 #if !RSTL_PRIME1
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint GetRotationCount() const { return mRotationsPerFrame; } // Guessed name
+#else
   const CVector3f* GetOffsetsForFrame(uint frame) const {
     const uint offset = GetFrameWordOffset(frame) + mRotationsPerFrame * 4;
     return reinterpret_cast< const CVector3f* >(mStorage.get() + offset);
   }
+#endif
   uint GetOffsetCount() const { return mOffsetsPerFrame; }
 #endif
 
 private:
 #if !RSTL_PRIME1
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint FrameWordOffset(uint frame) const { // Guessed name
+    return (mRotationsPerFrame * 4 + mOffsetsPerFrame * 3) * rstl::min_val(frame, mNumFrames - 1);
+  }
+#else
   uint GetFrameWordOffset(uint frame) const {
     frame = rstl::min_val(frame, mNumFrames - 1);
     const uint wordsPerFrame = mRotationsPerFrame * 4 + mOffsetsPerFrame * 3;
     return wordsPerFrame * frame;
   }
+#endif
 #endif
 
   rstl::auto_ptr< uint > mStorage;
@@ -124,8 +145,12 @@ public:
 #endif
 
   CVector3f GetOverallOffset(const CCharAnimTime& time) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    return GetOffset(GetPrimaryOffsetChannel(), time);
+#else
     CSegId root = GetPrimaryOffsetChannel();
     return GetOffset(root, time);
+#endif
   }
   CSteadyStateAnimInfo GetSteadyStateAnimInfo(const CCharAnimTime& time) const {
     return CSteadyStateAnimInfo(false, GetAnimationDuration(), GetOverallOffset(time));
@@ -133,15 +158,28 @@ public:
   void CalcAverageVelocity();
   void GetSegStatementSet(const CSegIdList& list, CSegStatementSet& set,
                           const CCharAnimTime& time) const;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  void GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& storage,
+                           const CCharAnimTime& time) const;
+#endif
   // Guessed name.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* GetVisibilityDataAtTime(const CCharAnimTime& time) const;
+#else
   void GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& data,
                            const CCharAnimTime& time) const;
+#endif
 
   const CCharAnimTime& GetAnimationDuration() const { return mDuration; }
   const CCharAnimTime& GetTimePerFrame() const { return mInterval; }
   CSegId GetPrimaryOffsetChannel() const { return mRoot; }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVector3f& GetRootOffset() const { return mRootDisplacement; } // Guessed name
+  float GetAverageVelocity() const;
+#else
   float GetAverageVelocity() const { return mAverageVelocity; }
+#endif
 #if !RSTL_PRIME1
   // Guessed name.
   bool HasScaleData() const { return !mScales.empty(); }
@@ -152,6 +190,9 @@ private:
   void GetSegStatement(const CSegId& seg, uint frame, uint nextFrame, float weight,
                        CSegStatement& statement) const;
   uint GetSize() const;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ushort mVersion; // Guessed name
+#endif
 
   CCharAnimTime mDuration;
   CCharAnimTime mInterval;
@@ -183,8 +224,13 @@ private:
   rstl::auto_ptr< TLockedToken< CAnimPOIData > > mEventData;
 #endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CVector3f mRootDisplacement;                  // Guessed name
+  CVisibilityAnimationDataList mVisibilityData; // Guessed name
+#else
   float mAverageVelocity;
+#endif
 };
-CHECK_SIZEOF(CAnimSource, RSTL_PRIME1 ? 0x64 : 0x84)
+CHECK_SIZEOF(CAnimSource, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x98 : RSTL_PRIME1 ? 0x64 : 0x84)
 
 #endif // _CANIMSOURCE

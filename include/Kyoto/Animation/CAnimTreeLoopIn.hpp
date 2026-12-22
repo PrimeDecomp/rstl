@@ -15,6 +15,17 @@ public:
 
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
+                       uint iterator, const CSegIdMaskMap& mask) const override;
+  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
+                           uint iterator, const CSegIdMaskMap& mask) const override;
+  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
+                        uint iterator, const CSegIdMaskMap& mask) const override;
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#else
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, int unk) const override;
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
@@ -23,6 +34,7 @@ public:
                            uint iterator, int unk) const override;
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                         uint iterator, int unk) const override;
+#endif
   rstl::ownership_transfer< IAnimReader > VClone() const override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode
@@ -50,6 +62,10 @@ private:
   CSequenceFundamentals mFundamentals;
   CCharAnimTime mCurTime;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CAnimTreeLoopIn, 0xd4)
+#else
 CHECK_CHILD_SIZEOF(CAnimTreeLoopIn, CAnimTreeSingleChild, RSTL_PRIME1 ? 0x78 : (RSTL_VERSION >= RSTL_R32J ? 0x74 : 0x84))
+#endif
 
 #endif // _CANIMTREELOOPIN

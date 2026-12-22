@@ -32,6 +32,10 @@ public:
 private:
   float mBlendWeight;
 };
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CHECK_SIZEOF(CAnimTreeBlend, 0x30)
+#else
 CHECK_CHILD_SIZEOF(CAnimTreeBlend, CAnimTreeTweenBase, 0x4)
+#endif
 
 #endif // _CANIMTREEBLEND
