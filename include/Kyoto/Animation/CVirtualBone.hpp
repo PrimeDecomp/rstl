@@ -48,12 +48,9 @@ class CVirtualBone {
 public:
   explicit CVirtualBone(CInputStream& in);
   const rstl::reserved_vector< SSkinWeighting, 3 >& GetWeights() const { return mWeights; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   int GetNumIndices() const { return mVertexCount; }
+#if RSTL_PRIME1
   const CTransform4f& GetTransform() const { return mXf; }
-#else
-  uint GetVertexCount() const { return mVertexCount; }
 #endif
 
 // TODO: verify that this Prime/Echoes difference is real
@@ -75,13 +72,10 @@ public:
 
 private:
   rstl::reserved_vector< SSkinWeighting, 3 > mWeights;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   int mVertexCount;
+#if RSTL_PRIME1
   mutable CTransform4f mXf;
   mutable CMatrix3f mRotation;
-#else
-  uint mVertexCount;
 #endif
 };
 CHECK_SIZEOF(CVirtualBone, RSTL_PRIME1 ? 0x74 : 0x20)
