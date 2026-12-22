@@ -12,6 +12,7 @@
 
 template < typename T >
 class TSegIdMap {
+  enum { kMaxSegments = RSTL_KYOTO_ANIMATION_ASSET_SETS ? 150 : 100 }; // Guessed name
 public:
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00
@@ -69,9 +70,9 @@ private:
   char mCapacity;
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-  rstl::reserved_vector< rstl::pair< char, char >, 100 > mIndirectionMap;
+  rstl::reserved_vector< rstl::pair< char, char >, kMaxSegments > mIndirectionMap;
 #else
-  rstl::reserved_vector< rstl::pair< CSegId, CSegId >, 100 > mIndirectionMap;
+  rstl::reserved_vector< rstl::pair< CSegId, CSegId >, kMaxSegments > mIndirectionMap;
 #endif
 
   T* mNodes;
@@ -84,7 +85,7 @@ private:
 };
 #if !RSTL_PRIME1
 typedef TSegIdMap< uchar > TSegIdMapSizeCheck;
-CHECK_SIZEOF(TSegIdMapSizeCheck, 0xd8)
+CHECK_SIZEOF(TSegIdMapSizeCheck, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x13c : 0xd8)
 #endif
 
 template < typename T >
@@ -93,11 +94,12 @@ TSegIdMap< T >::TSegIdMap(CInputStream& in)
 , mCapacity(in.Get< uint >())
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-, mIndirectionMap(100, rstl::pair< char, char >(-1, -1))
+, mIndirectionMap(kMaxSegments, rstl::pair< char, char >(-1, -1))
 #else
-, mIndirectionMap(100, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
+, mIndirectionMap(kMaxSegments, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
 #endif
-, mNodes(reinterpret_cast< T* >(rs_new char[mCapacity * sizeof(T)]))
+, mNodes(reinterpret_cast< T* >(
+      rs_new_line_in("TSegIdMapVariableSize.h", 118) char[mCapacity * sizeof(T)]))
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 , mCurPrevBone(0)
@@ -121,9 +123,9 @@ TSegIdMap< T >::TSegIdMap(uchar count)
 , mCapacity(count)
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-, mIndirectionMap(100, rstl::pair< char, char >(-1, -1))
+, mIndirectionMap(kMaxSegments, rstl::pair< char, char >(-1, -1))
 #else
-, mIndirectionMap(100, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
+, mIndirectionMap(kMaxSegments, rstl::pair< CSegId, CSegId >(CSegId::Null(), CSegId::Null()))
 #endif
 , mNodes(nullptr)
 // TODO: verify that this Prime/Echoes difference is real
@@ -146,7 +148,7 @@ TSegIdMap< T >::~TSegIdMap() {
 #endif
   CSegId id(mCurPrevBone);
   while (id != CSegId::Null()) {
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_KYOTO_ANIMATION_ASSET_SETS
     const int index = id.val();
 #endif
     (*this)[id].~T();
@@ -154,7 +156,11 @@ TSegIdMap< T >::~TSegIdMap() {
 #if RSTL_PRIME1
     id = CSegId(links[static_cast< int >(id.val())].first);
 #else
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    id = mIndirectionMap[id.val()].first;
+#else
     id = mIndirectionMap.begin()[index].first;
+#endif
 #endif
   }
 #if !RSTL_PRIME1

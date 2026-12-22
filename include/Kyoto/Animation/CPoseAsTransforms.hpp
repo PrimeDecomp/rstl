@@ -11,6 +11,9 @@
 #include "rstl/reserved_vector.hpp"
 #include "rstl/single_ptr.hpp"
 #include "rstl/RstlVersions.h"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/TGameTypes.hpp"
+#endif
 
 class CPoseAsTransforms {
 public:
