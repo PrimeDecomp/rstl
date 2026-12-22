@@ -528,15 +528,13 @@
 // rstl: StringExtras and CStringExtras.cpp
 // ============================================================================================
 
-// CStringExtras reads with `at()` into a `signed char` buffer; its char parameter is non-const.
-#define RSTL_STRING_EXTRAS_AT_ACCESS (RSTL_VERSION >= RSTL_P2ME)
+// CStringExtras has `ConvertToReal` and `TrimString`, and `ConvertToANSI` appends each nonzero character.
+#define RSTL_STRING_EXTRAS_ECHOES_API (RSTL_VERSION >= RSTL_P2ME)
 // The unused string list factory is emitted (in PAL/JP Prime it would change the string pool).
 #define RSTL_STRING_LIST_FACTORY (RSTL_VERSION >= RSTL_P2ME)
 // `ConvertToUNICODE` returns early for an empty string.
 #define RSTL_UNICODE_EMPTY_EARLY_RETURN (RSTL_VERSION >= RSTL_P2ME)
-// `CStringExtras::CreateFromReal` exists.
-#define RSTL_STRING_CREATE_FROM_REAL (RSTL_VERSION < RSTL_P2ME || RSTL_CORRUPTION)
-// The prototype's API: narrow-char lowercase, numeric parsing, trimming and formatting.
+// The prototype's API: narrow-char lowercase, integer parsing and formatting.
 #define RSTL_STRING_EXTRAS_PROTO_API (RSTL_CORRUPTION)
 
 // ============================================================================================
