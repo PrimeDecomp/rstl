@@ -38,7 +38,9 @@ public:
   };
 
   static void Update(float dt);
-  static void AddDebugMessages();
+#ifdef ENABLE_DEBUG_TOOLS
+  static void ReportDebugStreams(void (*report)(void*, const char*), void* context);
+#endif
 
   static void StopAll();
   static void FadeBackIn(float time);

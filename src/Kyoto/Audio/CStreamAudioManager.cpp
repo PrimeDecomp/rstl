@@ -1,8 +1,7 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Audio/CStreamAudioManager.hpp"
-#if RSTL_PRIME1
-#include "Prime/MetroidPrime/CGameDebug.hpp"
-#include "stdio.h"
+#if RSTL_PRIME1 || defined(ENABLE_DEBUG_TOOLS)
+#include <stdio.h>
 #endif
 
 #include "Kyoto/Audio/CAudioSys.hpp"
@@ -529,13 +528,8 @@ void CStreamAudioManager::StopSfx() {
 }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#ifdef ENABLE_DEBUG_TOOLS
-void CStreamAudioManager::AddDebugMessages() {
-  if (gpGameDebug == nullptr || !gpGameDebug->GetBoolValue(kDO_ShowMusicStreams))
-    return;
-  const CDebugOption& option = gpGameDebug->GetOption(kDO_ShowMusicStreams);
+#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
+void CStreamAudioManager::ReportDebugStreams(void (*report)(void*, const char*), void* context) {
   static const char* const states[] = {"Stopped", "FadeIn", "Playing", "FadeOut", "StopFade"};
   char text[256];
   for (int i = 0; i < 2; ++i) {
@@ -546,20 +540,19 @@ void CStreamAudioManager::AddDebugMessages() {
               stream.mPlayState >= 0 && stream.mPlayState < ARRAY_SIZE(states)
                   ? states[stream.mPlayState] : "Unknown",
               stream.mVolume, stream.mFadeFactor);
-      option.AddMsg(rstl::string(text));
+      report(context, text);
     }
     if (queued.mPlayState != 0) {
       sprintf(text, "Queued %d: %.160s", i, queued.mFileName.data());
-      option.AddMsg(rstl::string(text));
+      report(context, text);
     }
   }
   if (mCurrentState != 1) {
     sprintf(text, "DVD stream: %.160s  State %d  Volume %.1f", mCurrentAudioFile.data(),
             mCurrentState, mCurrentVolume);
-    option.AddMsg(rstl::string(text));
+    report(context, text);
   }
 }
-#endif
 #endif
 
 // TODO: verify that this Prime/Echoes difference is real
