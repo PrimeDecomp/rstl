@@ -370,6 +370,7 @@
 | `RSTL_KYOTO_ANIMATION_INLINE` | (empty) | (empty) | (empty) |
 | `RSTL_KYOTO_CONST_UNLESS_WPAD_EMU` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_FLT_MAX` | `3.402823466e+38f` | `3.402823466e+38f` | `FLT_MAX` |
+| `RSTL_KYOTO_LOCAL_POINTER_CONST` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_SCALAR_PARAM_CONST` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_SEGID_MAP_CTOR_INLINE` | `inline` | `inline` | `inline` |
 | `RSTL_KYOTO_TIMESCALE_CONST` | (empty) | (empty) | `const` |
