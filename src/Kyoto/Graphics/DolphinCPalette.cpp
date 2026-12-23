@@ -1,10 +1,14 @@
+#define RS_TTOKEN_FILE "TToken.H"
+
 #include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Graphics/CGraphicsPalette.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
+#include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/CFrameDelayedKiller.hpp"
 #include "Kyoto/Graphics/DolphinGPUMemory.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 #include "rstl/RstlVersions.h"
 
 #include "dolphin/gx.h"
@@ -147,4 +151,13 @@ void CGraphicsPalette::UnLock() {
 
 #if RSTL_KYOTO_PALETTE_GPU_MEMORY
 ushort* CGraphicsPalette::GetPaletteData() { return mEntries.get(); }
+#endif
+
+#if RSTL_KYOTO_BUFFER_FACTORIES
+// Guessed name
+CFactoryFnReturn FPaletteFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& data,
+                                 int length, const CVParamTransfer& xfer) {
+  CMemoryInStream in(data.get(), length);
+  return rs_new_line(136) CGraphicsPalette(in);
+}
 #endif
