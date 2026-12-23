@@ -558,12 +558,7 @@ void CMoviePlayer::ReadCompleted() {
 
   mRequest = nullptr;
   if (mCurLoadFrame == mRequestQueue.size() && mPreLoadFrames > mCurLoadFrame) {
-#if RSTL_PRIME1
-    mRequestQueue.push_back(mRequestBuffer);
-#else
     mRequestQueue.push_back_unsafe(mRequestBuffer);
-#endif
-
     mCachedBytes += mNextReadSize;
   }
   mNextReadOff += mNextReadSize;

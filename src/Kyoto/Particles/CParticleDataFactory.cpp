@@ -136,13 +136,7 @@ CGenDescription* CParticleDataFactory::CreateGeneratorDescription(CInputStream& 
   if (rstl::count(assets.begin(), assets.end(), id) != 0) {
     return nullptr;
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  assets.push_back(id);
-#else
   assets.push_back_unsafe(id);
-#endif
-
   FourCC clsId = GetClassID(in);
   if (clsId != SBIG('GPSM')) {
     return nullptr;

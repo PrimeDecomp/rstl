@@ -159,47 +159,23 @@ CParticleSwoosh::CParticleSwoosh(const TToken< CSwooshDescription > desc, const 
     mP0.reserve(mSIDE);
 
     for (i = 0; i < mP0.capacity(); i++) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mP0.push_back(CVector3f::Zero());
-#else
       mP0.push_back_unsafe(CVector3f::Zero());
-#endif
-
     }
     mP1.clear();
     mP1.reserve(mSIDE);
     for (i = 0; i < mP1.capacity(); i++) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mP1.push_back(CVector3f::Zero());
-#else
       mP1.push_back_unsafe(CVector3f::Zero());
-#endif
-
     }
 
     mP2.clear();
     mP2.reserve(mSIDE);
     for (i = 0; i < mP2.capacity(); i++) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mP2.push_back(CVector3f::Zero());
-#else
       mP2.push_back_unsafe(CVector3f::Zero());
-#endif
-
     }
     mP3.clear();
     mP3.reserve(mSIDE);
     for (i = 0; i < mP3.capacity(); i++) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mP3.push_back(CVector3f::Zero());
-#else
       mP3.push_back_unsafe(CVector3f::Zero());
-#endif
-
     }
   }
 }

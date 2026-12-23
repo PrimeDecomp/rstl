@@ -37,12 +37,7 @@ void CImageInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buf) 
 
 void CImageInstruction::GetAssets(rstl::vector< CToken >& assetsOut) const {
   for (int i = 0; i < mImage.GetImages().size(); ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    assetsOut.push_back(mImage.GetImages()[i]);
-#else
     assetsOut.push_back_unsafe(mImage.GetImages()[i]);
-#endif
   }
 }
 

@@ -217,12 +217,7 @@ CFontImageDef CTextParser::GetImage(const wchar_t* str, int len,
       rstl::vector< TToken< CTexture > > textures;
       textures.reserve(tokens.size() - 2);
       for (int i = 2; i < tokens.size(); ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        textures.push_back(
-#else
         textures.push_back_unsafe(
-#endif
             mObjectStore.GetObj(SObjectTag('TXTR', GetAssetIdFromString(tokens[i], vec))));
       }
       return CFontImageDef(textures, fps, CVector2f(1.f, 1.f));
@@ -235,12 +230,7 @@ CFontImageDef CTextParser::GetImage(const wchar_t* str, int len,
       rstl::vector< TToken< CTexture > > textures;
       textures.reserve(tokens.size() - 4);
       for (int i = 4; i < tokens.size(); ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        textures.push_back(
-#else
         textures.push_back_unsafe(
-#endif
             mObjectStore.GetObj(SObjectTag('TXTR', GetAssetIdFromString(tokens[i], vec))));
       }
       return CFontImageDef(textures, fps, CVector2f(cropX, cropY));

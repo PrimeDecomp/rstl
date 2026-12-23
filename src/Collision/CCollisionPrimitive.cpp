@@ -40,11 +40,7 @@ void CCollisionPrimitive::InitBeginTypes() {
 void CCollisionPrimitive::InitAddType(const Type& type) {
   type.GetSetter()(sCollisionTypeList->size());
   sCollisionTypeList->reserve(sCollisionTypeList->size() + 1);
-#if RSTL_PRIME1
-  sCollisionTypeList->push_back(type);
-#else
   sCollisionTypeList->push_back_unsafe(type);
-#endif
 }
 
 void CCollisionPrimitive::InitEndTypes() {

@@ -104,11 +104,7 @@ rstl::vector< SObjectTag > CSimplePool::GetReferencedTags() const {
   AUTO(it, mResources.begin());
   AUTO(end, mResources.end());
   for (; it != end; ++it) {
-#if RSTL_PRIME1
-    tags.push_back(it->first);
-#else
     tags.push_back_unsafe(it->first);
-#endif
   }
   return tags;
 }

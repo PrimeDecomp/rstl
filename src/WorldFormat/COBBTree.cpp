@@ -211,11 +211,7 @@ rstl::auto_ptr< COBBTree > COBBTree::BuildOrientedBoundingBoxTree(const CVector3
   rstl::vector< ushort > surfaces;
   surfaces.reserve(12);
   for (ushort i = 0; i < 12; ++i) {
-#if RSTL_PRIME1
-    surfaces.push_back(i);
-#else
     surfaces.push_back_unsafe(i);
-#endif
   }
   CNode::SetAllocator(nullptr);
 

@@ -144,12 +144,7 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
     mHaveGPSM = true;
     mGPSMGenerators.reserve(mSCNT);
     for (int i = 0; i < mSCNT; ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mGPSMGenerators.push_back(rs_new CElementGen(mElecDesc->mGPSM->GetToken()));
-#else
       mGPSMGenerators.push_back_unsafe(rs_new_line(275) CElementGen(mElecDesc->mGPSM->GetToken()));
-#endif
       mGPSMGenerators.back()->SetParticleEmission(false);
     }
   }
@@ -157,12 +152,7 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
     mHaveEPSM = true;
     mEPSMGenerators.reserve(mSCNT);
     for (int i = 0; i < mSCNT; ++i) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mEPSMGenerators.push_back(rs_new CElementGen(mElecDesc->mEPSM->GetToken()));
-#else
       mEPSMGenerators.push_back_unsafe(rs_new_line(287) CElementGen(mElecDesc->mEPSM->GetToken()));
-#endif
       mEPSMGenerators.back()->SetParticleEmission(false);
     }
   }

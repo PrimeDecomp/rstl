@@ -60,13 +60,7 @@ CUVEAnimTexture::CUVEAnimTexture(TToken< CTexture > tex, CIntElement* tileW, CIn
       uvs.yMin = CCast::LtoF(mStrideH * y) / CCast::LtoF(height);
       uvs.xMax = CCast::LtoF(mStrideW * x + mTileW) / CCast::LtoF(width);
       uvs.yMax = CCast::LtoF(mStrideH * y + mTileH) / CCast::LtoF(height);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mUvElems.push_back(uvs);
-#else
       mUvElems.push_back_unsafe(uvs);
-#endif
-
     }
   }
 }

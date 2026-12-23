@@ -127,13 +127,7 @@ void CTextRenderBuffer::AddFontChange(const TToken< CRasterFont >& font) {
     if (!found) {
       mFonts.reserve(mFonts.size() + 1);
       int fontIndex = mFonts.size();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mFonts.push_back(font);
-#else
       mFonts.push_back_unsafe(font);
-#endif
-
       out.WriteUint8(kC_FontChange);
       out.WriteInt8(fontIndex);
     }
@@ -331,12 +325,7 @@ void CTextRenderBuffer::AddCharacter(const CVector2i& offset, short chr, uint co
     CMemoryStreamOut out(GetOutStream(), GetCurLen(), CMemoryStreamOut::kOS_NotOwned, 64);
     int tmp = mCurBytecodeOffset;
     mPrimOffsets.reserve(mPrimOffsets.size() + 1);
-#if RSTL_PRIME1
-    mPrimOffsets.push_back(tmp);
-#else
     mPrimOffsets.push_back_unsafe(tmp);
-#endif
-
     out.WriteUint8(kC_CharacterRender);
 #if RSTL_PRIME1
     out.Put< short >(offset.GetX());
@@ -365,12 +354,7 @@ void CTextRenderBuffer::AddImage(const CVector2i& offset, const CFontImageDef& i
     CMemoryStreamOut out(GetOutStream(), GetCurLen(), CMemoryStreamOut::kOS_NotOwned, 64);
     const int tmp = mCurBytecodeOffset;
     mPrimOffsets.reserve(mPrimOffsets.size() + 1);
-#if RSTL_PRIME1
-    mPrimOffsets.push_back(tmp);
-#else
     mPrimOffsets.push_back_unsafe(tmp);
-#endif
-
     mImages.reserve(mImages.size() + 1);
     int imageIdx = mImages.size();
 // TODO: verify that this Prime/Echoes difference is real
