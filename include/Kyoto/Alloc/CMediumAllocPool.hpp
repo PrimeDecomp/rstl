@@ -64,7 +64,8 @@ struct SMediumAllocPuddle {
   const bool CanErase() const { return mCanErase; }
   const uint GetPtrOffset(const void* ptr) const { return (uchar*)ptr - mMainData.get(); }
   static ushort GetBlockOffset(const void* ptrA, const void* ptrB);
-  static void InitBookKeeping(uchar* bookKeepingPtr, const ushort blockCount);
+  static void InitBookKeeping(uchar* bookKeepingPtr,
+                              RSTL_KYOTO_SCALAR_PARAM_CONST ushort blockCount);
 #endif
 
 private:
