@@ -48,6 +48,13 @@ public:
   const rstl::string& GetPrimitiveName() const { return mName; }
 
 protected:
+  // Guessed name
+  static void AddNodeSize(uint size) {
+#if RSTL_PRIME1
+    CCharAnimMemoryMetrics::AddToTotalSize(size, CCharAnimMemoryMetrics::kASS_Two);
+#endif
+  }
+
   rstl::string mName;
 };
 CHECK_CHILD_SIZEOF(CAnimTreeNode, IAnimReader, (RSTL_PRIME1 ? RSTL_VERSION >= RSTL_R3IJ : RSTL_VERSION >= RSTL_R32J) ? 0xc : 0x10)

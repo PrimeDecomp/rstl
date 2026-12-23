@@ -31,36 +31,22 @@ public:
                 const CSegId& segId = CSegId(0),
 #endif
                 ushort pitchStart = 0, ushort pitchEnd = 0, float pitchDuration = 0.f);
-#endif
-  CSoundPOINode(CInputStream& in);
-#if !RSTL_PRIME1
   ~CSoundPOINode() override;
 #endif
+  CSoundPOINode(CInputStream& in);
 
   uint GetSoundId() const { return mSfxId; }
   float GetFallOff() const { return mFalloff; }
   float GetMaxDistance() const { return mMaxDist; }
 #if !RSTL_PRIME1
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CSegId& GetLocator() const { return mSegId; }
-#endif
   const ushort GetPitchStart() const { return mPitchStart; }
   const ushort GetPitchEnd() const { return mPitchEnd; }
   float GetPitchDuration() const { return mPitchDuration; }
 #endif
 
   static CSoundPOINode CopyNodeMinusStartTime(const CSoundPOINode& node,
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                                              const CCharAnimTime& startTime) {
-    return CSoundPOINode(node.GetString(), node.GetPoiType(), node.GetTime() - startTime,
-                         node.GetIndex(), node.GetSaveState(), node.GetWeight(),
-                         node.GetCharacterIndex(), node.GetFlags(), node.GetSoundId(),
-                         node.GetFallOff(), node.GetMaxDistance());
-  }
-#else
                                               const CCharAnimTime& startTime);
-#endif
 
 private:
   uint mSfxId;
@@ -78,6 +64,14 @@ private:
 #if RSTL_PRIME1
 inline CSoundPOINode::CSoundPOINode(CInputStream& in)
 : CPOINode(in), mSfxId(in.ReadInt32()), mFalloff(in.Get< float >()), mMaxDist(in.Get< float >()) {}
+
+inline CSoundPOINode CSoundPOINode::CopyNodeMinusStartTime(const CSoundPOINode& node,
+                                                           const CCharAnimTime& startTime) {
+  return CSoundPOINode(node.GetString(), node.GetPoiType(), node.GetTime() - startTime,
+                       node.GetIndex(), node.GetSaveState(), node.GetWeight(),
+                       node.GetCharacterIndex(), node.GetFlags(), node.GetSoundId(),
+                       node.GetFallOff(), node.GetMaxDistance());
+}
 #else
 CHECK_CHILD_SIZEOF(CSoundPOINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x14 : 0x18)
 #endif

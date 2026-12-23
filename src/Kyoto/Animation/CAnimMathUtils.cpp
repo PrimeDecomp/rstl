@@ -40,7 +40,7 @@ CQuaternion CAnimMathUtils::Slerp(const CQuaternion& start, const CQuaternion& e
   if (dot < -0.9999999f) {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
     RS_VERIFY_FAILURE(39, "false", "false",
-                      "CAnimMathUtils::Slerp: Quaternions are nearly/exactly opposite.")
+                      "CAnimMathUtils::Slerp: Quaternions are nearly/exactly opposite.");
 #endif
     return t < 0.5f ? start : end;
   }

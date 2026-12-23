@@ -17,20 +17,18 @@ public:
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
-#endif
-
-  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, TPOIFilter filter) const override;
-  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
   const CVisibilityAnimationDataReader*
   VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#else
+  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
 #endif
+  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
+                           uint iterator, TPOIFilter filter) const override;
+  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
   rstl::ownership_transfer< IAnimReader > VClone() const override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode

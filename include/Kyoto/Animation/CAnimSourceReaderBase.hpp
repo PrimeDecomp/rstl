@@ -14,17 +14,13 @@ class CAnimPOIData;
 
 class CAnimSourceReaderBase : public IAnimReader {
 public:
-#if RSTL_PRIME1 || RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_ECHOES
   ~CAnimSourceReaderBase() override {}
 #else
   ~CAnimSourceReaderBase() override;
 #endif
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
-#endif
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
                            uint iterator, TPOIFilter filter) const override;
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
@@ -34,23 +30,17 @@ public:
                              uint iterator, TPOIFilter filter) const override;
   uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
-#endif
-  bool VGetBoolPOIState(TPOIName name) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#else
+  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
   s32 VGetInt32POIState(TPOIName name) const override;
 #endif
+  bool VGetBoolPOIState(TPOIName name) const override;
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   CAnimSourceReaderBase(const rstl::ownership_transfer< IAnimSourceInfo >& sourceInfo
-#if !RSTL_PRIME1
-                        ,
-                        const CAnimPOIData* poiData
-#endif
-                        )
-  : mSourceInfo(sourceInfo)
-#if !RSTL_PRIME1
-  , mPOIData(poiData)
-#endif
+                            IF_NOT_RSTL_PRIME1(, const CAnimPOIData* poiData))
+  : mSourceInfo(sourceInfo) IF_NOT_RSTL_PRIME1(, mPOIData(poiData))
   , mCurTime(0.f)
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   , mPassedBoolCount(0)
@@ -64,10 +54,8 @@ public:
 
   CAnimSourceReaderBase(
       const rstl::ownership_transfer< IAnimSourceInfo >& sourceInfo,
-#if !RSTL_PRIME1
-      const CAnimPOIData* poiData,
-#endif
-      const CCharAnimTime& time, int passedBoolCount,
+      IF_NOT_RSTL_PRIME1(const CAnimPOIData* poiData, ) const CCharAnimTime& time,
+      int passedBoolCount,
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       int passedIntCount,
 #endif
@@ -81,33 +69,56 @@ public:
 #endif
       const rstl::vector< rstl::pair< TStoredPOIName, CParticleData::EParentedMode > >&
           particleStates)
-  : mSourceInfo(sourceInfo)
-#if !RSTL_PRIME1
-  , mPOIData(poiData)
-#endif
+  : mSourceInfo(sourceInfo) IF_NOT_RSTL_PRIME1(, mPOIData(poiData))
   , mCurTime(time)
   , mPassedBoolCount(passedBoolCount)
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  , mPassedIntCount(passedIntCount)
-#endif
   , mPassedParticleCount(passedParticleCount)
   , mPassedSoundCount(passedSoundCount)
+  , mBoolStates(boolStates)
+  , mParticleStates(particleStates)
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   , mPassedAssetSoundCount(passedAssetSoundCount)
   , mPassedAssetCount(passedAssetCount)
-#endif
-  , mBoolStates(boolStates)
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#else
+  , mPassedIntCount(passedIntCount)
   , mInt32States(intStates)
 #endif
-  , mParticleStates(particleStates) {
+  {
   }
 
   void PostConstruct(const CCharAnimTime& time);
+  // Guessed name
+  void ResetPassedPOICounts() {
+    mPassedBoolCount = 0;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mPassedIntCount = 0;
+#endif
+    mPassedParticleCount = 0;
+    mPassedSoundCount = 0;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mPassedAssetSoundCount = 0;
+    mPassedAssetCount = 0;
+#endif
+  }
   void UpdatePOIStates();
-#if RSTL_PRIME1
   const IAnimSourceInfo& AnimSource() const { return *mSourceInfo; }
   const CCharAnimTime& GetCurTime() const { return mCurTime; }
+
+  // Guessed names; where the points of interest of the animation come from.
+#if RSTL_PRIME1
+  typedef IAnimSourceInfo TPOISource;
+  const TPOISource& GetPOISource() const { return *mSourceInfo; }
+  template < typename T >
+  static bool HasPOIData(const T& info) {
+    return info.HasPOIData();
+  }
+#else
+  typedef CAnimPOIData TPOISource;
+  const TPOISource& GetPOISource() const { return *mPOIData; }
+  template < typename T >
+  static bool HasPOIData(const T&) {
+    return true;
+  }
 #endif
 
 protected:
@@ -141,7 +152,7 @@ CHECK_CHILD_SIZEOF(CAnimSourceReaderBase, IAnimReader,
                    : RSTL_PRIME1                   ? 0x50
                                                    : (RSTL_VERSION >= RSTL_R32J ? 0x48 : 0x54))
 
-#if !RSTL_PRIME1 && !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_ECHOES
 inline CAnimSourceReaderBase::~CAnimSourceReaderBase() {}
 #endif
 

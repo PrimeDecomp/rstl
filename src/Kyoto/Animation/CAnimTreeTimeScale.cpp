@@ -5,10 +5,8 @@
 #include "Kyoto/Animation/CInt32POINode.hpp"
 #include "Kyoto/Animation/CParticlePOINode.hpp"
 #include "Kyoto/Animation/CSoundPOINode.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CAssetPOINode.hpp"
 #include "Kyoto/Animation/CAssetSoundPOINode.hpp"
-#endif
 
 SAdvancementResults CAnimTreeTimeScale::VAdvanceView(const CCharAnimTime& dt) {
   if (dt.EqualsZero() && dt > CCharAnimTime::ZeroFlat()) {
@@ -35,11 +33,6 @@ SAdvancementResults CAnimTreeTimeScale::VAdvanceView(const CCharAnimTime& dt) {
   } else {
     CCharAnimTime newDt = mTimeScale->TimeScaleIntegral(origAccelTime, mTargetAccelTime);
     SAdvancementResults res(CCharAnimTime(0.f), CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                                    CVector3f::Zero()
-                                                    , CQuaternion::NoRotation()
-#endif
                                                     ));
     if (newDt.GreaterThanZero()) {
       res = mChild->AdvanceView(newDt);
@@ -199,32 +192,17 @@ uint CAnimTreeTimeScale::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINo
 #endif
 
 bool CAnimTreeTimeScale::VGetBoolPOIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->GetBoolPOIState(name);
-#else
   return mChild->VGetBoolPOIState(name);
-#endif
 }
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeTimeScale::VGetInt32POIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->GetInt32POIState(name);
-#else
   return mChild->VGetInt32POIState(name);
-#endif
 }
 #endif
 
 CParticleData::EParentedMode CAnimTreeTimeScale::VGetParticlePOIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->GetParticlePOIState(name);
-#else
   return mChild->VGetParticlePOIState(name);
-#endif
 }
 
 rstl::optional_object< rstl::ownership_transfer< IAnimReader > > CAnimTreeTimeScale::VSimplified() {
@@ -240,12 +218,7 @@ rstl::optional_object< rstl::ownership_transfer< IAnimReader > > CAnimTreeTimeSc
 }
 
 void CAnimTreeTimeScale::VSetPhase(float phase) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mChild->SetPhase(phase);
-#else
   mChild->VSetPhase(phase);
-#endif
 }
 
 CCharAnimTime CAnimTreeTimeScale::GetRealLifeTime(const CCharAnimTime& time) const {
@@ -275,7 +248,6 @@ CCharAnimTime CAnimTreeTimeScale::GetRealLifeTime(const CCharAnimTime& time) con
 rstl::string CAnimTreeTimeScale::CreatePrimitiveName(const rstl::ncrc_ptr< CAnimTreeNode >& node,
                                                      float scaleA, const CCharAnimTime& time,
                                                      float scaleB) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   return rstl::string("");
 #else

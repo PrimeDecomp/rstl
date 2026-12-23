@@ -19,26 +19,22 @@
 #include "rstl/optional_object.hpp"
 #include "rstl/ownership_transfer.hpp"
 #include "rstl/string.hpp"
+
+// Guessed name; what identifies the contributing primitive of an animation tree.
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CPrimitive.hpp"
+typedef CPrimitive TContributingPrimitive;
+#else
+typedef rstl::string TContributingPrimitive;
 #endif
 
 struct SAdvancementResults {
 
   CCharAnimTime mRemTime;
   CAdvancementDeltas mDeltas;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const CAdvancementDeltas& GetAdvancementDeltas() const { return mDeltas; }
-#endif
   SAdvancementResults() {}
-  explicit SAdvancementResults(const CCharAnimTime& time)
-  : mRemTime(time)
-#if !RSTL_PRIME1
-  , mDeltas(CVector3f::Zero(), CQuaternion::NoRotation())
-#endif
-  {
-  }
+  explicit SAdvancementResults(const CCharAnimTime& time) : mRemTime(time) {}
   SAdvancementResults(const CCharAnimTime& time, const CAdvancementDeltas& deltas)
   : mRemTime(time), mDeltas(deltas) {}
 
@@ -50,25 +46,14 @@ struct SAdvancementResults {
 CHECK_SIZEOF(SAdvancementResults, 0x24)
 
 struct CAnimTreeEffectiveContribution {
-  // Guessed name; what identifies the contributing primitive.
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  typedef CPrimitive TPrimitive;
-#else
-  typedef rstl::string TPrimitive;
-#endif
-
   float mContributionWeight;
-  TPrimitive mPrimitive;
+  TContributingPrimitive mPrimitive;
   CSteadyStateAnimInfo mSsInfo;
   CCharAnimTime mRemTime;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint x58_; // Guessed name; copied by the native copy constructor.
-#else
   u32 mDbIdx;
-#endif
 
 public:
-  CAnimTreeEffectiveContribution(float cweight, const TPrimitive& primitive,
+  CAnimTreeEffectiveContribution(float cweight, const TContributingPrimitive& primitive,
                                  const CSteadyStateAnimInfo& ssInfo, const CCharAnimTime& remTime
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
                                  ,
@@ -87,23 +72,19 @@ public:
 
   float GetContributionWeight() const { return mContributionWeight; }
 
-  const TPrimitive& GetPrimitive() const { return mPrimitive; }
+  const TContributingPrimitive& GetPrimitive() const { return mPrimitive; }
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::string& GetPrimitiveName() const { return mPrimitive; }
 #endif
   const CSteadyStateAnimInfo& GetSteadyStateAnimInfo() const { return mSsInfo; }
   const CCharAnimTime& GetTimeRemaining() const { return mRemTime; }
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   u32 GetAnimDatabaseIndex() const { return mDbIdx; }
-#endif
   float GetPhase() const {
     return rstl::min_val(rstl::max_val(1.f - mRemTime / mSsInfo.GetDuration(), 0.f), 1.f);
   }
 };
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CHECK_SIZEOF(CAnimTreeEffectiveContribution, 0x60)
-#endif
+CHECK_SIZEOF(CAnimTreeEffectiveContribution, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x60 : 0x38)
 
 class CSegId;
 class CSegIdList;
@@ -117,6 +98,13 @@ class CJointData_LinearStorage;
 class CAssetPOINode;
 class CAssetSoundPOINode;
 class CVisibilityAnimationDataReader;
+
+// Guessed name; the argument type that keeps rstl::max_val from copying the times.
+#if RSTL_PRIME1
+typedef CCharAnimTime TMaxAnimTime;
+#else
+typedef const CCharAnimTime& TMaxAnimTime;
+#endif
 
 class IAnimReader {
 public:
@@ -187,17 +175,14 @@ public:
 
   uint GetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                       uint iterator, TPOIFilter filter) const;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint GetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const;
-#endif
 
   uint GetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
                           uint iterator, TPOIFilter filter) const;
 
   uint GetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint GetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                             uint iterator, TPOIFilter filter) const; // Guessed name
   uint GetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
@@ -205,8 +190,6 @@ public:
   const CVisibilityAnimationDataReader* GetVisibilityDataAtCurrentTime() const; // Guessed name
   const CVisibilityAnimationDataReader*
   GetVisibilityDataAtTime(const CCharAnimTime& time) const; // Guessed name
-#endif
-#if RSTL_PRIME1
   bool HasOffset(const CSegId& seg) const { return VHasOffset(seg); }
   CVector3f GetOffset(const CSegId& seg) const { return VGetOffset(seg); }
   CQuaternion GetRotation(const CSegId& seg) const { return VGetRotation(seg); }
@@ -221,11 +204,9 @@ public:
     VGetSegStatementSet(list, setOut, time);
   }
   void SetPhase(float phase) { VSetPhase(phase); }
-  s32 GetInt32POIState(TPOIName name) const { return VGetInt32POIState(name); }
   CParticleData::EParentedMode GetParticlePOIState(TPOIName name) const {
     return VGetParticlePOIState(name);
   }
-#endif
 };
 DECLARE_FULL_SIZE_FOR(IAnimReader, 0x4)
 CHECK_SIZEOF(IAnimReader, IAnimReader_FULL_SIZE)

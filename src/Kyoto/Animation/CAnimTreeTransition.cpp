@@ -25,7 +25,6 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
 , mTransDur(duration)
 , mTimeInTrans(0.f)
 , mRunA(runA)
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 , mLoopA(a->GetBoolPOIState("Loop"))
 #else
@@ -36,10 +35,7 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
 , mBlendCurve(blendCurve)
 #endif
 {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CCharAnimMemoryMetrics::AddToTotalSize(19, CCharAnimMemoryMetrics::kASS_Two);
-#endif
+  AddNodeSize(19);
 }
 
 CAnimTreeTransition::CAnimTreeTransition(
@@ -60,14 +56,10 @@ CAnimTreeTransition::CAnimTreeTransition(
 , mBlendCurve(blendCurve)
 #endif
 {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CCharAnimMemoryMetrics::AddToTotalSize(19, CCharAnimMemoryMetrics::kASS_Two);
-#endif
+  AddNodeSize(19);
 }
 
 CAnimTreeTransition::~CAnimTreeTransition() {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(19, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -222,24 +214,14 @@ float CAnimTreeTransition::VGetBlendingWeight() const {
 }
 
 CCharAnimTime CAnimTreeTransition::VGetTimeRemaining() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return rstl::max_val(mB->GetTimeRemaining(), mTransDur - mTimeInTrans);
-#else
-  return rstl::max_val< const CCharAnimTime& >(mB->VGetTimeRemaining(), mTransDur - mTimeInTrans);
-#endif
+  return rstl::max_val< TMaxAnimTime >(mB->VGetTimeRemaining(), mTransDur - mTimeInTrans);
 }
 
 CSteadyStateAnimInfo CAnimTreeTransition::VGetSteadyStateAnimInfo() const {
   CSteadyStateAnimInfo info = mB->GetSteadyStateAnimInfo();
-#if RSTL_PRIME1
-  return CSteadyStateAnimInfo(info.IsLooping(), rstl::max_val(mTransDur, info.GetDuration()),
-                              info.GetOffset());
-#else
   return CSteadyStateAnimInfo(info.IsLooping(),
-                              rstl::max_val< const CCharAnimTime& >(mTransDur, info.GetDuration()),
+                              rstl::max_val< TMaxAnimTime >(mTransDur, info.GetDuration()),
                               info.GetOffset());
-#endif
 }
 
 rstl::string CAnimTreeTransition::CreatePrimitiveName(const rstl::ncrc_ptr< CAnimTreeNode >& a,

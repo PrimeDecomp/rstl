@@ -10,9 +10,6 @@
 
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "rstl/vector.hpp"
-#if RSTL_PRIME1
-#include "dolphin/types.h"
-#endif
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 
@@ -31,18 +28,17 @@ CAnimPOIData::CAnimPOIData(CInputStream& in)
 #endif
 }
 
-#if RSTL_PRIME1 || RSTL_KYOTO_ANIMATION_ASSET_SETS
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Guessed name
 static CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag,
                                            const rstl::auto_ptr< uchar >& buffer, int size,
                                            const CVParamTransfer& xfer) {
   CMemoryInStream in(buffer.get(), size);
-#else
-const CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag, CInputStream& in,
-                                          const CVParamTransfer& xfer) {
-#endif
   return rs_new_line(238) CAnimPOIData(in);
 }
+#elif RSTL_PRIME1
+const CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag, CInputStream& in,
+                                          const CVParamTransfer& xfer) {
+  return rs_new CAnimPOIData(in);
+}
 #endif
-

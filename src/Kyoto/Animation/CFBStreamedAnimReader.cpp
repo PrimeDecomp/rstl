@@ -8,10 +8,7 @@
 #include "Kyoto/Animation/CAnimMathUtils.hpp"
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
-#endif
 
 #include "Kyoto/Animation/CSegIdList.hpp"
 #include "Kyoto/Animation/CSegStatementSet.hpp"
@@ -23,14 +20,13 @@
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "rstl/types.h"
 #include "stddef.h"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CAssetId gCurrentModelId = kInvalidAssetId;
-#endif
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
 const uchar CFBStreamedAnimReaderTotals::kRotationValueCount = 4;
 const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CAssetId gCurrentModelId = kInvalidAssetId;
+#endif
+#if RSTL_KYOTO_DEBUG_BUILD
 
 bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
@@ -46,7 +42,7 @@ bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   return false;
 }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_DEBUG_BUILD
 
 bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
@@ -83,7 +79,6 @@ CFBStreamedAnimReaderTotals::CFBStreamedAnimReaderTotals(const CFBStreamedCompre
   SetToReadStart(source);
 }
 
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
 uchar CFBStreamedAnimReaderTotals::GetValuesPerChannel() const {
   uchar values = 4;
@@ -103,30 +98,23 @@ uchar CFBStreamedAnimReaderTotals::GetValuesPerChannel() const {
 #endif
 
 void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
-#if RSTL_PRIME1
-  const uint shortsSize = channelCount * 16 + (4 - (channelCount * 16) % 4);
-  const uint flagsSize = channelCount + (4 - channelCount % 4);
-#else
-  const uint shortsBytes = (channelCount << 1) * mValuesPerChannel;
+  const uint shortsBytes = channelCount * sizeof(short) * GetNumValuesPerChannel();
   const uint shortsSize = shortsBytes + (4 - shortsBytes % 4);
+#if !RSTL_PRIME1
   const uint rotationFlagsSize =
       channelCount * sizeof(bool) + (4 - (channelCount * sizeof(bool)) % 4);
-  const uint offsetFlagsSize = channelCount + (4 - channelCount % 4);
   const uint scaleFlagsSize = channelCount + (4 - channelCount % 4);
 #endif
-
-  const uint idsSize = channelCount * 2 + (4 - (channelCount * 2) % 4);
-#if RSTL_PRIME1
-  const uint floatsSize = channelCount * 32 + (4 - (channelCount * 32) % 4);
-  const uint size = shortsSize + flagsSize + idsSize + floatsSize;
-  mBuffer = rs_new uchar[size + (4 - size % 4)];
-#else
-  const uint floatsBytes = (channelCount << 2) * mValuesPerChannel;
+  const uint offsetFlagsSize = channelCount + (4 - channelCount % 4);
+  const uint idsBytes = channelCount * 2;
+  const uint idsSize = idsBytes + (4 - idsBytes % 4);
+  const uint floatsBytes = channelCount * sizeof(float) * GetNumValuesPerChannel();
   const uint floatsSize = floatsBytes + (4 - floatsBytes % 4);
-  const uint size =
-      shortsSize + rotationFlagsSize + offsetFlagsSize + scaleFlagsSize + idsSize + floatsSize;
+  const uint size = shortsSize + IF_NOT_RSTL_PRIME1(rotationFlagsSize +) offsetFlagsSize +
+                    IF_NOT_RSTL_PRIME1(scaleFlagsSize +) idsSize + floatsSize;
   const uint bufferSize = size + (4 - size % 4);
   mBuffer = rs_new_line(111) uchar[bufferSize];
+#if !RSTL_PRIME1
   mBufferSize = bufferSize;
   CCharAnimMemoryMetrics::AddToTotalSize(mBufferSize, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -138,10 +126,8 @@ void CFBStreamedAnimReaderTotals::Allocate(uint channelCount) {
   offset += rotationFlagsSize;
 #endif
   mHasOffset = reinterpret_cast< bool* >(mBuffer + offset);
-#if RSTL_PRIME1
-  offset += flagsSize;
-#else
   offset += offsetFlagsSize;
+#if !RSTL_PRIME1
   mHasScale = reinterpret_cast< bool* >(mBuffer + offset);
   offset += scaleFlagsSize;
 #endif
@@ -207,7 +193,7 @@ void CFBStreamedAnimReaderTotals::CalculateDown() {
   const short* values = mCumulativeInts;
   float* computed = mComputedFloats;
   for (uint i = 0; i < mBoneChanCount; ++i) {
-    if (IF_RSTL_PRIME1_ELSE(true, mHasRotation[i])) {
+    if (HasRotation(i)) {
       computed[1] = CMath::FastSinR(rotationScale * CCast::StoF(values[1]));
       computed[2] = CMath::FastSinR(rotationScale * CCast::StoF(values[2]));
       computed[3] = CMath::FastSinR(rotationScale * CCast::StoF(values[3]));
@@ -322,7 +308,7 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
   uint channel = 0;
   for (CFBStreamedPerChannelHeaderList::const_iterator it = channels.begin(); it != channels.end();
        ++it, ++channel) {
-    if (IF_RSTL_PRIME1_ELSE(true, mHasRotation[channel])) {
+    if (HasRotation(channel)) {
       const CFBStreamedPerChannelHeader::RotationHeader& rotation = it->GetRotationBitStorage();
       output[0] = loader.LoadUnsigned(1);
       output[1] = input[1] + loader.LoadSigned(rotation.GetBitCount(1));
@@ -337,9 +323,8 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
     }
     output += 8;
     input += 8;
-#if !RSTL_PRIME1
-    if (mHasScaleData) {
-      if (mHasScale[channel]) {
+    if (HasScaleData()) {
+      if (HasScale(channel)) {
         const CFBStreamedPerChannelHeader::ScaleHeader& scale = it->GetScaleBitStorage();
         output[0] = input[0] + loader.LoadSigned(scale.GetBitCount(0));
         output[1] = input[1] + loader.LoadSigned(scale.GetBitCount(1));
@@ -348,7 +333,6 @@ void CFBStreamedAnimReaderTotals::IncrementInto(
       output += 4;
       input += 4;
     }
-#endif
   }
   out.mCurKey = mCurKey + 1;
 }
@@ -432,16 +416,7 @@ SAdvancementResults CFBStreamedAnimReader::VAdvanceView(const CCharAnimTime& tim
   if (curTime == duration) {
     mCurTime = CCharAnimTime::ZeroFlat();
     SetReadTime(mCurTime);
-    mPassedBoolCount = 0;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-    mPassedIntCount = 0;
-#endif
-    mPassedParticleCount = 0;
-    mPassedSoundCount = 0;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-    mPassedAssetSoundCount = 0;
-    mPassedAssetCount = 0;
-#endif
+    ResetPassedPOICounts();
     return SAdvancementResults(time, CAdvancementDeltas());
   }
   if (time.EqualsZero()) {
@@ -505,16 +480,7 @@ void CFBStreamedAnimReader::VSetPhase(float phase) {
   if (IF_RSTL_PRIME1_ELSE(mSource->HasPOIData(), true)) {
     UpdatePOIStates();
     if (!mCurTime.GreaterThanZero()) {
-      mPassedBoolCount = 0;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-      mPassedIntCount = 0;
-#endif
-      mPassedParticleCount = 0;
-      mPassedSoundCount = 0;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      mPassedAssetSoundCount = 0;
-      mPassedAssetCount = 0;
-#endif
+      ResetPassedPOICounts();
     }
   }
 }
@@ -672,9 +638,6 @@ CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
 }
 
 #if !RSTL_PRIME1
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-inline
-#endif
     void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {

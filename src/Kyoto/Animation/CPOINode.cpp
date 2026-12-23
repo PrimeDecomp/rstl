@@ -26,27 +26,18 @@ static uint ReadNameHash(ushort version, CInputStream& in) {
 }
 #endif
 
-CPOINode::CPOINode(
-#if RSTL_PRIME1
-    const rstl::string& name,
-#else
-    const uint nameHash,
-#endif
-    const EPOIType type, const CCharAnimTime& time, const int index, const bool unique,
-    const float weight, const int charIdx, const int flags
+CPOINode::CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime& time,
+                   const int index, const bool unique, const float weight, const int charIdx,
+                   const int flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-    ,
-    const int unk2C, const CSegId& segId
+                   ,
+                   const int unk2C, const CSegId& segId
 #endif
-    )
+                   )
 : mVersion(RSTL_KYOTO_ANIMATION_ASSET_SETS ? 3
            : RSTL_PRIME1                   ? 1
                                            : 2)
-#if RSTL_PRIME1
 , mName(name)
-#else
-, mNameHash(nameHash)
-#endif
 , mType(type)
 , mTime(time)
 , mIndex(index)
@@ -66,7 +57,7 @@ CPOINode::CPOINode(CInputStream& in)
 #if RSTL_PRIME1
 , mName(in)
 #else
-, mNameHash(ReadNameHash(mVersion, in))
+, mName(ReadNameHash(mVersion, in))
 #endif
 , mType(in.Get< ushort >())
 , mTime(in)
@@ -81,7 +72,6 @@ CPOINode::CPOINode(CInputStream& in)
 #endif
 {
 }
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 bool CPOINode::operator>(const CPOINode& other) const { return mTime > other.mTime; }
 

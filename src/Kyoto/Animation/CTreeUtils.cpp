@@ -3,19 +3,17 @@
 
 #include "Kyoto/Animation/CAnimSysContext.hpp"
 #include "Kyoto/Animation/CAnimTreeNode.hpp"
-#include "Kyoto/Animation/CTransitionDatabase.hpp"
-#include "Kyoto/Animation/IMetaTrans.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CMetaTransPhaseTrans.hpp"
 #include "Kyoto/Animation/CMetaTransTrans.hpp"
-#include "Kyoto/CAssetId.hpp"
-#endif
+#include "Kyoto/Animation/CTransitionDatabase.hpp"
+#include "Kyoto/Animation/IMetaTrans.hpp"
+#include "Kyoto/SObjectTag.hpp"
 
 rstl::ncrc_ptr< CAnimTreeNode >
 CTreeUtils::GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                               const rstl::ncrc_ptr< CAnimTreeNode >& b,
                               const CAnimSysContext& animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                               ,
                               const bool convertPhaseTrans
 #endif
@@ -29,7 +27,7 @@ CTreeUtils::GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
           contribA.GetAnimDatabaseIndex(), contribB.GetAnimDatabaseIndex());
 #else
   rstl::rc_ptr< IMetaTrans > trans = GetMetaTrans(a, b, animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                                   ,
                                                   convertPhaseTrans
 #endif
@@ -42,7 +40,7 @@ CTreeUtils::GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
 rstl::rc_ptr< IMetaTrans > CTreeUtils::GetMetaTrans(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                                     const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                                     const CAnimSysContext& animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                                     ,
                                                     const bool convertPhaseTrans
 #endif
@@ -53,6 +51,7 @@ rstl::rc_ptr< IMetaTrans > CTreeUtils::GetMetaTrans(const rstl::ncrc_ptr< CAnimT
   rstl::rc_ptr< IMetaTrans > trans = animCtx.GetTransitionDatabase()->GetMetaTrans(
       contribA.GetPrimitive().GetResourceId(), contribB.GetPrimitive().GetResourceId());
 
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
   if (convertPhaseTrans && trans->GetType() == kMTT_PhaseTrans) {
     const CMetaTransPhaseTrans* phase = static_cast< const CMetaTransPhaseTrans* >(trans.GetPtr());
     if (phase != nullptr) {
@@ -61,6 +60,7 @@ rstl::rc_ptr< IMetaTrans > CTreeUtils::GetMetaTrans(const rstl::ncrc_ptr< CAnimT
                                        phase->GetRunA(), phase->GetFlags(), 0));
     }
   }
+#endif
 
   return trans;
 #else

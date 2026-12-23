@@ -9,12 +9,7 @@ rstl::ownership_transfer< IAnimReader > CAnimTreeBlend::VClone() const {
 float CAnimTreeBlend::VGetBlendingWeight() const { return mBlendWeight; }
 
 CCharAnimTime CAnimTreeBlend::VGetTimeRemaining() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return rstl::max_val(mA->GetTimeRemaining(), mB->GetTimeRemaining());
-#else
-  return rstl::max_val< const CCharAnimTime& >(mA->VGetTimeRemaining(), mB->VGetTimeRemaining());
-#endif
+  return rstl::max_val< TMaxAnimTime >(mA->VGetTimeRemaining(), mB->VGetTimeRemaining());
 }
 
 CSteadyStateAnimInfo CAnimTreeBlend::VGetSteadyStateAnimInfo() const {
@@ -34,15 +29,9 @@ CSteadyStateAnimInfo CAnimTreeBlend::VGetSteadyStateAnimInfo() const {
   } else {
     offset = offsetA + offsetB;
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return CSteadyStateAnimInfo(infoB.IsLooping(),
-                              rstl::max_val(infoA.GetDuration(), infoB.GetDuration()), offset);
-#else
   return CSteadyStateAnimInfo(
-      infoB.IsLooping(),
-      rstl::max_val< const CCharAnimTime& >(infoA.GetDuration(), infoB.GetDuration()), offset);
-#endif
+      infoB.IsLooping(), rstl::max_val< TMaxAnimTime >(infoA.GetDuration(), infoB.GetDuration()),
+      offset);
 }
 
 rstl::string CAnimTreeBlend::CreatePrimitiveName(const rstl::ncrc_ptr< CAnimTreeNode >& a,
@@ -57,22 +46,12 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
 
   IncAdvancementDepth();
   SAdvancementResults resA = mA->AdvanceView(time);
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION < RSTL_GM8E_02
   const CAdvancementDeltas& deltasA = resA.GetAdvancementDeltas();
 #endif
-#endif
-#endif
   SAdvancementResults resB = mB->AdvanceView(time);
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION < RSTL_GM8E_02
   const CAdvancementDeltas& deltasB = resB.GetAdvancementDeltas();
-#endif
-#endif
 #endif
   DecAdvancementDepth();
   if (ShouldCullTree()) {
@@ -81,16 +60,13 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
     else
       mCullSelector = 2;
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CCharAnimTime remainder = rstl::max_val(resA.GetRemainder(), resB.GetRemainder());
-#else
-  const CCharAnimTime remainder =
-      rstl::max_val< const CCharAnimTime& >(resA.GetRemainder(), resB.GetRemainder());
+  CCharAnimTime remainder =
+      resA.GetRemainder() < resB.GetRemainder() ? resB.GetRemainder() : resA.GetRemainder();
+#if RSTL_VERSION >= RSTL_GM8E_02
+  const CAdvancementDeltas& deltasA = resA.GetAdvancementDeltas();
+  const CAdvancementDeltas& deltasB = resB.GetAdvancementDeltas();
 #endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  const CAdvancementDeltas& deltasA = resA.mDeltas;
-  const CAdvancementDeltas& deltasB = resB.mDeltas;
   switch (GetBlendRoot() & (kBlendRoot_Offset | kBlendRoot_Rotation)) {
   case kBlendRoot_Offset:
     return SAdvancementResults(
@@ -105,16 +81,6 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
     return resB;
   }
 #else
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_GM8E_02
-  const CAdvancementDeltas& deltasA = resA.GetAdvancementDeltas();
-  const CAdvancementDeltas& deltasB = resB.GetAdvancementDeltas();
-#endif
-#else
-  const CAdvancementDeltas& deltasA = resA.mDeltas;
-  const CAdvancementDeltas& deltasB = resB.mDeltas;
-#endif
   if (GetBlendRoot() & kBlendRoot_Offset)
     return SAdvancementResults(remainder,
                                CAdvancementDeltas::Blend(deltasA, deltasB, GetBlendingWeight()));

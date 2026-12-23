@@ -13,17 +13,17 @@ public:
   static rstl::rc_ptr< IMetaTrans > GetMetaTrans(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                                  const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                                  const CAnimSysContext& animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                                  ,
-                                                 bool convertPhaseTrans
+                                                 bool convertPhaseTrans = true
 #endif
   );
   static rstl::ncrc_ptr< CAnimTreeNode > GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                                            const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                                            const CAnimSysContext& animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                                            ,
-                                                           bool convertPhaseTrans
+                                                           bool convertPhaseTrans = true
 #endif
   );
 };

@@ -5,7 +5,7 @@
 #include "rstl/types.h"
 
 #include "Kyoto/Animation/CAnimPOIData.hpp"
-#include "Kyoto/CAssetId.hpp"
+#include "Kyoto/SObjectTag.hpp"
 
 #include "rstl/pair.hpp"
 #include "rstl/vector.hpp"

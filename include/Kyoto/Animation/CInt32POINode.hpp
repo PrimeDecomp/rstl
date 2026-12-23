@@ -56,8 +56,6 @@ private:
   rstl::string mLctrName;
 #endif
 };
-#if !RSTL_PRIME1
 CHECK_CHILD_SIZEOF(CInt32POINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x4 : 0x14)
-#endif
 
 #endif // _CINT32POINODE

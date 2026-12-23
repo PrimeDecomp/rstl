@@ -31,26 +31,24 @@ public:
 
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
-#endif
-
-  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, TPOIFilter filter) const override;
-
-  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                              uint iterator, TPOIFilter filter) const override;
   uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
-#endif
-  bool VGetBoolPOIState(TPOIName name) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetNumDirectChildren() const override;
+  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
+#else
+  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
   s32 VGetInt32POIState(TPOIName name) const override;
 #endif
+  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
+                           uint iterator, TPOIFilter filter) const override;
+
+  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
+  bool VGetBoolPOIState(TPOIName name) const override;
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
   void VSetPhase(float phase) override;
   SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
@@ -59,17 +57,11 @@ public:
   // CAnimTreeNode
   uint Depth() const override { return rstl::max_val(mA->Depth(), mB->Depth()) + 1; }
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetNumDirectChildren() const override;
-#endif
   uint VGetNumChildren() const override;
   rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
-#endif
 
   virtual float VGetRightChildWeight() const = 0;
   void ReplaceLeftChild(const rstl::ncrc_ptr< CAnimTreeNode >& child) { mA = child; }

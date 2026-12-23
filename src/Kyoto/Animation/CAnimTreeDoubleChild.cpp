@@ -14,10 +14,8 @@
 
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "stdlib.h"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CAssetPOINode.hpp"
 #include "Kyoto/Animation/CAssetSoundPOINode.hpp"
-#endif
 
 CAnimTreeDoubleChild::CAnimTreeDoubleChild(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                            const rstl::ncrc_ptr< CAnimTreeNode >& b,
@@ -25,27 +23,16 @@ CAnimTreeDoubleChild::CAnimTreeDoubleChild(const rstl::ncrc_ptr< CAnimTreeNode >
 : CAnimTreeNode(name)
 , mA(a)
 , mB(b) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CCharAnimMemoryMetrics::AddToTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
-#endif
+  AddNodeSize(8);
 }
 
 SAdvancementResults CAnimTreeDoubleChild::VAdvanceView(const CCharAnimTime& time) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  SAdvancementResults resA = mA->AdvanceView(time);
-  SAdvancementResults resB = mB->AdvanceView(time);
-  return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
-#else
   SAdvancementResults resA = mA->VAdvanceView(time);
   SAdvancementResults resB = mB->VAdvanceView(time);
-  return resA.mRemTime > resB.mRemTime ? resA : resB;
-#endif
+  return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
 }
 
 CAnimTreeDoubleChild::~CAnimTreeDoubleChild() {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -160,15 +147,8 @@ CAnimTreeEffectiveContribution CAnimTreeDoubleChild::VGetContributionOfHighestIn
 }
 
 uint CAnimTreeDoubleChild::VGetNumChildren() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  int num_children = mB->VGetNumChildren();
-  num_children += mA->VGetNumChildren() + 2;
-  return num_children;
-#else
   const uint rightCount = mB->VGetNumChildren();
   return mA->VGetNumChildren() + 2 + rightCount;
-#endif
 }
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
@@ -211,23 +191,13 @@ CAnimTreeDoubleChild::AdvanceViewBothChildren(const CCharAnimTime& time, bool ru
           mA->Simplified();
       if (simplified.valid())
         mA = Cast(*simplified);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       CAdvancementDeltas deltas = result.GetAdvancementDeltas();
-#else
-      CAdvancementDeltas deltas = result.mDeltas;
-#endif
       leftOffset += deltas.GetOffsetDelta();
       CQuaternion rotation = deltas.GetOrientationDelta();
       leftRotation *= rotation;
       if (!loopLeft)
         totalTime = mA->GetTimeRemaining();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       leftRemaining = result.GetRemainder();
-#else
-      leftRemaining = result.mRemTime;
-#endif
     }
     while (rightRemaining.GreaterThanZero() && !close_enough(rightRemaining.GetSeconds(), 0.f)) {
       SAdvancementResults result = mB->AdvanceView(rightRemaining);
@@ -236,21 +206,11 @@ CAnimTreeDoubleChild::AdvanceViewBothChildren(const CCharAnimTime& time, bool ru
           mB->Simplified();
       if (simplified.valid())
         mB = Cast(*simplified);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       CAdvancementDeltas deltas = result.GetAdvancementDeltas();
-#else
-      CAdvancementDeltas deltas = result.mDeltas;
-#endif
       rightOffset += deltas.GetOffsetDelta();
       CQuaternion rotation = deltas.GetOrientationDelta();
       rightRotation *= rotation;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       rightRemaining = result.GetRemainder();
-#else
-      rightRemaining = result.mRemTime;
-#endif
     }
   }
   return CDoubleChildAdvancementResult(time, CAdvancementDeltas(leftOffset, leftRotation),
@@ -265,16 +225,9 @@ void CAnimTreeDoubleChild::VSetPhase(float phase) {
 SAdvancementResults
 CAnimTreeDoubleChild::VGetAdvancementResults(const CCharAnimTime& time,
                                              const CCharAnimTime& startOffset) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  SAdvancementResults resA = mA->GetAdvancementResults(time, startOffset);
-  SAdvancementResults resB = mB->GetAdvancementResults(time, startOffset);
-  return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
-#else
   SAdvancementResults resA = mA->VGetAdvancementResults(time, startOffset);
   SAdvancementResults resB = mB->VGetAdvancementResults(time, startOffset);
-  return resA.mRemTime > resB.mRemTime ? resA : resB;
-#endif
+  return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
 }
 
 rstl::rc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetBestUnblendedChild() const {

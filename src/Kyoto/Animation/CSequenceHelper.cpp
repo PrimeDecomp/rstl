@@ -14,25 +14,13 @@
 #define ADD_NODE(nodes, node) nodes.push_back_unsafe(node)
 #endif
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#define POI_MASK mask
-#else
-#define POI_MASK 0
-#endif
-
 CSequenceHelper::CSequenceHelper(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                  const rstl::ncrc_ptr< CAnimTreeNode >& b,
                                  const CAnimSysContext& context)
 : mContext(context) {
   mNodes.reserve(2);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mNodes.push_back(a);
-  mNodes.push_back(b);
-#else
-  mNodes.push_back_unsafe(a);
-  mNodes.push_back_unsafe(b);
-#endif
+  ADD_NODE(mNodes, a);
+  ADD_NODE(mNodes, b);
 }
 
 CSequenceHelper::CSequenceHelper(const rstl::vector< rstl::rc_ptr< IMetaAnim > >& anims,
@@ -40,23 +28,11 @@ CSequenceHelper::CSequenceHelper(const rstl::vector< rstl::rc_ptr< IMetaAnim > >
 : mContext(context) {
   mNodes.reserve(anims.size());
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  AUTO(it, anims.begin());
-  AUTO(end, anims.end());
-#else
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator it = anims.begin();
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator end = anims.end();
-#endif
   for (; it != end; ++it) {
     const rstl::rc_ptr< IMetaAnim >& anim = *it;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    mNodes.push_back(
-#else
-    mNodes.push_back_unsafe(
-#endif
-        anim->GetAnimationTree(context, CMetaAnimTreeBuildOrders::NoSpecialOrders()));
+    ADD_NODE(mNodes, anim->GetAnimationTree(context, CMetaAnimTreeBuildOrders::NoSpecialOrders()));
   }
 }
 
@@ -72,18 +48,18 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
   rstl::vector< CAssetSoundPOINode > assetSoundNodes;
   rstl::vector< CAssetPOINode > assetNodes;
   CSkeletonEventFilters mask(150, CPOINode::skDefaultUnk2C);
-#endif
   const int numNodes = mNodes.size();
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::vector< CCharAnimTime > segmentDurations(numNodes, CCharAnimTime::ZeroFlat());
+#else
+  const int mask = 0;
+  const int numNodes = mNodes.size();
 #endif
 
   if (numNodes > 0) {
     rstl::ncrc_ptr< CAnimTreeNode > node = Cast(mNodes[0]->Clone());
     for (int i = 0; i < numNodes; ++i) {
       CBoolPOINode boolArray[64];
-      const uint numBools =
-          node->GetBoolPOIList(CCharAnimTime::Infinity(), boolArray, 64, 0, POI_MASK);
+      const uint numBools = node->GetBoolPOIList(CCharAnimTime::Infinity(), boolArray, 64, 0, mask);
       boolNodes.reserve(boolNodes.size() + numBools);
       for (uint j = 0; j < numBools; ++j) {
         CBoolPOINode& poi = boolArray[j];
@@ -94,7 +70,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       CInt32POINode int32Array[64];
       const uint numInt32s =
-          node->GetInt32POIList(CCharAnimTime::Infinity(), int32Array, 64, 0, POI_MASK);
+          node->GetInt32POIList(CCharAnimTime::Infinity(), int32Array, 64, 0, mask);
       int32Nodes.reserve(int32Nodes.size() + numInt32s);
       for (uint j = 0; j < numInt32s; ++j) {
         CInt32POINode& poi = int32Array[j];
@@ -105,7 +81,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
 
       CParticlePOINode partArray[64];
       const uint numParts =
-          node->GetParticlePOIList(CCharAnimTime::Infinity(), partArray, 64, 0, POI_MASK);
+          node->GetParticlePOIList(CCharAnimTime::Infinity(), partArray, 64, 0, mask);
       partNodes.reserve(partNodes.size() + numParts);
       for (uint j = 0; j < numParts; ++j) {
         CParticlePOINode& poi = partArray[j];
@@ -115,7 +91,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
 
       CSoundPOINode soundArray[64];
       const uint numSounds =
-          node->GetSoundPOIList(CCharAnimTime::Infinity(), soundArray, 64, 0, POI_MASK);
+          node->GetSoundPOIList(CCharAnimTime::Infinity(), soundArray, 64, 0, mask);
       soundNodes.reserve(soundNodes.size() + numSounds);
       for (uint j = 0; j < numSounds; ++j) {
         CSoundPOINode& poi = soundArray[j];
@@ -163,39 +139,21 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
 
         remaining = result.GetRemainder();
         elapsed += previous - remaining;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        const rstl::optional_object< CVector3f > delta =
-            result.GetAdvancementDeltas().GetOffsetDelta();
-#else
         const rstl::optional_object< CVector3f > delta = result.mDeltas.mPosDelta;
-#endif
         offset += *delta;
       }
 
       if (i < numNodes - 1) {
-        node = CTreeUtils::GetTransitionTree(node, Cast(mNodes[i + 1]->Clone()), mContext
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                             ,
-                                             true
-#endif
-        );
+        node = CTreeUtils::GetTransitionTree(node, Cast(mNodes[i + 1]->Clone()), mContext);
       }
     }
   }
 
-  return CSequenceFundamentals(CSteadyStateAnimInfo(false,
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                                    offset, segmentDurations
+  return CSequenceFundamentals(CSteadyStateAnimInfo(false, offset, segmentDurations), boolNodes,
+                               int32Nodes, partNodes, soundNodes, assetSoundNodes, assetNodes);
 #else
-                                                    duration, offset
+  return CSequenceFundamentals(CSteadyStateAnimInfo(false, duration, offset), boolNodes, int32Nodes,
+                               partNodes, soundNodes);
 #endif
-                                                    ),
-                               boolNodes, int32Nodes, partNodes, soundNodes
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                               ,
-                               assetSoundNodes, assetNodes
-#endif
-  );
 }
-

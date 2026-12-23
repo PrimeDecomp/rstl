@@ -15,9 +15,11 @@ typedef int TPOIFilter;
 #if RSTL_PRIME1
 typedef const char* TPOIName;
 typedef rstl::string TStoredPOIName;
+typedef const rstl::string& TPOINameParam;
 #else
 typedef uint TPOIName;
 typedef uint TStoredPOIName;
+typedef const uint TPOINameParam;
 #endif
 
 template < class T >

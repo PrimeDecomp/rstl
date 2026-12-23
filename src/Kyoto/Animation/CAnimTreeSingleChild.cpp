@@ -7,12 +7,7 @@ SAdvancementResults CAnimTreeSingleChild::VAdvanceView(const CCharAnimTime& time
 }
 
 CCharAnimTime CAnimTreeSingleChild::VGetTimeRemaining() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->VGetTimeRemaining();
-#else
   return mChild->GetTimeRemaining();
-#endif
 }
 
 bool CAnimTreeSingleChild::VHasOffset(const CSegId& seg) const {
@@ -29,22 +24,12 @@ CQuaternion CAnimTreeSingleChild::VGetRotation(const CSegId& seg) const {
 
 void CAnimTreeSingleChild::VGetSegStatementSet(const CSegIdList& list,
                                                CSegStatementSet& setOut) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->VGetSegStatementSet(list, setOut);
-#else
   mChild->VGetSegStatementSet(list, setOut);
-#endif
 }
 
 void CAnimTreeSingleChild::VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
                                                const CCharAnimTime& time) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->VGetSegStatementSet(list, setOut, time);
-#else
   mChild->VGetSegStatementSet(list, setOut, time);
-#endif
 }
 
 #if !RSTL_PRIME1
@@ -136,12 +121,7 @@ CAnimTreeSingleChild::VGetAdvancementResults(const CCharAnimTime& time,
 
 void CAnimTreeSingleChild::VGetWeightedReaders(
     float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mChild->VGetWeightedReaders(weight, out);
-#else
   mChild->VGetWeightedReaders(weight, out);
-#endif
 }
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS

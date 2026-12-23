@@ -3,13 +3,10 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CAssetPOINode.hpp"
 #include "Kyoto/Animation/CAssetSoundPOINode.hpp"
-#else
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "rstl/optional_object.hpp"
-#endif
 #include "Kyoto/Animation/CBoolPOINode.hpp"
 #include "Kyoto/Animation/CInt32POINode.hpp"
 #include "Kyoto/Animation/CParticlePOINode.hpp"

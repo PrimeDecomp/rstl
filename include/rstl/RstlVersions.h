@@ -754,6 +754,8 @@
 // Animation sets key animations by asset ID; points of interest can name assets and carry a segment
 // mask, and animations have visibility tracks.
 #define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_VERSION == RSTL_G2MEAB)
+// CTreeUtils can replace a phase transition by a plain one of the same duration.
+#define RSTL_KYOTO_TRANSITION_PHASE_CONVERSION (RSTL_VERSION == RSTL_G2MEAB)
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
 //

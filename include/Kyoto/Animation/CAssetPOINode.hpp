@@ -1,11 +1,14 @@
 #ifndef _CASSETPOINODE
 #define _CASSETPOINODE
 
+#include "rstl/RstlVersions.h"
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
 #include "Kyoto/Animation/CPOINode.hpp"
-#include "Kyoto/CAssetId.hpp"
+#include "Kyoto/SObjectTag.hpp"
 
 // Guessed name
 class CAssetPOINode : public CPOINode {
@@ -39,5 +42,6 @@ private:
   CAssetId mAsset; // Guessed name
 };
 CHECK_SIZEOF(CAssetPOINode, 0x48)
+#endif
 
 #endif // _CASSETPOINODE

@@ -10,12 +10,7 @@
 #include "Kyoto/Animation/CCharAnimTime.hpp"
 #include "Kyoto/Animation/CSteadyStateAnimInfo.hpp"
 
-#if RSTL_PRIME1
-#include "string.h"
-#endif
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Alloc/Assert.hpp"
-#endif
 
 #include "Kyoto/Animation/CSegId.hpp"
 #include "Kyoto/Animation/IAnimReader.hpp"
@@ -28,38 +23,31 @@
 #include "rstl/pair.hpp"
 #include "rstl/single_ptr.hpp"
 
-#if !RSTL_PRIME1
 #include "string.h"
-#endif
 
 class IObjectStore;
 
 class CStandardMultiFormatHeader {
+#if RSTL_PRIME1
+  typedef uint TVersionNumber; // Guessed name
+#else
+  typedef uchar TVersionNumber; // Guessed name
+#endif
+
 public:
   explicit CStandardMultiFormatHeader(CInputStream& in)
-#if RSTL_PRIME1
-  : x0_(in.Get< uint >())
+  : mVersionNumber(in.Get< TVersionNumber >())
   , mMaxTime(in.Get< float >())
   , mStandardInterval(in.Get< float >())
   , mRootBoneId(in.Get< uint >())
   , mLooping(in.Get< uint >())
   , mRotationValueForOne(in.Get< uint >())
   , mOffsetResolution(in.Get< float >())
-  , mBoneChannelCount(in.Get< uint >())
-  , x20_(in.Get< uint >())
-#else
-  : mVersionNumber(in.ReadInt8())
-  , mMaxTime(in.ReadFloat())
-  , mStandardInterval(in.ReadFloat())
-  , mRootBoneId(in.ReadInt32())
-  , mLooping(in.ReadInt32())
-  , mRotationValueForOne(in.ReadInt32())
-  , mOffsetResolution(in.ReadFloat())
-  , mScaleResolution(in.ReadFloat())
-  , mBoneChannelCount(in.ReadInt32())
-  , x24_(in.ReadInt32())
+#if !RSTL_PRIME1
+  , mScaleResolution(in.Get< float >())
 #endif
-  {
+  , mBoneChannelCount(in.Get< uint >())
+  , x24_(in.Get< uint >()) {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
     RS_VERIFY_THROW_IN("CMultiFormatAnimSource.H", 75, mVersionNumber == kCurrentVersionNumber, 0,
                        "Compressed Animation Header has wrong version number");
@@ -77,14 +65,9 @@ public:
 #endif
 
 private:
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   static const uchar kCurrentVersionNumber;
-#endif
-#if RSTL_PRIME1
-  uint x0_;
-#else
-  uchar mVersionNumber;
-#endif
+
+  TVersionNumber mVersionNumber;
 
   float mMaxTime;
   float mStandardInterval;
@@ -97,12 +80,7 @@ private:
 #endif
 
   uint mBoneChannelCount;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  uint x20_;
-#else
   uint x24_;
-#endif
 };
 CHECK_SIZEOF(CStandardMultiFormatHeader, RSTL_PRIME1 ? 0x24 : 0x28)
 
@@ -119,20 +97,12 @@ template < uint Components, uint ConstantComponent, uint SignComponent >
 class CFBBitCompressedDataChannelHeader {
 public:
   explicit CFBBitCompressedDataChannelHeader(CInputStream& in);
-#if RSTL_PRIME1
   static void Write(uchar* out, short value) { TLoadedVal< short >::Write(out, value); }
-#endif
   const TLoadedVal< ushort >& Width() const { return mWidth; }
   uint GetWidth() const {
-#if RSTL_PRIME1
-    return *Width();
-#else
     return *mWidth;
-#endif
   }
-#if RSTL_PRIME1
   static uint Height() { return Components; }
-#endif
 
   short GetInitialValue(uint component) const;
   uint GetBitCount(uint component) const;
@@ -143,25 +113,23 @@ private:
   TLoadedVal< ushort > mWidth;
 };
 
-#if RSTL_PRIME1
 template < uint Components, uint ConstantComponent, uint SignComponent >
 RSTL_KYOTO_ANIMATION_INLINE
 CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::
     CFBBitCompressedDataChannelHeader(CInputStream& in) {
-  ushort width = in.Get< ushort >();
+  ushort width = in.ReadUint16();
   TLoadedVal< ushort >::Write(this, width);
   uchar* data = reinterpret_cast< uchar* >(this) + sizeof(ushort);
   if (width != 0) {
     for (uint i = 0; i < Components; ++i) {
       if (i != SignComponent) {
-        Write(data, in.Get< short >());
-        data[2] = in.Get< schar >();
+        Write(data, in.ReadInt16());
+        data[2] = in.ReadChar();
         data += 3;
       }
     }
   }
 }
-#endif
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
 RSTL_KYOTO_ANIMATION_INLINE short
@@ -190,41 +158,14 @@ CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent 
 }
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
-#if RSTL_PRIME1
 RSTL_KYOTO_ANIMATION_INLINE const uchar*
 CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::AfterEnd() const
-#else
-CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::
-    CFBBitCompressedDataChannelHeader(CInputStream& in) {
-  ushort width = in.ReadUint16();
-  TLoadedVal< ushort >::Write(this, width);
-  uchar* data = reinterpret_cast< uchar* >(this) + sizeof(ushort);
-  if (width != 0) {
-    for (uint i = 0; i < Components; ++i) {
-      if (i != SignComponent) {
-        TLoadedVal< short >::Write(data, in.ReadInt16());
-        data[2] = in.ReadInt8();
-        data += 3;
-      }
-    }
-  }
-}
-
-template < uint Components, uint ConstantComponent, uint SignComponent >
-const uchar*
-CFBBitCompressedDataChannelHeader< Components, ConstantComponent, SignComponent >::AfterEnd() const
-#endif
 {
   if (*Width() == 0) {
     return reinterpret_cast< const uchar* >(this) + sizeof(ushort);
   }
   return reinterpret_cast< const uchar* >(this) + sizeof(ushort) +
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         3 * (Height() - (SignComponent < Components));
-#else
          3 * (Components - (SignComponent < Components));
-#endif
 }
 
 template < uint Components, uint ConstantComponent, uint SignComponent >
@@ -253,33 +194,31 @@ RSTL_KYOTO_ANIMATION_INLINE uint CFBBitCompressedDataChannelHeader<
 
 class CFBStreamedPerChannelHeader {
 public:
+#if RSTL_PRIME1
+  typedef uint TSegIdValue; // Guessed name
+#else
+  typedef uchar TSegIdValue; // Guessed name
+#endif
+  enum { kStoresScale = !RSTL_PRIME1 }; // Guessed name
   typedef CFBBitCompressedDataChannelHeader< 4, 100000, 0 > RotationHeader;
   typedef CFBBitCompressedDataChannelHeader< 3, 100000, 100000 > OffsetHeader;
-#if !RSTL_PRIME1
   typedef CFBBitCompressedDataChannelHeader< 3, 100000, 100000 > ScaleHeader;
-#endif
 
-// TODO: verify that this Prime/Echoes difference is real
+  explicit CFBStreamedPerChannelHeader(CInputStream& in)
 #if RSTL_PRIME1
-  CFBStreamedPerChannelHeader(CInputStream& in)
   : mSegId(in.Get< uint >())
 #else
-  explicit CFBStreamedPerChannelHeader(CInputStream& in)
-  : mSegId(in.ReadInt8())
+  : mSegId(in.ReadChar())
 #endif
   {
     new (const_cast< RotationHeader* >(&GetRotationBitStorage())) RotationHeader(in);
     new (const_cast< OffsetHeader* >(&GetOffsetBitStorage())) OffsetHeader(in);
-#if !RSTL_PRIME1
-    new (const_cast< ScaleHeader* >(&GetScaleBitStorage())) ScaleHeader(in);
-#endif
+    if (kStoresScale) {
+      new (const_cast< ScaleHeader* >(&GetScaleBitStorage())) ScaleHeader(in);
+    }
   }
   CSegId GetSegId() const {
-#if RSTL_PRIME1
     return CSegId(*mSegId);
-#else
-    return mSegId;
-#endif
   }
 
   const RotationHeader& GetRotationBitStorage() const {
@@ -288,37 +227,21 @@ public:
   const OffsetHeader& GetOffsetBitStorage() const {
     return *reinterpret_cast< const OffsetHeader* >(GetRotationBitStorage().AfterEnd());
   }
-#if !RSTL_PRIME1
   const ScaleHeader& GetScaleBitStorage() const {
     return *reinterpret_cast< const ScaleHeader* >(GetOffsetBitStorage().AfterEnd());
   }
-#endif
 
   const CFBStreamedPerChannelHeader* AfterEnd() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return reinterpret_cast< const CFBStreamedPerChannelHeader* >(GetOffsetBitStorage().AfterEnd());
-#else
-    return reinterpret_cast< const CFBStreamedPerChannelHeader* >(GetScaleBitStorage().AfterEnd());
-#endif
+    return reinterpret_cast< const CFBStreamedPerChannelHeader* >(
+        kStoresScale ? GetScaleBitStorage().AfterEnd() : GetOffsetBitStorage().AfterEnd());
   }
   uint GetSumOfBitCounts() const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return GetRotationBitStorage().GetSumOfBitCounts() + GetOffsetBitStorage().GetSumOfBitCounts();
-#else
     return GetRotationBitStorage().GetSumOfBitCounts() + GetOffsetBitStorage().GetSumOfBitCounts() +
-           GetScaleBitStorage().GetSumOfBitCounts();
-#endif
+           (kStoresScale ? GetScaleBitStorage().GetSumOfBitCounts() : 0);
   }
 
 private:
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  TLoadedVal< uint > mSegId;
-#else
-  CSegId mSegId;
-#endif
+  TLoadedVal< TSegIdValue > mSegId;
 };
 CHECK_SIZEOF(CFBStreamedPerChannelHeader, RSTL_PRIME1 ? 0x4 : 0x1)
 
@@ -327,7 +250,6 @@ CHECK_SIZEOF(CFBStreamedPerChannelHeader, RSTL_PRIME1 ? 0x4 : 0x1)
 class CFBStreamedPerChannelHeaderList
 : public TVectorOfVaryingLengthItems< uint, CFBStreamedPerChannelHeader > {
 public:
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   template < typename Stream >
   CFBStreamedPerChannelHeaderList(Stream& in)
@@ -344,11 +266,9 @@ public:
     }
     return sum;
   }
-#if !RSTL_PRIME1
   // Guessed names.
   bool HasOffsetData() const;
   bool HasScaleData() const;
-#endif
 };
 CHECK_SIZEOF(CFBStreamedPerChannelHeaderList, 0x4)
 
@@ -356,16 +276,13 @@ class CFBKeyFrameReductionPerChannel_HeaderForAll {
 public:
   typedef rstl::pair< const uint*, uint > FrameIterator;
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   template < typename Stream >
   CFBKeyFrameReductionPerChannel_HeaderForAll(Stream& in)
-  : mBitCount(in.template Get< uint >())
 #else
   explicit CFBKeyFrameReductionPerChannel_HeaderForAll(CInputStream& in)
-  : mBitCount(LoadUint32(in))
 #endif
-  {
+  : mBitCount(LoadUint32(in)) {
     uint words = Uint32sForBitCount(mBitCount);
     uint* data = &mBitCount + 1;
     for (uint i = 0; i < words; ++i) {
@@ -384,12 +301,7 @@ public:
     FrameIterator it(reinterpret_cast< const uint* >(this + 1) + word, 1u << bit);
     do {
       ++frame;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       RS_ASSERT(frame < mBitCount, "Ran past the last keyframe");
-#else
-      RSTL_PRECONDITION(frame < mBitCount);
-#endif
       Advance(it);
     } while (!FrameAt(it));
     return frame;
@@ -415,7 +327,6 @@ CHECK_SIZEOF(CFBKeyFrameReductionPerChannel_HeaderForAll,
 
 class CFBStreamedCompressionTimeHeader : public CFBKeyFrameReductionPerChannel_HeaderForAll {
 public:
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   template < typename Stream >
   CFBStreamedCompressionTimeHeader(Stream& in)
@@ -435,7 +346,6 @@ public:
 
   CCharAnimTime GetAnimationDuration() const;
   float GetAverageVelocity() const { return mAverageVelocity; }
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   bool HasPOIData() const { return !mEvntToken.null(); }
   const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const {
@@ -450,9 +360,8 @@ public:
   const rstl::vector< CSoundPOINode >& GetSoundPOIStream() const {
     return (*mEvntToken)->GetSoundPOIStream();
   }
-#else
-  bool HasScaleData() const;
 #endif
+  bool HasScaleData() const; // Guessed name
 
   CSteadyStateAnimInfo GetSteadyStateAnimInfo() const {
     return CSteadyStateAnimInfo(MainHeader().IsLooping(), GetAnimationDuration(), mRootOffset);
@@ -480,13 +389,10 @@ public:
   }
 
 private:
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   enum { kCurrentVersionNumber = 1 };
-#endif
   static rstl::auto_ptr< uint > GetRotationsAndOffsets(uint words, CInputStream& in);
 
   uint mScratchSize;
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   uint mEvnt;
   rstl::single_ptr< TLockedToken< CAnimPOIData > > mEvntToken;
@@ -498,12 +404,9 @@ private:
   float mAverageVelocity;
   CVector3f mRootOffset;
 };
-#if RSTL_PRIME1
-CHECK_SIZEOF(CFBStreamedCompression, 0x20)
-#endif
+CHECK_SIZEOF(CFBStreamedCompression, RSTL_PRIME1 ? 0x20 : 0x1c)
 
-#if !RSTL_PRIME1
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_KYOTO_DEBUG_BUILD
 inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetScaleBitStorage().GetWidth() != 0) {
@@ -516,8 +419,6 @@ inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 inline bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
-#endif
-
 #endif
 
 #endif // _CFBSTREAMEDCOMPRESSION

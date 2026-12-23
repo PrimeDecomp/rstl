@@ -3,12 +3,6 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
-#if RSTL_PRIME1
-#include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
-#endif
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Animation/TLoadedContainer.hpp"
-#endif
 #include "Kyoto/Animation/TLoadedVal.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
@@ -23,6 +17,8 @@
 #include "Kyoto/Animation/CFBStreamedCompression.hpp"
 #include "Kyoto/Animation/TAnimSourceInfo.hpp"
 #include "Kyoto/CAssetId.hpp"
+#else
+#include "Kyoto/Animation/TLoadedContainer.hpp"
 #endif
 
 class CFBStreamedCompression;
@@ -39,10 +35,6 @@ template < typename T >
 class TAnimSourceInfo : public IAnimSourceInfo {
 public:
   explicit TAnimSourceInfo(const TSubAnimTypeToken< T >& source) : mSource(source) {}
-#if !RSTL_PRIME1
-  CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
-  bool HasScaleData() const override { return mSource->HasScaleData(); }
-#endif
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
@@ -58,6 +50,9 @@ public:
   const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const override {
     return mSource->GetBoolPOIStream();
   }
+#else
+  CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
+  bool HasScaleData() const override { return mSource->HasScaleData(); }
 #endif
 
 private:
@@ -77,39 +72,25 @@ public:
   uint GetFrameNumber() const { return mCurKey; }
   uint NumEntries() const { return mBoneChanCount; }
   uint GetSegId(uint index) const { return mSegIds[index]; }
-#if !RSTL_PRIME1
-  const bool* GetRotationFlags() const { return mHasRotation; } // Guessed name.
-  const bool* GetOffsetFlags() const { return mHasOffset; } // Guessed name.
-  const bool* GetScaleFlags() const { return mHasScale; } // Guessed name.
-  bool HasRotation(uint index) const { return mHasRotation[index]; }
-#endif
   bool HasOffset(uint index) const { return mHasOffset[index]; }
-#if !RSTL_PRIME1
+#if RSTL_PRIME1
+  // Prime stores a rotation and an offset for every channel, and no scale.
+  bool HasRotation(uint index) const { return true; }
+  bool HasScale(uint index) const { return false; }
+  uint GetNumValuesPerChannel() const { return 8; } // Guessed name.
+  static uint GetNumRotationValues() { return 4; }  // Guessed name.
+  const bool HasOffsetData() const { return true; }
+  const bool HasScaleData() const { return false; }
+#else
+  const bool* GetRotationFlags() const { return mHasRotation; } // Guessed name.
+  const bool* GetOffsetFlags() const { return mHasOffset; }     // Guessed name.
+  const bool* GetScaleFlags() const { return mHasScale; }       // Guessed name.
+  bool HasRotation(uint index) const { return mHasRotation[index]; }
   bool HasScale(uint index) const { return mHasScale[index]; }
+  uint GetNumValuesPerChannel() const { return mValuesPerChannel; }  // Guessed name.
+  static uint GetNumRotationValues() { return kRotationValueCount; } // Guessed name.
   const bool HasOffsetData() const { return mHasOffsetData; }
   const bool HasScaleData() const { return mHasScaleData; }
-#endif
-
-  bool AmCalculatedDown() const { return mCalculated; }
-  const CQuaternion& GetQuat(uint index) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return *reinterpret_cast< const CQuaternion* >(mComputedFloats + index * 8);
-#else
-    return *reinterpret_cast< const CQuaternion* >(mComputedFloats + index * mValuesPerChannel);
-#endif
-  }
-  const CVector3f& GetVector(uint index) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    uint offset = index * 8 + 4;
-    return *reinterpret_cast< const CVector3f* >(mComputedFloats + offset);
-#else
-    return *reinterpret_cast< const CVector3f* >(mComputedFloats +
-                                                 (index * mValuesPerChannel + kRotationValueCount));
-#endif
-  }
-#if !RSTL_PRIME1
   const CVector3f& GetScale(uint index) const {
     uint offset = mHasOffsetData ? kRotationValueCount + kOffsetValueCount : kRotationValueCount;
     return *reinterpret_cast< const CVector3f* >(mComputedFloats +
@@ -117,11 +98,19 @@ public:
   }
 #endif
 
+  bool AmCalculatedDown() const { return mCalculated; }
+  const CQuaternion& GetQuat(uint index) const {
+    return *reinterpret_cast< const CQuaternion* >(mComputedFloats +
+                                                   index * GetNumValuesPerChannel());
+  }
+  const CVector3f& GetVector(uint index) const {
+    uint offset = index * GetNumValuesPerChannel() + GetNumRotationValues();
+    return *reinterpret_cast< const CVector3f* >(mComputedFloats + offset);
+  }
+
 private:
-#if !RSTL_PRIME1
   static const uchar kRotationValueCount; // Guessed name.
   static const uchar kOffsetValueCount;   // Guessed name.
-#endif
 
   void Allocate(uint channelCount);
   uchar GetValuesPerChannel() const; // Guessed name.
@@ -183,9 +172,6 @@ CHECK_SIZEOF(CFBFullBodyAspectsForStream, 0x20)
 class CFBStreamedPairOfTotals {
 public:
   explicit CFBStreamedPairOfTotals(const TSubAnimTypeToken< CFBStreamedCompression >& source);
-#if RSTL_PRIME1
-  ~CFBStreamedPairOfTotals() {}
-#endif
 
   void SetTime(CMemoryInputToBitLevelLoader& input,
                CBitLevelLoader< CMemoryInputToBitLevelLoader >& loader, const CCharAnimTime& time);

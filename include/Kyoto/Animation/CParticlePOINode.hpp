@@ -18,27 +18,23 @@ public:
       const int index = -1, const bool unique = false, const float weight = 1.f,
       const int charIdx = -1, const int flags = 0,
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
-#endif
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      int duration = 0, FourCC particleType = -1, const CAssetId& particleId = kInvalidAssetId,
-      float scale = 0.f, CParticleData::EParentedMode mode = CParticleData::kPM_Invalid)
+      int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(), int duration = 0,
+      FourCC particleType = -1, const CAssetId& particleId = kInvalidAssetId, float scale = 0.f,
+      CParticleData::EParentedMode mode = CParticleData::kPM_Invalid)
 #else
       const CParticleData& data = CParticleData())
 #endif
   : CPOINode(name, type, time, index, unique, weight, charIdx, flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
              ,
-             unk2C, segId
-#endif
-             )
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+             unk2C, segId)
   , mDuration(duration)
   , mParticleType(particleType)
   , mParticleId(particleId)
   , mScale(scale)
   , mParentMode(mode)
 #else
+             )
   , mData(data)
 #endif
   {
@@ -53,14 +49,12 @@ public:
   }
   float GetScale() const { return mScale; }                                    // Guessed name
   CParticleData::EParentedMode GetParentedMode() const { return mParentMode; } // Guessed name
+  int GetAnimMask() const { return GetUnk2C(); }                               // Guessed name
 #else
   const CParticleData& GetParticleData() const { return mData; }
   CParticleData::EParentedMode GetParentedMode() const { return mData.GetParentedMode(); }
 #endif
   float GetMaximumDistance() const; // Guessed name
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  int GetAnimMask() const { return GetUnk2C(); } // Guessed name
-#endif
 
   static CParticlePOINode CopyNodeMinusStartTime(const CParticlePOINode& node,
                                                  const CCharAnimTime& startTime);
@@ -76,8 +70,9 @@ private:
   CParticleData mData;
 #endif
 };
-#if !RSTL_PRIME1
-CHECK_CHILD_SIZEOF(CParticlePOINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x1c : 0x18)
-#endif
+CHECK_CHILD_SIZEOF(CParticlePOINode, CPOINode,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x1c
+                   : RSTL_PRIME1                   ? 0x24
+                                                   : 0x18)
 
 #endif // _CPARTICLEPOINODE
