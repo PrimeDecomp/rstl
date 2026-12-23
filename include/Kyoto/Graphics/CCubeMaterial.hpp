@@ -12,10 +12,8 @@
 #include "Kyoto/Graphics/CModelFlags.hpp"
 #include "Kyoto/Math/CVector3f.hpp"
 #include "dolphin/gx.h"
-#if RSTL_KYOTO_MATERIAL_RECORDS
 #include "rstl/optional_object.hpp"
 #include "rstl/reserved_vector.hpp"
-#endif
 
 enum EStateFlags {
   kStateFlag_KonstValues = (1 << 3),
@@ -34,7 +32,6 @@ enum EStateFlags {
 class CCubeSurface;
 class CCubeModel;
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
 class CMaterialTextureState;
 
 // Guessed name
@@ -43,11 +40,9 @@ public:
   CMaterialDrawStateGuard(const CModelFlags& flags, CCubeSurface surface, const CCubeModel& model);
   ~CMaterialDrawStateGuard();
 };
-#endif
 
 class CCubeMaterial {
 public:
-#if RSTL_KYOTO_MATERIAL_RECORDS
   // Guessed name
   static void SelectMaterialTevHandler(int mode);
 
@@ -63,7 +58,6 @@ public:
   // Guessed name
   static void DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
                                   const CCubeModel& model);
-#endif
 
   explicit CCubeMaterial(const void* data) : mData(data) {}
   static void ResetCachedMaterials();
@@ -81,12 +75,10 @@ public:
   static void ResetExtraTexCoord();
   static uint GetExtraTexCoord();
   static uint GetExtraPostTexMtx();
-#if RSTL_KYOTO_MATERIAL_RECORDS
   // Guessed name
   static void ApplyTevRegister1Color();
   // Guessed name
   static void SetTevRegister1Color(GXColor color);
-#endif
 
   const uchar* GetData() const { return static_cast< const uchar* >(mData); }
 
@@ -103,7 +95,6 @@ public:
   uint GetVertexDescLwzx() const {
     return CBasics::SwapBytes(static_cast< const uint* >(mData)[GetTextureCount() + 2]);
   }
-#if !RSTL_PRIME1
   // Guessed name. Echoes material masks follow the compressed vertex descriptor.
   u64 GetMaterialMask() const {
 #ifdef TARGET_PC
@@ -114,7 +105,6 @@ public:
                                            3);
 #endif
   }
-#endif
 
   void SetCurrent(const CModelFlags& flags, const CCubeSurface& surface,
                   const CCubeModel& model) const;

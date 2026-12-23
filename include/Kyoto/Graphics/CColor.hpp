@@ -6,29 +6,18 @@
 
 #include "rstl/types.h"
 
-#if !RSTL_PRIME1
 #include "Kyoto/Math/CMath.hpp"
-#endif
 
 #include "Kyoto/Basics/CCast.hpp"
-#if RSTL_PRIME1
 #include "Kyoto/Math/CMath.hpp"
 #include "Kyoto/Math/CVector3f.hpp"
-#endif
 
 #include "dolphin/gx/GXStruct.h"
-#if RSTL_PRIME1
-#ifdef __MWERKS__
-#pragma cpp_extensions on
-#endif
-#endif
 
 class CInputStream;
 
-#if !RSTL_PRIME1
 #ifdef __MWERKS__
 #pragma cpp_extensions on
-#endif
 #endif
 
 class CColor {
@@ -112,14 +101,9 @@ public:
   uchar GetBlueu8() const { return mB; }
   uchar GetAlphau8() const { return mA; }
   ushort ToRGB5A3() const;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  static CColor FromRGB5A3(uint color);
-#else
   // Guessed names; see DolphinCColor.cpp for target evidence.
   ushort ToRGB565() const;
   static CColor FromRGB5A3(ushort value);
-#endif
 
 #ifdef __MWERKS__
   uint GetColor_u32() const { return mRgba; }
@@ -176,56 +160,30 @@ public:
   }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   // Fake?
   CVector3f ToVector3f() const { return CVector3f(GetRed(), GetGreen(), GetBlue()); }
 
-#endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3IJ
+#if RSTL_CCOLOR_INLINE_CONSTANTS
   static const CColor& Black() { return sBlackColor; }
   static const CColor& White() { return sWhiteColor; }
-  static const CColor& Green() { return sGreenColor; }
-#else
-  static const CColor& Black();
-  static const CColor& White();
-  static const CColor& Green();
-#endif
-#else
-#if RSTL_VERSION >= RSTL_R32J
-  static const CColor& Black() { return sBlackColor; }
-  static const CColor& White() { return sWhiteColor; }
-  static const CColor& Green() { return sGreenColor; }
-#else
-  static const CColor& Black();
-  static const CColor& White();
-  static const CColor& Green();
-#endif
-#endif
-
-  static const CColor& Grey();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3IJ
+  static const CColor& Grey() { return sGreyColor; }
   static const CColor& Red() { return sRedColor; }
+  static const CColor& Green() { return sGreenColor; }
+  static const CColor& Blue() { return sBlueColor; }
+  static const CColor& Yellow() { return sYellowColor; }
   static const CColor& Purple() { return sPurpleColor; }
+  static const CColor& Orange() { return sOrangeColor; }
 #else
+  static const CColor& Black();
+  static const CColor& White();
+  static const CColor& Grey();
   static const CColor& Red();
-  static const CColor& Purple();
-#endif
-#else
-  static const CColor& Red();
-#endif
-
+  static const CColor& Green();
   static const CColor& Blue();
   static const CColor& Yellow();
-#if !RSTL_PRIME1
   static const CColor& Purple();
-#endif
-
   static const CColor& Orange();
+#endif
 
 private:
 #ifdef __MWERKS__
@@ -255,32 +213,21 @@ private:
   static const CColor sPurpleColor;
   static const CColor sOrangeColor;
 };
-#if RSTL_CCOLOR_INLINE_CONSTANTS
-inline const CColor& CColor::Grey() { return sGreyColor; }
-#endif
 
-#if !RSTL_PRIME1
 #ifdef __MWERKS__
 #pragma cpp_extensions reset
 #endif
-#endif
 
-#if RSTL_CCOLOR_INLINE_CONSTANTS
-inline const CColor& CColor::Yellow() { return sYellowColor; }
-#endif
 
 CHECK_SIZEOF(CColor, 0x4)
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #ifdef __MWERKS__
 #pragma cpp_extensions off
 #endif
-#else
+
+#if !RSTL_PRIME1
 namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CColor)
-} // namespace rstl
-namespace rstl {
 RSTL_DECLARE_DIRECT_CONSTRUCTION(CColor)
 } // namespace rstl
 #endif
