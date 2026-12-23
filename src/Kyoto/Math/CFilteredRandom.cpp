@@ -1,12 +1,12 @@
-#include "Kyoto/CUnpredictableRandom.hpp"
+#include "Kyoto/Math/CFilteredRandom.hpp"
 #include "Kyoto/CRandom16.hpp"
 
 #include "rstl/math.hpp"
 
 namespace {
 extern const float skProbabilityPercentScale; // Guessed name
-extern const float skMaximumProbability; // Guessed name
-extern const float skMinimumProbability; // Guessed name
+extern const float skMaximumProbability;      // Guessed name
+extern const float skMinimumProbability;      // Guessed name
 } // namespace
 
 static const bool skInitialBoolHistory[20] = {false, true,  true,  true,  false, false, true,
@@ -34,7 +34,7 @@ static const int skMaxIntegerRepeat[50] = {
     1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2,  2,  2,  2,  3,  3,  3,  3,  3,  3,  3,  3,
     3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10};
 
-CUnpredictableRandomBool::CUnpredictableRandomBool() : mHistory() {
+CFilteredRandomChance::CFilteredRandomChance() : mHistory() {
   for (int i = 0; i < 10; ++i) {
     mHistory[i] = skInitialBoolHistory[i];
   }
@@ -43,7 +43,7 @@ CUnpredictableRandomBool::CUnpredictableRandomBool() : mHistory() {
   }
 }
 
-bool CUnpredictableRandomBool::Generate(CRandom16& random, float probability) {
+bool CFilteredRandomChance::Next(CRandom16& random, float probability) {
   int index = int(skProbabilityPercentScale * probability + 0.5f) - 1;
   bool flipped = false;
   for (int i = 0; i < 19; ++i) {
@@ -114,22 +114,21 @@ bool CUnpredictableRandomBool::Generate(CRandom16& random, float probability) {
   return mHistory[19];
 }
 
-CUnpredictableRandomInt::CUnpredictableRandomInt() : mMinRepeatLimit(1) {
+CFilteredRandomRange::CFilteredRandomRange() : mMinRepeatLimit(1) {
   for (int i = 0; i < 10; ++i) {
     mHistory[i] = skInitialIntHistory[i];
   }
 }
 
-int CUnpredictableRandomInt::GetChoiceProbabilityPercent(int numChoices, int choice) const {
+int CFilteredRandomRange::GetPercentChance(int numChoices, int choice) const {
   return rstl::min_val(int(skProbabilityPercentScale / numChoices), 99);
 }
 
-int CUnpredictableRandomInt::GetConsecutiveRepeatLimit(int numChoices, int choice) const {
-  return skMaxIntegerRepeat[GetChoiceProbabilityPercent(numChoices, choice) / 2];
+int CFilteredRandomRange::GetMaxRunLength(int numChoices, int choice) const {
+  return skMaxIntegerRepeat[GetPercentChance(numChoices, choice) / 2];
 }
 
-int CUnpredictableRandomInt::SelectCandidate(CRandom16& random, int numChoices,
-                                             int rejectedChoice) {
+int CFilteredRandomRange::__Next(CRandom16& random, int numChoices, int rejectedChoice) {
   rstl::reserved_vector< int, 16 >& candidates = *mCandidates;
   if (numChoices <= 16) {
     if (candidates.empty()) {
@@ -153,7 +152,7 @@ int CUnpredictableRandomInt::SelectCandidate(CRandom16& random, int numChoices,
   return random.Range(0, numChoices - 1);
 }
 
-int CUnpredictableRandomInt::Generate(CRandom16& random, int numChoices) {
+int CFilteredRandomRange::Next(CRandom16& random, int numChoices) {
   for (int i = 0; i < 9; ++i) {
     mHistory[i] = mHistory[i + 1];
   }
@@ -165,8 +164,8 @@ int CUnpredictableRandomInt::Generate(CRandom16& random, int numChoices) {
   while (rejected && attempts < maxAttempts) {
     rejected = false;
     ++attempts;
-    int choice = SelectCandidate(random, numChoices, mHistory[9]);
-    int repeatLimit = rstl::max_val(mMinRepeatLimit, GetConsecutiveRepeatLimit(numChoices, choice));
+    int choice = __Next(random, numChoices, mHistory[9]);
+    int repeatLimit = rstl::max_val(mMinRepeatLimit, GetMaxRunLength(numChoices, choice));
     mHistory[9] = choice;
     int distance = 2;
     int repeats = 1;
@@ -183,7 +182,7 @@ int CUnpredictableRandomInt::Generate(CRandom16& random, int numChoices) {
       continue;
     }
     int i;
-    int maxOccurrences = 2 * GetChoiceProbabilityPercent(numChoices, choice) / 10;
+    int maxOccurrences = 2 * GetPercentChance(numChoices, choice) / 10;
     if (maxOccurrences < 10) {
       int occurrences = 1;
       for (i = 1; i < 10; ++i) {
@@ -219,7 +218,7 @@ int CUnpredictableRandomInt::Generate(CRandom16& random, int numChoices) {
   return mHistory[9];
 }
 
-CUnpredictableRandomWeighted::CUnpredictableRandomWeighted(int count, const float* weights) {
+CFilteredRandomWeightedRange::CFilteredRandomWeightedRange(int count, const float* weights) {
   mWeights.reserve(count);
   for (int i = 0; i < count; ++i) {
     float weight = weights[i];
@@ -228,19 +227,18 @@ CUnpredictableRandomWeighted::CUnpredictableRandomWeighted(int count, const floa
   RecomputeTotalWeight();
 }
 
-int CUnpredictableRandomWeighted::GetChoiceProbabilityPercent(int numChoices, int choice) const {
+int CFilteredRandomWeightedRange::GetPercentChance(int numChoices, int choice) const {
   return rstl::min_val(int(skProbabilityPercentScale * mWeights[choice] / mTotalWeight), 99);
 }
 
-void CUnpredictableRandomWeighted::RecomputeTotalWeight() {
+void CFilteredRandomWeightedRange::RecomputeTotalWeight() {
   mTotalWeight = skMinimumProbability;
   for (int i = 0; i < mWeights.size(); ++i) {
     mTotalWeight += mWeights[i];
   }
 }
 
-int CUnpredictableRandomWeighted::SelectCandidate(CRandom16& random, int numChoices,
-                                                  int rejectedChoice) {
+int CFilteredRandomWeightedRange::__Next(CRandom16& random, int numChoices, int rejectedChoice) {
   rstl::reserved_vector< float, 16 >& candidates = *mCandidateWeights;
   if (numChoices <= 16) {
     if (candidates.empty()) {
@@ -275,20 +273,20 @@ int CUnpredictableRandomWeighted::SelectCandidate(CRandom16& random, int numChoi
   return i;
 }
 
-int CUnpredictableRandomWeighted::Generate(CRandom16& random) {
+int CFilteredRandomWeightedRange::Next(CRandom16& random) {
   rstl::reserved_vector< float, 16 > candidates;
   mCandidateWeights = &candidates;
-  return CUnpredictableRandomInt::Generate(random, mWeights.size());
+  return CFilteredRandomRange::Next(random, mWeights.size());
 }
 
-CUnpredictableRandomFloat::CUnpredictableRandomFloat() {
+CFilteredRandomReal::CFilteredRandomReal() {
   for (int i = 0; i < 5; ++i) {
     mHistory[i] = skInitialFloatHistory[i];
   }
   mInteger.SetMinRepeatLimit(2);
 }
 
-float CUnpredictableRandomFloat::Generate(CRandom16& random) {
+float CFilteredRandomReal::Next(CRandom16& random) {
   for (int i = 0; i < 4; ++i) {
     mHistory[i] = mHistory[i + 1];
   }
@@ -297,7 +295,7 @@ float CUnpredictableRandomFloat::Generate(CRandom16& random) {
   while (mRejected && attempts < 50) {
     mRejected = false;
     ++attempts;
-    float bucket = float(mInteger.Generate(random, 10));
+    float bucket = float(mInteger.Next(random, 10));
     float value = 0.1f * (bucket + random.Float());
     float maximumProbability = skMaximumProbability;
     if (value > maximumProbability) {

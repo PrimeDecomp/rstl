@@ -8,7 +8,7 @@
 #include "Kyoto/Animation/CSoundPOINode.hpp"
 #include "Kyoto/Animation/CAnimPOIData.hpp"
 
-#include "Kyoto/Animation/CSegIdMaskMap.hpp"
+#include "Kyoto/Animation/CSkeletonEventFilters.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "rstl/math.hpp"
 
