@@ -524,11 +524,7 @@ public:
   }
 
   static const CTransform4f& GetModelMatrix() { return mModelMatrix; }
-#if RSTL_KYOTO_GRAPHICS_CORRUPTION
-  static uchar GetLightMask() { return mLightActive; }
-#else
   static uint GetLightMask() { return mLightActive; }
-#endif
 
   static void SetViewPointMatrix(const CTransform4f&);
   static void SetBrightness(float b) { mBrightness = b; }

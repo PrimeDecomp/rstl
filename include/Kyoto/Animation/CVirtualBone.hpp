@@ -15,15 +15,7 @@
 struct SSkinWeighting {
   CSegId mId;
   float mWeight;
-  explicit SSkinWeighting(CInputStream& in)
-#if RSTL_ECHOES
-  : mId(in.Get< int >())
-  , mWeight(in.Get< float >())
-#else
-  : mId((uchar)in.ReadLong())
-  , mWeight(in.ReadFloat())
-#endif
-  {}
+  explicit SSkinWeighting(CInputStream& in) : mId((uchar)in.ReadLong()), mWeight(in.ReadFloat()) {}
 };
 CHECK_SIZEOF(SSkinWeighting, 0x8)
 

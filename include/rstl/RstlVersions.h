@@ -578,10 +578,6 @@
 #endif
 // CColor() is yellow instead of magenta.
 #define RSTL_KYOTO_YELLOW_DEFAULT_COLOR (RSTL_CORRUPTION)
-// CGX::Position3f32Fifo reads x from memory.
-#define RSTL_KYOTO_FIFO_POSITION_BY_REFERENCE (!RSTL_PRIME1)
-// CGX writes the pipe through a volatile pointer.
-#define RSTL_KYOTO_VOLATILE_FIFO (!RSTL_PRIME1 || RSTL_VERSION >= RSTL_R3IJ)
 
 // Two different vector tests: Corruption's `IsNormalizable` and the others' `CanBeNormalized`.
 #if RSTL_CORRUPTION
