@@ -1,6 +1,8 @@
 #include "rstl/RstlVersions.h"
 
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CPoseAsTransforms.hpp"
+#endif
 #include "Kyoto/Animation/CPoseAsTransforms_Linear.hpp"
 #include "Kyoto/Animation/CVirtualBone.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
