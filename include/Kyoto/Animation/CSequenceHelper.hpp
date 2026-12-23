@@ -26,6 +26,6 @@ private:
   rstl::vector< bool > x28_;
 #endif
 };
-CHECK_SIZEOF(CSequenceHelper, RSTL_PRIME1 ? 0x30 : 0x38)
+CHECK_SIZEOF(CSequenceHelper, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x3c : RSTL_PRIME1 ? 0x30 : 0x38)
 
 #endif // _CSEQUENCEHELPER

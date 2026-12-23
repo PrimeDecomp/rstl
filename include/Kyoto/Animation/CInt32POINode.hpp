@@ -8,21 +8,37 @@
 
 class CInt32POINode : public CPOINode {
 public:
-// TODO: verify that this Prime/Echoes difference is real
+  CInt32POINode(
 #if RSTL_PRIME1
-  CInt32POINode(const rstl::string name = rstl::string_l("")
+      const rstl::string name = rstl::string_l(""),
 #else
-  CInt32POINode(uint name = -1
+      uint name = -1,
 #endif
-                , RSTL_PRIME1_CONST EPOIType type = kPT_EmptyInt32,
-                const CCharAnimTime& time = CCharAnimTime(), RSTL_PRIME1_CONST int index = -1,
-                RSTL_PRIME1_CONST bool unique = false, RSTL_PRIME1_CONST float weight = 1.f,
-                RSTL_PRIME1_CONST int charIdx = -1, RSTL_PRIME1_CONST int flags = 0,
-                RSTL_PRIME1_CONST int value = 0,
-                const rstl::string& locatorName = rstl::string_l("root"))
-  : CPOINode(name, type, time, index, unique, weight, charIdx, flags)
+      RSTL_PRIME1_CONST EPOIType type = kPT_EmptyInt32, const CCharAnimTime& time = CCharAnimTime(),
+      RSTL_PRIME1_CONST int index = -1, RSTL_PRIME1_CONST bool unique = false,
+      RSTL_PRIME1_CONST float weight = 1.f, RSTL_PRIME1_CONST int charIdx = -1,
+      RSTL_PRIME1_CONST int flags = 0,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
+#endif
+      RSTL_PRIME1_CONST int value = 0
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+      ,
+      const rstl::string& locatorName = rstl::string_l("root")
+#endif
+          )
+  : CPOINode(name, type, time, index, unique, weight, charIdx, flags
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+             ,
+             unk2C, segId
+#endif
+             )
   , mVal(value)
-  , mLctrName(locatorName) {}
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  , mLctrName(locatorName)
+#endif
+  {
+  }
 
   explicit CInt32POINode(CInputStream& in);
 
@@ -30,14 +46,18 @@ public:
                                               const CCharAnimTime& startTime);
 
   int GetValue() const { return mVal; }
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::string& GetLocatorName() const { return mLctrName; }
+#endif
 
 private:
   int mVal;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::string mLctrName;
+#endif
 };
 #if !RSTL_PRIME1
-CHECK_CHILD_SIZEOF(CInt32POINode, CPOINode, 0x14)
+CHECK_CHILD_SIZEOF(CInt32POINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x4 : 0x14)
 #endif
 
 #endif // _CINT32POINODE

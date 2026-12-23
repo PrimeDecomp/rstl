@@ -8,31 +8,76 @@
 
 class CParticlePOINode : public CPOINode {
 public:
-// TODO: verify that this Prime/Echoes difference is real
+  CParticlePOINode(
 #if RSTL_PRIME1
-  CParticlePOINode(const rstl::string name = rstl::string_l("")
+      const rstl::string name = rstl::string_l(""),
 #else
-  CParticlePOINode(const uint name = -1
+      const uint name = -1,
 #endif
-                   , const EPOIType type = kPT_Particle,
-                   const CCharAnimTime& time = CCharAnimTime(), const int index = -1,
-                   const bool unique = false, const float weight = 1.f, const int charIdx = -1,
-                   const int flags = 0, const CParticleData& data = CParticleData())
-  : CPOINode(name, type, time, index, unique, weight, charIdx, flags), mData(data) {}
+      const EPOIType type = kPT_Particle, const CCharAnimTime& time = CCharAnimTime(),
+      const int index = -1, const bool unique = false, const float weight = 1.f,
+      const int charIdx = -1, const int flags = 0,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
+#endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      int duration = 0, FourCC particleType = -1, const CAssetId& particleId = kInvalidAssetId,
+      float scale = 0.f, CParticleData::EParentedMode mode = CParticleData::kPM_Invalid)
+#else
+      const CParticleData& data = CParticleData())
+#endif
+  : CPOINode(name, type, time, index, unique, weight, charIdx, flags
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+             ,
+             unk2C, segId
+#endif
+             )
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  , mDuration(duration)
+  , mParticleType(particleType)
+  , mParticleId(particleId)
+  , mScale(scale)
+  , mParentMode(mode)
+#else
+  , mData(data)
+#endif
+  {
+  }
 
   explicit CParticlePOINode(CInputStream& in);
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  int GetDuration() const { return mDuration; }
+  SObjectTag GetParticleAssetInfo() const { // Guessed name
+    return SObjectTag(mParticleType, mParticleId);
+  }
+  float GetScale() const { return mScale; }                                    // Guessed name
+  CParticleData::EParentedMode GetParentedMode() const { return mParentMode; } // Guessed name
+#else
   const CParticleData& GetParticleData() const { return mData; }
+  CParticleData::EParentedMode GetParentedMode() const { return mData.GetParentedMode(); }
+#endif
   float GetMaximumDistance() const; // Guessed name
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  int GetAnimMask() const { return GetUnk2C(); } // Guessed name
+#endif
 
   static CParticlePOINode CopyNodeMinusStartTime(const CParticlePOINode& node,
                                                  const CCharAnimTime& startTime);
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  int mDuration;                            // Guessed name
+  FourCC mParticleType;                     // Guessed name
+  CAssetId mParticleId;                     // Guessed name
+  float mScale;                             // Guessed name
+  CParticleData::EParentedMode mParentMode; // Guessed name
+#else
   CParticleData mData;
+#endif
 };
 #if !RSTL_PRIME1
-CHECK_CHILD_SIZEOF(CParticlePOINode, CPOINode, 0x18)
+CHECK_CHILD_SIZEOF(CParticlePOINode, CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x1c : 0x18)
 #endif
 
 #endif // _CPARTICLEPOINODE
