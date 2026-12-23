@@ -594,6 +594,12 @@
 #endif
 // The prototype's PVS octree traversal and its leaf bounds helper.
 #define RSTL_KYOTO_PVS_PROTO_TRAVERSAL (RSTL_VERSION == RSTL_G2MEAB)
+// The CCast conversion that reads a PVS octree node byte.
+#if RSTL_KYOTO_PVS_PROTO_TRAVERSAL
+#define RSTL_KYOTO_PVS_NODE_CAST ToChar
+#else
+#define RSTL_KYOTO_PVS_NODE_CAST ToUint8
+#endif
 // The prototype's CMath solver and noise forms.
 #define RSTL_KYOTO_MATH_PROTO_SOLVERS (RSTL_VERSION == RSTL_G2MEAB)
 // The GameCube Echoes and Corruption prototype cubic solvers validate the computed roots.

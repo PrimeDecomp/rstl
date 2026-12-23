@@ -148,7 +148,7 @@ void CPVSVisOctree::TraverseLeavesRecursive(TLeafCallback callback, int depth, i
   const CAABox bounds(mMin, mMax);
   const uint nodeOffset = mCurrentNodeOffset;
   const char* const data = mOctreeData.get();
-  uchar nodeData = CCast::ToUint8(data[nodeOffset]);
+  uchar nodeData = CCast::RSTL_KYOTO_PVS_NODE_CAST(data[nodeOffset]);
   const int numChildren = GetNumChildren(nodeData);
   if (numChildren > 0) {
     for (int i = 0; i < numChildren; ++i) {
