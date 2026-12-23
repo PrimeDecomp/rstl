@@ -176,3 +176,29 @@ void GPUMemory::TickAllocations() {
   } while (sAllocations.size() > 150);
 }
 
+#if RSTL_KYOTO_DEBUG_BUILD
+// Guessed name
+static void CheckMatrices(const float (*matrices)[4], int count) {
+  for (int i = 0; i < count; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      if (matrices[i][j] != matrices[i][j]) {
+        RS_DEBUGGER_PRINT("Bad at [%d][%d] = %g\n", i, j, matrices[i][j]);
+      }
+    }
+  }
+  RS_DEBUGGER_PRINT("--DONE\n");
+}
+
+// Guessed name
+static void DumpAllocations() {
+  RS_DEBUGGER_PRINT("GPU Allocations: %d\n", sAllocations.size());
+  for (rstl::list< SAllocation >::iterator it = sAllocations.begin(); it != sAllocations.end();
+       ++it) {
+    const u64 token = it->mToken.data();
+    RS_DEBUGGER_PRINT("  %8.8x(off %d) %d %8.8x%8.8x\n", it->mPointer,
+                      static_cast< uchar* >(it->mPointer) - static_cast< uchar* >(sBufferBase),
+                      it->mSize, static_cast< uint >(token >> 32), static_cast< uint >(token));
+  }
+}
+#endif
+
