@@ -15,6 +15,15 @@ CFactoryFnReturn FBurstFireDataFactory(const SObjectTag& tag, const rstl::auto_p
   return desc;
 }
 
+rstl::optional_object< TToken< CBurstFireDescription > >
+CBurstFireDataFactory::GetDescriptionToken(CInputStream& in, CSimplePool* pool) {
+  CBurstFireDescription* desc = GetDescription(in, pool);
+  if (desc == nullptr) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CBurstFireDescription >(desc);
+}
+
 CBurstFireDescription* CBurstFireDataFactory::GetDescription(CInputStream& in, CSimplePool* pool) {
   rstl::vector< uint > resources;
   return CreateDescription(in, pool);
