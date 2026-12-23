@@ -24,6 +24,8 @@ public:
   typedef rstl::pair< CAssetId, CAnimPOIData > TEntry;
 
   explicit CAnimPOIDatabase(CInputStream& in);
+  // Guessed signature
+  CAnimPOIDatabase(uchar version, const rstl::vector< TEntry >& entries);
   ~CAnimPOIDatabase() override;
 
   const CAnimPOIData* FindPOIDataByAssetId(const CAssetId& id) const override;
