@@ -13,7 +13,6 @@ public:
   explicit CAnimSourceInfo(const TSubAnimTypeToken< CAnimSource >& source) : mSource(source) {}
 
   // IAnimSourceInfo
-
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
   const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const override {
@@ -33,9 +32,6 @@ public:
 
 #if !RSTL_PRIME1
   bool HasScaleData() const override { return mSource->HasScaleData(); }
-#endif
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  ~CAnimSourceInfo() override {}
 #endif
 
 private:
