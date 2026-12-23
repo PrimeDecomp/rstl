@@ -24,6 +24,10 @@ public:
 
   void Add(const CSegIdList& list, const CCharLayoutInfo& info, const CSegStatementSet& set,
            float weight);
+  // Guessed signature
+  void Blend(const CSegIdList& list, const CCharLayoutInfo& info,
+             const CSegStatementSet* const* sets, int numSources, const float* weights,
+             int numWeights);
 
 protected:
   CSegStatement* mSegData;
