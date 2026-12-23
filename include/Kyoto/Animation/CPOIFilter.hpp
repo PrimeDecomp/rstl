@@ -1,0 +1,32 @@
+#ifndef _CPOIFILTER
+#define _CPOIFILTER
+#include "rstl/RstlVersions.h"
+
+#include "Kyoto/Animation/CSegIdMaskMap.hpp"
+#include "rstl/string.hpp"
+#include "rstl/types.h"
+
+// Guessed names.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+typedef const CSegIdMaskMap& TPOIFilter;
+#else
+typedef int TPOIFilter;
+#endif
+#if RSTL_PRIME1
+typedef const char* TPOIName;
+typedef rstl::string TStoredPOIName;
+#else
+typedef uint TPOIName;
+typedef uint TStoredPOIName;
+#endif
+
+template < class T >
+inline bool PassesPOIFilter(const T& node, TPOIFilter filter) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return node.GetUnk2C() & filter.GetMask(node.GetSegId());
+#else
+  return true;
+#endif
+}
+
+#endif // _CPOIFILTER
