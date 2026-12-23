@@ -1,6 +1,7 @@
 #ifndef _CPARTICLEELECTRICDATAFACTORY
 #define _CPARTICLEELECTRICDATAFACTORY
 #include "rstl/RstlVersions.h"
+#include "rstl/optional_object.hpp"
 
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
@@ -12,6 +13,9 @@ class CSimplePool;
 
 class CParticleElectricDataFactory {
 public:
+  // Guessed name
+  static rstl::optional_object< TToken< CElectricDescription > >
+  GetGeneratorDescToken(CInputStream& in, CSimplePool* pool);
   static CElectricDescription* GetGeneratorDesc(CInputStream& in, CSimplePool* pool);
 
 private:

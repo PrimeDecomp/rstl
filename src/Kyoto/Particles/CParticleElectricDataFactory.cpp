@@ -32,6 +32,15 @@ FParticleElectricDataFactory(const SObjectTag& tag, CInputStream& in,
 }
 #endif
 
+rstl::optional_object< TToken< CElectricDescription > >
+CParticleElectricDataFactory::GetGeneratorDescToken(CInputStream& in, CSimplePool* pool) {
+  CElectricDescription* desc = GetGeneratorDesc(in, pool);
+  if (desc == nullptr) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CElectricDescription >(desc);
+}
+
 CElectricDescription* CParticleElectricDataFactory::GetGeneratorDesc(CInputStream& in,
                                                                      CSimplePool* pool) {
   rstl::vector< uint > resources;
