@@ -1,5 +1,18 @@
 #include "Kyoto/Graphics/CMaterialDataFactory.hpp"
 
+// Guessed name.
+static inline const void* SkipChunk(const void*& end, const void* start, uint size) {
+  end = static_cast< const uchar* >(start) + size;
+  return reinterpret_cast< const void* const& >(end);
+}
+
+// Guessed name.
+template < typename TParse, typename TOut >
+static inline const void* ParseChunk(const void* chunk, TParse parse, TOut& out) {
+  const void* next = parse(chunk, out);
+  return reinterpret_cast< const void* const& >(next);
+}
+
 const void* CMaterialDataFactory::ParseIntegerChunk(const void* const& data, uchar* integers) {
   const void* cursor = data;
   const int type = *reinterpret_cast< const int*& >(cursor)++;
@@ -45,6 +58,8 @@ const void* CMaterialDataFactory::ParseColorChunk(const void* const& data, SColo
 }
 
 const void* CMaterialDataFactory::ParsePassChunk(const void* const& data, SPass* passes) {
+  const void* unknownEnd;
+  const void* passEnd;
   const void* cursor = data;
   const uint size = *reinterpret_cast< const uint*& >(cursor)++;
   const void* start = cursor;
@@ -85,7 +100,7 @@ const void* CMaterialDataFactory::ParsePassChunk(const void* const& data, SPass*
     index = kP_BLOL;
     break;
   default:
-    return static_cast< const uchar* >(start) + size;
+    return SkipChunk(unknownEnd, start, size);
   }
   SPass& pass = passes[index];
   const uint flags = *reinterpret_cast< const uint*& >(cursor)++;
@@ -99,7 +114,7 @@ const void* CMaterialDataFactory::ParsePassChunk(const void* const& data, SPass*
   } else {
     pass.mAnimationData = nullptr;
   }
-  return static_cast< const uchar* >(start) + size;
+  return SkipChunk(passEnd, start, size);
 }
 
 CMaterialDataFactory::SColors::SColors()
@@ -109,19 +124,20 @@ CMaterialDataFactory::SHeader CMaterialDataFactory::ParseMaterialChunks(const vo
                                                                         SPass* passes,
                                                                         uchar* integers,
                                                                         SColors& colors) {
-  const uint flags = *reinterpret_cast< const uint*& >(data)++;
-  const uint uniqueIndex = *reinterpret_cast< const uint*& >(data)++;
-  const uint sortIndex = *reinterpret_cast< const uint*& >(data)++;
-  const uint vertexDesc = *reinterpret_cast< const uint*& >(data)++;
-  const uint uvCount = *reinterpret_cast< const uint*& >(data)++;
-  const u64 collisionFlags = *static_cast< const u64* >(data);
+  const void* cursor = data;
+  const uint flags = *reinterpret_cast< const uint*& >(cursor)++;
+  const uint uniqueIndex = *reinterpret_cast< const uint*& >(cursor)++;
+  const uint sortIndex = *reinterpret_cast< const uint*& >(cursor)++;
+  const uint vertexDesc = *reinterpret_cast< const uint*& >(cursor)++;
+  const uint uvCount = *reinterpret_cast< const uint*& >(cursor)++;
+  const u64 collisionFlags = *static_cast< const u64* >(cursor);
   SHeader header;
   header.mFlags = flags;
   header.mUniqueIndex = uniqueIndex;
   header.mSortIndex = sortIndex;
   header.mVertexDesc = vertexDesc;
   header.mUvCount = uvCount;
-  data = static_cast< const uchar* >(data) + sizeof(u64);
+  cursor = static_cast< const uchar* >(cursor) + sizeof(u64);
   header.mCollisionFlags = collisionFlags;
   header.mPassMask = 0;
   integers[1] = 255;
@@ -129,8 +145,8 @@ CMaterialDataFactory::SHeader CMaterialDataFactory::ParseMaterialChunks(const vo
   integers[0] = 255;
   integers[3] = 32;
   for (;;) {
-    const int type = *static_cast< const int* >(data);
-    reinterpret_cast< const uint*& >(data) += 1;
+    const int type = *static_cast< const int* >(cursor);
+    reinterpret_cast< const uint*& >(cursor) += 1;
     switch (type) {
     case 'END ': {
       for (int i = 0; i < kP_Count; ++i) {
@@ -141,23 +157,20 @@ CMaterialDataFactory::SHeader CMaterialDataFactory::ParseMaterialChunks(const vo
       return header;
     }
     case 'INT ': {
-      const void* chunk = data;
-      data = ParseIntegerChunk(chunk, integers);
+      cursor = ParseChunk(cursor, &CMaterialDataFactory::ParseIntegerChunk, integers);
       break;
     }
     case 'CLR ': {
-      const void* chunk = data;
-      data = ParseColorChunk(chunk, colors);
+      cursor = ParseChunk(cursor, &CMaterialDataFactory::ParseColorChunk, colors);
       break;
     }
     case 'PASS': {
-      const void* chunk = data;
-      data = ParsePassChunk(chunk, passes);
+      cursor = ParseChunk(cursor, &CMaterialDataFactory::ParsePassChunk, passes);
       break;
     }
     default:
-      const uint size = *static_cast< const uint* >(data);
-      data = static_cast< const uchar* >(data) + (size + sizeof(uint));
+      const uint size = *static_cast< const uint* >(cursor);
+      cursor = static_cast< const uchar* >(cursor) + (size + sizeof(uint));
       break;
     }
   }
