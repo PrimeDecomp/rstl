@@ -210,8 +210,9 @@ static rstl::string SelectMoviePath(const char* path) {
 static bool ShouldEnableLockedCache() { return LCGetBase() != GetLockedCacheAllocationBase(); }
 #endif
 
-CMoviePlayer::CMoviePlayer(const char* path, const float preLoadSeconds, const bool loop,
-                           const bool deinterlace)
+CMoviePlayer::CMoviePlayer(const char* path, const float preLoadSeconds,
+                           RSTL_KYOTO_SCALAR_PARAM_CONST bool loop,
+                           RSTL_KYOTO_SCALAR_PARAM_CONST bool deinterlace)
 #if RSTL_PRIME1
 : mDvdFile(path)
 , mHeader()
@@ -300,6 +301,7 @@ bool CMoviePlayer::ContinueLoading() {
   if (mIndexLoad.null()) {
     return false;
   }
+  uchar* audioBuffer;
   uchar* const buffer = mIndexLoad->mBuffer.get();
 
   switch (mIndexLoad->mState) {
@@ -346,7 +348,7 @@ bool CMoviePlayer::ContinueLoading() {
       mThpComponents.numComponents =
           CBasics::SwapBytes(static_cast< uint >(mThpComponents.numComponents));
       mIndexLoad->mHeaderRequest = nullptr;
-      uchar* audioBuffer = buffer + 32;
+      audioBuffer = buffer + 32;
       int offset = mHeader.compInfoDataOffsets + sizeof(THPFrameCompInfo);
 
       for (uint i = 0; i < mThpComponents.numComponents; ++i) {
@@ -975,7 +977,8 @@ void CMoviePlayer::MixAudio(short* out, const short* in, unsigned long samples) 
   const ushort attenuation =
       sAudioEnabled ? static_cast< ushort >(CAudioSys::GetScaledVolume(volume)) : 0;
   for (int frame = 0; samples != 0 && frame < 3; ++frame) {
-    CTHPTextureSet& texture = mTextures[mAudioSlot];
+    RSTL_CORRUPTION_CONST int& slot = mAudioSlot;
+    CTHPTextureSet& texture = mTextures[slot];
     uint count = texture.GetAudioSamples() - texture.GetAudioSamplesConsumed();
     if (count > samples) {
       count = samples;
