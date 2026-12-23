@@ -43,6 +43,7 @@ CHECK_SIZEOF(CCompressedAnimSourceHeader, 0x30)
 class CCompressedAnimSource {
 public:
   explicit CCompressedAnimSource(CInputStream& in);
+  CCompressedAnimSource(const CCompressedAnimSource& other); // Guessed signature
 
   // Guessed name
   CVector3f GetRootOffset() const;

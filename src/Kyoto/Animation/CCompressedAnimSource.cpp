@@ -4,6 +4,8 @@
 #include "Kyoto/Animation/CAnimChannelMask.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
 
+#include "string.h"
+
 const uint CCompressedAnimSourceHeader::skHasOffsets = 2;
 const uint CCompressedAnimSourceHeader::skHasScales = 4;
 
@@ -39,6 +41,22 @@ CCompressedAnimSource::CCompressedAnimSource(CInputStream& in)
   CalcAverageVelocity();
 }
 
+CCompressedAnimSource::CCompressedAnimSource(const CCompressedAnimSource& other)
+: mHeader(other.mHeader)
+, x30_(other.x30_)
+, x34_(other.x34_)
+, x38_(other.x38_)
+, x3c_(other.x3c_)
+, x40_(other.x40_)
+, mBuffer(rs_new_line(106) uchar[other.mHeader.GetBufferSize()])
+, x48_(nullptr)
+, x4c_(nullptr)
+, x50_(nullptr)
+, x54_(nullptr) {
+  memcpy(mBuffer.get(), other.mBuffer.get(), mHeader.GetBufferSize());
+  RebaseSectionPointers();
+}
+
 uchar* CCompressedAnimSource::ReadOwnedBuffer(CInputStream& in, uint size) {
   uchar* buffer = rs_new_line(165) uchar[size];
   in.Get(buffer, size);
@@ -60,8 +78,6 @@ void CCompressedAnimSource::RebaseSectionPointers() {
   x58_ = mBuffer.get() + offset;
 }
 
-void CCompressedAnimSource::CalcAverageVelocity() {}
-
 bool CCompressedAnimSource::HasScaleData() const {
   CAnimChannelMask channelMask(x4c_, x34_);
   const uchar* masks = channelMask.GetMasks();
@@ -74,6 +90,8 @@ bool CCompressedAnimSource::HasScaleData() const {
   }
   return hasScale;
 }
+
+void CCompressedAnimSource::CalcAverageVelocity() {}
 
 float CCompressedAnimSource::GetAverageVelocity() const {
   return mHeader.GetAverageVelocity().Magnitude();
