@@ -33,7 +33,8 @@ extern "C" CGraphics::SLightingState CFont_SetupDrawState() {
   Mtx model;
   MTXIdentity(model);
   CGX::LoadPosMtxImm(model, GX_PNMTX0);
-  CGraphics::SLightingState state = CGraphics::CaptureLightingState();
+  const CGraphics::SLightingState& state =
+      CGraphics::SLightingState(CGraphics::CaptureLightingState());
   CGraphics::SetLightingMode(3);
   CGX::SetVtxDescv(skFontVertexDesc);
   CGX::SetNumChans(1);
@@ -58,10 +59,14 @@ extern "C" void CFont_RestoreDrawState(const CGraphics::SLightingState& state) {
 extern "C" void CFont_DrawGlyphQuad(int textureWidth, int textureHeight, int x, int y, int sourceX,
                                     int sourceY, int sourceWidth, int sourceHeight, int width,
                                     int height, const CColor& color) {
-  const float x0 = x - CGraphics::GetViewport().mWidth / 2;
-  const float y0 = y - CGraphics::GetViewport().mHeight / 2;
-  const float x1 = x0 + width;
-  const float y1 = y0 + height;
+  float x1;
+  float y1;
+  float x0;
+  float y0;
+  x0 = x - CGraphics::GetViewport().mWidth / 2;
+  y0 = y - CGraphics::GetViewport().mHeight / 2;
+  x1 = x0 + width;
+  y1 = y0 + height;
   const float texWidth = textureWidth;
   const float texHeight = textureHeight;
   const float s0 = (0.5f + sourceX) / texWidth;
@@ -137,7 +142,7 @@ int CFont::CharWidth(char) const { return static_cast< int >(skAdvance * mScale)
 int CFont::StringWidth(const char* text) const {
   int width = 0;
   unsigned char character = *text;
-  while (character != 0) {
+  while (static_cast< char >(character) != 0) {
     character = *++text;
     width += static_cast< int >(skAdvance * mScale);
   }
@@ -155,7 +160,7 @@ void CFont::DrawString(const char* text, long x, long y, const CColor& color) co
   unsigned char character = *text;
   while (character != 0) {
     ++text;
-    CFont_DrawGlyphQuad(256, 256, x, y, (character % 16) * 16, character & 0xf0, 16, 16,
+    CFont_DrawGlyphQuad(256, 256, x, y, (character % 16) * 16, (character / 16) * 16, 16, 16,
                         static_cast< int >(skCellSize * mScale),
                         static_cast< int >(skCellSize * mScale), color);
     character = *text;
