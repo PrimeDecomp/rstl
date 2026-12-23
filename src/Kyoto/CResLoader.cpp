@@ -626,6 +626,40 @@ bool CResLoader::LoadMemResourceSync(const SObjectTag& tag, char** bufOut, int* 
   return true;
 }
 
+CInputStream* CResLoader::LoadNewResourcePartSync(const SObjectTag& tag, int offset, int length,
+                                                  char* extBuf) {
+  const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
+  if (networkAsset.mTag.GetId() != kInvalidAssetId) {
+    char* buffer = extBuf;
+    delete ReadNetworkFileToBuffer(networkAsset.mFilename.data(), &buffer, offset, length);
+    return rs_new_line(897) CMemoryInStream(buffer, length,
+                                            extBuf == nullptr ? CMemoryInStream::kOS_Owned
+                                                              : CMemoryInStream::kOS_NotOwned);
+  }
+
+  CPakFile* curPak = FindResourceForLoad(tag);
+  if (curPak == nullptr) {
+    const SFilenameResult& result = CBBASupport::GetFilenameForAssetId(tag.GetId());
+    if (result.mType != -1) {
+      char* buffer = extBuf;
+      delete ReadNetworkFileToBuffer(result.mFilename.data(), &buffer, offset, length);
+      return rs_new_line(913) CMemoryInStream(buffer, length,
+                                              extBuf == nullptr ? CMemoryInStream::kOS_Owned
+                                                                : CMemoryInStream::kOS_NotOwned);
+    }
+
+    return nullptr;
+  }
+
+  const ResInfo& data = *mCachedResInfo;
+  void* dest = extBuf ? extBuf : rs_aligned_new_line(align_size(length), 927);
+  RS_VERIFY_THROW(936, !data.IsCompressed(), false,
+                  "Compression is not supported on partial loads");
+  curPak->DvdFile().SyncSeekRead(dest, length, kSO_Begin, data.GetOffset() + offset);
+  return rs_new_line(939) CMemoryInStream(
+      dest, length, extBuf == nullptr ? CMemoryInStream::kOS_Owned : CMemoryInStream::kOS_NotOwned);
+}
+
 #endif
 CInputStream* CResLoader::LoadResourceFromMemorySync(const SObjectTag& tag, const void* extBuf) {
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS

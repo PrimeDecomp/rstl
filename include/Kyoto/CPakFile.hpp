@@ -69,7 +69,7 @@ public:
   const CDvdFile& GetDvdFile() const { return mFile; }
 
   void AsyncIdle();
-  bool IsARAMPak() const { return mAramFile; }
+  RSTL_CORRUPTION_CONST bool IsARAMPak() const { return mAramFile; }
   bool IsWorldPak() const { return mWorldPak; }
   bool IsStashedInARAM() const { return mStashedInARAM; }
   bool IsCompletelyLoaded() const { return mAsyncLoadPhase == kAP_Loaded; }
