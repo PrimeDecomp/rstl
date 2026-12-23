@@ -61,59 +61,70 @@ void CAnimTreeSingleChild::VGetJointData_Linear(const CCharLayoutInfo& layout,
 #endif
 
 uint CAnimTreeSingleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
-                                           uint capacity, uint iterator, int additive) const {
-  return mChild->GetBoolPOIList(time, listOut, capacity, iterator, additive);
+                                           uint capacity, uint iterator, TPOIFilter filter) const {
+  return mChild->GetBoolPOIList(time, listOut, capacity, iterator, filter);
 }
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeSingleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
-                                            uint capacity, uint iterator, int additive) const {
-  return mChild->GetInt32POIList(time, listOut, capacity, iterator, additive);
+                                            uint capacity, uint iterator, TPOIFilter filter) const {
+  return mChild->GetInt32POIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 uint CAnimTreeSingleChild::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
-                                               uint capacity, uint iterator, int additive) const {
-  return mChild->GetParticlePOIList(time, listOut, capacity, iterator, additive);
+                                               uint capacity, uint iterator,
+                                               TPOIFilter filter) const {
+  return mChild->GetParticlePOIList(time, listOut, capacity, iterator, filter);
 }
 
 uint CAnimTreeSingleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
-                                            uint capacity, uint iterator, int additive) const {
-  return mChild->GetSoundPOIList(time, listOut, capacity, iterator, additive);
+                                            uint capacity, uint iterator, TPOIFilter filter) const {
+  return mChild->GetSoundPOIList(time, listOut, capacity, iterator, filter);
 }
 
-bool CAnimTreeSingleChild::VGetBoolPOIState(
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const char* name
-#else
-    uint name
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeSingleChild::VGetAssetSoundPOIList(const CCharAnimTime& time,
+                                                 CAssetSoundPOINode* listOut, uint capacity,
+                                                 uint iterator, TPOIFilter filter) const {
+  return mChild->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+}
+
+uint CAnimTreeSingleChild::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
+                                            uint capacity, uint iterator, TPOIFilter filter) const {
+  return mChild->GetAssetPOIList(time, listOut, capacity, iterator, filter);
+}
 #endif
-    ) const {
+
+bool CAnimTreeSingleChild::VGetBoolPOIState(TPOIName name) const {
   return mChild->VGetBoolPOIState(name);
 }
 
-s32 CAnimTreeSingleChild::VGetInt32POIState(
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const char* name
-#else
-    uint name
-#endif
-    ) const {
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+s32 CAnimTreeSingleChild::VGetInt32POIState(TPOIName name) const {
   return mChild->VGetInt32POIState(name);
 }
-
-CParticleData::EParentedMode CAnimTreeSingleChild::VGetParticlePOIState(
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const char* name
-#else
-    uint name
 #endif
-    ) const {
+
+CParticleData::EParentedMode CAnimTreeSingleChild::VGetParticlePOIState(TPOIName name) const {
   return mChild->VGetParticlePOIState(name);
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CAnimTreeSingleChild::VGetNumDirectChildren() const { return 1; }
+#endif
+
 uint CAnimTreeSingleChild::VGetNumChildren() const { return mChild->VGetNumChildren() + 1; }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+rstl::rc_ptr< CAnimTreeNode > CAnimTreeSingleChild::VGetDirectChild(uint index) const {
+  if (index == 0) {
+    return mChild;
+  }
+  return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+}
+#endif
 
 void CAnimTreeSingleChild::VSetPhase(float phase) { mChild->VSetPhase(phase); }
 
@@ -132,3 +143,16 @@ void CAnimTreeSingleChild::VGetWeightedReaders(
   mChild->VGetWeightedReaders(weight, out);
 #endif
 }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader*
+CAnimTreeSingleChild::VGetVisibilityDataAtCurrentTime() const {
+  return mChild->GetVisibilityDataAtCurrentTime();
+}
+
+const CVisibilityAnimationDataReader*
+CAnimTreeSingleChild::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return mChild->GetVisibilityDataAtTime(time);
+}
+#endif

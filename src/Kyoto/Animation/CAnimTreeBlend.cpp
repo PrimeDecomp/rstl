@@ -2,8 +2,8 @@
 #include "Kyoto/Animation/CAnimTreeBlend.hpp"
 
 rstl::ownership_transfer< IAnimReader > CAnimTreeBlend::VClone() const {
-  return rs_new CAnimTreeBlend(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()),
-                               mBlendWeight, mName);
+  return rs_new_line(36) CAnimTreeBlend(CharacterSpaceBlend(), Cast(mA->Clone()), Cast(mB->Clone()),
+                                        mBlendWeight, mName);
 }
 
 float CAnimTreeBlend::VGetBlendingWeight() const { return mBlendWeight; }
@@ -24,7 +24,7 @@ CSteadyStateAnimInfo CAnimTreeBlend::VGetSteadyStateAnimInfo() const {
   CVector3f offsetB = infoB.GetOffset();
   CCharAnimTime durationA = infoA.GetDuration();
   CCharAnimTime durationB = infoB.GetDuration();
-  CVector3f offset;
+  CVector3f offset(0.f, 0.f, 0.f);
   if (durationA < durationB) {
     RSTL_ECHOES_CONST float scale = durationB / durationA;
     offset = offsetA * scale * mBlendWeight + offsetB * (1.f - mBlendWeight);
@@ -57,17 +57,21 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
 
   IncAdvancementDepth();
   SAdvancementResults resA = mA->AdvanceView(time);
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 #if RSTL_VERSION < RSTL_GM8E_02
   const CAdvancementDeltas& deltasA = resA.GetAdvancementDeltas();
 #endif
 #endif
+#endif
   SAdvancementResults resB = mB->AdvanceView(time);
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 #if RSTL_VERSION < RSTL_GM8E_02
   const CAdvancementDeltas& deltasB = resB.GetAdvancementDeltas();
+#endif
 #endif
 #endif
   DecAdvancementDepth();
@@ -84,6 +88,23 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
   const CCharAnimTime remainder =
       rstl::max_val< const CCharAnimTime& >(resA.GetRemainder(), resB.GetRemainder());
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CAdvancementDeltas& deltasA = resA.mDeltas;
+  const CAdvancementDeltas& deltasB = resB.mDeltas;
+  switch (GetBlendRoot() & (kBlendRoot_Offset | kBlendRoot_Rotation)) {
+  case kBlendRoot_Offset:
+    return SAdvancementResults(
+        remainder, CAdvancementDeltas::BlendTranslationOnly(deltasA, deltasB, GetBlendingWeight()));
+  case kBlendRoot_Rotation:
+    return SAdvancementResults(
+        remainder, CAdvancementDeltas::BlendRotationOnly(deltasA, deltasB, GetBlendingWeight()));
+  case kBlendRoot_Offset | kBlendRoot_Rotation:
+    return SAdvancementResults(remainder,
+                               CAdvancementDeltas::Blend(deltasA, deltasB, GetBlendingWeight()));
+  default:
+    return resB;
+  }
+#else
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8E_02
@@ -99,5 +120,5 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
                                CAdvancementDeltas::Blend(deltasA, deltasB, GetBlendingWeight()));
 
   return resB;
+#endif
 }
-

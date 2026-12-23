@@ -16,13 +16,21 @@ public:
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
-                       uint iterator, int unk) const override;
+                       uint iterator, TPOIFilter filter) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, int unk) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#endif
+
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, int unk) const override;
+                           uint iterator, TPOIFilter filter) const override;
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, int unk) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
   rstl::ownership_transfer< IAnimReader > VClone() const override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode
@@ -50,6 +58,9 @@ private:
   CSequenceFundamentals mFundamentals;
   CCharAnimTime mCurTime;
 };
-CHECK_CHILD_SIZEOF(CAnimTreeLoopIn, CAnimTreeSingleChild, RSTL_PRIME1 ? 0x78 : (RSTL_VERSION >= RSTL_R32J ? 0x74 : 0x84))
+CHECK_CHILD_SIZEOF(CAnimTreeLoopIn, CAnimTreeSingleChild,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0xb8
+                   : RSTL_PRIME1                   ? 0x78
+                                                   : (RSTL_VERSION >= RSTL_R32J ? 0x74 : 0x84))
 
 #endif // _CANIMTREELOOPIN

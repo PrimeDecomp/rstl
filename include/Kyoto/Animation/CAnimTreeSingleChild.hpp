@@ -22,26 +22,28 @@ public:
   CVector3f VGetOffset(const CSegId& seg) const override;
   CQuaternion VGetRotation(const CSegId& seg) const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
-                       uint iterator, int additive) const override;
-
+                       uint iterator, TPOIFilter filter) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#endif
 
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, int additive) const override;
+                           uint iterator, TPOIFilter filter) const override;
 
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, int additive) const override;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  bool VGetBoolPOIState(const char* name) const override;
-  s32 VGetInt32POIState(const char* name) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(const char* name) const override;
-#else
-  bool VGetBoolPOIState(uint nameHash) const override;
-  s32 VGetInt32POIState(uint nameHash) const override;
-  CParticleData::EParentedMode VGetParticlePOIState(uint nameHash) const override;
+                        uint iterator, TPOIFilter filter) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
+                             uint iterator, TPOIFilter filter) const override;
+  uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
 #endif
+  bool VGetBoolPOIState(TPOIName name) const override;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  s32 VGetInt32POIState(TPOIName name) const override;
+#endif
+  CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut) const override;
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
@@ -52,6 +54,11 @@ public:
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+#endif
 #endif
   void VSetPhase(float phase) override;
   SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
@@ -59,16 +66,26 @@ public:
 
   // CAnimTreeNode
   uint Depth() const override { return mChild->Depth() + 1; }
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  uint VGetNumDirectChildren() const override;
+#endif
   uint VGetNumChildren() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
+#endif
 
   void ReplaceChild(const rstl::ncrc_ptr< CAnimTreeNode >& child) { mChild = child; }
 
 protected:
   rstl::ncrc_ptr< CAnimTreeNode > mChild;
 };
-CHECK_CHILD_SIZEOF(CAnimTreeSingleChild, CAnimTreeNode, (RSTL_PRIME1 && RSTL_VERSION < RSTL_R3IJ) ? 0x4 : 0x8)
+CHECK_CHILD_SIZEOF(CAnimTreeSingleChild, CAnimTreeNode,
+                   RSTL_KYOTO_ANIMATION_ASSET_SETS             ? 0x8
+                   : (RSTL_PRIME1 && RSTL_VERSION < RSTL_R3IJ) ? 0x4
+                                                               : 0x8)
 
 #endif // _CANIMTREESINGLECHILD

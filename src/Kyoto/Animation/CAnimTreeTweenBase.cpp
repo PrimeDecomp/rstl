@@ -50,7 +50,11 @@ bool CAnimTreeTweenBase::VHasOffset(const CSegId& seg) const {
 
 CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
   float blend_weight = GetBlendingWeight();
-  if (blend_weight >= 1.0) {
+  if (blend_weight >= 1.0
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      || !(GetBlendRoot() & kBlendRoot_Offset)
+#endif
+  ) {
     return mB->VGetOffset(seg);
   } else {
     CVector3f start_offset = mA->VGetOffset(seg);
@@ -61,7 +65,11 @@ CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
 
 CQuaternion CAnimTreeTweenBase::VGetRotation(const CSegId& seg) const {
   float blend_weight = GetBlendingWeight();
-  if (blend_weight >= 1.0) {
+  if (blend_weight >= 1.0
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      || !(GetBlendRoot() & kBlendRoot_Rotation)
+#endif
+  ) {
     return mB->VGetRotation(seg);
   } else {
     CQuaternion start_offset = mA->VGetRotation(seg);
@@ -295,3 +303,14 @@ void CAnimTreeTweenBase::VGetWeightedReaders(
   mA->VGetWeightedReaders(leftWeight, out);
   mB->VGetWeightedReaders(weight * blendWeight, out);
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVisibilityAnimationDataReader* CAnimTreeTweenBase::VGetVisibilityDataAtCurrentTime() const {
+  return mB->GetVisibilityDataAtCurrentTime();
+}
+
+const CVisibilityAnimationDataReader*
+CAnimTreeTweenBase::VGetVisibilityDataAtTime(const CCharAnimTime& time) const {
+  return mB->GetVisibilityDataAtTime(time);
+}
+#endif

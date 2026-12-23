@@ -13,6 +13,7 @@
 
 class CSkinRules;
 class CPoseAsTransforms;
+class CRandom16;
 
 class CVertexMorphEffect {
 public:
@@ -42,6 +43,9 @@ private:
   float mDuration;
   float mElapsed;
   float mDiagExtent;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CRandom16& mRandom;
+#endif
 #if RSTL_PRIME1
   // This class is unused in not-prime1 and without a constructor this attribute gives an error
   CRandom16& mRandom;
