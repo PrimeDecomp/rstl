@@ -7,6 +7,29 @@
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 
+#include "string.h"
+
+CVisibilityAnimationDataList::CVisibilityAnimationDataList(ushort numRecords, uchar recordSize)
+: mNumRecords(numRecords), mRecordSize(recordSize), mOwnsData(true), mData(nullptr) {
+  const uint size = mNumRecords * mRecordSize;
+  if (size != 0) {
+    mData = rs_new_line(14) uchar[size];
+  }
+}
+
+CVisibilityAnimationDataList::CVisibilityAnimationDataList(
+    const CVisibilityAnimationDataList& other)
+: mNumRecords(other.mNumRecords)
+, mRecordSize(other.mRecordSize)
+, mOwnsData(true)
+, mData(nullptr) {
+  const uint size = mNumRecords * mRecordSize;
+  if (size != 0 && other.mData != nullptr) {
+    mData = rs_new_line(59) uchar[size];
+    memcpy(mData, other.mData, size);
+  }
+}
+
 CVisibilityAnimationDataList::CVisibilityAnimationDataList(CInputStream& in)
 : mNumRecords(in.Get< ushort >()), mRecordSize(in.Get< uchar >()), mOwnsData(true) {
   mData = ReadOwnedBuffer(in, mNumRecords * mRecordSize);

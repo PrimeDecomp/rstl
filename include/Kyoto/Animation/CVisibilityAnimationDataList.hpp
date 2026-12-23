@@ -10,6 +10,9 @@ class CVisibilityAnimationDataReader;
 
 class CVisibilityAnimationDataList {
 public:
+  // Guessed signatures
+  CVisibilityAnimationDataList(ushort numRecords, uchar recordSize);
+  CVisibilityAnimationDataList(const CVisibilityAnimationDataList& other);
   explicit CVisibilityAnimationDataList(CInputStream& in);
   CVisibilityAnimationDataList(const void* data, uint size);
   ~CVisibilityAnimationDataList();
