@@ -135,10 +135,7 @@ CGenDescription::CGenDescription()
 , mNDSY(nullptr)
 , mPISY(nullptr)
 , mSISY(nullptr)
-#if !RSTL_PRIME1
 , mKSSM(nullptr)
-#endif
-
 , mSSSD(nullptr)
 , mSSPO(nullptr)
 , mSESD(nullptr)

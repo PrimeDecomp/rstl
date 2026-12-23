@@ -162,20 +162,16 @@ bool CParticleElectricDataFactory::CreateELSM(CElectricDescription* desc, CInput
     case 'BLDM':
       desc->mBLDM = CParticleDataFactory::GetIntElement(in);
       break;
-#endif
-#if !RSTL_PARTICLE_CORRUPTION_ELEMENTS
-    case '_END':
-      done = true;
-      break;
-#endif
-#if !RSTL_PRIME1
     case 'DFLG':
       desc->mDFLG = CParticleDataFactory::GetBitflag(in);
       break;
 #endif
-#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
     case '_END':
       done = true;
+      break;
+#if !RSTL_PRIME1 && !RSTL_PARTICLE_CORRUPTION_ELEMENTS
+    case 'DFLG':
+      desc->mDFLG = CParticleDataFactory::GetBitflag(in);
       break;
 #endif
     default:

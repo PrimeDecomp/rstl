@@ -193,13 +193,7 @@ const bool CParticleSwoosh::Update(double dt) {
   CParticleGlobals::SetEmitterTime(mCurFrame);
   CParticleGlobals::UpdateParticleLifetimeTweenValues(0);
   CGlobalRandom random(mRand);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   double evalTime = mCurFrame * kFrameTime;
-#else
-  double evalTime = kFrameTime * mCurFrame;
-#endif
-
   float timeScale = 1.f;
   if (mDesc->mTIME) {
     mDesc->mTIME->GetValue(mCurFrame, timeScale);
@@ -408,11 +402,7 @@ bool CParticleSwoosh::IsSystemDeletable() const {
 }
 
 void CParticleSwoosh::Render() {
-  if (mLENG >= 2 && mParticleCount > 1
-#if !RSTL_PRIME1
-      && ShouldDraw()
-#endif
-  ) {
+  if (mLENG >= 2 && mParticleCount > 1 && ShouldDraw()) {
 #if RSTL_PARTICLE_ALPHA_CONTEXTS
     CGraphics::CAlphaContextsGuard alphaGuard;
     CGraphics::DisableAlphaUpdate(0);
@@ -504,17 +494,9 @@ void CParticleSwoosh::Render() {
       CGX::SetAlphaUpdate(GX_TRUE);
     }
 #endif
-
   }
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-static const uint skSinX1 = 0x3f7ff347; // 0.99980587f
-static const uint skSinX2 = 0xbe2a34ae; // -0.16621658f
-static const uint skSinX3 = 0x3c047fca; // 0.008087108f
-static const uint skSinX4 = 0xb9206873; // -0.000152977f
-#else
 // Guessed coefficient names; bit representation follows RMathUtils.
 static const uint skSinX1 = 0x3f7ff347;
 static const uint skSinX3 = 0xbe2a34ae;
@@ -525,105 +507,40 @@ static const uint skCosX2 = 0xbefffd62;
 static const uint skCosX4 = 0x3d2a7a18;
 static const uint skCosX6 = 0xbab2bb2b;
 static const uint skCosX8 = 0x37a93188;
-#endif
 
 static inline float fast_sine(float x) {
-#if RSTL_PRIME1
-  float c1 = reinterpret_cast< const float& >(skSinX1);
-  float c3 = reinterpret_cast< const float& >(skSinX2);
-  float c5 = reinterpret_cast< const float& >(skSinX3);
-  float c7 = reinterpret_cast< const float& >(skSinX4);
-#endif
-
   const float x2 = x * x;
   float power = x;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  float result = power * c1;
-#else
   float result = power * reinterpret_cast< const float& >(skSinX1);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c3;
-#else
   result += power * reinterpret_cast< const float& >(skSinX3);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c5;
-#else
   result += power * reinterpret_cast< const float& >(skSinX5);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c7;
-#else
   result += power * reinterpret_cast< const float& >(skSinX7);
-#endif
-
   return result;
 }
 
-#if RSTL_PRIME1
-static const uint skCosX1 = 0x3f800000; // 1.f
-static const uint skCosX2 = 0xbefffd62; // -0.49998003f
-static const uint skCosX3 = 0x3d2a7a18; // 0.041620344f
-static const uint skCosX4 = 0xbab2bb2b; // -0.0013636103f
-static const uint skCosX5 = 0x37a93188; // 0.000020169435f
-#endif
-
 static inline float fast_cosine(float x) {
-#if RSTL_PRIME1
-  float c0 = reinterpret_cast< const float& >(skCosX1);
-  float c2 = reinterpret_cast< const float& >(skCosX2);
-  float c4 = reinterpret_cast< const float& >(skCosX3);
-  float c6 = reinterpret_cast< const float& >(skCosX4);
-  float c8 = reinterpret_cast< const float& >(skCosX5);
-#endif
-
   const float x2 = x * x;
   float power = x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  float result = c0;
-  result += power * c2;
-#else
   float result = reinterpret_cast< const float& >(skCosX0);
   result += power * reinterpret_cast< const float& >(skCosX2);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c4;
-#else
   result += power * reinterpret_cast< const float& >(skCosX4);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c6;
-#else
   result += power * reinterpret_cast< const float& >(skCosX6);
-#endif
-
   power *= x2;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  result += power * c8;
-#else
   result += power * reinterpret_cast< const float& >(skCosX8);
-#endif
-
   return result;
+}
+
+static inline float wrap_angle(const float angle) {
+#if RSTL_PRIME1
+  return fabs(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
+#else
+  return CMath::AbsF(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
+#endif
 }
 
 static inline float scaled(float value, float scale) {
@@ -664,14 +581,8 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
             delta = swoosh.mTranslation - mSwooshes[(curIdx + 1) % mSwooshes.size()].mTranslation;
           }
           if (RSTL_KYOTO_CAN_BE_NORMALIZED(delta)) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00
-            CVector3f deltaCross = CVector3f::Cross(delta, camToParticle - swoosh.mTranslation);
-#else
             const CVector3f cameraDelta = camToParticle - swoosh.mTranslation;
             CVector3f deltaCross = CVector3f::Cross(delta, cameraDelta);
-#endif
-
             if (RSTL_KYOTO_CAN_BE_NORMALIZED(deltaCross)) {
               deltaCross.Normalize();
               dotVec = (CVector3f::Dot(deltaCross, dotVec) < 0.f ? -1.f : 1.f) * deltaCross;
@@ -700,13 +611,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
           if (mTSPNInt > 0) {
             uvOffset += mUvSpan;
           } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-            uvOffset = mUvSpan * CCast::ToReal32(i);
-#else
             uvOffset = mUvSpan * static_cast< float >(i);
-#endif
-
           }
         }
       }
@@ -720,13 +625,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
         if (swoosh.mActive) {
           --particleCount;
           float angle = M_PIF * (swoosh.mInitialRot + swoosh.mRotm) / 180.f;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-          angle = fabs(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#else
-          angle = CMath::AbsF(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#endif
-
+          angle = wrap_angle(angle);
           const float cosine = fast_cosine(angle);
           const float sine = fast_sine(angle);
           const float leftRadius = swoosh.mLeftRad;
@@ -758,13 +657,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
           if (mTSPNInt > 0) {
             uvOffset += mUvSpan;
           } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-            uvOffset = mUvSpan * CCast::ToReal32(i);
-#else
             uvOffset = mUvSpan * static_cast< float >(i);
-#endif
-
           }
         }
       }
@@ -778,13 +671,7 @@ void CParticleSwoosh::Render2SidedNoSplineNoGaps() {
       }
       if (swoosh.mActive) {
         float angle = M_PIF * (swoosh.mInitialRot + swoosh.mRotm) / 180.f;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        angle = fabs(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#else
-        angle = CMath::AbsF(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#endif
-
+        angle = wrap_angle(angle);
         const float cosine = fast_cosine(angle);
         const float sine = fast_sine(angle);
         const float leftRadius = swoosh.mLeftRad;
@@ -839,13 +726,7 @@ void CParticleSwoosh::Render2SidedNoSplineGaps() {
       CGraphics::StreamBegin(kP_TriangleStrip);
     }
     angle = (swoosh.mInitialRot + swoosh.mRotm) * (M_PIF / 180.f);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    angle = fabs(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#else
-    angle = CMath::AbsF(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#endif
-
+    angle = wrap_angle(angle);
     cosine = fast_cosine(angle);
     sine = fast_sine(angle);
     leftRadius = swoosh.mLeftRad;
@@ -922,13 +803,7 @@ void CParticleSwoosh::Render3SidedSolidNoSplineNoGaps() {
       curIdx = mSwooshes.size() - 1;
     }
     float rawAngle = M_PIF * (swoosh.mInitialRot + swoosh.mRotm) / 180.f;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    float angle = fabs(rawAngle) > M_PIF ? CMath::WrapPi(rawAngle) : rawAngle;
-#else
-    float angle = CMath::AbsF(rawAngle) > M_PIF ? CMath::WrapPi(rawAngle) : rawAngle;
-#endif
-
+    float angle = wrap_angle(rawAngle);
     const float radius = swoosh.mLeftRad;
     const float cosinea = fast_cosine(angle);
     const float sinea = fast_sine(angle);
@@ -1046,13 +921,7 @@ void CParticleSwoosh::Render3SidedSolidSpline() {
       curIdx = mSwooshes.size() - 1;
     }
     float rawAngle = M_PIF * (swoosh.mInitialRot + swoosh.mRotm) / 180.f;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    float angle = fabs(rawAngle) > M_PIF ? CMath::WrapPi(rawAngle) : rawAngle;
-#else
-    float angle = CMath::AbsF(rawAngle) > M_PIF ? CMath::WrapPi(rawAngle) : rawAngle;
-#endif
-
+    float angle = wrap_angle(rawAngle);
     const float radius = swoosh.mLeftRad;
     const float cosinea = fast_cosine(angle);
     const float sinea = fast_sine(angle);
@@ -1236,14 +1105,7 @@ void CParticleSwoosh::RenderNSidedSpline() {
       for (k = 0; k < mSIDE; ++k) {
         const float sideAngle = sideDiv * k;
         const float rawAngle = M_PIF * (sideAngle + (swoosh.mInitialRot + swoosh.mRotm)) / 180.f;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        const float angle = fabs(rawAngle) > M_PIF ? CMath::WrapPi(rawAngle) : rawAngle;
-#else
-        float angle = rawAngle;
-        angle = CMath::AbsF(angle) > M_PIF ? CMath::WrapPi(angle) : angle;
-#endif
-
+        const float angle = wrap_angle(rawAngle);
         const float cosine = fast_cosine(angle);
         const float sine = fast_sine(angle);
         float x;
@@ -1485,8 +1347,6 @@ const CTransform4f& CParticleSwoosh::GetGlobalOrientation() const { return mGlob
 const CVector3f& CParticleSwoosh::GetGlobalTranslation() const { return mGlobalTranslation; }
 const CVector3f& CParticleSwoosh::GetTranslation() const { return mTranslation; }
 
-#if RSTL_PARTICLE_SWOOSH_GEN_CLEAR
 // Guessed name. Stands in for a function the retail link stripped; only its weak
 // `vector< CParticleGen* >::clear` copy is left.
 void ClearParticleGens(rstl::vector< CParticleGen* >& gens) { gens.clear(); }
-#endif

@@ -107,12 +107,7 @@ bool CVEEllipsoid::GetValue(int frame, CVector3f& pPos, CVector3f& pVel) const {
     radii[kDY] = CRandom16::GetRandomNumber()->Range(0.f, radii[kDY]);
     radii[kDZ] = CRandom16::GetRandomNumber()->Range(0.f, radii[kDZ]);
   }
-#if RSTL_PARTICLE_REORDERED_MATH
-  dir = dir * radii;
-#else
   dir = CVector3f::ByElementMultiply(dir, radii);
-#endif
-
   CTransform4f xf = CTransform4f::Identity();
   xf = CTransform4f::RotateZ(CRelAngle::FromDegrees(rotation.GetZ()));
   xf.RotateLocalY(CRelAngle::FromDegrees(rotation.GetY()));
@@ -280,17 +275,6 @@ bool CEEPlaneEmitter::GetValue(int frame, CVector3f& pPos, CVector3f& pVel) cons
 
 static void GetConeVelocity(float xRange, float yRange, float coneCos, float coneSin,
                             const CVector3f& pos, const CVector3f& vel, CVector3f& velOut) {
-#if RSTL_PARTICLE_CONE_LATE_Y_DISTANCE
-  float len = CMath::FastSqrtF(pos[kDX] * pos[kDX] + pos[kDY] * pos[kDY]);
-  const float absX = static_cast< float >(fabs(pos[kDX]));
-  float dist = absX;
-  float range = xRange;
-  if ((yRange - static_cast< float >(fabs(pos[kDY])) < xRange - absX || xRange == 0.f) &&
-      yRange != 0.f) {
-    dist = static_cast< float >(fabs(pos[kDY]));
-    range = yRange;
-  }
-#else
   float xx = pos.GetX() * pos.GetX();
   float yy = pos.GetY() * pos.GetY();
   float lenSquared = xx + yy;
@@ -303,23 +287,18 @@ static void GetConeVelocity(float xRange, float yRange, float coneCos, float con
     range = yRange;
     dist = static_cast< float >(fabs(pos.GetY()));
   }
-#endif
-
   if (range != 0.f && coneSin != 0.f && len != 0.f) {
     float z = len / coneSin;
-#if RSTL_PARTICLE_REORDERED_MATH
     CVector3f coneDir(pos[kDX], pos[kDY], z * coneCos);
     coneDir.Normalize();
     coneDir *= vel.Magnitude();
+#if RSTL_PARTICLE_REORDERED_MATH
     if (CMath::Sign(vel.GetZ()) != CMath::Sign(coneDir[kDZ])) {
       coneDir[kDZ] *= -1.f;
     }
 #else
-    CVector3f coneDir(pos.GetX(), pos.GetY(), z * coneCos);
-    coneDir.Normalize();
-    coneDir *= vel.Magnitude();
     const float velZ = vel.GetZ();
-    if (CMath::Sign(velZ) != CMath::Sign(coneDir.GetZ())) {
+    if (CMath::Sign(velZ) != CMath::Sign(coneDir[kDZ])) {
       coneDir[kDZ] *= -1.f;
     }
 #endif

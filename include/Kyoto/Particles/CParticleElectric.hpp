@@ -121,9 +121,7 @@ public:
   void SetOverrideFPos(const CVector3f& vec) { mOverrideFPos = vec; }
   void SetOverrideFVel(const CVector3f& vec) { mOverrideFVel = vec; }
   static void SetGlobalSeed(ushort seed) { sSeed = seed; }
-#if !RSTL_PRIME1
   static ushort GetGlobalSeed() { return sSeed; }
-#endif
 
 private:
   static void SetLineBlendMode(int mode); // Guessed name
@@ -159,22 +157,12 @@ private:
   CVector3f mGlobalScale;
   CVector3f mLocalScale;
   CTransform4f mCachedXf;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  float x128_;
-#else
   float x130_;
-#endif
 
   float mRenderTime;
   CVector3f mMinBounds;
   CVector3f mMaxBounds;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  float x148_;
-#else
   float x150_;
-#endif
 
   mutable CRandom16 mRandState;
   int mSSEG;

@@ -32,10 +32,8 @@ static CVector3f sOneVector(1.f, 1.f, 1.f);
 
 ushort CParticleElectric::sSeed = 99;
 
-#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
 void CParticleElectric::ReseedRandom(uint seed) { mRandState = CRandom16(seed); }
 
-#endif
 CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 : mElecDesc(desc)
 , mCurrentFrame(0)
@@ -59,22 +57,12 @@ CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 #endif
 
 , mCachedXf(CTransform4f::Identity())
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-, x128_(0.f)
-#else
 , x130_(0.f)
-#endif
 
 , mRenderTime(0.f)
 , mMinBounds(CVector3f::Zero())
 , mMaxBounds(CVector3f::Zero())
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-, x148_(0.f)
-#else
 , x150_(0.f)
-#endif
 
 , mRandState(sSeed++)
 , mSSEG(8)
@@ -170,10 +158,7 @@ void CParticleElectric::CalculatePoints() {
   rstl::reserved_vector< CVector3f, 4 > points;
   CVector3f pos = CVector3f::Zero();
   CVector3f vel = CVector3f::Zero();
-#if !RSTL_PRIME1
   CParticleElectricManager& manager = mElectricManagers.back();
-#endif
-
   if (mElecDesc->mIEMT) {
     mElecDesc->mIEMT->GetValue(mCurrentFrame, pos, vel);
   }
@@ -243,30 +228,19 @@ void CParticleElectric::CalculatePoints() {
     mCalculatedVerts[0] = pos;
     const int segments = mSSEG - 1;
     const float segDiv = 1.f / static_cast< float >(segments);
-#if !RSTL_PRIME1
     const CVector3f segDelta = (fpos - pos) * segDiv;
-#endif
 
     CVector3f accum = mCalculatedVerts[0];
-#if RSTL_PRIME1
-    const CVector3f segDelta = (fpos - pos) * segDiv;
-#endif
 
-#if RSTL_KYOTO_ELECTRIC_COMPONENT_STEP
     const float stepX = segDelta.GetX();
     const float stepY = segDelta.GetY();
     const float stepZ = segDelta.GetZ();
-#endif
     for (i = 1; i < segments; ++i) {
       const float r = mRandState.Range(-0.45f, 0.45f);
       mCalculatedVerts[i] = accum + segDelta * r;
-#if RSTL_KYOTO_ELECTRIC_COMPONENT_STEP
       accum[kDX] += stepX;
       accum[kDY] += stepY;
       accum[kDZ] += stepZ;
-#else
-      accum += segDelta;
-#endif
     }
     mCalculatedVerts[segments] = fpos;
   }
@@ -495,9 +469,7 @@ const bool CParticleElectric::Update(double dt) {
 
 void CParticleElectric::Render() {
   const float startTime = CStopwatch::GetGlobalTime();
-#if !RSTL_PRIME1
   if (ShouldDraw()) {
-#endif
   if (!mElectricManagers.empty()) {
     if (mTransformDirty) {
       UpdateCachedTransform();
@@ -526,26 +498,16 @@ void CParticleElectric::Render() {
       mEPSMGenerators[i]->Render();
     }
   }
-#if !RSTL_PRIME1
   }
-#endif
   mRenderTime = CStopwatch::GetGlobalTime() - startTime;
 }
 
 void CParticleElectric::RenderSwooshes() {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end(); ++it) {
-#else
-  for (rstl::list< CParticleElectricManager >::iterator it = mElectricManagers.begin();
-       it != mElectricManagers.end(); ++it) {
-#endif
-
     mSwooshGenerators[it->mIdx]->Render();
   }
 }
 
-#if RSTL_PARTICLE_CORRUPTION_ELEMENTS
 void CParticleElectric::SetLineBlendMode(int mode) {
   if (mode == 0) {
     CGraphics::DisableAlphaUpdate(0);
@@ -585,7 +547,6 @@ void CParticleElectric::SetLineBlendMode(int mode) {
   }
 }
 
-#endif
 void CParticleElectric::RenderLines() {
 #if RSTL_PARTICLE_ALPHA_CONTEXTS
   CGraphics::CAlphaContextsGuard alphaGuard;
@@ -635,13 +596,7 @@ void CParticleElectric::RenderLines() {
     }
   } else {
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end(); ++it) {
-#else
-    for (rstl::list< CParticleElectricManager >::iterator it = mElectricManagers.begin();
-         it != mElectricManagers.end(); ++it) {
-#endif
     CLineManager& line = *mLineManagers[it->mIdx];
     if (mElecDesc->mLWD1) {
       DrawLineStrip(line.mVerts, line.mWidth1, line.mColor1);
@@ -727,14 +682,13 @@ void CParticleElectric::DrawLineStrip(
   for (int i = 0; i < count; ++i) {
     const CVector3f& vert = verts[i];
     CGX::Position3f32(vert[kDX], vert[kDY], vert[kDZ]);
-#if !RSTL_PRIME1
+#if RSTL_ECHOES || RSTL_VERSION == RSTL_G2MEAB
     CGraphics::DelayStreamVertex();
 #endif
   }
   CGX::End();
 }
 
-#if !RSTL_PRIME1
 void CParticleElectric::DrawTexturedLineStrip(
     const rstl::vector< CVector3f, rstl::aligned_allocator >& verts, float width,
     const CColor& color, const SUVElementSet& uvs) {
@@ -763,7 +717,6 @@ void CParticleElectric::DrawTexturedLineStrip(
   }
   CGX::End();
 }
-#endif
 
 void CParticleElectric::AddElectricalEffects() {
   float rate = 0.f;
@@ -913,14 +866,7 @@ void CParticleElectric::UpdateElectricalEffects() {
 #if !RSTL_PRIME1
   CParticleGlobals::SParticleSystem system('ELSC', this);
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end();) {
-#else
-  for (rstl::list< CParticleElectricManager >::iterator it = mElectricManagers.begin();
-       it != mElectricManagers.end();) {
-#endif
-
     CParticleElectricManager& manager = *it;
     if (manager.mSLIF <= 1) {
       mAllocated[manager.mIdx] = false;
@@ -998,14 +944,7 @@ void CParticleElectric::BuildBounds() {
   }
   mSystemBounds = CAABox::MakeMaxInvertedBox();
   if (mHaveSSWH) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end(); ++it) {
-#else
-    for (rstl::list< CParticleElectricManager >::iterator it = mElectricManagers.begin();
-         it != mElectricManagers.end(); ++it) {
-#endif
-
       rstl::optional_object< CAABox > bounds = mSwooshGenerators[it->mIdx]->GetBounds();
       if (bounds) {
         mSystemBounds.Include(*bounds);
@@ -1013,14 +952,7 @@ void CParticleElectric::BuildBounds() {
     }
   } else if (mHaveLWD) {
     CAABox bounds = CAABox::MakeMaxInvertedBox();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end(); ++it) {
-#else
-    for (rstl::list< CParticleElectricManager >::iterator it = mElectricManagers.begin();
-         it != mElectricManagers.end(); ++it) {
-#endif
-
       bounds.Include(mLineManagers[it->mIdx]->mBounds);
     }
     if (!bounds.Invalid()) {
@@ -1088,14 +1020,7 @@ bool CParticleElectric::IsSystemDeletable() const {
 int CParticleElectric::GetParticleCount() const {
   int count = 0;
   if (!mElectricManagers.empty()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, mElectricManagers.begin()); it != mElectricManagers.end(); ++it) {
-#else
-    for (rstl::list< CParticleElectricManager >::const_iterator it = mElectricManagers.begin();
-         it != mElectricManagers.end(); ++it) {
-#endif
-
       if (mHaveSSWH) {
         count += mSwooshGenerators[it->mIdx]->GetParticleCount();
       }

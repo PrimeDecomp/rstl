@@ -370,7 +370,6 @@ public:
 // Echoes additions. FourCC-based class names are placeholders; descriptive names follow
 // Prime/MP3 analogues. Member offsets come from the constructors.
 
-#if !RSTL_PRIME1
 class CREGetCumulativeParticleCount : public CRealElement {
 public:
   ~CREGetCumulativeParticleCount() override {}
@@ -528,6 +527,5 @@ public:
   ~CRETimeOscillatingSweep() override;
   bool GetValue(int frame, float& valOut) const override;
 };
-#endif
 
 #endif // _CREALELEMENT

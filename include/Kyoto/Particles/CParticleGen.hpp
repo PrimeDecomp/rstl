@@ -63,6 +63,8 @@ public:
   virtual uint GetDrawFlags() const { return mDrawFlags; }
   virtual bool ShouldDraw() const;
   virtual int GetSystemCount() const = 0;
+#else
+  bool ShouldDraw() const { return true; }
 #endif
 
   virtual bool IsSystemDeletable() const = 0;
@@ -74,10 +76,7 @@ public:
   virtual void AddModifier(CWarp*);
   virtual uint Get4CharId() const = 0;
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  static FourCC ResType() { return 'PART'; }
-#else
+#if !RSTL_PRIME1
   static uint sDrawFlags;
   static uint sDrawMask;
 #endif

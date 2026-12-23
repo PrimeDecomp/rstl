@@ -941,12 +941,7 @@ void CElementGen::UpdateExistingParticles() {
   AUTO(it, mParticles.begin());
   mActiveParticleCount = 0;
   CParticleGlobals::SetEmitterTime(mCurFrame);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CParticleGlobals::mParticleAccessParameters = NULL;
-#else
   CParticleGlobals::SetParticleAccessParameters(nullptr);
-#endif
 #if RSTL_PARTICLE_VELOCITY_SCALED_TRANSLATION
   const CVector3f scaledTranslation =
       (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation;
@@ -988,12 +983,7 @@ void CElementGen::UpdateExistingParticles() {
     it->mPrevPos = it->mPos;
     it->mPos += it->mVel;
     int particleFrame = mCurFrame - it->mStartFrame;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    CParticleGlobals::mCurrentParticle = &*it;
-#else
     CParticleGlobals::SetCurrentParticle(&*it);
-#endif
     CParticleGlobals::SetParticleLifetime(it->mEndFrame - it->mStartFrame);
     CParticleGlobals::UpdateParticleLifetimeTweenValues(particleFrame);
     if (mEnableADV) {
@@ -1173,12 +1163,7 @@ void CElementGen::CreateNewParticles(int count
       mAdvValues.push_back_unsafe(CAdvancedValues());
     }
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CParticleGlobals::mParticleAccessParameters = NULL;
-#else
   CParticleGlobals::SetParticleAccessParameters(nullptr);
-#endif
 #if RSTL_PARTICLE_VELOCITY_SCALED_TRANSLATION
   const CVector3f scaledTranslation =
       (mGlobalScaleTransformInverse * mLocalScaleTransformInverse) * mTranslation;
@@ -1222,12 +1207,7 @@ void CElementGen::CreateNewParticles(int count
 #endif
 
     CParticleGlobals::UpdateParticleLifetimeTweenValues(0);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    CParticleGlobals::mCurrentParticle = &particle;
-#else
-      CParticleGlobals::SetCurrentParticle(&particle);
-#endif
+    CParticleGlobals::SetCurrentParticle(&particle);
 
     if (mEnableADV) {
       UpdateAdvanceAccessParameters(particleIndex, 0);

@@ -214,7 +214,6 @@ public:
 
 // Echoes additions. Class and member names below are target-derived hypotheses.
 
-#if !RSTL_PRIME1
 // Guessed name
 class CIEDivide : public CIntElement {
   CIntElement* mDividend;
@@ -290,6 +289,5 @@ public:
   bool GetValue(int frame, int& valOut) const override;
 };
 CHECK_SIZEOF(CIEKeepInitial, 0x8)
-#endif
 
 #endif // _CINTELEMENT
