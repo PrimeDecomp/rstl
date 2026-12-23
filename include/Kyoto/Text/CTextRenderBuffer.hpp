@@ -71,23 +71,17 @@ public:
   CTextRenderBuffer(const CTextRenderBuffer& other);
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
   void GetNextAvailablePalette() const;
   int GetMatchingPaletteIndex(EFontMode mode, const CGraphicsPalette& palette) const;
+  void AddPaletteChange(const CGraphicsPalette& palette, EFontMode mode);
 #else
   CGraphicsPalette* GetNextAvailablePalette() const;
   int GetMatchingPaletteIndex(const CGraphicsPalette& palette) const;
-#endif
+  void AddPaletteChange(const CGraphicsPalette& palette);
 #endif
 
   void AddFontChange(const TToken< CRasterFont >& font);
-#if !RSTL_PRIME1 || RSTL_VERSION >= RSTL_GM8P_00
-  void AddPaletteChange(const CGraphicsPalette& palette, EFontMode mode);
-#else
-  void AddPaletteChange(const CGraphicsPalette& palette);
-#endif
   void AddCharacter(const CVector2i& offset, short chr, uint color);
 
   void AddImage(const CVector2i& offset, const CFontImageDef& image);
@@ -100,30 +94,20 @@ public:
 
   Primitive GetPrimitive(int index) const;
   void SetPrimitive(const Primitive& prim, int index);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-  const rstl::pair< CVector2i, CVector2i >& AccumulateTextBounds();
-#else
-  rstl::pair< CVector2i, CVector2i > AccumulateTextBounds();
-#endif
-  bool HasSpaceAvailable(const CVector2i& origin, const CVector2i& extent);
-#else
   // Guessed name. Returns cached bounds, rebuilding them when dirty.
   const rstl::pair< CVector2i, CVector2i >& GetTextBounds();
+#else
+  rstl::pair< CVector2i, CVector2i > GetTextBounds();
+#endif
+#if RSTL_PRIME1
+  bool HasSpaceAvailable(const CVector2i& origin, const CVector2i& extent);
 #endif
 
 private:
   void VerifyBuffer();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-  void RecalculateTextBounds() const;
-#endif
-#else
-  void AccumulateTextBounds();
-  void GetNextAvailablePalette() const;
-  int GetMatchingPaletteIndex(EFontMode mode, const CGraphicsPalette& palette) const;
+  void AccumulateTextBounds() const;
   // Guessed name for the mode/layer palette expansion helper.
   static void GeneratePalette(EFontMode mode, int layer, CGraphicsPalette& dest,
                               const CGraphicsPalette& source);
@@ -150,16 +134,8 @@ private:
 
   mutable int mNextPalette;
 #if RSTL_VERSION >= RSTL_GM8P_00
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mutable
-#endif
-  rstl::pair< CVector2i, CVector2i > mBounds;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mutable
-#endif
-  bool mBoundsDirty;
+  mutable rstl::pair< CVector2i, CVector2i > mBounds;
+  mutable bool mBoundsDirty;
 #endif
 };
 

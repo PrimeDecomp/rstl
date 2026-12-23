@@ -28,23 +28,15 @@ public:
     TToken< CTexture > tex = mTextures[0];
     return tex->GetHeight() * mCropFactor.GetY();
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION < RSTL_GM8P_00
+#if RSTL_VERSION < RSTL_GM8P_00 || RSTL_VERSION >= RSTL_R32J
   int GetWidth() const { return GetMonoWidth(); }
-  int GetHeight() const { return GetMonoHeight(); }
+  int GetHeight() const {
+    TToken< CTexture > tex = mTextures[0];
+    return tex->GetHeight() * mCropFactor.GetY();
+  }
 #else
   int GetWidth() const;
   int GetHeight() const;
-#endif
-#else
-#if RSTL_VERSION >= RSTL_R32J
-  int GetWidth() const { return GetMonoWidth(); }
-  int GetHeight() const { return GetMonoHeight(); }
-#else
-  int GetWidth() const;
-  int GetHeight() const;
-#endif
 #endif
 
   int CalculateBaseline() const;

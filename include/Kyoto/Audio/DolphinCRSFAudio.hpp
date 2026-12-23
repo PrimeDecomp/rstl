@@ -21,13 +21,8 @@ public:
   ~CRSFAudio();
 
   const bool IsFullyLoaded() const;
-#if RSTL_RSF_AUDIO_MIX_OUT
-  void StartMixOut();
-  void StopMixOut();
-#else
   void Play();
   void Stop();
-#endif
 
   // Guessed names for the balanced Wii audio-suppression API.
   static void PushMute();

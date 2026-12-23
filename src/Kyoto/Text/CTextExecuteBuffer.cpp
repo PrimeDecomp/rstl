@@ -6,9 +6,7 @@
 #include "Kyoto/Math/CVector2i.hpp"
 
 #include "Kyoto/Text/CBlockInstruction.hpp"
-#if !RSTL_PRIME1
 #include "Kyoto/Text/CCharacterExtraSpaceInstruction.hpp"
-#endif
 
 #include "Kyoto/Text/CColorInstruction.hpp"
 #include "Kyoto/Text/CColorOverrideInstruction.hpp"
@@ -58,16 +56,9 @@ void CTextExecuteBuffer::BeginBlock(int x, int y, int width, int height, bool im
       rs_new_line(81) CBlockInstruction(x, y, width, height, dir, just, vjust);
   mCurBlock = static_cast< CBlockInstruction* >(instruction.GetPtr());
   if (mState.IsFinishedLoading()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     mCurBlock->TestLargestFont((*mState.GetFont())->GetMonoWidth(),
                                (*mState.GetFont())->GetCarriageAdvance(),
                                (*mState.GetFont())->GetBaseLine());
-#else
-    mCurBlock->TestLargestFont(mState.GetFont()->GetMonoWidth(),
-                               mState.GetFont()->GetCarriageAdvance(),
-                               mState.GetFont()->GetBaseLine());
-#endif
   }
   Add(instruction);
   mState.GetOptions().SetTextDirection(dir);
@@ -89,74 +80,27 @@ void CTextExecuteBuffer::EndBlock() {
 }
 
 void CTextExecuteBuffer::AddFont(const TToken< CRasterFont >& font) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CFontInstruction(font);
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(118) CFontInstruction(font));
-#endif
   Add(instruction);
   mState.SetFont(font);
   if (font.IsLoaded()) {
     if (mCurBlock) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       mCurBlock->TestLargestFont((*mState.GetFont())->GetMonoWidth(),
                                  (*mState.GetFont())->GetCarriageAdvance(),
                                  (*mState.GetFont())->GetBaseLine());
-#else
-      mCurBlock->TestLargestFont(mState.GetFont()->GetMonoWidth(),
-                                 mState.GetFont()->GetCarriageAdvance(),
-                                 mState.GetFont()->GetBaseLine());
-#endif
     }
     if (mCurLine) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
       mCurLine->TestLargestFont((*mState.GetFont())->GetMonoWidth(),
                                 (*mState.GetFont())->GetCarriageAdvance(),
                                 (*mState.GetFont())->GetBaseLine());
-#else
-      mCurLine->TestLargestFont(mState.GetFont()->GetMonoWidth(),
-                                mState.GetFont()->GetCarriageAdvance(),
-                                mState.GetFont()->GetBaseLine());
-#endif
     }
   }
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_R32J
 int CFontImageDef::GetWidth() const { return GetMonoWidth(); }
 
 int CFontImageDef::GetHeight() const { return GetMonoHeight(); }
-
-inline bool CTextExecuteBuffer::ShouldWrapImage(const CFontImageDef& image) const {
-  bool wrap = false;
-  bool tooWide = false;
-  if (mState.IsWordWrapping() &&
-      mCurLine->GetWidth() + image.GetWidth() > mCurBlock->GetOutputWidth()) {
-    tooWide = true;
-  }
-  if (tooWide && mCurLine->GetWordCount() > 0) {
-    wrap = true;
-  }
-  return wrap;
-}
-#endif
-#else
-#if RSTL_VERSION < RSTL_R32J
-int CFontImageDef::GetWidth() const {
-  TToken< CTexture > tex = mTextures[0];
-  return tex->GetWidth() * mCropFactor.GetX();
-}
-
-int CFontImageDef::GetHeight() const {
-  TToken< CTexture > tex = mTextures[0];
-  return tex->GetHeight() * mCropFactor.GetY();
-}
-#endif
 #endif
 
 void CTextExecuteBuffer::AddImage(const CFontImageDef& image) {
@@ -164,34 +108,17 @@ void CTextExecuteBuffer::AddImage(const CFontImageDef& image) {
     StartNewLine();
   }
   if (mCurBlock && image.IsLoaded()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION < RSTL_GM8P_00
-    bool wrap = mState.mEnableWordWrap;
-    if (wrap) {
-      const int width = mCurLine->GetWidth() + image.GetWidth();
-      wrap = width > mCurBlock->GetOutputWidth();
-    }
-    if (wrap) {
-      wrap = mCurLine->GetWordCount() > 1;
-    }
-#else
-    bool wrap = ShouldWrapImage(image);
-#endif
-#else
     const bool wrap = mState.IsWordWrapping() &&
                       mCurLine->GetWidth() + image.GetWidth() > mCurBlock->GetOutputWidth() &&
+#if RSTL_VERSION < RSTL_GM8P_00
+                      mCurLine->GetWordCount() > 1;
+#else
                       mCurLine->GetWordCount() > 0;
 #endif
     if (wrap) {
       StartNewLine();
     }
-#if RSTL_VERSION < RSTL_GM8P_00
-    mCurLine->TestLargestImage(image.GetMonoWidth(), image.GetMonoHeight(),
-                               image.CalculateBaseline());
-#else
     mCurLine->TestLargestImage(image.GetMonoWidth(), image.GetHeight(), image.CalculateBaseline());
-#endif
     if (mCurBlock->GetTextDirection() == kTD_Horizontal) {
       mCurLine->AddWidth(image.GetWidth());
       if (mCurLine->GetWidth() > image.GetWidth()) {
@@ -204,58 +131,36 @@ void CTextExecuteBuffer::AddImage(const CFontImageDef& image) {
 }
 
 void CTextExecuteBuffer::AddColor(EColorType type, const CTextColor& color) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CColorInstruction(type, color);
+  const rstl::ncrc_ptr< CInstruction > instruction =
+      rs_new_line(189) CColorInstruction(type, color);
   Add(instruction);
-#else
-  Add(rs_new_line(189) CColorInstruction(type, color));
-#endif
 }
 
 void CTextExecuteBuffer::AddColorOverride(int idx, const CTextColor& color) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CColorOverrideInstruction(idx, color);
+  const rstl::ncrc_ptr< CInstruction > instruction =
+      rs_new_line(200) CColorOverrideInstruction(idx, color);
   Add(instruction);
-#else
-  Add(rs_new_line(200) CColorOverrideInstruction(idx, color));
-#endif
 }
 
 void CTextExecuteBuffer::AddRemoveColorOverride(int idx) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CRemoveColorOverrideInstruction(idx);
+  const rstl::ncrc_ptr< CInstruction > instruction =
+      rs_new_line(211) CRemoveColorOverrideInstruction(idx);
   Add(instruction);
-#else
-  Add(rs_new_line(211) CRemoveColorOverrideInstruction(idx));
-#endif
 }
 
 void CTextExecuteBuffer::AddLineSpacing(float spacing) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CLineSpacingInstruction(spacing);
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(220) CLineSpacingInstruction(spacing));
-#endif
   Add(instruction);
   mState.SetLineSpacing(spacing);
 }
 
 void CTextExecuteBuffer::AddLineExtraSpace(int space) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CLineExtraSpaceInstruction(space);
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(232) CLineExtraSpaceInstruction(space));
-#endif
   Add(instruction);
   mState.SetLineExtraSpace(space);
 }
 
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
 void CTextExecuteBuffer::AddCharacterExtraSpace(int spacing) {
   rstl::ncrc_ptr< CInstruction > inst(rs_new_line(244) CCharacterExtraSpaceInstruction(spacing));
   Add(inst);
@@ -278,23 +183,13 @@ void CTextExecuteBuffer::AddVerticalJustification(EVerticalJustification just) {
 }
 
 void CTextExecuteBuffer::AddPushState() {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CPushStateInstruction();
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(286) CPushStateInstruction());
-#endif
   Add(instruction);
   mStateStack.push_front(mState);
 }
 
 void CTextExecuteBuffer::AddPopState() {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CPopStateInstruction();
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(298) CPopStateInstruction());
-#endif
   Add(instruction);
   RS_VERIFY_THROW_DIRECT(302, !mStateStack.empty(), false, "popping a non-existant state!");
   mState = mStateStack.front();
@@ -312,14 +207,8 @@ void CTextExecuteBuffer::TerminateLineLTR(
 #endif
 ) {
   if (mCurLine->GetY() == 0 && mState.IsFinishedLoading()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     mCurLine->SetHeight(
         rstl::max_val((*mState.GetFont())->GetCarriageAdvance(), mCurLine->GetHeight()));
-#else
-    mCurLine->SetHeight(
-        rstl::max_val(mState.GetFont()->GetCarriageAdvance(), mCurLine->GetHeight()));
-#endif
   }
   mCurBlock->AddHeight(mCurBlock->GetVerticalJustification() == kVerticalJustification_Full
 // TODO: verify that this Prime/Echoes difference is real
@@ -348,12 +237,7 @@ void CTextExecuteBuffer::TerminateLine(
 }
 
 void CTextExecuteBuffer::StartNewWord() {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::ncrc_ptr< CInstruction > instruction = rs_new CWordInstruction();
-#else
   rstl::ncrc_ptr< CInstruction > instruction(rs_new_line(381) CWordInstruction());
-#endif
   mCurWordIt = Add(instruction);
   mCurX = 0;
   mCurY = 0;
@@ -371,20 +255,9 @@ void CTextExecuteBuffer::StartNewLine() {
 #endif
     );
   }
-  const rstl::ncrc_ptr< CInstruction > instruction = rstl::ncrc_ptr< CInstruction >(
-      rs_new_line(404) CLineInstruction(0, 0, 0
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                                        ,
-                                        mImageBaseline
-#endif
-                                        ,
-                                        mState.GetJustification(), mState.GetVerticalJustification()
-#if !RSTL_PRIME1
-                                                                       ,
-                                        mImageBaseline
-#endif
-                                        ));
+  const rstl::ncrc_ptr< CInstruction > instruction =
+      rstl::ncrc_ptr< CInstruction >(rs_new_line(404) CLineInstruction(
+          0, 0, 0, mState.GetJustification(), mState.GetVerticalJustification(), mImageBaseline));
   mCurWordIt = Add(instruction);
   mCurLine = static_cast< CLineInstruction* >(instruction.GetPtr());
   mSpaceDistance = 0;
@@ -424,19 +297,8 @@ void CTextExecuteBuffer::MoveWordLTR() {
 #endif
   );
   const rstl::ncrc_ptr< CInstruction > instruction =
-      rs_new_line(434) CLineInstruction(1, mCurX, mCurY
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                                        ,
-                                        mImageBaseline
-#endif
-                                        ,
-                                        mState.GetJustification(), mState.GetVerticalJustification()
-#if !RSTL_PRIME1
-                                                                       ,
-                                        mImageBaseline
-#endif
-      );
+      rs_new_line(434) CLineInstruction(1, mCurX, mCurY, mState.GetJustification(),
+                                        mState.GetVerticalJustification(), mImageBaseline);
   mCurLine = static_cast< CLineInstruction* >(instruction.GetPtr());
   mInstructions.insert(mCurWordIt, instruction);
   mInstructions.insert(mCurWordIt, rs_new_line(437) CWordInstruction());
@@ -447,13 +309,7 @@ int CTextExecuteBuffer::WrapOneLTR(const wchar_t* str, int len) {
   int rem = len;
   if (mState.IsFinishedLoading()) {
     int width, height;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     (*mState.GetFont())->GetSize(mState.GetOptions(), width, height, str, len);
-#else
-    mState.GetFont()->GetSize(mState.GetOptions(), width, height, str, len);
-#endif
-
     if (mState.IsWordWrapping()) {
       if (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth() &&
           mCurLine->GetWordCount() > 1 && mCurX + width < mCurBlock->GetOutputWidth()) {
@@ -480,12 +336,7 @@ int CTextExecuteBuffer::WrapOneLTR(const wchar_t* str, int len) {
           } else if (beginRank < rank && beginRank <= endRank) {
             rank = endRank;
           } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
             (*mState.GetFont())->GetSize(mState.GetOptions(), width, height, str, rem);
-#else
-            mState.GetFont()->GetSize(mState.GetOptions(), width, height, str, rem);
-#endif
           }
 #else
           mState.GetFont()->GetSize(mState.GetOptions(), width, height, str, rem);
@@ -493,22 +344,12 @@ int CTextExecuteBuffer::WrapOneLTR(const wchar_t* str, int len) {
         } while (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth() && rem > 1);
       }
     }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     if ((*mState.GetFont())->GetCarriageAdvance() > mCurY) {
       mCurY = (*mState.GetFont())->GetCarriageAdvance();
     }
     mCurLine->TestLargestFont((*mState.GetFont())->GetMonoWidth(),
                               (*mState.GetFont())->GetCarriageAdvance(),
                               (*mState.GetFont())->GetBaseLine());
-#else
-    if (mState.GetFont()->GetCarriageAdvance() > mCurY) {
-      mCurY = mState.GetFont()->GetCarriageAdvance();
-    }
-    mCurLine->TestLargestFont(mState.GetFont()->GetMonoWidth(),
-                              mState.GetFont()->GetCarriageAdvance(),
-                              mState.GetFont()->GetBaseLine());
-#endif
     mCurLine->AddWidth(width);
     if (mCurLine->GetWidth() > mCurBlock->GetLineX()) {
       mCurBlock->SetWidth(mCurLine->GetWidth());
@@ -551,12 +392,7 @@ void CTextExecuteBuffer::AddString(const wchar_t* str, int len) {
         int height = 0;
         if (mState.IsFinishedLoading()) {
           wchar_t space = L' ';
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
           (*mState.GetFont())->GetSize(mState.GetOptions(), width, height, &space, 1);
-#else
-          mState.GetFont()->GetSize(mState.GetOptions(), width, height, &space, 1);
-#endif
         }
         if (mCurBlock->GetTextDirection() == kTD_Horizontal) {
           mCurLine->AddWidth(width);
@@ -576,12 +412,7 @@ void CTextExecuteBuffer::AddString(const wchar_t* str, int len) {
 rstl::vector< CToken > CTextExecuteBuffer::GetAssets() const {
   int count = 0;
   for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-       AUTO(it, mInstructions.begin());
-#else
        InstList::const_iterator it = mInstructions.begin();
-#endif
        it != mInstructions.end(); ++it) {
     count += (*it)->GetAssetCount();
   }
@@ -589,12 +420,7 @@ rstl::vector< CToken > CTextExecuteBuffer::GetAssets() const {
   if (count > 0) {
     assets.reserve(count);
     for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         AUTO(it, mInstructions.begin());
-#else
          InstList::const_iterator it = mInstructions.begin();
-#endif
          it != mInstructions.end(); ++it) {
       (*it)->GetAssets(assets);
     }
@@ -607,12 +433,7 @@ CTextRenderBuffer CTextExecuteBuffer::BuildRenderBuffer() const {
   {
     CFontRenderState state;
     for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         AUTO(it, mInstructions.begin());
-#else
          InstList::const_iterator it = mInstructions.begin();
-#endif
          it != mInstructions.end(); ++it) {
       (*it)->Invoke(state, &buffer);
     }
@@ -621,12 +442,7 @@ CTextRenderBuffer CTextExecuteBuffer::BuildRenderBuffer() const {
   {
     CFontRenderState state;
     for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         AUTO(it, mInstructions.begin());
-#else
          InstList::const_iterator it = mInstructions.begin();
-#endif
          it != mInstructions.end(); ++it) {
       (*it)->Invoke(state, &buffer);
     }
@@ -669,12 +485,7 @@ CTextExecuteBuffer::BuildRenderBufferPages(const CVector2i& extent) const {
     {
       CFontRenderState state;
       for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-           AUTO(it2, mInstructions.begin());
-#else
            InstList::const_iterator it2 = mInstructions.begin();
-#endif
            it2 != mInstructions.end(); ++it2) {
         (*it2)->Invoke(state, &buffer);
       }
@@ -684,12 +495,7 @@ CTextExecuteBuffer::BuildRenderBufferPages(const CVector2i& extent) const {
     InstList::const_iterator pageEnd = it;
     bool seeking = true;
     for (
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         AUTO(it2, mInstructions.begin());
-#else
          InstList::const_iterator it2 = mInstructions.begin();
-#endif
          it2 != mInstructions.end(); ++it2) {
       if (it2 == it) {
         seeking = false;

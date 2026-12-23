@@ -31,42 +31,7 @@ CTextRenderBuffer::CTextRenderBuffer(EMode mode)
 #endif
 {}
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-void CTextRenderBuffer::GetNextAvailablePalette() const {
-  if (mNextPalette >= 64) {
-    mNextPalette = 0;
-  }
-  if (mNextPalette < mPalettes.size()) {
-    mPalettes[mNextPalette] = SFontPalette(
-        kFM_None, rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)));
-  } else {
-    mPalettes.push_back(SFontPalette(
-        kFM_None, rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16)),
-        rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 16))));
-  }
-  mNextPalette++;
-}
-#else
-CGraphicsPalette* CTextRenderBuffer::GetNextAvailablePalette() const {
-  if (mNextPalette >= 64) {
-    mNextPalette = 0;
-  } else {
-    mPalettes.push_back(rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 4)));
-  }
-
-  ++mNextPalette;
-  CGraphicsPalette* ret = mPalettes[mNextPalette - 1].get();
-  return ret;
-}
-#endif
-#else
 void CTextRenderBuffer::GetNextAvailablePalette() const {
   if (mNextPalette >= 64) {
     mNextPalette = 0;
@@ -85,6 +50,18 @@ void CTextRenderBuffer::GetNextAvailablePalette() const {
                                      rs_new_line(61) CGraphicsPalette(kPaletteFormat_RGB5A3, 16)));
   }
   ++mNextPalette;
+}
+#else
+CGraphicsPalette* CTextRenderBuffer::GetNextAvailablePalette() const {
+  if (mNextPalette >= 64) {
+    mNextPalette = 0;
+  } else {
+    mPalettes.push_back(rstl::auto_ptr< CGraphicsPalette >(rs_new CGraphicsPalette(kPaletteFormat_RGB5A3, 4)));
+  }
+
+  ++mNextPalette;
+  CGraphicsPalette* ret = mPalettes[mNextPalette - 1].get();
+  return ret;
 }
 #endif
 
@@ -139,82 +116,7 @@ void CTextRenderBuffer::AddFontChange(const TToken< CRasterFont >& font) {
   }
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-void SetFontPalette(EFontMode mode, int layer, CGraphicsPalette& layerPalette,
-                    const CGraphicsPalette& colorPalette) {
-  ushort* layerColors = static_cast< ushort* >(layerPalette.Lock());
-  const ushort* const colors = colorPalette.GetPaletteData();
-  if (mode == kFM_OneLayer || mode == kFM_OneLayerOutline) {
-    memcpy(layerColors, colors, 8);
-  } else {
-    for (int i = 0; i < 16; ++i) {
-      switch (mode) {
-      case kFM_TwoLayers: {
-#if RSTL_PRIME1
-        const int shift = layer * 2;
-        bool first = (i & (1 << shift)) != 0;
-        bool second = (i & (2 << shift)) != 0;
-#else
-        int firstMask = 1;
-        firstMask <<= layer * 2;
-        int secondMask = 2;
-        secondMask <<= layer * 2;
-        bool first = (i & firstMask) != 0;
-        bool second = (i & secondMask) != 0;
-#endif
-        if (first && second) {
-          layerColors[i] = colors[1];
-        } else if (second) {
-          layerColors[i] = CColor::FromRGB5A3(colors[1]).WithAlphaModulatedBy(0.66f).ToRGB5A3();
-        } else if (first) {
-          layerColors[i] = CColor::FromRGB5A3(colors[1]).WithAlphaModulatedBy(0.33f).ToRGB5A3();
-        } else {
-          layerColors[i] = colors[0];
-        }
-        break;
-      }
-      case kFM_FourLayers:
-        if ((i >> layer) & 1) {
-          layerColors[i] = colors[1];
-        } else {
-          layerColors[i] = colors[0];
-        }
-        break;
-      case kFM_TwoLayersOutline: {
-#if RSTL_PRIME1
-        const int shift = layer * 2;
-        bool first = (i & (1 << shift)) != 0;
-        bool second = (i & (2 << shift)) != 0;
-#else
-        int firstMask = 1;
-        firstMask <<= layer * 2;
-        int secondMask = 2;
-        secondMask <<= layer * 2;
-        bool first = (i & firstMask) != 0;
-        bool second = (i & secondMask) != 0;
-#endif
-        if (first) {
-          layerColors[i] = colors[1];
-        } else if (second) {
-          layerColors[i] = colors[2];
-        } else {
-          layerColors[i] = colors[0];
-        }
-        break;
-      }
-      }
-    }
-  }
-  layerPalette.UnLock();
-}
-
-void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette, EFontMode mode) {
-#else
-void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette) {
-#endif
-#else
 void CTextRenderBuffer::GeneratePalette(EFontMode mode, int layer, CGraphicsPalette& dest,
                                         const CGraphicsPalette& source) {
   ushort* data = static_cast< ushort* >(dest.Lock());
@@ -269,6 +171,8 @@ void CTextRenderBuffer::GeneratePalette(EFontMode mode, int layer, CGraphicsPale
 }
 
 void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette, EFontMode mode) {
+#else
+void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette) {
 #endif
 
   if (mMode == kM_BufferFill) {
@@ -283,23 +187,7 @@ void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette, EFontM
     if (paletteIndex == -1) {
       GetNextAvailablePalette();
       paletteIndex = mNextPalette - 1;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-      SFontPalette& destPalette = mPalettes[paletteIndex];
-      destPalette.mMode = mode;
-      memcpy(destPalette.mColors, palette.GetPaletteData(), 8);
-      SetFontPalette(mode, 0, *destPalette.mPalette0, palette);
-      SetFontPalette(mode, 1, *destPalette.mPalette1, palette);
-      SetFontPalette(mode, 2, *destPalette.mPalette2, palette);
-      SetFontPalette(mode, 3, *destPalette.mPalette3, palette);
-#else
-      CGraphicsPalette* destPalette = mPalettes[paletteIndex].get();
-      void* data = destPalette->Lock();
-      memcpy(data, palette.GetPaletteData(), 8);
-      destPalette->UnLock();
-#endif
-#else
       SFontPalette& dest = mPalettes[paletteIndex];
       dest.mMode = mode;
       memcpy(dest.mColors, palette.GetPaletteData(), 8);
@@ -307,6 +195,11 @@ void CTextRenderBuffer::AddPaletteChange(const CGraphicsPalette& palette, EFontM
       GeneratePalette(mode, 1, *dest.mPalette1, palette);
       GeneratePalette(mode, 2, *dest.mPalette2, palette);
       GeneratePalette(mode, 3, *dest.mPalette3, palette);
+#else
+      CGraphicsPalette* destPalette = mPalettes[paletteIndex].get();
+      void* data = destPalette->Lock();
+      memcpy(data, palette.GetPaletteData(), 8);
+      destPalette->UnLock();
 #endif
     }
 
@@ -327,18 +220,10 @@ void CTextRenderBuffer::AddCharacter(const CVector2i& offset, short chr, uint co
     mPrimOffsets.reserve(mPrimOffsets.size() + 1);
     mPrimOffsets.push_back_unsafe(tmp);
     out.WriteUint8(kC_CharacterRender);
-#if RSTL_PRIME1
-    out.Put< short >(offset.GetX());
-    out.Put< short >(offset.GetY());
-    out.Put< short >(chr);
-    out.Put< int >(color);
-#else
     out.WriteInt16(offset.GetX());
     out.WriteInt16(offset.GetY());
     out.WriteInt16(chr);
     out.WriteInt32(color);
-#endif
-
     mCurBytecodeOffset += out.GetWrittenBytes();
   } else {
     // Command + x + y + char + color
@@ -365,22 +250,10 @@ void CTextRenderBuffer::AddImage(const CVector2i& offset, const CFontImageDef& i
 #endif
 
     out.WriteUint8(kC_ImageRender);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    out.Put< short >(offset.GetX());
-    out.Put< short >(offset.GetY());
-#else
     out.WriteInt16(offset.GetX());
     out.WriteInt16(offset.GetY());
-#endif
-
     out.WriteInt8(imageIdx);
-#if RSTL_PRIME1
-    out.Put< uint >(CColor::White().GetColor_u32());
-#else
     out.WriteUint32(CColor::White().GetColor_u32());
-#endif
-
     mCurBytecodeOffset += out.GetWrittenBytes();
   } else {
     // Command + x + y + index + color
@@ -419,8 +292,6 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
       if (mActiveFont != -1) {
         TToken< CRasterFont > font = mFonts[mActiveFont];
         if (font.IsLoaded()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
           const CGlyph* glyph = font->GetGlyph(chr);
           if (glyph != nullptr) {
@@ -450,33 +321,6 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
           if (font->HasGlyph(chr)) {
             const CGlyph* glyph = font->GetGlyph(chr);
 #endif
-#else
-          const CGlyph* glyph = font->GetGlyph(chr);
-          if (glyph != nullptr) {
-            int layer = glyph->GetLayer();
-            if (mQueuedPalette != -1 || layer != -1) {
-              char paletteIndex = mQueuedPalette != -1 ? mQueuedPalette : mActivePalette;
-              if (paletteIndex != -1) {
-                const SFontPalette& palette = mPalettes[paletteIndex];
-                switch (layer) {
-                case 0:
-                  palette.mPalette0->Load();
-                  break;
-                case 1:
-                  palette.mPalette1->Load();
-                  break;
-                case 2:
-                  palette.mPalette2->Load();
-                  break;
-                case 3:
-                  palette.mPalette3->Load();
-                  break;
-                }
-                mQueuedPalette = -1;
-              }
-            }
-#endif
-
             CGX::SetTevKColor(GX_KCOLOR0, CColor::Modulate(CColor(chrColor), color).GetGXColor());
 #if RSTL_VERSION >= RSTL_GM8P_00
             static const GXVtxDescList skDescList[] = {
@@ -488,8 +332,8 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
 
             CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
 #if RSTL_TEXT_CENTERED_GLYPHS
-            const int width = glyph->GetCellWidth();
             const int height = glyph->GetCellHeight();
+            const int width = glyph->GetCellWidth();
             const float offset = (width - glyph->GetB()) / 2.f;
             float xpos = x - offset;
             CGX::Position3f32(xpos, 0.f, y);
@@ -503,18 +347,17 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
 #else
             CGX::Position3f32(x, 0.f, y);
             CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetStartV());
-#if !RSTL_PRIME1
-            CGX::Position3f32(x, 0.f, y + glyph->GetCellHeight());
-            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
-#endif
-
+#if RSTL_PRIME1
             CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y);
             CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetStartV());
-#if RSTL_PRIME1
             CGX::Position3f32(x, 0.f, y + glyph->GetCellHeight());
             CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
+#else
+            CGX::Position3f32(x, 0.f, y + glyph->GetCellHeight());
+            CGX::TexCoord2f32(glyph->GetStartU(), glyph->GetEndV());
+            CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y);
+            CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetStartV());
 #endif
-
             CGX::Position3f32(x + glyph->GetCellWidth(), 0.f, y + glyph->GetCellHeight());
             CGX::TexCoord2f32(glyph->GetEndU(), glyph->GetEndV());
 #endif
@@ -557,18 +400,17 @@ void CTextRenderBuffer::Render(const CColor& color, float time) const {
         CGX::Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
         CGX::Position3f32(x, 0.f, y);
         CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f + cropYHalf);
-#if !RSTL_PRIME1
-        CGX::Position3f32(x, 0.f, y + height);
-        CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
-#endif
-
+#if RSTL_PRIME1
         CGX::Position3f32(x + width, 0.f, y);
         CGX::TexCoord2f32(0.5f + cropXHalf, 0.5f + cropYHalf);
-#if RSTL_PRIME1
         CGX::Position3f32(x, 0.f, y + height);
         CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
+#else
+        CGX::Position3f32(x, 0.f, y + height);
+        CGX::TexCoord2f32(0.5f - cropXHalf, 0.5f - cropYHalf);
+        CGX::Position3f32(x + width, 0.f, y);
+        CGX::TexCoord2f32(0.5f + cropXHalf, 0.5f + cropYHalf);
 #endif
-
         CGX::Position3f32(x + width, 0.f, y + height);
         CGX::TexCoord2f32(0.5f + cropXHalf, 0.5f - cropYHalf);
         CGX::End();
@@ -610,14 +452,8 @@ size_t CTextRenderBuffer::GetCurLen() {
 }
 
 CTextRenderBuffer::Primitive CTextRenderBuffer::GetPrimitive(int index) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CMemoryInStream in(mBytecode.data() + mPrimOffsets[index], mBlobSize - mPrimOffsets[index]);
-#else
   const int offset = mPrimOffsets[index];
   CMemoryInStream in(mBytecode.data() + offset, mBlobSize - offset);
-#endif
-
   switch (static_cast< ECmd >(in.Get< uchar >())) {
   case kC_CharacterRender: {
     short x = in.Get< short >();
@@ -646,39 +482,17 @@ void CTextRenderBuffer::SetPrimitive(const Primitive& prim, int index) {
   switch (prim.mCmd) {
   case kC_CharacterRender:
     out.WriteUint8(kC_CharacterRender);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    out.Put< short >(prim.mX);
-    out.Put< short >(prim.mY);
-    out.Put< short >(prim.mChar);
-    out.Put< uint >(prim.mColor);
-#else
     out.WriteUint16(prim.mX);
     out.WriteUint16(prim.mY);
     out.WriteUint16(prim.mChar);
     out.WriteUint32(prim.mColor);
-#endif
-
     break;
   case kC_ImageRender:
     out.WriteUint8(kC_ImageRender);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    out.Put< short >(prim.mX);
-    out.Put< short >(prim.mY);
-#else
     out.WriteUint16(prim.mX);
     out.WriteUint16(prim.mY);
-#endif
-
     out.WriteInt8(prim.mIndex);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    out.Put< uint >(prim.mColor);
-#else
     out.WriteUint32(prim.mColor);
-#endif
-
     break;
   }
 #if RSTL_VERSION >= RSTL_GM8P_00
@@ -689,7 +503,7 @@ void CTextRenderBuffer::SetPrimitive(const Primitive& prim, int index) {
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 bool CTextRenderBuffer::HasSpaceAvailable(const CVector2i& origin, const CVector2i& extent) {
-  rstl::pair< CVector2i, CVector2i > bounds = AccumulateTextBounds();
+  rstl::pair< CVector2i, CVector2i > bounds = GetTextBounds();
   if (bounds.first.GetX() > bounds.second.GetX()) {
     return true;
   }
@@ -701,13 +515,12 @@ bool CTextRenderBuffer::HasSpaceAvailable(const CVector2i& origin, const CVector
   return size.GetY() <= extent.GetY();
 }
 
-#if RSTL_VERSION >= RSTL_GM8P_00
-void CTextRenderBuffer::RecalculateTextBounds() const {
-#else
-rstl::pair< CVector2i, CVector2i > CTextRenderBuffer::AccumulateTextBounds() {
 #endif
+
+#if RSTL_VERSION >= RSTL_GM8P_00
+void CTextRenderBuffer::AccumulateTextBounds() const {
 #else
-void CTextRenderBuffer::AccumulateTextBounds() {
+rstl::pair< CVector2i, CVector2i > CTextRenderBuffer::GetTextBounds() {
 #endif
 
   CVector2i min(INT_MAX, INT_MAX);
@@ -768,17 +581,7 @@ void CTextRenderBuffer::AccumulateTextBounds() {
 #endif
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
-const rstl::pair< CVector2i, CVector2i >& CTextRenderBuffer::AccumulateTextBounds() {
-  if (mBoundsDirty) {
-    RecalculateTextBounds();
-  }
-  return mBounds;
-}
-#endif
-#else
 const rstl::pair< CVector2i, CVector2i >& CTextRenderBuffer::GetTextBounds() {
   if (mBoundsDirty) {
     AccumulateTextBounds();

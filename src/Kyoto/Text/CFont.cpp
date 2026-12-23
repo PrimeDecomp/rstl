@@ -169,7 +169,7 @@ const int CFont::skLineHeight = 16;
 const float CFont::skAdvance = 15.f;
 const float CFont::skCellSize = 16.f;
 #else
-#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
+#ifdef ENABLE_DEBUG_TOOLS
 #include "Kyoto/Text/SystemFont.inc"
 
 int CFont::sNumInstances = 0;
@@ -227,7 +227,7 @@ CFont::~CFont() {}
 int CFont::CharWidth(char c) const { return mScale * 15.f; }
 
 void CFont::DrawString(const char* str, long x, long y, const CColor& col) const {
-#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
+#ifdef ENABLE_DEBUG_TOOLS
   const bool lightsWereOn = CGraphics::BeginRender2D(*mpTexture);
   for (const uchar* chr = reinterpret_cast< const uchar* >(str); *chr; ++chr) {
     CGraphics::DoRender2D(*mpTexture, x, y, (*chr & 15) * 16, *chr & 0xf0,

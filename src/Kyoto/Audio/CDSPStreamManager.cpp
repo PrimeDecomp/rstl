@@ -123,9 +123,7 @@ CDSPStreamManager& CDSPStreamManager::operator=(const CDSPStreamManager& other) 
   new (this) CDSPStreamManager(other);
   return *this;
 }
-#endif
-
-#if !RSTL_PRIME1
+#else
 CDSPStreamManager sStreams[2];
 rstl::reserved_vector< SDSPStreamVoice, 4 > sVoices;
 IF_TARGET_PC(static CDSPStreamManager* sVoiceOwners[4];)
@@ -162,25 +160,21 @@ void CDSPStreamManager::Initialize() {
 }
 
 void CDSPStreamManager::Shutdown() {
+#if RSTL_PRIME1
 #if defined(TARGET_PC)
-  #if RSTL_PRIME1
-  
   {
     metaforce::AudioLockGuard lock;
     for (auto& stream : g_Streams) stream.mHeaderReadCancelled = true;
   }
   for (auto& stream : g_Streams) stream.WaitForReadCompletion();
-  #else
-  // FIXME: what's the Echoes version?
-  #endif
 #endif
 
-#if RSTL_PRIME1
   CDSPStream::FreeAllStreams();
   for (int i = 0; i < 4; ++i) {
     g_Streams[i] = CDSPStreamManager();
   }
 #else
+  // FIXME: what's the Echoes version of the TARGET_PC wait above?
   for (int i = 0; i < 2; ++i) {
     if (sStreams[i].mState != kSS_Idle) {
       sStreams[i].Deallocate();
@@ -350,9 +344,7 @@ int CDSPStreamManager::FindClaimedStreamIdx(int handle) {
   }
   return -1;
 }
-#endif
-
-#if !RSTL_PRIME1
+#else
 int CDSPStreamManager::ActivateVoices() {
   CInterruptGuard guard;
   for (int* it = mVoices.begin(); it != mVoices.end(); ++it) {
@@ -926,9 +918,7 @@ void CDSPStreamManager::AllocateStream(int idx) {
     }
   }
 }
-#endif
-
-#if !RSTL_PRIME1
+#else
 CDSPStreamManager::EState CDSPStreamManager::GetStreamState(int handle) {
   if (handle < 0 && handle >= 2) {
     return kS_Oneshot;

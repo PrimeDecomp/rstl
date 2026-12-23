@@ -104,7 +104,8 @@ private:
     rstl::pair< CVector2i, CVector2i > mBounds;
     rstl::list< CTextRenderBuffer > mPages;
   };
-
+#else
+  typedef const CGuiTextSupport STextBufferState;
 #endif
   bool _GetIsTextSupportFinishedLoading() const;
 
@@ -144,6 +145,14 @@ private:
 #endif
   int mPageCounter;
   bool mMultipage;
+
+  STextBufferState& GetTextBufferState() const {
+#if RSTL_GUI_TEXT_BUFFER_STATE
+    return *mTextBufferState.get();
+#else
+    return *this;
+#endif
+  }
 };
 
 CHECK_SIZEOF(CGuiTextProperties, 0x10)

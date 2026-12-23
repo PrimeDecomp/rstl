@@ -20,9 +20,7 @@ class CTextExecuteBuffer;
 
 class CRasterFont;
 
-#if RSTL_TEXT_PARSER_OPTIONAL_ASSETS
 CAssetId ParseWideHexAssetIdentifier(const wchar_t* str); // Guessed name
-#endif
 
 class CTextParser {
 public:
