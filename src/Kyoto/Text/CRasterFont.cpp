@@ -155,12 +155,7 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
         short first = in.Get< short >();
         short second = in.Get< short >();
         int howMuch = in.ReadInt32();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        mKerning.push_back(CKernPair(first, second, howMuch));
-#else
         mKerning.push_back_unsafe(CKernPair(first, second, howMuch));
-#endif
       }
 
       mInitialized = true;

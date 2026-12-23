@@ -31,11 +31,7 @@ COBBTreeGroup::COBBTreeGroup(CInputStream& in) : mAabox(CAABox::MakeMaxInvertedB
   int obbCount = in.ReadInt32();
   mTrees.reserve(obbCount);
   for (uint i = 0; i < obbCount; ++i) {
-    #if RSTL_PRIME1
-    mTrees.push_back(rs_new COBBTree(in));
-#else
     mTrees.push_back_unsafe(rs_new COBBTree(in));
-#endif
   }
 
   mAabbs.reserve(mTrees.size());
@@ -63,11 +59,7 @@ COBBTreeGroup::COBBTreeGroup(rstl::auto_ptr< COBBTree >& tree)
        ++it) {
     CCollidableOBBTree tree(it->get(), CMaterialList());
     CAABox box = tree.CalculateLocalAABox();
-#if RSTL_PRIME1
-    mAabbs.push_back(box);
-#else
     mAabbs.push_back_unsafe(box);
-#endif
     mAabox.AccumulateBounds(box.GetMinPoint());
     mAabox.AccumulateBounds(box.GetMaxPoint());
   }
@@ -77,13 +69,8 @@ COBBTreeGroup::COBBTreeGroup(rstl::auto_ptr< COBBTree >& tree)
 COBBTreeGroup::COBBTreeGroup(const CVector3f& extent, const CVector3f& center)
 : mAabox(CAABox::MakeMaxInvertedBox()) {
   mTrees.reserve(1);
-#if RSTL_PRIME1
-  mTrees.push_back(
-      rstl::auto_ptr< COBBTree >(COBBTree::BuildOrientedBoundingBoxTree(extent, center)));
-#else
   mTrees.push_back_unsafe(
       rstl::auto_ptr< COBBTree >(COBBTree::BuildOrientedBoundingBoxTree(extent, center)));
-#endif
   mAabbs.reserve(1);
   for (rstl::vector< rstl::auto_ptr< COBBTree > >::iterator it = mTrees.begin(); it != mTrees.end();
        ++it) {

@@ -68,13 +68,8 @@ CRSFAudio::CRSFAudio(const rstl::string& audioFile, const int loopStart, const i
     }
 
     rstl::auto_ptr< uchar > buf(static_cast< uchar* >(rs_aligned_new_line(bufferSize, 89)));
-#if RSTL_PRIME1
-    mBuffers.push_back(buf);
-    mDvdRequests.push_back(dvdFile.SyncRead(buf.get(), bufferSize));
-#else
     mBuffers.push_back_unsafe(buf);
     mDvdRequests.push_back_unsafe(dvdFile.SyncRead(buf.get(), bufferSize));
-#endif
   }
 }
 

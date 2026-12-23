@@ -321,7 +321,9 @@ public:
     --mCount;
   }
 
-#if !RSTL_VECTOR_VERIFIED_PUSH_BACK && !RSTL_VECTOR_GROWING_PUSH_BACK
+#if !RSTL_VECTOR_PUSH_BACK_UNSAFE
+  void push_back_unsafe(typename type_traits< T >::vector_push_type in) { push_back(in); }
+#elif !RSTL_VECTOR_VERIFIED_PUSH_BACK && !RSTL_VECTOR_GROWING_PUSH_BACK
   void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
     RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
   }

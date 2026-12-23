@@ -1170,12 +1170,7 @@ void CElementGen::CreateNewParticles(int count
     mAdvValues.reserve(rstl::min_val(mMAXP, (genCount + mAdvValues.capacity()) * 2));
 #endif
     while (mAdvValues.size() < mAdvValues.capacity()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      mAdvValues.push_back(CAdvancedValues());
-#else
       mAdvValues.push_back_unsafe(CAdvancedValues());
-#endif
     }
   }
 // TODO: verify that this Prime/Echoes difference is real
@@ -1752,12 +1747,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
     swoosh->SetParticleEmission(emission);
 #endif
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    mActivePartChildren.push_back(swoosh);
-#else
       mActivePartChildren.push_back_unsafe(swoosh);
-#endif
   }
 
   // SELC - electric child particle system
@@ -1783,12 +1773,7 @@ void CElementGen::UpdateChildParticleSystems(double dt) {
 #endif
 
     mActivePartChildren.reserve(mActivePartChildren.size() + 1);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    mActivePartChildren.push_back(electric);
-#else
       mActivePartChildren.push_back_unsafe(electric);
-#endif
   }
 
   // Update all child particle systems
