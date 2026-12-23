@@ -30,26 +30,22 @@ public:
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
-#endif
-
-  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, TPOIFilter filter) const override;
-
-  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                              uint iterator, TPOIFilter filter) const override;
   uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
-#endif
-  bool VGetBoolPOIState(TPOIName name) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#else
+  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
   s32 VGetInt32POIState(TPOIName name) const override;
 #endif
+  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
+                           uint iterator, TPOIFilter filter) const override;
+
+  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
+  bool VGetBoolPOIState(TPOIName name) const override;
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   rstl::ownership_transfer< IAnimReader > VClone() const override;

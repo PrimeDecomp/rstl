@@ -1,12 +1,15 @@
 #ifndef _CASSETSOUNDPOINODE
 #define _CASSETSOUNDPOINODE
 
+#include "rstl/RstlVersions.h"
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
 #include "Kyoto/Animation/CPOINode.hpp"
 #include "Kyoto/Audio/CSoundEvaluator.hpp"
-#include "Kyoto/CAssetId.hpp"
+#include "Kyoto/SObjectTag.hpp"
 
 #include "rstl/rc_ptr.hpp"
 
@@ -44,5 +47,6 @@ private:
   rstl::rc_ptr< CSoundEvaluator > mEvaluatorB; // Guessed name
 };
 CHECK_SIZEOF(CAssetSoundPOINode, 0x58)
+#endif
 
 #endif // _CASSETSOUNDPOINODE

@@ -19,12 +19,7 @@ public:
 private:
   CAnimSysContext mContext;
   rstl::vector< rstl::ncrc_ptr< CAnimTreeNode > > mNodes;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  rstl::vector< bool > x20_;
-#else
-  rstl::vector< bool > x28_;
-#endif
+  rstl::vector< bool > mLooping; // Guessed name
 };
 CHECK_SIZEOF(CSequenceHelper, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x3c : RSTL_PRIME1 ? 0x30 : 0x38)
 

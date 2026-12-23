@@ -3,10 +3,7 @@
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
 #include "Kyoto/Animation/CAnimMathUtils.hpp"
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
-#endif
 
 #include "Kyoto/Animation/CSegIdList.hpp"
 #include "Kyoto/Animation/CSegStatementSet.hpp"
@@ -31,14 +28,10 @@ CAnimTreeTweenBase::CAnimTreeTweenBase(bool characterSpaceBlend,
 , mFlags(flags)
 , mCharacterSpaceBlend(characterSpaceBlend)
 , mCullSelector(0) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CCharAnimMemoryMetrics::AddToTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
-#endif
+  AddNodeSize(8);
 }
 
 CAnimTreeTweenBase::~CAnimTreeTweenBase() {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(8, CCharAnimMemoryMetrics::kASS_Two);
 #endif
@@ -50,11 +43,7 @@ bool CAnimTreeTweenBase::VHasOffset(const CSegId& seg) const {
 
 CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
   float blend_weight = GetBlendingWeight();
-  if (blend_weight >= 1.0
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      || !(GetBlendRoot() & kBlendRoot_Offset)
-#endif
-  ) {
+  if (blend_weight >= 1.0 || !BlendsChannel(kBlendRoot_Offset)) {
     return mB->VGetOffset(seg);
   } else {
     CVector3f start_offset = mA->VGetOffset(seg);
@@ -65,11 +54,7 @@ CVector3f CAnimTreeTweenBase::VGetOffset(const CSegId& seg) const {
 
 CQuaternion CAnimTreeTweenBase::VGetRotation(const CSegId& seg) const {
   float blend_weight = GetBlendingWeight();
-  if (blend_weight >= 1.0
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      || !(GetBlendRoot() & kBlendRoot_Rotation)
-#endif
-  ) {
+  if (blend_weight >= 1.0 || !BlendsChannel(kBlendRoot_Rotation)) {
     return mB->VGetRotation(seg);
   } else {
     CQuaternion start_offset = mA->VGetRotation(seg);
@@ -78,7 +63,6 @@ CQuaternion CAnimTreeTweenBase::VGetRotation(const CSegId& seg) const {
   }
 }
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 void CAnimTreeTweenBase::VGetSegStatementSet(const CSegIdList& list,
                                              CSegStatementSet& setOut) const
@@ -102,42 +86,36 @@ void CAnimTreeTweenBase::BlendSegStatementSet(const CSegIdList& list, CSegStatem
   static int sStack = 0;
   ++sStack;
   if (weight >= 1.0) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     mB->GetSegStatementSet(list, setOut);
 #else
-    GetSegStatementSet(mB, list, setOut, time);
+    ::GetSegStatementSet(mB, list, setOut, time);
 #endif
   } else if (sStack > 3) {
     const rstl::ncrc_ptr< CAnimTreeNode >& child = weight > 0.5f ? mB : mA;
     rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
     if (!best)
       best = child;
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     best->GetSegStatementSet(list, setOut);
 #else
-    GetSegStatementSet(best, list, setOut, time);
+    ::GetSegStatementSet(best, list, setOut, time);
 #endif
   } else {
+#if RSTL_PRIME1
     CStackSegStatementSet setA;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     mA->GetSegStatementSet(list, setA);
-#else
-    GetSegStatementSet(mA, list, setA, time);
-#endif
     CStackSegStatementSet setB;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     mB->GetSegStatementSet(list, setB);
 #else
-    GetSegStatementSet(mB, list, setB, time);
+    CStackSegStatementSet setA;
+    ::GetSegStatementSet(mA, list, setA, time);
+    CStackSegStatementSet setB;
+    ::GetSegStatementSet(mB, list, setB, time);
 #endif
     int count = list.size();
     for (int i = 0; i < count; ++i) {
       const CSegId& id = list[i];
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
       const CQuaternion& rotationA = setA.GetData(id).Orientation();
       if (weight < CAnimMathUtils::kInterpolationThreshold) {
@@ -169,17 +147,17 @@ void CAnimTreeTweenBase::BlendSegStatementSet(const CSegIdList& list, CSegStatem
   --sStack;
 }
 
-#if !RSTL_PRIME1
+#if RSTL_PRIME1
+void CAnimTreeTweenBase::VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
+                                             const CCharAnimTime& time) const
+#else
 void CAnimTreeTweenBase::VGetSegStatementSet(const CSegIdList& list,
                                              CSegStatementSet& setOut) const {
   BlendSegStatementSet(list, setOut, rstl::optional_object_null());
 }
-#endif
 
 void CAnimTreeTweenBase::VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
-                                             const CCharAnimTime& time) const
-#if !RSTL_PRIME1
-{
+                                             const CCharAnimTime& time) const {
   BlendSegStatementSet(list, setOut, time);
 }
 
@@ -202,7 +180,6 @@ void CAnimTreeTweenBase::BlendSegData(const CCharLayoutInfo& layout, CJointData_
   static int sStack = 0;
   ++sStack;
   if (weight >= 1.0) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     mB->GetSegStatementSet(list, setOut, time);
 #else
@@ -213,14 +190,12 @@ void CAnimTreeTweenBase::BlendSegData(const CCharLayoutInfo& layout, CJointData_
     rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
     if (!best)
       best = child;
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     best->GetSegStatementSet(list, setOut, time);
 #else
     GetSegData(best, layout, data, time);
 #endif
   } else {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     CStackSegStatementSet setA;
     mA->GetSegStatementSet(list, setA, time);

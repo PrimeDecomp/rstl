@@ -3,9 +3,6 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Animation/CAllFormatsAnimSource.hpp"
-#endif
 #include "Kyoto/Animation/CAnimSource.hpp"
 
 #include "Kyoto/Animation/CAnimSourceReaderBase.hpp"
@@ -16,9 +13,6 @@ public:
   explicit CAnimSourceInfo(const TSubAnimTypeToken< CAnimSource >& source) : mSource(source) {}
 
   // IAnimSourceInfo
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  ~CAnimSourceInfo() override {}
-#endif
 
 #if RSTL_PRIME1
   bool HasPOIData() const override { return mSource->HasPOIData(); }
@@ -39,9 +33,9 @@ public:
 
 #if !RSTL_PRIME1
   bool HasScaleData() const override { return mSource->HasScaleData(); }
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   ~CAnimSourceInfo() override {}
-#endif
 #endif
 
 private:
@@ -104,35 +98,19 @@ private:
                           poiData, time, passedBoolCount, passedParticleCount, passedSoundCount,
                           passedAssetSoundCount, passedAssetCount, boolStates, particleStates)
 #else
-  CAnimSourceReader(const TSubAnimTypeToken< CAnimSource >& source
-#if !RSTL_PRIME1
-                    ,
-                    const CAnimPOIData* poiData
-#endif
-                    ,
-                    const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo,
-                    int passedBoolCount, int passedIntCount, int passedParticleCount,
-                    int passedSoundCount,
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                    const rstl::vector< rstl::pair< rstl::string, bool > >& boolStates,
-                    const rstl::vector< rstl::pair< rstl::string, int > >& intStates,
-                    const rstl::vector< rstl::pair< rstl::string, CParticleData::EParentedMode > >&
-                        particleStates)
-#else
-                    const rstl::vector< rstl::pair< uint, bool > >& boolStates,
-                    const rstl::vector< rstl::pair< uint, int > >& intStates,
-                    const rstl::vector< rstl::pair< uint, CParticleData::EParentedMode > >&
-                        particleStates)
-#endif
-  : CAnimSourceReaderBase(rs_new CAnimSourceInfo(source)
-#if !RSTL_PRIME1
-                              ,
-                          poiData
-#endif
-                          ,
-                          time, passedBoolCount, passedIntCount, passedParticleCount,
-                          passedSoundCount, boolStates, intStates, particleStates)
+  CAnimSourceReader(
+      const TSubAnimTypeToken< CAnimSource >& source,
+      IF_NOT_RSTL_PRIME1(const CAnimPOIData* poiData, ) const CCharAnimTime& time,
+      const CSteadyStateAnimInfo& steadyStateInfo, int passedBoolCount, int passedIntCount,
+      int passedParticleCount, int passedSoundCount,
+      const rstl::vector< rstl::pair< TStoredPOIName, bool > >& boolStates,
+      const rstl::vector< rstl::pair< TStoredPOIName, int > >& intStates,
+      const rstl::vector< rstl::pair< TStoredPOIName, CParticleData::EParentedMode > >&
+          particleStates)
+  : CAnimSourceReaderBase(rs_new_line_in("CAnimSourceReader.H", 85) CAnimSourceInfo(source),
+                          IF_NOT_RSTL_PRIME1(poiData, ) time, passedBoolCount, passedIntCount,
+                          passedParticleCount, passedSoundCount, boolStates, intStates,
+                          particleStates)
 #endif
   , mSource(source)
   , mSteadyStateInfo(steadyStateInfo) {

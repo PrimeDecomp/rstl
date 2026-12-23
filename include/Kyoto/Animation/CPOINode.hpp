@@ -6,11 +6,10 @@
 #include "rstl/types.h"
 
 #include "Kyoto/Animation/CCharAnimTime.hpp"
+#include "Kyoto/Animation/CPOIFilter.hpp"
+#include "Kyoto/Animation/CSegId.hpp"
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Animation/CSegId.hpp"
-#endif
 
 class CInputStream;
 
@@ -26,42 +25,28 @@ enum EPOIType {
   kPT_StopLoopedSound = 9 // Guessed name
 };
 
-// Echoes replaces Prime's node name string with a CRC32 hash of it.
 class CPOINode {
 public:
-#if !RSTL_PRIME1
   // Guessed names. Sound nodes above skExtendedVersion carry segment and pitch fields;
   // skInvalidNameHash marks unused POI state slots.
   static const uint skInvalidNameHash;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  static const int skDefaultUnk2C;
-#else
   static const ushort skExtendedVersion;
-#endif
-#endif
-  CPOINode(
-#if RSTL_PRIME1
-      const rstl::string& name, EPOIType type,
-#else
-      const uint nameHash, const EPOIType type,
-#endif
-      const CCharAnimTime& time, const int index, const bool unique, const float weight,
-      const int charIdx, const int flags
+  static const int skDefaultUnk2C;
+  CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime& time, const int index,
+           const bool unique, const float weight, const int charIdx, const int flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      ,
-      const int unk2C = skDefaultUnk2C, const CSegId& segId = CSegId()
+           ,
+           const int unk2C = skDefaultUnk2C, const CSegId& segId = CSegId()
 #endif
   );
   CPOINode(CInputStream& in);
   virtual ~CPOINode() {}
 
-// TODO: verify that this Prime/Echoes difference is real
+  TPOINameParam GetStoredName() const { return mName; } // Guessed name
 #if RSTL_PRIME1
   const rstl::string& GetString() const { return mName; }
-  const rstl::string& GetStoredName() const { return mName; } // Guessed name
 #else
-  uint GetNameHash() const { return mNameHash; }
-  uint GetStoredName() const { return mNameHash; } // Guessed name
+  uint GetNameHash() const { return mName; }
 #endif
 
   const EPOIType GetPoiType() const { return static_cast< EPOIType >(mType); }
@@ -81,19 +66,11 @@ public:
   bool operator<(const CPOINode& other) const;
 
   static int compare(const void* a, const void* b);
-#if !RSTL_PRIME1
   static uint GetHashForString(const char* str);
-#endif
 
 protected:
-// TODO: verify that this Prime/Echoes difference is real
   ushort mVersion;
-#if RSTL_PRIME1
-  rstl::string mName;
-#else
-  uint mNameHash;
-#endif
-
+  TStoredPOIName mName;
   ushort mType;
   CCharAnimTime mTime;
   int mIndex;

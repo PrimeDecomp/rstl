@@ -38,8 +38,6 @@ public:
 private:
   bool mVal;
 };
-#if !RSTL_PRIME1
 CHECK_CHILD_SIZEOF(CBoolPOINode, CPOINode, 0x4)
-#endif
 
 #endif // _CBOOLPOINODE

@@ -35,7 +35,7 @@ CAnimTreeLoopIn::CAnimTreeLoopIn(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                  const rstl::ncrc_ptr< CAnimTreeNode >& c,
                                  const CAnimSysContext& animCtx, const rstl::string& name)
 : CAnimTreeSingleChild(CTreeUtils::GetTransitionTree(a, c, animCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                                      ,
                                                      false
 #endif
@@ -74,7 +74,7 @@ SAdvancementResults CAnimTreeLoopIn::VAdvanceView(const CCharAnimTime& dt) {
       !mDidLoopIn) {
     rstl::ncrc_ptr< CAnimTreeNode > newChild =
         CTreeUtils::GetTransitionTree(origChild, mNextAnim, mAnimCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_TRANSITION_PHASE_CONVERSION
                                       ,
                                       false
 #endif
@@ -156,18 +156,11 @@ rstl::optional_object< rstl::ownership_transfer< IAnimReader > > CAnimTreeLoopIn
     rstl::optional_object< rstl::ownership_transfer< IAnimReader > > simp = child->Simplified();
     if (simp)
       ReplaceChild(Cast(*simp));
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  } else if (mDidLoopIn && mChild->GetTimeRemaining().EqualsZero()) {
-    return mChild->Clone();
-  }
-#else
   } else if (mDidLoopIn) {
     if (mChild->GetTimeRemaining().EqualsZero()) {
       return mChild->Clone();
     }
   }
-#endif
   return rstl::optional_object_null();
 }
 

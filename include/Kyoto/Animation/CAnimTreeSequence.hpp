@@ -6,9 +6,7 @@
 #include "Kyoto/Animation/CAnimSysContext.hpp"
 #include "Kyoto/Animation/CAnimTreeSingleChild.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CSequenceHelper.hpp"
-#endif
 #include "Kyoto/Animation/CSequenceFundamentals.hpp"
 
 #include "rstl/rc_ptr.hpp"

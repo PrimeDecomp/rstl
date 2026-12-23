@@ -10,11 +10,8 @@ public:
   CAnimTreeSingleChild(const rstl::ncrc_ptr< CAnimTreeNode >& child, const rstl::string& name)
   : CAnimTreeNode(name), mChild(child) {}
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
   // IAnimReader
   ~CAnimTreeSingleChild() override {}
-#endif
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
   CCharAnimTime VGetTimeRemaining() const override;
@@ -23,42 +20,37 @@ public:
   CQuaternion VGetRotation(const CSegId& seg) const override;
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
-#endif
-
-  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
-                           uint iterator, TPOIFilter filter) const override;
-
-  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
-                        uint iterator, TPOIFilter filter) const override;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                              uint iterator, TPOIFilter filter) const override;
   uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
-#endif
-  bool VGetBoolPOIState(TPOIName name) const override;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
+  const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
+  uint VGetNumDirectChildren() const override;
+  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
+#else
+  uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
   s32 VGetInt32POIState(TPOIName name) const override;
 #endif
+  uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
+                           uint iterator, TPOIFilter filter) const override;
+
+  uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
+                        uint iterator, TPOIFilter filter) const override;
+  bool VGetBoolPOIState(TPOIName name) const override;
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut) const override;
   void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
                            const CCharAnimTime& time) const override;
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
   void VGetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& data,
                             const CCharAnimTime& time) const override;
   void VGetJointData_Linear(const CCharLayoutInfo& layout,
                             CJointData_LinearStorage& data) const override;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const override;
-  const CVisibilityAnimationDataReader*
-  VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
-#endif
 #endif
   void VSetPhase(float phase) override;
   SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
@@ -67,16 +59,10 @@ public:
   // CAnimTreeNode
   uint Depth() const override { return mChild->Depth() + 1; }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  uint VGetNumDirectChildren() const override;
-#endif
   uint VGetNumChildren() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
-#endif
 
   void ReplaceChild(const rstl::ncrc_ptr< CAnimTreeNode >& child) { mChild = child; }
 

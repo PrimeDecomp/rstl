@@ -22,11 +22,8 @@ public:
                       const CCharAnimTime& timeInTrans, const bool runA,
                       RSTL_KYOTO_SCALAR_PARAM_CONST bool loopA, RSTL_PRIME1_CONST int flags,
                       const rstl::string& name, RSTL_PRIME1_CONST bool initialized);
-#if !RSTL_PRIME1
 
   // IAnimReader
-#endif
-
   ~CAnimTreeTransition() override;
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
@@ -43,13 +40,11 @@ public:
                              uint iterator, TPOIFilter filter) const override;
   uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
-#endif
-  rstl::ownership_transfer< IAnimReader > VClone() const override;
-  rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
                                              const CCharAnimTime& startOffset) const override;
 #endif
+  rstl::ownership_transfer< IAnimReader > VClone() const override;
+  rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode
   rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   // CAnimTreeTweenBase

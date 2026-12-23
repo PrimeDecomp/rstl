@@ -13,11 +13,6 @@
 #include "Kyoto/Math/CMatrix3f.hpp"
 #include "Kyoto/Math/CTransform4f.hpp"
 
-#if RSTL_PRIME1
-// Unused, but declaring it is required for Prime's object to match.
-template < class T >
-static inline T& GetOutputNode(T* list, uint idx) { return list[idx]; }
-#endif
 
 template < class T >
 uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iterator,
@@ -85,12 +80,7 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
     rstl::ncrc_ptr< CAnimTreeNode > newChild = CTreeUtils::GetTransitionTree(
         curChild,
         mSequence[mCurIdx]->GetAnimationTree(mAnimCtx, CMetaAnimTreeBuildOrders::NoSpecialOrders()),
-        mAnimCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-        ,
-        true
-#endif
-    );
+        mAnimCtx);
     mChild = newChild;
     curChild = mChild;
   }
@@ -105,12 +95,7 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
             curChild,
             mSequence[mCurIdx]->GetAnimationTree(mAnimCtx,
                                                  CMetaAnimTreeBuildOrders::NoSpecialOrders()),
-            mAnimCtx
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-            ,
-            true
-#endif
-        );
+            mAnimCtx);
         mChild = newChild;
       }
     }
@@ -129,14 +114,13 @@ SAdvancementResults CAnimTreeSequence::VAdvanceView(const CCharAnimTime& dt) {
       remTime = res.mRemTime;
       totalDelta += prevRemTime - remTime;
       const CAdvancementDeltas& deltas = res.mDeltas;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-
-      posDelta += deltas.mPosDelta;
-#endif
-      rotDelta *= deltas.mRotDelta;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      rotDelta *= deltas.mRotDelta;
       const CMatrix3f rotation = deltas.mRotDelta.BuildTransform();
       posDelta += rotation * deltas.mPosDelta;
+#else
+      posDelta += deltas.mPosDelta;
+      rotDelta *= deltas.mRotDelta;
 #endif
     }
   }
@@ -159,11 +143,7 @@ CCharAnimTime CAnimTreeSequence::VGetTimeRemaining() const {
   return remaining;
 #else
   if (mCurIdx == mSequence.size() - 1) {
-#if RSTL_PRIME1
-    return mChild->VGetTimeRemaining();
-#else
     return mChild->GetTimeRemaining();
-#endif
   }
   CCharAnimTime dur = mFundamentals.GetSteadyStateAnimInfo().GetDuration();
   return dur - mCurTime;

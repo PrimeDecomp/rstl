@@ -1,25 +1,12 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CAnimSourceReader.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Math/CloseEnough.hpp"
-#endif
 
 CAnimSourceReader::CAnimSourceReader(const TSubAnimTypeToken< CAnimSource >& source,
                                      const CCharAnimTime& time
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                     ,
-                                     const CAnimPOIData* poiData
-#endif
-                                     )
-: CAnimSourceReaderBase(rs_new_line(31) CAnimSourceInfo(source)
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                            ,
-                        poiData
-#endif
-                        )
+                                         IF_NOT_RSTL_PRIME1(, const CAnimPOIData* poiData))
+: CAnimSourceReaderBase(rs_new_line(31) CAnimSourceInfo(source) IF_NOT_RSTL_PRIME1(, poiData))
 , mSource(source)
 , mSteadyStateInfo(mSource->GetSteadyStateAnimInfo(time)) {
   PostConstruct(time);
@@ -31,32 +18,13 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
   const CCharAnimTime& duration = mSource->GetAnimationDuration();
   if (previousTime == duration) {
     mCurTime = CCharAnimTime::ZeroFlat();
-    mPassedBoolCount = 0;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-    mPassedIntCount = 0;
-#endif
-    mPassedParticleCount = 0;
-    mPassedSoundCount = 0;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-    mPassedAssetSoundCount = 0;
-    mPassedAssetCount = 0;
-#endif
+    ResetPassedPOICounts();
 
     return SAdvancementResults(dt, CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
   }
   if (dt.EqualsZero()) {
     return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
 
   }
@@ -72,19 +40,11 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
     mCurTime = duration;
   }
 #endif
-#if RSTL_PRIME1
-  if (mSource->HasPOIData())
-#endif
-  {
+  if (HasPOIData(*mSource)) {
     UpdatePOIStates();
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const CSegId root = CSegId::Root();
-#else
-  const CSegId root = CSegId(0);
-#endif
   const CQuaternion oldRotation = mSource->GetRotation(root, previousTime);
   const CQuaternion newRotation = mSource->GetRotation(root, mCurTime);
   const CQuaternion inverseOldRotation = oldRotation.BuildInverted();
@@ -161,33 +121,15 @@ void CAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
 #endif
 
 rstl::ownership_transfer< IAnimReader > CAnimSourceReader::VClone() const {
-  return rstl::ownership_transfer< IAnimReader >(
-      rs_new_line(212) CAnimSourceReader(mSource
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                         ,
-                                         mPOIData
-#endif
-                                         ,
-                                         mCurTime, mSteadyStateInfo, mPassedBoolCount
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                         ,
-                                         mPassedIntCount
-#endif
-                                         ,
-                                         mPassedParticleCount, mPassedSoundCount
+  return rstl::ownership_transfer< IAnimReader >(rs_new_line(212) CAnimSourceReader(
+      mSource, IF_NOT_RSTL_PRIME1(mPOIData, ) mCurTime, mSteadyStateInfo, mPassedBoolCount,
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                         ,
-                                         mPassedAssetSoundCount, mPassedAssetCount
+      mPassedParticleCount, mPassedSoundCount, mPassedAssetSoundCount, mPassedAssetCount,
+      mBoolStates,
+#else
+      mPassedIntCount, mPassedParticleCount, mPassedSoundCount, mBoolStates, mInt32States,
 #endif
-                                         ,
-                                         mBoolStates
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                         ,
-                                         mInt32States
-#endif
-                                         ,
-                                         mParticleStates));
+      mParticleStates));
 }
 
 SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
@@ -197,21 +139,11 @@ SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
   if (previousTime.EqualsZero()) {
     mCurTime = duration;
     return SAdvancementResults(dt, CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
 
   }
   if (dt.EqualsZero()) {
     return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
 
   }
@@ -223,12 +155,7 @@ SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
     mCurTime = CCharAnimTime();
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const CSegId root = CSegId::Root();
-#else
-  const CSegId root = CSegId(0);
-#endif
   const CQuaternion oldRotation = mSource->GetRotation(root, previousTime);
   const CQuaternion newRotation = mSource->GetRotation(root, mCurTime);
   const CQuaternion inverseOldRotation = oldRotation.BuildInverted();
@@ -247,30 +174,13 @@ SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
 }
 
 void CAnimSourceReader::VSetPhase(float phase) {
-#if RSTL_PRIME1
-  mCurTime = CCharAnimTime(
-      phase * mSource->GetSteadyStateAnimInfo(mCurTime).GetDuration().GetSeconds());
-  if (mSource->HasPOIData())
-#elif RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CSteadyStateAnimInfo& steadyStateInfo = mSource->GetSteadyStateAnimInfo(mCurTime);
-  mCurTime = CCharAnimTime(phase * steadyStateInfo.GetDuration().GetSeconds());
-#else
-  const CCharAnimTime duration = mSource->GetSteadyStateAnimInfo(mCurTime).GetDuration();
+  const CCharAnimTime duration = steadyStateInfo.GetDuration();
   mCurTime = CCharAnimTime(phase * duration.GetSeconds());
-#endif
-  {
+  if (HasPOIData(*mSource)) {
     UpdatePOIStates();
     if (!mCurTime.GreaterThanZero()) {
-      mPassedBoolCount = 0;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-      mPassedIntCount = 0;
-#endif
-      mPassedParticleCount = 0;
-      mPassedSoundCount = 0;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      mPassedAssetSoundCount = 0;
-      mPassedAssetCount = 0;
-#endif
+      ResetPassedPOICounts();
     }
   }
 }
@@ -285,21 +195,11 @@ CAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& dt,
   const CCharAnimTime& duration = mSource->GetAnimationDuration();
   if (previousTime >= duration) {
     return SAdvancementResults(dt, CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
 
   }
   if (dt.EqualsZero()) {
     return SAdvancementResults(CCharAnimTime::ZeroFlat(), CAdvancementDeltas(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-            CVector3f::Zero()
-            , CQuaternion::NoRotation()
-#endif
             ));
 
   }
@@ -311,12 +211,7 @@ CAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& dt,
     currentTime = duration;
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const CSegId root = CSegId::Root();
-#else
-  const CSegId root = CSegId(0);
-#endif
   CVector3f offset(0.f, 0.f, 0.f);
   const CQuaternion oldRotation = mSource->GetRotation(root, previousTime);
   const CQuaternion newRotation = mSource->GetRotation(root, currentTime);

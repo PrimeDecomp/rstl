@@ -2,12 +2,7 @@
 #include "Kyoto/Animation/CAnimTreeAnimReaderContainer.hpp"
 
 SAdvancementResults CAnimTreeAnimReaderContainer::VAdvanceView(const CCharAnimTime& time) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->AdvanceView(time);
-#else
   return mReader->VAdvanceView(time);
-#endif
 }
 
 CCharAnimTime CAnimTreeAnimReaderContainer::VGetTimeRemaining() const {
@@ -19,30 +14,15 @@ CSteadyStateAnimInfo CAnimTreeAnimReaderContainer::VGetSteadyStateAnimInfo() con
 }
 
 bool CAnimTreeAnimReaderContainer::VHasOffset(const CSegId& seg) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->HasOffset(seg);
-#else
   return mReader->VHasOffset(seg);
-#endif
 }
 
 CVector3f CAnimTreeAnimReaderContainer::VGetOffset(const CSegId& seg) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetOffset(seg);
-#else
   return mReader->VGetOffset(seg);
-#endif
 }
 
 CQuaternion CAnimTreeAnimReaderContainer::VGetRotation(const CSegId& seg) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetRotation(seg);
-#else
   return mReader->VGetRotation(seg);
-#endif
 }
 
 uint CAnimTreeAnimReaderContainer::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
@@ -86,54 +66,29 @@ uint CAnimTreeAnimReaderContainer::VGetAssetPOIList(const CCharAnimTime& time,
 #endif
 
 bool CAnimTreeAnimReaderContainer::VGetBoolPOIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetBoolPOIState(name);
-#else
   return mReader->VGetBoolPOIState(name);
-#endif
 }
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeAnimReaderContainer::VGetInt32POIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetInt32POIState(name);
-#else
   return mReader->VGetInt32POIState(name);
-#endif
 }
 #endif
 
 CParticleData::EParentedMode
 CAnimTreeAnimReaderContainer::VGetParticlePOIState(TPOIName name) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetParticlePOIState(name);
-#else
   return mReader->VGetParticlePOIState(name);
-#endif
 }
 
 void CAnimTreeAnimReaderContainer::VGetSegStatementSet(const CSegIdList& list,
                                                        CSegStatementSet& setOut) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mReader->GetSegStatementSet(list, setOut);
-#else
   mReader->VGetSegStatementSet(list, setOut);
-#endif
 }
 
 void CAnimTreeAnimReaderContainer::VGetSegStatementSet(const CSegIdList& list,
                                                        CSegStatementSet& setOut,
                                                        const CCharAnimTime& time) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mReader->GetSegStatementSet(list, setOut, time);
-#else
   mReader->VGetSegStatementSet(list, setOut, time);
-#endif
 }
 
 #if !RSTL_PRIME1
@@ -174,16 +129,10 @@ CAnimTreeEffectiveContribution
 CAnimTreeAnimReaderContainer::VGetContributionOfHighestInfluence() const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   return CAnimTreeEffectiveContribution(1.f, mPrimitive, mReader->GetSteadyStateAnimInfo(),
-                                        mReader->VGetTimeRemaining());
+                                        mReader->GetTimeRemaining());
 #else
-  return CAnimTreeEffectiveContribution(1.f, mName
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                                        , mReader->GetSteadyStateAnimInfo()
-#else
-                                        , mReader->VGetSteadyStateAnimInfo()
-#endif
-                                        , mReader->GetTimeRemaining(), mAnimDbIdx);
+  return CAnimTreeEffectiveContribution(1.f, mName, mReader->GetSteadyStateAnimInfo(),
+                                        mReader->GetTimeRemaining(), mAnimDbIdx);
 #endif
 }
 
@@ -193,23 +142,13 @@ CAnimTreeAnimReaderContainer::VSimplified() {
 }
 
 void CAnimTreeAnimReaderContainer::VSetPhase(float phase) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  mReader->SetPhase(phase);
-#else
   mReader->VSetPhase(phase);
-#endif
 }
 
 SAdvancementResults
 CAnimTreeAnimReaderContainer::VGetAdvancementResults(const CCharAnimTime& time,
                                                      const CCharAnimTime& startOffset) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mReader->GetAdvancementResults(time, startOffset);
-#else
   return mReader->VGetAdvancementResults(time, startOffset);
-#endif
 }
 
 rstl::rc_ptr< CAnimTreeNode > CAnimTreeAnimReaderContainer::VGetBestUnblendedChild() const {

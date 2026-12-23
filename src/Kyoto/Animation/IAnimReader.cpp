@@ -15,66 +15,39 @@ SAdvancementResults IAnimReader::VGetAdvancementResults(const CCharAnimTime& tim
   return SAdvancementResults::RemainderOnly(time);
 }
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-;
-#endif
-#endif
 
 uint IAnimReader::GetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                                  uint iterator, TPOIFilter filter) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   if (time.GreaterThanZero()) {
     return VGetBoolPOIList(time, listOut, capacity, iterator, filter);
   }
   return 0;
-#else
-  return time.GreaterThanZero() ? VGetBoolPOIList(time, listOut, capacity, iterator, filter) : 0;
-#endif
 }
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint IAnimReader::GetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
                                   uint iterator, TPOIFilter filter) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   if (time.GreaterThanZero()) {
     return VGetInt32POIList(time, listOut, capacity, iterator, filter);
   }
   return 0;
-#else
-  return time.GreaterThanZero() ? VGetInt32POIList(time, listOut, capacity, iterator, filter) : 0;
-#endif
 }
 #endif
 
 uint IAnimReader::GetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                      uint capacity, uint iterator, TPOIFilter filter) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   if (time.GreaterThanZero()) {
     return VGetParticlePOIList(time, listOut, capacity, iterator, filter);
   }
   return 0;
-#else
-  return time.GreaterThanZero() ? VGetParticlePOIList(time, listOut, capacity, iterator, filter)
-                                : 0;
-#endif
 }
 
 uint IAnimReader::GetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                                   uint iterator, TPOIFilter filter) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   if (time.GreaterThanZero()) {
     return VGetSoundPOIList(time, listOut, capacity, iterator, filter);
   }
   return 0;
-#else
-  return time.GreaterThanZero() ? VGetSoundPOIList(time, listOut, capacity, iterator, filter) : 0;
-#endif
 }
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
