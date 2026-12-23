@@ -73,7 +73,7 @@ public:
     ++mNumWrites;
     *(static_cast< uchar* >(mBufPtr) + mUnwrittenLen++) = b ? 1 : 0;
   }
-  void WriteChar(const uchar c) {
+  void WriteChar(uchar c) {
 #if RSTL_KYOTO_PRIME_OUTPUT_STREAM
     FlushShiftRegister();
 #endif
