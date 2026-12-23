@@ -156,14 +156,15 @@ float CRumbleVoice::GetIntensity() const {
     }
   }
 #else
-  if (ret < mDeltas[1].mCurIntensity) {
+  RSTL_KYOTO_LOCAL_POINTER_CONST SAdsrDelta* deltas = const_cast< SAdsrDelta* >(mDeltas.data());
+  if (ret < deltas[1].mCurIntensity) {
     ret = mDeltas[1].mCurIntensity;
   }
-  if (ret < mDeltas[2].mCurIntensity) {
+  if (ret < deltas[2].mCurIntensity) {
     ret = mDeltas[2].mCurIntensity;
   }
 
-  if (ret < mDeltas[3].mCurIntensity) {
+  if (ret < deltas[3].mCurIntensity) {
     ret = mDeltas[3].mCurIntensity;
   }
 #endif
