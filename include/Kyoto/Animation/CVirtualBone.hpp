@@ -36,19 +36,31 @@ class CPoseAsTransforms;
 #if !RSTL_PRIME1
 // Guessed name. GPU matrix records occupy three cache lines.
 struct SSkinningMatrices {
-  ATTRIBUTE_ALIGN_DECL(32, Mtx mPosition);
+  Mtx mPosition;
   float mNormal[3][3];
-};
+} ATTRIBUTE_ALIGN(32);
 CHECK_SIZEOF(SSkinningMatrices, 0x60)
 
 class CPoseAsTransforms_Linear;
 #endif
 
+// The points the final position matrices use, when the pose does not store them.
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#define VIRTUAL_BONE_POINTS
+#else
+#define VIRTUAL_BONE_POINTS const CVector3f* points,
+#endif
+
 class CVirtualBone {
 public:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  typedef uint TVertexCount;
+#else
+  typedef int TVertexCount;
+#endif
   explicit CVirtualBone(CInputStream& in);
   const rstl::reserved_vector< SSkinWeighting, 3 >& GetWeights() const { return mWeights; }
-  int GetNumIndices() const { return mVertexCount; }
+  TVertexCount GetNumIndices() const { return mVertexCount; }
 #if RSTL_PRIME1
   const CTransform4f& GetTransform() const { return mXf; }
 #endif
@@ -61,10 +73,10 @@ public:
   void BuildAccumulatedTransform(const CPoseAsTransforms& pose, const CVector3f* points) const;
   void BuildFinalPosMatrix(const CPoseAsTransforms& pose, const CVector3f* points) const;
 #else
-  void BuildAccumulatedTransform(const CPoseAsTransforms_Linear& pose, const CVector3f* points,
-                                 CTransform4f& out) const;
-  void BuildFinalPosMatrix(const CPoseAsTransforms_Linear& pose, const CVector3f* points,
-                           CTransform4f& out) const;
+  void BuildAccumulatedTransform(const CPoseAsTransforms_Linear& pose,
+                                 VIRTUAL_BONE_POINTS CTransform4f& out) const;
+  void BuildFinalPosMatrix(const CPoseAsTransforms_Linear& pose,
+                           VIRTUAL_BONE_POINTS CTransform4f& out) const;
   // Guessed name.
   void BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
                              const bool uniformScale) const;
@@ -72,12 +84,12 @@ public:
 
 private:
   rstl::reserved_vector< SSkinWeighting, 3 > mWeights;
-  int mVertexCount;
+  TVertexCount mVertexCount;
 #if RSTL_PRIME1
   mutable CTransform4f mXf;
   mutable CMatrix3f mRotation;
 #endif
 };
-CHECK_SIZEOF(CVirtualBone, RSTL_PRIME1 ? 0x74 : 0x20)
+CHECK_SIZEOF(CVirtualBone, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x20 : RSTL_PRIME1 ? 0x74 : 0x20)
 
 #endif // _CVIRTUALBONE

@@ -13,6 +13,9 @@
 #if RSTL_PRIME1
 #include "string.h"
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Alloc/Assert.hpp"
+#endif
 
 #include "Kyoto/Animation/CSegId.hpp"
 #include "Kyoto/Animation/IAnimReader.hpp"
@@ -57,6 +60,10 @@ public:
   , x24_(in.ReadInt32())
 #endif
   {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    RS_VERIFY_THROW_IN("CMultiFormatAnimSource.H", 75, mVersionNumber == kCurrentVersionNumber, 0,
+                       "Compressed Animation Header has wrong version number");
+#endif
   }
 
   const void* AfterEnd() const { return this + 1; }
@@ -70,7 +77,9 @@ public:
 #endif
 
 private:
-// TODO: verify that this Prime/Echoes difference is real
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  static const uchar kCurrentVersionNumber;
+#endif
 #if RSTL_PRIME1
   uint x0_;
 #else
@@ -471,6 +480,9 @@ public:
   }
 
 private:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  enum { kCurrentVersionNumber = 1 };
+#endif
   static rstl::auto_ptr< uint > GetRotationsAndOffsets(uint words, CInputStream& in);
 
   uint mScratchSize;
@@ -491,6 +503,7 @@ CHECK_SIZEOF(CFBStreamedCompression, 0x20)
 #endif
 
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetScaleBitStorage().GetWidth() != 0) {
@@ -503,6 +516,7 @@ inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 inline bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
+#endif
 
 #endif
 

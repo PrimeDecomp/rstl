@@ -1,14 +1,18 @@
+#include "rstl/RstlVersions.h"
+
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CPoseAsTransforms.hpp"
+#endif
 #include "Kyoto/Animation/CPoseAsTransforms_Linear.hpp"
 #include "Kyoto/Animation/CVirtualBone.hpp"
 #include "Kyoto/Graphics/CGraphics.hpp"
-#include "rstl/RstlVersions.h"
 
 #include "Kyoto/Basics/CBasics.hpp"
 #include "dolphin/mtx.h"
 
 #include "rstl/math.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "string.h"
 
 static rstl::reserved_vector< SSkinWeighting, 3 > StreamInSkinWeighting(CInputStream& in) {
@@ -202,16 +206,22 @@ void Transform2FromMatrixData(CTransform4f* xf, const CMatrix3f* rot, const CVec
 }
 #endif
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#define BONE_POINT(name, id) name
+#else
+#define BONE_POINT(name, id) points[id.val()]
+#endif
+
 void CVirtualBone::BuildFinalPosMatrix(
 #if RSTL_PRIME1
     const CPoseAsTransforms& pose,
 #else
     const CPoseAsTransforms_Linear& pose,
 #endif
+#if RSTL_PRIME1
     const CVector3f* points
-#if !RSTL_PRIME1
-    ,
-    CTransform4f& out
+#else
+    VIRTUAL_BONE_POINTS CTransform4f& out
 #endif
 ) const {
 #if RSTL_PRIME1
@@ -224,7 +234,10 @@ void CVirtualBone::BuildFinalPosMatrix(
   case 1: {
     const CSegId id = mWeights[0].mId;
     const CMatrix3f& rotation = pose.GetTransformMinusOffset(id);
-    TransformFromMatrixDelta(&OUT_XF, &rotation, &points[id.val()]);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    const CVector3f& offset = pose.GetSkinningOffset(id);
+#endif
+    TransformFromMatrixDelta(&OUT_XF, &rotation, &BONE_POINT(offset, id));
     break;
   }
   case 2: {
@@ -234,8 +247,12 @@ void CVirtualBone::BuildFinalPosMatrix(
     const float weight1 = mWeights[1].mWeight;
     const CMatrix3f& rotation0 = pose.GetTransformMinusOffset(id0);
     const CMatrix3f& rotation1 = pose.GetTransformMinusOffset(id1);
-    Transform2FromMatrixData(&OUT_XF, &rotation0, &points[id0.val()], weight0, &rotation1,
-                             &points[id1.val()], weight1);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    const CVector3f& offset0 = pose.GetSkinningOffset(id0);
+    const CVector3f& offset1 = pose.GetSkinningOffset(id1);
+#endif
+    Transform2FromMatrixData(&OUT_XF, &rotation0, &BONE_POINT(offset0, id0), weight0, &rotation1,
+                             &BONE_POINT(offset1, id1), weight1);
     break;
   }
   case 3: {
@@ -247,19 +264,31 @@ void CVirtualBone::BuildFinalPosMatrix(
     const float weight2 = mWeights[2].mWeight;
     const CMatrix3f& rotation0 = pose.GetTransformMinusOffset(id0);
     const CMatrix3f& rotation1 = pose.GetTransformMinusOffset(id1);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    const CVector3f& offset0 = pose.GetSkinningOffset(id0);
+    const CVector3f& offset1 = pose.GetSkinningOffset(id1);
+#endif
     CMatrix3f rotation(rotation0, weight0, rotation1, weight1);
-    CVector3f offset = weight0 * points[id0.val()] + weight1 * points[id1.val()];
+    CVector3f offset = weight0 * BONE_POINT(offset0, id0) + weight1 * BONE_POINT(offset1, id1);
 #if RSTL_PRIME1
     pose.AccumulateScaledTransform(id2, rotation, weight2);
+#else
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    rotation.AddScaledMatrix(pose.GetTransformMinusOffset(id2), weight2);
 #else
     const CMatrix3f& rotation2 = pose.GetTransformMinusOffset(id2);
     rotation.AddScaledMatrix(rotation2, weight2);
 #endif
-    offset += weight2 * points[id2.val()];
+#endif
+    offset += weight2 * BONE_POINT(pose.GetSkinningOffset(id2), id2);
     OUT_XF = CTransform4f(rotation, offset);
     break;
   }
   default:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    RS_VERIFY_THROW(244, false, false, "Huh?  This is impossible");
+    RS_VERIFY_THROW(249, false, false, "Huh?  This is impossible");
+#endif
     OUT_XF = CTransform4f::Identity();
     break;
   }
@@ -272,18 +301,19 @@ void CVirtualBone::BuildAccumulatedTransform(
 #else
     const CPoseAsTransforms_Linear& pose,
 #endif
+#if RSTL_PRIME1
     const CVector3f* points
-#if !RSTL_PRIME1
-    ,
-    CTransform4f& out
+#else
+    VIRTUAL_BONE_POINTS CTransform4f& out
 #endif
 ) const {
-  BuildFinalPosMatrix(pose, points
-#if !RSTL_PRIME1
-                      ,
-                      out
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  BuildFinalPosMatrix(pose, out);
+#elif RSTL_PRIME1
+  BuildFinalPosMatrix(pose, points);
+#else
+  BuildFinalPosMatrix(pose, points, out);
 #endif
-  );
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   mRotation = pose.GetRotation(mWeights[0].mId);

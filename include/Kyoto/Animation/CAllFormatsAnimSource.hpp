@@ -14,6 +14,9 @@
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
 
 #include "Kyoto/CFactoryFnReturn.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CCompressedAnimSource.hpp"
+#endif
 
 class CInputStream;
 
@@ -23,7 +26,11 @@ class CAnimPOIData;
 class CAnimFormatUnion {
 public:
   // Format names reconstructed from the concrete classes selected by the target.
-  enum EFormat { kF_AnimSource = 0, kF_FBStreamedCompression = 2 };
+  enum EFormat {
+    kF_AnimSource = 0,
+    kF_CompressedAnimSource = 1, // Guessed name
+    kF_FBStreamedCompression = 2
+  };
 
   CAnimFormatUnion(CInputStream& in, IObjectStore& store);
   ~CAnimFormatUnion();
@@ -32,6 +39,11 @@ public:
 
   const CAnimSource& AsCAnimSource() const {
     return *reinterpret_cast< const CAnimSource* >(mFormatData);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  }
+  const CCompressedAnimSource& AsCCompressedAnimSource() const { // Guessed name
+    return *reinterpret_cast< const CCompressedAnimSource* >(mFormatData);
+#endif
   }
   const CFBStreamedCompression& AsCFBStreamedCompression() const {
     return *reinterpret_cast< const CFBStreamedCompression* >(mFormatData);
@@ -41,11 +53,19 @@ public:
 
 private:
   uint mFormatType;
-  ALIGNAS(CAnimSource) ALIGNAS(CFBStreamedCompression)
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  ALIGNAS(CAnimSource)
+  ALIGNAS(CFBStreamedCompression)
+#endif
   uchar mFormatData[sizeof(CAnimSource) > sizeof(CFBStreamedCompression)
-                        ? sizeof(CAnimSource) : sizeof(CFBStreamedCompression)];
+                        ? sizeof(CAnimSource)
+                        : sizeof(CFBStreamedCompression)]
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      ATTRIBUTE_ALIGN(4)
+#endif
+          ;
 };
-CHECK_SIZEOF(CAnimFormatUnion, RSTL_PRIME1 ? 0x68 : 0x88)
+CHECK_SIZEOF(CAnimFormatUnion, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x9c : RSTL_PRIME1 ? 0x68 : 0x88)
 
 class CAllFormatsAnimSource {
 public:
@@ -53,11 +73,29 @@ public:
   ~CAllFormatsAnimSource();
 
   uint GetType() const { return mFormatUnion.GetType(); }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CVector3f GetRootOffset() const { // Guessed name
+    switch (GetType()) {
+    case CAnimFormatUnion::kF_AnimSource:
+      return AsCAnimSource().GetRootOffset();
+    case CAnimFormatUnion::kF_CompressedAnimSource:
+      return AsCCompressedAnimSource().GetRootOffset();
+    case CAnimFormatUnion::kF_FBStreamedCompression:
+      return CVector3f::Zero();
+    default:
+      return AsCAnimSource().GetRootOffset();
+    }
+  }
+#endif
 
   CCharAnimTime GetAnimationDuration() const {
     switch (GetType()) {
     case CAnimFormatUnion::kF_AnimSource:
       return AsCAnimSource().GetAnimationDuration();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    case CAnimFormatUnion::kF_CompressedAnimSource:
+      return AsCCompressedAnimSource().GetAnimationDuration();
+#endif
     case CAnimFormatUnion::kF_FBStreamedCompression:
       return AsCFBStreamedCompression().GetAnimationDuration();
     default:
@@ -68,6 +106,10 @@ public:
     switch (GetType()) {
     case CAnimFormatUnion::kF_AnimSource:
       return AsCAnimSource().GetAverageVelocity();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    case CAnimFormatUnion::kF_CompressedAnimSource:
+      return AsCCompressedAnimSource().GetAverageVelocity();
+#endif
     case CAnimFormatUnion::kF_FBStreamedCompression:
       return AsCFBStreamedCompression().GetAverageVelocity();
     default:
@@ -75,10 +117,20 @@ public:
     }
   }
   const CAnimSource& AsCAnimSource() const { return mFormatUnion.AsCAnimSource(); }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CCompressedAnimSource& AsCCompressedAnimSource() const { // Guessed name
+    return mFormatUnion.AsCCompressedAnimSource();
+  }
+#endif
   const CFBStreamedCompression& AsCFBStreamedCompression() const {
     return mFormatUnion.AsCFBStreamedCompression();
   }
   void GetFormatPointer(const CAnimSource*& ptr) const { ptr = &AsCAnimSource(); }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  void GetFormatPointer(const CCompressedAnimSource*& ptr) const {
+    ptr = &AsCCompressedAnimSource();
+  }
+#endif
   void GetFormatPointer(const CFBStreamedCompression*& ptr) const {
     ptr = &AsCFBStreamedCompression();
   }
@@ -97,7 +149,9 @@ private:
 
   SObjectTag mTag;
 };
-CHECK_SIZEOF(CAllFormatsAnimSource, RSTL_PRIME1 ? 0x7c : 0x9c)
+CHECK_SIZEOF(CAllFormatsAnimSource, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0xb8
+                                    : RSTL_PRIME1                   ? 0x7c
+                                                                    : 0x9c)
 
 template < typename T >
 inline TSubAnimTypeToken< T >::TSubAnimTypeToken(const TLockedToken< CAllFormatsAnimSource >& token)
@@ -105,7 +159,12 @@ inline TSubAnimTypeToken< T >::TSubAnimTypeToken(const TLockedToken< CAllFormats
   mToken->GetFormatPointer(mSource);
 }
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
+                                   int size, const CVParamTransfer& param);
+#else
 RSTL_PRIME1_CONST CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, CInputStream& in,
                                                      const CVParamTransfer& param);
+#endif
 
 #endif // _CALLFORMATSANIMSOURCE

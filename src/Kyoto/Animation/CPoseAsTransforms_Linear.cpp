@@ -3,22 +3,32 @@
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
 #include "Kyoto/Animation/CPoseAsQuaternions.hpp"
+#include "Kyoto/Animation/CVisibilityAnimationData.hpp"
 #include "Kyoto/Math/CQuaternion.hpp"
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#define NEW_ELEMENT                                                                                \
+  CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero(), CVector3f::Zero())
+#define CONNECTED_PARTS_END(layout, seg) layout.GetConnectedPartsEnd(seg)
+#else
+#define NEW_ELEMENT CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero())
+#define CONNECTED_PARTS_END(layout, seg) ConnectedPartsEnd(layout, seg)
 
 static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayoutInfo& layout,
                                                                 const CSegId& seg);
+#endif
 
 CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(int count, int withScale, int withOffsets)
-: mElements(count, CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero()))
+: mElements(count, NEW_ELEMENT)
 , mScales(withScale == 1 ? count : 0, CVector3f::One())
 , mUnscaledRotations(withScale == 1 ? count : 0, CMatrix3f::Identity())
 , x30_(withOffsets == 1 ? count : 0, CVector3f::Zero())
 , mCacheValid(false)
 , mUniformScale(0) {}
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(const CPoseAsQuaternions& pose)
-: mElements(pose.GetNumSegments(),
-            CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero()))
+: mElements(pose.GetNumSegments(), NEW_ELEMENT)
 , mScales(pose.HasScales() ? pose.GetNumSegments() : 0, CVector3f::One())
 , mUnscaledRotations(pose.HasScales() ? pose.GetNumSegments() : 0, CMatrix3f::Identity())
 , mCacheValid(false) {
@@ -36,6 +46,7 @@ CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(const CPoseAsQuaternions& pos
     }
   }
 }
+#endif
 
 const CMatrix3f& CPoseAsTransforms_Linear::GetTransformMinusOffset(const CSegId& seg) const {
   return mElements[seg.val()].mRotation;
@@ -51,6 +62,16 @@ CMatrix3f CPoseAsTransforms_Linear::GetRotation(const CSegId& seg) {
 const CVector3f& CPoseAsTransforms_Linear::GetOffset(const CSegId& seg) const {
   return mElements[seg.val()].mOffset;
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+const CVector3f& CPoseAsTransforms_Linear::GetSkinningOffset(const CSegId& seg) const {
+  return mElements[seg.val()].mSkinningOffset;
+}
+
+const CVector3f& CPoseAsTransforms_Linear::GetScale(const CSegId& seg) const {
+  return mScales[seg.val()];
+}
+#endif
 
 CTransform4f CPoseAsTransforms_Linear::GetTransform(const CSegId& seg) {
   const CElementType& elem = mElements[seg.val()];
@@ -64,8 +85,16 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
   mCacheValid = false;
   CJointPoseCursor joint(data);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CVector3f* referenceOffset = layout.GetLinearReferenceStanceOffsets().data();
+#endif
 
-  if (mScales.size() != 0) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  if (mScales.size() != 0 && data.HasScales())
+#else
+  if (mScales.size() != 0)
+#endif
+  {
     rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
     rstl::vector< CElementType >::iterator elem = mElements.begin();
     rstl::vector< CMatrix3f >::iterator unscaled = mUnscaledRotations.begin();
@@ -79,6 +108,9 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     ++parent;
     ++elem;
     ++unscaled;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    ++referenceOffset;
+#endif
     joint.NextRotation();
     joint.NextTranslation();
     joint.NextScale();
@@ -96,6 +128,10 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                       parentRotation * CVector3f::ByElementMultiply(elem->mLocalOffset,
                                                                     joint.GetJointScale(parentId));
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      elem->mSkinningOffset = elem->mOffset - elem->mRotation * *referenceOffset;
+      ++referenceOffset;
+#endif
       joint.NextRotation();
       joint.NextTranslation();
       joint.NextScale();
@@ -112,6 +148,9 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     elem->mRotation = CMatrix3f::Identity();
     elem->mOffset = CVector3f::Zero();
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    ++referenceOffset;
+#endif
     joint.NextRotation();
     joint.NextTranslation();
     ++parent;
@@ -124,6 +163,10 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
       elem->mLocalOffset = joint.GetTranslation();
       elem->mOffset = parentElem.mOffset + parentElem.mRotation * elem->mLocalOffset;
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      elem->mSkinningOffset = elem->mOffset - elem->mRotation * *referenceOffset;
+      ++referenceOffset;
+#endif
       joint.NextRotation();
       joint.NextTranslation();
       ++parent;
@@ -131,6 +174,48 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     }
   }
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+void CPoseAsTransforms_Linear::SetRotationAndUpdateChildOffsets(const CCharLayoutInfo& layout,
+                                                                const CSegId& seg,
+                                                                const CMatrix3f& rotation) {
+  int id = seg.val();
+  mCacheValid = false;
+  CElementType& elem = mElements[id];
+  if (mScales.size() == 0) {
+    elem.mRotation = rotation;
+  } else {
+    const CVector3f& scale = mScales[id];
+    elem.mRotation = rotation * CMatrix3f::Scale(scale.GetX(), scale.GetY(), scale.GetZ());
+    mUnscaledRotations[id] = rotation;
+  }
+
+  if (layout.GetSegmentData(CSegId(seg)).GetNumConnectedParts() >= 2) {
+    rstl::vector< CSegId >::const_iterator it =
+        layout.GetSegmentData(seg).GetConnectedParts().begin();
+    rstl::vector< CSegId >::const_iterator end = layout.GetConnectedPartsEnd(seg);
+    ++it;
+    bool hasScale = mScales.size() != 0;
+    const CVector3f& scale = hasScale ? mScales[id] : CVector3f::One();
+    const CMatrix3f& parentRotation = hasScale ? mUnscaledRotations[id] : elem.mRotation;
+    for (; it != end; ++it) {
+      CElementType& child = mElements[it->val()];
+      child.mOffset = elem.mOffset + parentRotation * (child.mLocalOffset * scale);
+    }
+  }
+}
+
+void CPoseAsTransforms_Linear::UpdateVisibility(const CVisibilityAnimationDataReader& data) {
+  uint count = data.GetBitFlagsArraySize();
+  mVisibility.resize_uninitialized(count);
+  for (uchar i = 0; i < count; ++i) {
+    const uint index = i;
+    mVisibility[index] = data.GetVisibilityBitFlags(i);
+  }
+}
+
+void CPoseAsTransforms_Linear::ClearVisibility() { mVisibility.clear(); }
+#endif
 
 void CPoseAsTransforms_Linear::SetRotation(const CCharLayoutInfo& layout, const CSegId& seg,
                                            const CMatrix3f& rotation) {
@@ -166,7 +251,7 @@ void CPoseAsTransforms_Linear::RotateHierarchy(const CCharLayoutInfo& layout, co
   if (layout.GetSegmentData(CSegId(seg)).GetNumConnectedParts() >= 2) {
     rstl::vector< CSegId >::const_iterator it =
         layout.GetSegmentData(seg).GetConnectedParts().begin();
-    rstl::vector< CSegId >::const_iterator end = ConnectedPartsEnd(layout, seg);
+    rstl::vector< CSegId >::const_iterator end = CONNECTED_PARTS_END(layout, seg);
     ++it;
     bool hasScale = mScales.size() != 0;
     const CVector3f& scale = hasScale ? mScales[id] : CVector3f::One();
@@ -180,14 +265,20 @@ void CPoseAsTransforms_Linear::RotateHierarchy(const CCharLayoutInfo& layout, co
   }
 }
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayoutInfo& layout,
                                                                 const CSegId& seg) {
   const CCharLayoutNode& node = layout.GetSegmentData(seg);
   return node.GetConnectedParts().begin() + node.GetNumConnectedParts();
 }
+#endif
 
 void CPoseAsTransforms_Linear::AllocateScale() {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  mScales.resize(mElements.size(), CVector3f::Zero());
+#else
   mScales.resize(mElements.size(), CVector3f::One());
+#endif
   mUnscaledRotations.resize(mElements.size(), CMatrix3f::Identity());
 }
 

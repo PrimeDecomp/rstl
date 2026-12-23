@@ -1,13 +1,16 @@
+#include "rstl/RstlVersions.h"
+
 #include "Kyoto/Animation/CSkinRules.hpp"
 
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
+#if RSTL_PRIME1
 #include "Kyoto/Animation/CPoseAsTransforms.hpp"
+#endif
 #include "Kyoto/Animation/CPoseAsTransforms_Linear.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/Graphics/CModel.hpp"
 #include "Kyoto/Graphics/CGX.hpp"
 #include "Kyoto/Platform.h"
-#include "rstl/RstlVersions.h"
 
 #include "dolphin/gx.h"
 #include "dolphin/os/OSCache.h"
@@ -19,6 +22,18 @@
 namespace {
 constexpr borealis::Log Log{"CSkinRules"};
 } // namespace
+#endif
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+uint CSkinRules::ReadHeader(CInputStream& in) {
+  const uint header = in.ReadInt32();
+  // clang-format off
+  RS_VERIFY_THROW(62, header =='SKIN', false, "Reading invalid skin rules file!");
+  // clang-format on
+  return in.ReadInt32();
+}
 #endif
 
 // TODO: verify that this Prime/Echoes difference is real
@@ -38,28 +53,90 @@ static int StreamFloatToShort(CInputStream& in) {
 #endif
 
 CSkinRules::CSkinRules(CInputStream& in)
-: mVirtualBones(in)
+:
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mVersion(ReadHeader(in))
+,
+#endif
+mBones(in)
 #if RSTL_PRIME1
 , mVertexCount(StreamFloatToShort(in))
 , mNormalCount(StreamFloatToShort(in))
 #else
 , mMatrixIndices(in)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+, mUnsortedBoneIndices(in)
+, mSortedBoneIndices(in)
+#endif
 , mVertexCount(in.ReadInt32())
 , mVertexToBone(nullptr)
 #endif
 {
 #if !RSTL_PRIME1
   if (mVertexCount > 0) {
-    mVertexToBone = rs_new uchar[mVertexCount];
+    mVertexToBone = rs_new_line(80) uchar[mVertexCount];
     in.Get(mVertexToBone.get(), mVertexCount);
   }
 #endif
-  CModel::AddToTotal(mVirtualBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  RS_VERIFY_THROW(84, mBones.size() < SkinRules::kMaximumBones, false,
+                  CBasics::Stringize("Too many bones!  Has %d, max %d", mBones.size(),
+                                     SkinRules::kMaximumBones));
+#endif
+  CModel::AddToTotal(mBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
 }
 
 CSkinRules::~CSkinRules() {
-  CModel::RemoveFromTotal(mVirtualBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
+  CModel::RemoveFromTotal(mBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose, CTransform4f* out,
+                                            int count, const uchar* boneIndices) const {
+  const int boneCount = mBones.size();
+  if (count == boneCount) {
+    for (int i = 0; i < boneCount; ++i) {
+      const CVirtualBone& bone = mBones[i];
+      bone.BuildAccumulatedTransform(pose, out[i]);
+    }
+  } else {
+    for (int i = 0; i < count; ++i) {
+      mBones[boneIndices[i]].BuildAccumulatedTransform(pose, out[i]);
+    }
+  }
+}
+
+CFactoryFnReturn FSkinRulesFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
+                                   int size, const CVParamTransfer& params) {
+  CMemoryInStream in(buffer.get(), size);
+  return rs_new_line(143) CSkinRules(in);
+}
+
+void CSkinRules::LoadMatrixBank(int bank, const uchar* remap) const {
+  int start = bank * 10;
+  const int end = start + 10 > mMatrixIndices.size() ? mMatrixIndices.size() : start + 10;
+  CGX::Flush();
+  for (int i = start; i < end; ++i) {
+    int index = mMatrixIndices[i];
+    if (index != -1) {
+      if (remap != nullptr) {
+        index = remap[index];
+      }
+      CGX::LoadPosMtxIndx(index, (i - start) * 3);
+    }
+  }
+  for (int i = start; i < end; ++i) {
+    int index = mMatrixIndices[i];
+    if (index != -1) {
+      if (remap != nullptr) {
+        index = remap[index];
+      }
+      CGX::LoadNrmMtxIndx3x3(index, (i - start) * 3);
+    }
+  }
+  CGX::Flush();
+}
+#else
 
 #if RSTL_PRIME1
 void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms& pose,
@@ -93,24 +170,24 @@ void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-  for (int i = 0; i < mVirtualBones.size(); ++i) {
-    mVirtualBones[i].BuildAccumulatedTransform(pose, points);
+  for (int i = 0; i < mBones.size(); ++i) {
+    mBones[i].BuildAccumulatedTransform(pose, points);
   }
 #else
-  for (int i = 0; i < mVirtualBones.size(); ++i) {
-    mVirtualBones[i].BuildAccumulatedTransform(pose, points, out[i]);
+  for (int i = 0; i < mBones.size(); ++i) {
+    mBones[i].BuildAccumulatedTransform(pose, points, out[i]);
   }
 #endif
 }
 
 #if RSTL_PRIME1
 void CSkinRules::BuildPoints(volatile void* pipe) const {
-  for (int i = 0; i < mVirtualBones.size(); ++i) {
-    int vertexCount = mVirtualBones[i].GetNumIndices();
+  for (int i = 0; i < mBones.size(); ++i) {
+    int vertexCount = mBones[i].GetNumIndices();
     ushort* buffer = nullptr;
     for (int done = 0; done < vertexCount;) {
       const int count = ProcessingPoints(vertexCount - done, &buffer);
-      mVirtualBones[i].BuildPoints(buffer, pipe, count);
+      mBones[i].BuildPoints(buffer, pipe, count);
 #if defined(TARGET_PC)
       pipe = static_cast< volatile float* >(pipe) + count * 3;
 #endif
@@ -120,12 +197,12 @@ void CSkinRules::BuildPoints(volatile void* pipe) const {
 }
 
 void CSkinRules::BuildNormals(volatile void* pipe) const {
-  for (int i = 0; i < mVirtualBones.size(); ++i) {
-    int vertexCount = mVirtualBones[i].GetNumIndices();
+  for (int i = 0; i < mBones.size(); ++i) {
+    int vertexCount = mBones[i].GetNumIndices();
     ushort* buffer = nullptr;
     for (int done = 0; done < vertexCount;) {
       const int count = ProcessingNormals(vertexCount - done, &buffer);
-      mVirtualBones[i].BuildNormals(buffer, pipe, count);
+      mBones[i].BuildNormals(buffer, pipe, count);
 #if defined(TARGET_PC)
       pipe = static_cast< volatile float* >(pipe) + count * 3;
 #endif
@@ -136,8 +213,8 @@ void CSkinRules::BuildNormals(volatile void* pipe) const {
 
 void CSkinRules::BuildNormalsFrom(const CVector3f* averageNormals, CVector3f* out) const {
   int offset = 0;
-  for (int i = 0; i < mVirtualBones.size(); ++i) {
-    const CVirtualBone& bone = mVirtualBones[i];
+  for (int i = 0; i < mBones.size(); ++i) {
+    const CVirtualBone& bone = mBones[i];
     int count = bone.GetNumIndices();
     bone.BuildNormals(averageNormals + offset, out + offset, count);
     offset += count;
@@ -300,4 +377,5 @@ void CSkinRules::LoadMatrixBank(int bank) const {
     }
   }
 }
+#endif
 #endif

@@ -12,10 +12,20 @@ public:
   // Guessed name; selects the transition between the highest-contributing animations.
   static rstl::rc_ptr< IMetaTrans > GetMetaTrans(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                                  const rstl::ncrc_ptr< CAnimTreeNode >& b,
-                                                 const CAnimSysContext& animCtx);
+                                                 const CAnimSysContext& animCtx
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                                 ,
+                                                 bool convertPhaseTrans
+#endif
+  );
   static rstl::ncrc_ptr< CAnimTreeNode > GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                                            const rstl::ncrc_ptr< CAnimTreeNode >& b,
-                                                           const CAnimSysContext& animCtx);
+                                                           const CAnimSysContext& animCtx
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                                           ,
+                                                           bool convertPhaseTrans
+#endif
+  );
 };
 
 #endif // _CTREEUTILS

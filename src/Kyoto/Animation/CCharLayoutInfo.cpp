@@ -6,11 +6,19 @@
 #include "Kyoto/CFactoryMgr.hpp"
 
 #include "Kyoto/Streams/CInputStream.hpp"
+#include "Kyoto/Streams/CMemoryInStream.hpp"
 #include "rstl/StringExtras.hpp"
-
-RSTL_PRIME1_CONST CFactoryFnReturn FCharLayoutInfo(const SObjectTag& tag, CInputStream& in,
+RSTL_PRIME1_CONST CFactoryFnReturn FCharLayoutInfo(const SObjectTag& tag,
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                                                   const rstl::auto_ptr< uchar >& buffer, int size,
+#else
+                                                   CInputStream& in,
+#endif
                                                    const CVParamTransfer&) {
-  return rs_new CCharLayoutInfo(in);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  CMemoryInStream in(buffer.get(), size);
+#endif
+  return rs_new_line(25) CCharLayoutInfo(in);
 }
 
 CCharLayoutNode::CCharLayoutNode(CInputStream& in)
@@ -25,7 +33,7 @@ CCharLayoutNode::CCharLayoutNode(CInputStream& in)
 
 CCharLayoutInfo::CCharLayoutInfo(CInputStream& in)
 : mNodes(rstl::ownership_transfer< TSegIdMap< CCharLayoutNode > >(
-      rs_new TSegIdMap< CCharLayoutNode >(in)))
+      rs_new_line(72) TSegIdMap< CCharLayoutNode >(in)))
 , mSegIdList(in)
 , mNameMap(in) {
 // TODO: verify that this Prime/Echoes difference is real
@@ -35,12 +43,14 @@ CCharLayoutInfo::CCharLayoutInfo(CInputStream& in)
 }
 
 #if !RSTL_PRIME1
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Stripped by the linker; they keep the original template emission order.
 static void DeleteSegIdList(CSegIdList* list) { delete list; }
 
 static void CopyNameMap(const rstl::map< rstl::string, CSegId >& names) {
   rstl::map< rstl::string, CSegId > copy(names);
 }
+#endif
 
 void CCharLayoutInfo::InitializeLinearData() {
   const int count = mSegIdList.size();
@@ -48,7 +58,11 @@ void CCharLayoutInfo::InitializeLinearData() {
   mLinearReferenceStanceOffsets.reserve(count);
   mLinearParentOffsets.reserve(count);
   mLinearRotations.reserve(count);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  mLinearRotationMatrices.reserve(count);
+#else
   mLinearLocalRotations.reserve(count);
+#endif
 
   for (int i = 0; i < count; ++i) {
     CSegId id(i);
@@ -57,7 +71,11 @@ void CCharLayoutInfo::InitializeLinearData() {
     mLinearReferenceStanceOffsets.push_back_unsafe(node.GetReferenceStanceOffset());
     mLinearParentOffsets.push_back_unsafe(GetFromParentUnrotated(id));
     mLinearRotations.push_back_unsafe(node.GetRotation());
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mLinearRotationMatrices.push_back_unsafe(mLinearRotations[i].BuildTransform());
+#else
     mLinearLocalRotations.push_back_unsafe(node.GetLocalRotation());
+#endif
   }
 }
 #endif
@@ -80,6 +98,7 @@ CSegId CCharLayoutInfo::GetSegIdFromString(const rstl::string& bone) const {
 #endif
   return CSegId::Invalid();
 }
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION <= RSTL_GM8J_00
@@ -111,4 +130,5 @@ static void CopyConnectedParts(const CCharLayoutNode& node) {
 }
 
 static void DeleteLayoutNode(CCharLayoutNode* node) { delete node; }
+#endif
 #endif

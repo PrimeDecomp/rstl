@@ -35,6 +35,9 @@ public:
   void Blend(const CJointData_LinearStorage& other, float weight);
   // Guessed name; clears flags without modifying the stored pose.
   void ResetFlags();
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  void ResetTransforms(); // Guessed name.
+#endif
 
   UJointCursor GetRotations() { return mRotations; }
   const uchar* GetRotations() const { return mRotations.mBytes; }
@@ -44,6 +47,9 @@ public:
 
   UJointCursor GetScales() { return mScales; }
   const uchar* GetScales() const { return mScales.mBytes; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  int GetNumJoints() const { return mCount; }
+#endif
 
   int GetStride() const { return mStride; }
 
