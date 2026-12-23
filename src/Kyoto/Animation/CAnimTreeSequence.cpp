@@ -1,4 +1,5 @@
 #include "rstl/RstlVersions.h"
+#include "Kyoto/Animation/CSteadyStateAnimInfo.hpp"
 #include "Kyoto/Animation/CAnimTreeSequence.hpp"
 
 #include "Kyoto/Animation/CBoolPOINode.hpp"
