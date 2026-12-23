@@ -36,7 +36,6 @@ uint CSkinRules::ReadHeader(CInputStream& in) {
 }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
 static int StreamFloatToShort(CInputStream& in) {
   const int result = in.Get< int >();
@@ -78,11 +77,9 @@ mBones(in)
     in.Get(mVertexToBone.get(), mVertexCount);
   }
 #endif
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   RS_VERIFY_THROW(84, mBones.size() < SkinRules::kMaximumBones, false,
                   CBasics::Stringize("Too many bones!  Has %d, max %d", mBones.size(),
                                      SkinRules::kMaximumBones));
-#endif
   CModel::AddToTotal(mBones.size() * sizeof(CVirtualBone) + sizeof(CSkinRules));
 }
 
@@ -157,6 +154,9 @@ void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose
     points[id.val()] = pose.GetOffset(id) - rotatedOrigin;
     id = pose.GetTransforms().GetIdAfter(id);
   }
+  for (int i = 0; i < mBones.size(); ++i) {
+    mBones[i].BuildAccumulatedTransform(pose, points);
+  }
 #else
   const CVector3f* offsets = layoutInfo.GetLinearReferenceStanceOffsets().data();
   const long count = pose.GetElements().size();
@@ -166,14 +166,6 @@ void CSkinRules::BuildAccumulatedTransforms(const CPoseAsTransforms_Linear& pose
     CVector3f& point = points[i];
     point = element.mOffset - element.mRotation * offsets[i];
   }
-#endif
-
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  for (int i = 0; i < mBones.size(); ++i) {
-    mBones[i].BuildAccumulatedTransform(pose, points);
-  }
-#else
   for (int i = 0; i < mBones.size(); ++i) {
     mBones[i].BuildAccumulatedTransform(pose, points, out[i]);
   }

@@ -20,20 +20,17 @@ class CPoseAsTransforms_Linear {
 public:
   class CElementType {
   public:
-    CElementType(const CMatrix3f& rotation, const CVector3f& offset, const CVector3f& localOffset
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                 ,
-                 const CVector3f& skinningOffset
-#endif
-                 )
+    CElementType(const CMatrix3f& rotation, const CVector3f& offset, const CVector3f& localOffset,
+                 const CVector3f& skinningOffset = CVector3f::Zero())
     : mRotation(rotation)
     , mOffset(offset)
     , mLocalOffset(localOffset)
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-    , mSkinningOffset(skinningOffset)
+    , mSkinningOffset(skinningOffset) {}
+#else
+    CElementType(const CMatrix3f& rotation, const CVector3f& offset, const CVector3f& localOffset)
+    : mRotation(rotation), mOffset(offset), mLocalOffset(localOffset) {}
 #endif
-    {
-    }
 
     CMatrix3f mRotation;
     CVector3f mOffset;
@@ -52,7 +49,6 @@ public:
                        int order);
   void SetRotation(const CCharLayoutInfo& layout, const CSegId& seg, const CMatrix3f& rotation);
   void BuildPose(const CCharLayoutInfo& layout, const CJointData_LinearStorage& data);
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   // Guessed names
   void SetRotationAndUpdateChildOffsets(const CCharLayoutInfo& layout, const CSegId& seg,
                                         const CMatrix3f& rotation);
@@ -60,16 +56,17 @@ public:
   void ClearVisibility();
   const CVector3f& GetSkinningOffset(const CSegId& seg) const;
   const CVector3f& GetScale(const CSegId& seg) const;
-#endif
   CTransform4f GetTransform(const CSegId& seg);
   const CVector3f& GetOffset(const CSegId& seg) const;
   CMatrix3f GetRotation(const CSegId& seg);
+  void AccumulateScaledTransform(const CSegId& seg, CMatrix3f& rotation, float scale) const {
+    const CMatrix3f& other = GetTransformMinusOffset(seg);
+    rotation.AddScaledMatrix(other, scale);
+  }
   const CMatrix3f& GetTransformMinusOffset(const CSegId& seg) const;
   rstl::vector< CElementType >& GetElements() { return mElements; }
   const rstl::vector< CElementType >& GetElements() const { return mElements; }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::vector< CVector3f >& GetScales() const { return mScales; } // Guessed name
-#endif
   bool HasScale() const { return !mScales.empty(); }
   bool HasUniformScale() const { return mUniformScale; }
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
@@ -87,11 +84,8 @@ private:
   rstl::vector< uint > mVisibility; // Guessed name
 #endif
 };
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CHECK_SIZEOF(CPoseAsTransforms_Linear, 0x54)
-NESTED_CHECK_SIZEOF(CPoseAsTransforms_Linear, CElementType, 0x48)
-#else
-CHECK_SIZEOF(CPoseAsTransforms_Linear, 0x44)
-#endif
+CHECK_SIZEOF(CPoseAsTransforms_Linear, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x54 : 0x44)
+NESTED_CHECK_SIZEOF(CPoseAsTransforms_Linear, CElementType,
+                    RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x48 : 0x3c)
 
 #endif // _CPOSEASTRANSFORMS_LINEAR

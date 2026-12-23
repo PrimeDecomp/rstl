@@ -60,7 +60,6 @@ void CJointData_LinearStorage::ResetScales() {
   mHasScales = true;
 #endif
 }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
 void CJointData_LinearStorage::ResetTransforms() {
   uchar* rotations = mRotations.mBytes;
@@ -77,7 +76,6 @@ void CJointData_LinearStorage::ResetTransforms() {
   mHasOffsets = true;
   mHasScales = true;
 }
-#endif
 
 void CJointData_LinearStorage::SetReferenceOffsets(const CCharLayoutInfo& layout) {
   const CVector3f* source = layout.GetLinearParentOffsets().data();
@@ -99,19 +97,14 @@ void CJointData_LinearStorage::ResetFlags() {
 
 void CJointData_LinearStorage::Blend(const CJointData_LinearStorage& other, float weight) {
   uchar* rotations = mRotations.mBytes;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   uchar* translations = mTranslations.mBytes;
-#endif
   const int stride = mStride;
   const uchar* sourceRotations = other.mRotations.mBytes;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const uchar* sourceTranslations = other.mTranslations.mBytes;
-#endif
   const int sourceStride = other.mStride;
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  const bool blendScales = mHasScales && other.mHasScales;
-  const bool blendOffsets = mHasOffsets && other.mHasOffsets;
+  const bool blendScales = mHasScales && (!RSTL_KYOTO_ANIMATION_ASSET_SETS || other.mHasScales);
+  const bool blendOffsets = !RSTL_KYOTO_ANIMATION_ASSET_SETS || (mHasOffsets && other.mHasOffsets);
 
   if (!blendScales && !blendOffsets) {
     for (int i = 0; i < mCount; ++i) {
@@ -122,9 +115,6 @@ void CJointData_LinearStorage::Blend(const CJointData_LinearStorage& other, floa
       sourceRotations += sourceStride;
     }
   } else if (!blendScales) {
-#else
-  if (!mHasScales) {
-#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
     uchar* translations = mTranslations.mBytes;
     const uchar* sourceTranslations = other.mTranslations.mBytes;
@@ -143,7 +133,6 @@ void CJointData_LinearStorage::Blend(const CJointData_LinearStorage& other, floa
       translations += stride;
       sourceTranslations += sourceStride;
     }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   } else if (!blendOffsets) {
     uchar* scales = mScales.mBytes;
     const uchar* sourceScales = other.mScales.mBytes;
@@ -160,7 +149,6 @@ void CJointData_LinearStorage::Blend(const CJointData_LinearStorage& other, floa
       scales += stride;
       sourceScales += sourceStride;
     }
-#endif
   } else {
     uchar* scales = mScales.mBytes;
     const uchar* sourceScales = other.mScales.mBytes;
@@ -199,11 +187,7 @@ void CJointData_LinearStorage::Add(const CJointData_LinearStorage& other, float 
   const uchar* sourceTranslations = other.mTranslations.mBytes;
   const int sourceStride = other.mStride;
 
-  if (!mHasScales
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      || !other.mHasScales
-#endif
-  ) {
+  if (!mHasScales || (RSTL_KYOTO_ANIMATION_ASSET_SETS && !other.mHasScales)) {
     for (int i = 0; i < mCount; ++i) {
       CQuaternion& rotation = *reinterpret_cast< CQuaternion* >(rotations);
       const CQuaternion& sourceRotation = *reinterpret_cast< const CQuaternion* >(sourceRotations);

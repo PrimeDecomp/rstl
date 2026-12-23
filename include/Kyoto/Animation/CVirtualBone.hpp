@@ -10,30 +10,24 @@
 
 #include "rstl/reserved_vector.hpp"
 
-#if !RSTL_PRIME1
 #include "dolphin/mtx.h"
-#endif
 
 struct SSkinWeighting {
   CSegId mId;
   float mWeight;
   explicit SSkinWeighting(CInputStream& in)
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  : mId((uchar)in.ReadLong())
-  , mWeight(in.ReadFloat())
-#else
+#if RSTL_ECHOES
   : mId(in.Get< int >())
   , mWeight(in.Get< float >())
+#else
+  : mId((uchar)in.ReadLong())
+  , mWeight(in.ReadFloat())
 #endif
   {}
 };
-#if !RSTL_PRIME1
 CHECK_SIZEOF(SSkinWeighting, 0x8)
-#endif
 
 class CPoseAsTransforms;
-#if !RSTL_PRIME1
 // Guessed name. GPU matrix records occupy three cache lines.
 struct SSkinningMatrices {
   Mtx mPosition;
@@ -42,45 +36,48 @@ struct SSkinningMatrices {
 CHECK_SIZEOF(SSkinningMatrices, 0x60)
 
 class CPoseAsTransforms_Linear;
-#endif
 
-// The points the final position matrices use, when the pose does not store them.
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#define VIRTUAL_BONE_POINTS
+// What the matrix builders take after the pose: the bone points, when the pose does not store them,
+// and the destination, when it is not the bone itself.
+#if RSTL_PRIME1
+#define VIRTUAL_BONE_PARAMS const CVector3f* points
+#define VIRTUAL_BONE_ARGS points
+#elif RSTL_KYOTO_ANIMATION_ASSET_SETS
+#define VIRTUAL_BONE_PARAMS CTransform4f& out
+#define VIRTUAL_BONE_ARGS out
 #else
-#define VIRTUAL_BONE_POINTS const CVector3f* points,
+#define VIRTUAL_BONE_PARAMS const CVector3f *points, CTransform4f &out
+#define VIRTUAL_BONE_ARGS points, out
 #endif
 
 class CVirtualBone {
 public:
+  // Guessed name
+#if RSTL_PRIME1
+  typedef CPoseAsTransforms TPose;
+#else
+  typedef CPoseAsTransforms_Linear TPose;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   typedef uint TVertexCount;
 #else
   typedef int TVertexCount;
 #endif
   explicit CVirtualBone(CInputStream& in);
+  void BuildAccumulatedTransform(const TPose& pose, VIRTUAL_BONE_PARAMS) const;
+  void BuildFinalPosMatrix(const TPose& pose, VIRTUAL_BONE_PARAMS) const;
   const rstl::reserved_vector< SSkinWeighting, 3 >& GetWeights() const { return mWeights; }
   TVertexCount GetNumIndices() const { return mVertexCount; }
 #if RSTL_PRIME1
   const CTransform4f& GetTransform() const { return mXf; }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   void BuildPoints(const ushort*, volatile void*, int) const;
   void BuildNormals(const ushort*, volatile void*, int) const;
   void BuildNormals(const CVector3f*, CVector3f*, int) const;
-  void BuildAccumulatedTransform(const CPoseAsTransforms& pose, const CVector3f* points) const;
-  void BuildFinalPosMatrix(const CPoseAsTransforms& pose, const CVector3f* points) const;
-#else
-  void BuildAccumulatedTransform(const CPoseAsTransforms_Linear& pose,
-                                 VIRTUAL_BONE_POINTS CTransform4f& out) const;
-  void BuildFinalPosMatrix(const CPoseAsTransforms_Linear& pose,
-                           VIRTUAL_BONE_POINTS CTransform4f& out) const;
   // Guessed name.
   void BuildSkinningMatrices(const CTransform4f& xf, SSkinningMatrices& out,
                              const bool uniformScale) const;
-#endif
 
 private:
   rstl::reserved_vector< SSkinWeighting, 3 > mWeights;

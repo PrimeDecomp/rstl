@@ -10,10 +10,8 @@
 #include "Kyoto/Graphics/ModelTypes.hpp"
 #endif
 #include "Kyoto/TToken.hpp"
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "rstl/auto_ptr.hpp"
 #include "rstl/optional_object.hpp"
-#endif
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
@@ -32,13 +30,11 @@ class CPoseAsTransforms;
 class CTransform4f;
 class CVector3f;
 
-#if !RSTL_PRIME1
 class CPoseAsTransforms_Linear;
 struct SSkinningMatrices;
 
 // Reconstructed workspace grouping; the field offsets are established by G2ME01.
 struct SSkinningWorkspace {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   SSkinningWorkspace(CTransform4f* transforms, int boneCount, bool transient)
   : mTransforms(transforms)
   , mMatrices(nullptr)
@@ -46,7 +42,6 @@ struct SSkinningWorkspace {
   , mOwned(true)
   , mTransient(transient)
   , mUniformScale(false) {}
-#endif
   CTransform4f* mTransforms;
   SSkinningMatrices* mMatrices;
   int mBoneCount;
@@ -57,10 +52,11 @@ struct SSkinningWorkspace {
   rstl::reserved_vector< uint, 256 > mVisibility;   // Guessed name
   rstl::reserved_vector< uchar, 256 > mBoneIndices; // Guessed name
   rstl::reserved_vector< uchar, 256 > mBoneRemap;   // Guessed name
+#endif
+
 private:
   friend class CSkinnedModelState;
   SSkinningWorkspace() {}
-#endif
 };
 CHECK_SIZEOF(SSkinningWorkspace, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
 
@@ -86,7 +82,6 @@ private:
   SSkinningWorkspace mWorkspace;
 };
 CHECK_SIZEOF(CSkinnedModelState, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
-#endif
 class CCharLayoutInfo;
 
 class CSkinnedModel {
@@ -190,26 +185,20 @@ public:
   void SetLayoutInfo(const TToken< CCharLayoutInfo >& layout) { mLayoutInfo = layout; }
 
   CSkinnedModelState MakeDefaultStorage() const;
-  // Guessed name.
-  CSkinnedModelState MakeStorage(bool transient
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                                 ,
-                                 uint drawFlags
+  CSkinnedModelState MakeStorage(bool transient,
+                                 uint drawFlags = kDF_Unsorted | kDF_Sorted) const; // Guessed name
+  void StoreCalculation(CSkinnedModelState& state, const CPoseAsTransforms_Linear* pose,
+                        const CModelFlags* flags = nullptr) const;
+#else
+  CSkinnedModelState MakeStorage(bool transient) const; // Guessed name
+  void StoreCalculation(CSkinnedModelState& state, const CPoseAsTransforms_Linear* pose) const;
 #endif
-  ) const;
-  void StoreCalculation(CSkinnedModelState& state, const CPoseAsTransforms_Linear* pose
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                        ,
-                        const CModelFlags* flags = nullptr
-#endif
-  ) const;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   // Guessed names
   bool HasUnsortedSurfaces() const;
   bool HasSortedSurfaces() const;
   void DrawUnsorted(const CPoseAsTransforms_Linear* pose, const CModelFlags& flags) const;
   void DrawSorted(const CPoseAsTransforms_Linear* pose, const CModelFlags& flags) const;
-#endif
   void Draw(const CPoseAsTransforms_Linear* pose, const CModelFlags& flags) const;
   void Draw(const CPoseAsTransforms_Linear* pose, TDrawFunc callback, void* context) const;
   void DolphinDrawWithFlags(const CPoseAsTransforms_Linear* pose, uint drawFlags,
@@ -227,24 +216,20 @@ public:
 
 private:
   // Guessed names; these have no original GameCube symbol evidence.
-  void LoadMatrixBank(int& currentBank, int bank
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                      ,
-                      const rstl::reserved_vector< uchar, 256 >& boneRemap
-#endif
-  ) const;
+  void LoadMatrixBank(int& currentBank, int bank,
+                      const rstl::reserved_vector< uchar, 256 >& boneRemap) const;
   void BuildSkinningMatrices(const CTransform4f* transforms, SSkinningMatrices* matrices,
-                             bool uniformScale
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                             ,
-                             const rstl::reserved_vector< uchar, 256 >& boneIndices, int boneCount
-#endif
-  ) const;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                             bool uniformScale,
+                             const rstl::reserved_vector< uchar, 256 >& boneIndices,
+                             int boneCount) const;
   template < class TDraw >
   void DolphinDrawInternal(const SSkinningWorkspace& workspace, uint drawFlags,
                            const CModelFlags& flags, const TDraw& draw) const;
 #else
+  void LoadMatrixBank(int& currentBank, int bank) const;
+  void BuildSkinningMatrices(const CTransform4f* transforms, SSkinningMatrices* matrices,
+                             bool uniformScale) const;
   template < class TDraw, class TFlatDraw >
   void DolphinDrawInternal(const SSkinningWorkspace& workspace, uint drawFlags,
                            const CModelFlags& flags, const TDraw& draw,
@@ -266,8 +251,8 @@ private:
   bool mDisableWorkspaces;
 #endif
 };
+CHECK_SIZEOF(CSkinnedModel, RSTL_PRIME1 ? 0x3c : 0x24)
 
-#if RSTL_PRIME1
 class CSkinnedModelWithAvgNormals {
   CSkinnedModel mSkinnedModel;
   rstl::auto_ptr< float > mAvgNormals;
@@ -277,8 +262,5 @@ public:
   const CSkinnedModel& GetSkinnedModel() const { return mSkinnedModel; }
   float* GetAvgNormals() const { return mAvgNormals.get(); }
 };
-#else
-CHECK_SIZEOF(CSkinnedModel, 0x24)
-#endif
 
 #endif // _CSKINNEDMODEL

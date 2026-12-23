@@ -17,7 +17,6 @@ class CRandom16;
 
 class CVertexMorphEffect {
 public:
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CVertexMorphEffect(const CUnitVector3f& dir, const CVector3f& pos, float duration,
                      float diagExtent, CRandom16& random)
@@ -43,24 +42,12 @@ private:
   float mDuration;
   float mElapsed;
   float mDiagExtent;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  CRandom16& mRandom;
-#endif
-#if RSTL_PRIME1
   // This class is unused in not-prime1 and without a constructor this attribute gives an error
   CRandom16& mRandom;
-#endif
-#if RSTL_PRIME1
   mutable rstl::vector< uint > mIndices;
   mutable rstl::vector< float > mFloats;
-#else
-  rstl::vector< uint > mIndices;
-  rstl::vector< float > mFloats;
-#endif
 };
 
-#if RSTL_PRIME1
 CHECK_SIZEOF(CVertexMorphEffect, 0x48)
-#endif
 
 #endif // _CVERTEXMORPHEFFECT

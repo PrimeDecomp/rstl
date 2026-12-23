@@ -7,11 +7,8 @@
 #include "Kyoto/Math/CQuaternion.hpp"
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#define NEW_ELEMENT                                                                                \
-  CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero(), CVector3f::Zero())
 #define CONNECTED_PARTS_END(layout, seg) layout.GetConnectedPartsEnd(seg)
 #else
-#define NEW_ELEMENT CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero())
 #define CONNECTED_PARTS_END(layout, seg) ConnectedPartsEnd(layout, seg)
 
 static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayoutInfo& layout,
@@ -19,16 +16,16 @@ static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayou
 #endif
 
 CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(int count, int withScale, int withOffsets)
-: mElements(count, NEW_ELEMENT)
+: mElements(count, CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero()))
 , mScales(withScale == 1 ? count : 0, CVector3f::One())
 , mUnscaledRotations(withScale == 1 ? count : 0, CMatrix3f::Identity())
 , x30_(withOffsets == 1 ? count : 0, CVector3f::Zero())
 , mCacheValid(false)
 , mUniformScale(0) {}
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(const CPoseAsQuaternions& pose)
-: mElements(pose.GetNumSegments(), NEW_ELEMENT)
+: mElements(pose.GetNumSegments(),
+            CElementType(CMatrix3f::Identity(), CVector3f::Zero(), CVector3f::Zero()))
 , mScales(pose.HasScales() ? pose.GetNumSegments() : 0, CVector3f::One())
 , mUnscaledRotations(pose.HasScales() ? pose.GetNumSegments() : 0, CMatrix3f::Identity())
 , mCacheValid(false) {
@@ -46,7 +43,6 @@ CPoseAsTransforms_Linear::CPoseAsTransforms_Linear(const CPoseAsQuaternions& pos
     }
   }
 }
-#endif
 
 const CMatrix3f& CPoseAsTransforms_Linear::GetTransformMinusOffset(const CSegId& seg) const {
   return mElements[seg.val()].mRotation;
@@ -85,16 +81,9 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
   mCacheValid = false;
   CJointPoseCursor joint(data);
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CVector3f* referenceOffset = layout.GetLinearReferenceStanceOffsets().data();
-#endif
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  if (mScales.size() != 0 && data.HasScales())
-#else
-  if (mScales.size() != 0)
-#endif
-  {
+  if (mScales.size() != 0 && (!RSTL_KYOTO_ANIMATION_ASSET_SETS || data.HasScales())) {
     rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
     rstl::vector< CElementType >::iterator elem = mElements.begin();
     rstl::vector< CMatrix3f >::iterator unscaled = mUnscaledRotations.begin();
@@ -108,9 +97,7 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     ++parent;
     ++elem;
     ++unscaled;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
     ++referenceOffset;
-#endif
     joint.NextRotation();
     joint.NextTranslation();
     joint.NextScale();
@@ -148,9 +135,7 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     elem->mRotation = CMatrix3f::Identity();
     elem->mOffset = CVector3f::Zero();
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
     ++referenceOffset;
-#endif
     joint.NextRotation();
     joint.NextTranslation();
     ++parent;
@@ -265,20 +250,14 @@ void CPoseAsTransforms_Linear::RotateHierarchy(const CCharLayoutInfo& layout, co
   }
 }
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 static rstl::vector< CSegId >::const_iterator ConnectedPartsEnd(const CCharLayoutInfo& layout,
                                                                 const CSegId& seg) {
   const CCharLayoutNode& node = layout.GetSegmentData(seg);
   return node.GetConnectedParts().begin() + node.GetNumConnectedParts();
 }
-#endif
 
 void CPoseAsTransforms_Linear::AllocateScale() {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  mScales.resize(mElements.size(), CVector3f::Zero());
-#else
   mScales.resize(mElements.size(), CVector3f::One());
-#endif
   mUnscaledRotations.resize(mElements.size(), CMatrix3f::Identity());
 }
 

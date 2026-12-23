@@ -177,20 +177,14 @@ private:
 
 // Guessed names for the surface-drawing functors.
 struct SDrawSurfaceFlat {
-  void operator()(const CCubeModel& model, const CCubeSurface& surface
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-                  ,
-                  const CModelFlags& flags
-#endif
-  ) const;
+  void operator()(const CCubeModel& model, const CCubeSurface& surface,
+                  const CModelFlags& flags) const;
 };
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
 struct SDrawWireframe {
   void operator()(const CCubeModel& model, const CCubeSurface& surface,
                   const CModelFlags& flags) const;
 };
-#endif
 
 struct SDrawSurface {
   void operator()(const CCubeModel& model, const CCubeSurface& surface,
@@ -326,25 +320,16 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
 #endif
 }
 
+CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient,
-                                       const rstl::vector< uchar >* boneIndices)
+                                       ,
+                                       const rstl::vector< uchar >* boneIndices
+#endif
+                                       )
 : mWorkspace(transient ? nullptr
                        : static_cast< CTransform4f* >(rs_alloc_line_in(
                              "DolphinCSkinnedModel.cpp", 56, boneCount * sizeof(CTransform4f))),
              boneCount, transient) {
-#else
-CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient) {
-  mWorkspace.mTransforms =
-      transient ? nullptr
-                : static_cast< CTransform4f* >(rs_alloc_line_in("DolphinCSkinnedModel.cpp", 56,
-                                                                boneCount * sizeof(CTransform4f)));
-  mWorkspace.mMatrices = nullptr;
-  mWorkspace.mBoneCount = boneCount;
-  mWorkspace.mOwned = true;
-  mWorkspace.mTransient = transient;
-  mWorkspace.mUniformScale = false;
-#endif
   if (mWorkspace.mTransient) {
     const uint transformSize = (boneCount * sizeof(CTransform4f) + 31) & ~31;
     const uint matrixSize = (boneCount * sizeof(SSkinningMatrices) + 31) & ~31;
@@ -365,7 +350,6 @@ CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient) {
 #endif
 }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 namespace {
 // Guessed name
 template < class T, int N >
@@ -375,7 +359,6 @@ inline void CopyWorkspaceEntries(rstl::reserved_vector< T, N >& dest,
   rstl::uninitialized_copy_n(src.begin(), dest.size(), dest.begin());
 }
 } // namespace
-#endif
 
 CSkinnedModelState::CSkinnedModelState(const CSkinnedModelState& other) {
   const SSkinningWorkspace& from = other.mWorkspace;
@@ -699,14 +682,7 @@ CSkinnedModelState CSkinnedModel::MakeStorage(bool transient
 #endif
 }
 
-CSkinnedModelState CSkinnedModel::MakeDefaultStorage() const {
-  return MakeStorage(false
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-                     ,
-                     kDF_Unsorted | kDF_Sorted
-#endif
-  );
-}
+CSkinnedModelState CSkinnedModel::MakeDefaultStorage() const { return MakeStorage(false); }
 
 void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTransforms_Linear* pose
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
@@ -771,23 +747,19 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
 }
 
 void CSkinnedModel::Draw(const CPoseAsTransforms_Linear* pose, const CModelFlags& flags) const {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  CSkinnedModelState state(MakeStorage(true, kDF_Unsorted | kDF_Sorted));
-  StoreCalculation(state, pose, &flags);
-#else
   CSkinnedModelState state(MakeStorage(true));
-  StoreCalculation(state, pose);
+  StoreCalculation(state, pose
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+                   ,
+                   &flags
 #endif
+  );
   DrawFromState(state, flags);
 }
 
 void CSkinnedModel::Draw(const CPoseAsTransforms_Linear* pose, TDrawFunc callback,
                          void* context) const {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  CSkinnedModelState state(MakeStorage(true, kDF_Unsorted | kDF_Sorted));
-#else
   CSkinnedModelState state(MakeStorage(true));
-#endif
   StoreCalculation(state, pose);
   callback(state.GetWorkspace(), context);
 }
@@ -867,12 +839,11 @@ void CSkinnedModel::BuildSkinningMatrices(const CTransform4f* transforms,
 ) const {
   const rstl::vector< CVirtualBone >& bones = mSkinRules->GetVirtualBones();
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  const int selectedCount = boneIndices.size();
-  if (boneCount == selectedCount) {
+  if (boneCount == boneIndices.size()) {
     SSkinningMatrices* matrix = matrices;
     const uchar* bone = boneIndices.data();
     const CTransform4f* transform = transforms;
-    for (int i = 0; i < selectedCount; ++matrix, ++bone, ++transform, ++i) {
+    for (int i = 0; i < boneIndices.size(); ++matrix, ++bone, ++transform, ++i) {
       bones[*bone].BuildSkinningMatrices(*transform, *matrix, uniformScale);
       DCFlushRange(matrix, sizeof(SSkinningMatrices));
     }
@@ -964,35 +935,21 @@ void CSkinnedModel::DrawSorted(const CPoseAsTransforms_Linear* pose,
 namespace {
 // Guessed name.
 inline u64 GetSurfaceMask(const CCubeModel& model, const CCubeSurface& surface) {
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  return model.GetMaterial(surface).mHeader.mCollisionFlags;
-#else
-  const CCubeMaterial material = model.GetMaterial(surface);
+  const CCubeModel::MaterialRef material = model.GetMaterial(surface);
   return material.GetMaterialMask();
-#endif
 }
 
-inline void SDrawSurfaceFlat::operator()(const CCubeModel& model, const CCubeSurface& surface
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-                                         ,
-                                         const CModelFlags& flags
-#endif
-) const {
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  CGX::SetVtxDescv_Compressed(model.GetMaterial(surface).mHeader.mVertexDesc);
-#else
-  const CCubeMaterial material = model.GetMaterial(surface);
+inline void SDrawSurfaceFlat::operator()(const CCubeModel& model, const CCubeSurface& surface,
+                                         const CModelFlags& flags) const {
+  const CCubeModel::MaterialRef material = model.GetMaterial(surface);
   CGX::SetVtxDescv_Compressed(material.GetVertexDesc());
-#endif
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
 }
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
 inline void SDrawWireframe::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                        const CModelFlags& flags) const {
   model.DrawSurfaceWireframe(surface);
 }
-#endif
 
 inline void SDrawSurface::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                      const CModelFlags& flags) const {
@@ -1001,12 +958,7 @@ inline void SDrawSurface::operator()(const CCubeModel& model, const CCubeSurface
 
 inline void SDrawFlat::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                   const CModelFlags& flags) const {
-  SDrawSurfaceFlat()(model, surface
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-                     ,
-                     flags
-#endif
-  );
+  SDrawSurfaceFlat()(model, surface, flags);
 }
 
 inline void SDrawMasked::operator()(const CCubeModel& model, const CCubeSurface& surface,
@@ -1019,12 +971,7 @@ inline void SDrawMasked::operator()(const CCubeModel& model, const CCubeSurface&
 inline void SDrawFlatMasked::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                         const CModelFlags& flags) const {
   if (GetSurfaceMask(model, surface) & mMask) {
-    SDrawSurfaceFlat()(model, surface
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-                       ,
-                       flags
-#endif
-    );
+    SDrawSurfaceFlat()(model, surface, flags);
   }
 }
 } // namespace
