@@ -4,6 +4,7 @@
 #include <stdio.h>
 #endif
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Audio/CAudioSys.hpp"
 #include "Kyoto/Audio/CDSPStreamManager.hpp"
 #include "Kyoto/Basics/CCast.hpp"
@@ -173,8 +174,10 @@ void CStreamAudioManager::FadeInSoftwareAudio(CStreamAudioManager::ESoftwareChan
   SDSPStreamCacheEntry& p = s_Players[chan];
   if (p.mPlayState == 2)
     return;
-  if (p.mPlayState == 0)
+  if (p.mPlayState == 0) {
+    RS_DEBUGGER_WARNING("Streamed Audio: Trying to fade in a stopped channel!\n");
     return;
+  }
   p.mFadeIn = fadeTime;
   p.mPlayState = 1;
 }
@@ -247,7 +250,9 @@ void CStreamAudioManager::PlaySoftwareAudio(ESoftwareChannel chan, const rstl::s
     }
     int handle = CDSPStreamManager::StartStreaming(fileName, GetTargetDSPVolume(vol, music),
                                                    chan == kSC_Default ? 0 : 1);
-    if (handle != -1) {
+    if (handle == -1) {
+      RS_DEBUGGER_WARNING("SW Stream: Not enough tracks for %s\n", fileName.c_str());
+    } else {
       p = SDSPStreamCacheEntry(state, fileName, volume & 0xFF, fadeIn, fadeOut,
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
@@ -377,6 +382,10 @@ void CStreamAudioManager::SetSfxVolume(uint vol) {
   }
 }
 
+#if RSTL_STUBBED_AUDIO_STREAMS && !RSTL_STRING_INLINE_CSTR_COMPARISONS
+bool rstl::operator!=(const rstl::string& lhs, const char* rhs) { return lhs.compare(rhs) != 0; }
+#endif
+
 void CStreamAudioManager::FadeBackIn(float fadeTime) {
   if (fadeTime == 0.f) {
     mVolumeIncrement2 = mCurrentVolume;
@@ -417,8 +426,10 @@ void CStreamAudioManager::StopOneShot() {
 }
 
 void CStreamAudioManager::StopAudio() {
+#if !RSTL_STUBBED_AUDIO_STREAMS
   CAudioSys::TrkFlushTracks();
   CAudioSys::TrkSetState(kTPS_Stopped);
+#endif
   mCurrentAudioFile = rstl::string_l("");
   mCurrentState = 1;
   if (mTargetVolume != -1.f) {
@@ -437,6 +448,7 @@ void CStreamAudioManager::StopAllStreams() {
 void CStreamAudioManager::HandleMusicUnmute() { PlayTrack(mCurrentAudioFile); }
 
 void CStreamAudioManager::InternalSetVolume(float vol) {
+#if !RSTL_STUBBED_AUDIO_STREAMS
   float fMusicVol = static_cast< float >(
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
@@ -451,6 +463,7 @@ void CStreamAudioManager::InternalSetVolume(float vol) {
     uchar ucVol = static_cast< uchar >(iVol);
     CAudioSys::TrkSetVolume(ucVol, ucVol);
   }
+#endif
 }
 
 void CStreamAudioManager::PlayTrack(const rstl::string& fileName) {
@@ -461,6 +474,7 @@ void CStreamAudioManager::PlayTrack(const rstl::string& fileName) {
   }
   if (doPlay && mEnable) {
     if (fileName != rstl::string_l("")) {
+#if !RSTL_STUBBED_AUDIO_STREAMS
       CAudioSys::TrkFlushTracks();
       CAudioSys::TrkQueueTrack(fileName,
 // TODO: verify that this Prime/Echoes difference is real
@@ -473,6 +487,7 @@ void CStreamAudioManager::PlayTrack(const rstl::string& fileName) {
       CAudioSys::TrkNextTrack();
       CAudioSys::TrkSetRepeatMode(kTRM_RepeatAll);
       CAudioSys::TrkSetState(kTPS_Playing);
+#endif
     }
   }
 }
