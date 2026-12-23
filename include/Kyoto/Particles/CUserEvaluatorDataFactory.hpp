@@ -1,6 +1,7 @@
 #ifndef _CUSEREVALUATORDATAFACTORY
 #define _CUSEREVALUATORDATAFACTORY
 
+#include "rstl/optional_object.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 
 class CUserEvaluatorDescription;
@@ -10,6 +11,9 @@ class CVParamTransfer;
 
 class CUserEvaluatorDataFactory {
 public:
+  // Guessed name
+  static rstl::optional_object< TToken< CUserEvaluatorDescription > >
+  GetDescriptionToken(CInputStream& in, CSimplePool* pool);
   // Guessed name
   static CUserEvaluatorDescription* GetDescription(CInputStream& in, CSimplePool* pool);
 
