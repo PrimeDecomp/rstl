@@ -36,17 +36,7 @@ CHierarchyPoseBuilder::CHierarchyPoseBuilder(const CLayoutDescription& layout
 
 void CHierarchyPoseBuilder::BuildIntoHeirarchy(const CCharLayoutInfo& layout, const CSegId& seg,
                                                const CSegId& root) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const CSegId id = seg;
-#endif
-  if (!mTreeMap.ContainsDataFor(
-#if RSTL_PRIME1
-          id
-#else
-          seg
-#endif
-          )) {
+  if (!mTreeMap.ContainsDataFor(seg)) {
     CSegId parent = layout.GetOriginalParent(seg);
     if (parent == root) {
       mRootId.build(seg);

@@ -24,7 +24,6 @@ RSTL_PRIME1_CONST CFactoryFnReturn FCharLayoutInfo(const SObjectTag& tag,
 CCharLayoutNode::CCharLayoutNode(CInputStream& in)
 : mParent(in)
 , mReferenceStanceOffset(in)
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
 , mRotation(in)
 , mLocalRotation(in)
@@ -36,21 +35,18 @@ CCharLayoutInfo::CCharLayoutInfo(CInputStream& in)
       rs_new_line(72) TSegIdMap< CCharLayoutNode >(in)))
 , mSegIdList(in)
 , mNameMap(in) {
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
   InitializeLinearData();
 #endif
 }
 
 #if !RSTL_PRIME1
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Stripped by the linker; they keep the original template emission order.
 static void DeleteSegIdList(CSegIdList* list) { delete list; }
 
 static void CopyNameMap(const rstl::map< rstl::string, CSegId >& names) {
   rstl::map< rstl::string, CSegId > copy(names);
 }
-#endif
 
 void CCharLayoutInfo::InitializeLinearData() {
   const int count = mSegIdList.size();
@@ -81,7 +77,6 @@ void CCharLayoutInfo::InitializeLinearData() {
 #endif
 
 CSegId CCharLayoutInfo::GetSegIdFromString(const rstl::string& bone) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   AUTO(it, mNameMap.find(bone));
   if (it != mNameMap.end()) {
@@ -98,9 +93,7 @@ CSegId CCharLayoutInfo::GetSegIdFromString(const rstl::string& bone) const {
 #endif
   return CSegId::Invalid();
 }
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION <= RSTL_GM8J_00
 // Stripped by the linker; preserves template helper emission order.
 static void UnusedLayoutOperation(CSegIdList* list, CCharLayoutNode* node,
@@ -130,5 +123,4 @@ static void CopyConnectedParts(const CCharLayoutNode& node) {
 }
 
 static void DeleteLayoutNode(CCharLayoutNode* node) { delete node; }
-#endif
 #endif

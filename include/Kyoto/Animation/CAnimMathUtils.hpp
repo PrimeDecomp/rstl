@@ -1,6 +1,5 @@
 #ifndef _CANIMMATHUTILS
 #define _CANIMMATHUTILS
-#include "rstl/RstlVersions.h"
 
 #include "Kyoto/Math/CMath.hpp"
 
@@ -9,9 +8,7 @@ class CQuaternion;
 class CAnimMathUtils {
 public:
   static const float kInterpolationThreshold;
-#if !RSTL_PRIME1
   static bool sUseFastSlerp; // Guessed name.
-#endif
 
   static CQuaternion Slerp(const CQuaternion& start, const CQuaternion& end, float t);
   static CQuaternion SlerpLocal(const CQuaternion& start, const CQuaternion& end, float t);

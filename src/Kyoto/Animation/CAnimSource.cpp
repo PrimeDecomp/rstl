@@ -6,9 +6,7 @@
 
 #include "Kyoto/Animation/CCharAnimMemoryMetrics.hpp"
 #include "Kyoto/Animation/CCharLayoutInfo.hpp"
-#if !RSTL_PRIME1
 #include "Kyoto/Animation/CJointData_LinearStorage.hpp"
-#endif
 
 #include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Animation/CSegIdList.hpp"
@@ -114,15 +112,11 @@ uint RotationAndOffsetStorage::GetFrameSizeInBytes() const {
   return mRotationsPerFrame * sizeof(CQuaternion) + mOffsetsPerFrame * sizeof(CVector3f);
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 inline
-#endif
 RotationAndOffsetStorage::CRotationAndOffsetVectors::CRotationAndOffsetVectors(CInputStream& in)
 : mRotations(in), mOffsets(in) {}
 
 CAnimSource::CAnimSource(CInputStream& in
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
                          ,
                          IObjectStore& store
@@ -165,7 +159,6 @@ CAnimSource::CAnimSource(CInputStream& in
   }
 #endif
   CalcAverageVelocity();
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   uint totalSize = mRotationChannels.size() + (sizeof(CQuaternion) + sizeof(CVector3f)) + 1;
   totalSize += mOffsetChannels.size();
@@ -178,7 +171,6 @@ CAnimSource::CAnimSource(CInputStream& in
 }
 
 CAnimSource::~CAnimSource() {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   uint totalSize = mRotationChannels.size() + (sizeof(CQuaternion) + sizeof(CVector3f)) + 1;
   totalSize += mOffsetChannels.size();
@@ -192,22 +184,17 @@ CAnimSource::~CAnimSource() {
 
 #if !RSTL_PRIME1
 bool CAnimSource::HasRotation(const CSegId& seg) const {
-  return mRotationChannels[mSegmentChannels[seg.val()]] >= 0;
+  return mRotationChannels[GetSegmentChannel(seg)] >= 0;
 }
 #endif
 
 bool CAnimSource::HasOffset(const CSegId& seg) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return mOffsetChannels[mRotationChannels[seg.val()]] >= 0;
-#else
-  return mOffsetChannels[mSegmentChannels[seg.val()]] >= 0;
-#endif
+  return mOffsetChannels[GetSegmentChannel(seg)] >= 0;
 }
 
 #if !RSTL_PRIME1
 bool CAnimSource::HasScale(const CSegId& seg) const {
-  return mScaleChannels[mSegmentChannels[seg.val()]] >= 0;
+  return mScaleChannels[GetSegmentChannel(seg)] >= 0;
 }
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
@@ -230,16 +217,10 @@ CVector3f CAnimSource::GetOffset(const CSegId& seg, const CCharAnimTime& animTim
 #else
   const float invTime = 1.f / interval;
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const uint frame = static_cast< uint >(frameTime * invTime);
-#else
   const uint frame = CCast::ToUint32(frameTime * invTime);
-#endif
   float time = interval * frame;
   time = frameTime - time;
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   if (fabs(time) < Real32::Epsilon()) {
 #else
@@ -250,19 +231,10 @@ CVector3f CAnimSource::GetOffset(const CSegId& seg, const CCharAnimTime& animTim
 
   time = clamp_zero_to_one(time * invTime);
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  int channel = mRotationChannels[seg.val()];
-  if (channel >= 0) {
-#else
-  int channel = mSegmentChannels[seg.val()];
-  if (channel >= 0 && HasOffset(seg)) {
-    const u32 nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
-#endif
+  int channel = GetSegmentChannel(seg);
+  if (channel >= 0 && (RSTL_PRIME1 || HasOffset(seg))) {
     channel = mOffsetChannels[channel];
-#if RSTL_PRIME1
-    const uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
-#endif
+    const u32 nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
     const CVector3f& a = mStorage.GetOffset(channel, frame);
     const CVector3f& b = mStorage.GetOffset(channel, nextFrame);
     return CVector3f::Lerp(a, b, time);
@@ -278,7 +250,6 @@ CQuaternion CAnimSource::GetRotation(const CSegId& seg, const CCharAnimTime& ani
 #else
   const float invTime = 1.f / interval;
 #endif
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   const int channel = mRotationChannels[seg.val()];
   if (channel >= 0) {
@@ -287,16 +258,10 @@ CQuaternion CAnimSource::GetRotation(const CSegId& seg, const CCharAnimTime& ani
   if (channel >= 0 && HasRotation(seg)) {
 #endif
     const float frameTime = animTime.GetSeconds();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const uint frame = static_cast< uint >(frameTime * invTime);
-#else
     const uint frame = CCast::ToUint32(frameTime * invTime);
-#endif
     float time = interval * frame;
     time = frameTime - time;
 
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     if (fabs(time) < Real32::Epsilon()) {
 #else
@@ -306,12 +271,7 @@ CQuaternion CAnimSource::GetRotation(const CSegId& seg, const CCharAnimTime& ani
     }
 
     time = clamp_zero_to_one(time * invTime);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    const uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
-#else
     const u32 nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
-#endif
     const CQuaternion& a = mStorage.GetRotation(channel, frame);
     const CQuaternion& b = mStorage.GetRotation(channel, nextFrame);
     return CAnimMathUtils::Slerp(a, b, time);
@@ -328,34 +288,25 @@ float CAnimSource::GetAverageVelocity() const {
 #endif
 
 void CAnimSource::CalcAverageVelocity() {
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const float invDuration = 1.f / mDuration.GetSeconds();
   float distance = 0.f;
-#endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const uint channel = mOffsetChannels[mRotationChannels[CSegId::Root().val()]];
-#else
-  const uint channel = mOffsetChannels[mSegmentChannels[0]];
-#endif
+  const uint channel = mOffsetChannels[GetSegmentChannel(CSegId::Root())];
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   mRootDisplacement = CVector3f::Zero();
-#endif
   for (uint frame = 1; frame < mFrameCount; ++frame) {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
     mRootDisplacement +=
         mStorage.GetOffset(channel, frame) - mStorage.GetOffset(channel, frame - 1);
+  }
 #else
+  for (uint frame = 1; frame < mFrameCount; ++frame) {
     const CVector3f delta =
         mStorage.GetOffset(channel, frame) - mStorage.GetOffset(channel, frame - 1);
     const float magnitude = delta.Magnitude();
     if (!close_enough(magnitude, 0.f)) {
       distance += magnitude;
     }
-#endif
   }
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   distance *= invDuration;
   mAverageVelocity = distance;
 #endif
@@ -393,7 +344,7 @@ rstl::set< rstl::pair< rstl::string, int > > CAnimSource::GetUniqueBoolPOIs() co
 #if !RSTL_PRIME1
 void CAnimSource::GetSegStatement(const CSegId& seg, uint frame, uint nextFrame, float weight,
                                   CSegStatement& statement) const {
-  const int channel = mSegmentChannels[seg.val()];
+  const int channel = GetSegmentChannel(seg);
   const float inverseWeight = 1.f - weight;
   if (inverseWeight < CAnimMathUtils::kInterpolationThreshold) {
     if (HasRotation(seg)) {
@@ -539,7 +490,6 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
   }
   float weight = clamp_zero_to_one(remainder * inverseInterval);
   const uint nextFrame = frame == mFrameCount - 1 ? 0 : frame + 1;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const uint32 numJoints = mRotationChannels.size();
   // clang-format off
   RS_VERIFY_THROW(507, numJoints == (uint32) layout.GetBodyPartSegIds().size(), false,
@@ -551,12 +501,8 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
                                      "storage in CAnimSource::GetJointData_Linear.",
                                      numJoints, storage.GetNumJoints()));
   // clang-format on
-#endif
   const bool hasOffsets = mStorage.GetOffsetCount() != 0;
   const bool hasScales = !mScales.empty();
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-  const int numJoints = mRotationChannels.size();
-#endif
   if (!hasScales && storage.HasScales()) {
     storage.ResetScales();
   }
