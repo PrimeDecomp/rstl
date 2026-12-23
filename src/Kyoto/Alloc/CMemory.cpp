@@ -133,6 +133,27 @@ void CMemory::Free(RSTL_CMEMORY_FREE_CONST void* ptr) {
 #endif
 }
 
+#if RSTL_KYOTO_DEBUG_BUILD
+void* CMemory::AllocSecondary(size_t len, IAllocator::EHint hint, IAllocator::EScope scope,
+                              IAllocator::EType type, const CCallStack& callstack) { // Guessed name
+  volatile bool enabled = OSDisableInterrupts();
+  void* ret = mpAllocator->AllocSecondary(len, hint, scope, type, callstack);
+  if (ret == nullptr) {
+    RS_VERIFY_THROW(343, false, kXCP_BadAlloc, "kXCP_BadAlloc");
+  }
+  OSRestoreInterrupts(enabled);
+  return ret;
+}
+
+void CMemory::FreeSecondary(const void* ptr) { // Guessed name
+  volatile bool enabled = OSDisableInterrupts();
+  if (ptr != nullptr && !mpAllocator->FreeSecondary(ptr)) {
+    RS_VERIFY_THROW(376, false, CMemory::kXCP_BadFree, "CMemory::kXCP_BadFree");
+  }
+  OSRestoreInterrupts(enabled);
+}
+#endif
+
 void CMemory::SetOutOfMemoryCallback(IAllocator::FOutOfMemoryCb cb, const void* context) {
   mpAllocator->SetOutOfMemoryCallback(cb, context);
 }
