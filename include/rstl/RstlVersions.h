@@ -641,11 +641,15 @@
 // Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
 // and the disabled/enabled visibility masks.
 #define RSTL_KYOTO_MODEL_FLAGS_VISIBILITY (RSTL_CORRUPTION)
-// CModel keeps a texture list per material set (SShader); the Corruption prototype's keeps none.
-#define RSTL_KYOTO_MODEL_SHADER_SETS (RSTL_VERSION != RSTL_G2MEAB)
+// CModel keeps a texture list per material set (SShader); Corruption's keeps none.
+#define RSTL_KYOTO_MODEL_SHADER_SETS (!RSTL_CORRUPTION)
+// CModel stores how many positions and normals its data holds.
+#define RSTL_KYOTO_MODEL_VERTEX_COUNTS (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
+// CSkinnedModel draws its surfaces as lines while CCubeModel's wireframe mode is on.
+#define RSTL_KYOTO_SKINNED_MODEL_WIREFRAME (RSTL_VERSION == RSTL_G2MEAB)
 // CCubeModel reads its materials into CMaterialDataFactory records and CCubeMaterial draws them in
 // passes, with the textures tracked by CMaterialTextureState.
-#define RSTL_KYOTO_MATERIAL_RECORDS (RSTL_VERSION == RSTL_G2MEAB)
+#define RSTL_KYOTO_MATERIAL_RECORDS (RSTL_CORRUPTION)
 // IObj and CObjOwnerDerivedFromIObjUntyped declare their destructors inline in the class.
 #define RSTL_KYOTO_IOBJ_INLINE_DTOR (RSTL_CORRUPTION)
 // TObjOwnerParam::GetData returns the held value by const reference.

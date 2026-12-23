@@ -779,7 +779,7 @@ void CSkinnedModel::DolphinDrawWithFlags(const CPoseAsTransforms_Linear* pose, u
 void CSkinnedModel::DolphinDrawFromWorkspace(const SSkinningWorkspace& workspace, uint drawFlags,
                                              const CModelFlags& flags) const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#if RSTL_KYOTO_MATERIAL_RECORDS
+#if RSTL_KYOTO_SKINNED_MODEL_WIREFRAME
   if (CCubeModel::IsDrawingWireframe()) {
     DolphinDrawInternal(workspace, drawFlags, flags, SDrawWireframe());
     return;

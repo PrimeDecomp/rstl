@@ -136,6 +136,9 @@ private:
 
   rstl::single_ptr< uchar > mData;
   uint mDataLen;
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+  int x8_;
+#endif
 #if !RSTL_KYOTO_MODEL_SHADER_SETS
   rstl::vector< void* > mSurfaces;
 #elif !defined(TARGET_PC)
@@ -146,6 +149,10 @@ private:
   mutable rstl::vector< SShader > mMatSets;
 #endif
   rstl::single_ptr< CCubeModel > mModelInstance;
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+  uint mPositionCount; // Guessed name
+  uint mNormalCount;   // Guessed name
+#endif
 #if RSTL_PRIME1
   mutable short mCurrentMatxIdx;
   mutable short mLastMaterialFrame;
@@ -163,7 +170,10 @@ private:
   uint mResourceSize;
 #endif
 };
-CHECK_SIZEOF(CModel, RSTL_PRIME1 ? 0x3c : RSTL_KYOTO_MODEL_SHADER_SETS ? 0x34 : 0x24)
+CHECK_SIZEOF(CModel, RSTL_PRIME1                      ? 0x3c
+                     : RSTL_KYOTO_MODEL_SHADER_SETS   ? 0x34
+                     : RSTL_KYOTO_MODEL_VERTEX_COUNTS ? 0x2c
+                                                      : 0x24)
 
 #if RSTL_PRIME1
 inline bool CModel::IsDefinitelyOpaque() const {

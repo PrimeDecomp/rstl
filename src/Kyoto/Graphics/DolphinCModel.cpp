@@ -85,6 +85,15 @@ static uchar* MemoryFromPartData(uchar*& dataCur, int*& secSizeCur) {
   secSizeCur++;
   return ret;
 }
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+static uchar* MemoryFromPartData(uchar*& dataCur, int*& secSizeCur, uint& size) {
+  size = *secSizeCur;
+  uchar* ret = size != 0 ? dataCur : nullptr;
+  dataCur += size;
+  secSizeCur++;
+  return ret;
+}
+#endif
 #endif
 #if !RSTL_PRIME1 && !RSTL_KYOTO_MATERIAL_RECORDS
 CModel::SShader::SShader(TModelData data, CModel* owner)
@@ -143,7 +152,14 @@ void CModel::SShader::UnlockTextures() const {
 CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& store)
 : mData(data.release())
 , mDataLen(length)
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+, x8_(-1)
+#endif
 , mModelInstance(nullptr)
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+, mPositionCount(0)
+, mNormalCount(0)
+#endif
 #if RSTL_PRIME1
 , mCurrentMatxIdx(0)
 , mLastMaterialFrame(0)
@@ -279,8 +295,15 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
   }
 #endif
 
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+  uint positionSize = 0;
+  uint normalSize = 0;
+  const void* positions = MemoryFromPartData(dataCur, secSizeCur, positionSize);
+  const void* normals = MemoryFromPartData(dataCur, secSizeCur, normalSize);
+#else
   const void* positions = MemoryFromPartData(dataCur, secSizeCur);
   const void* normals = MemoryFromPartData(dataCur, secSizeCur);
+#endif
   const void* vtxColors = MemoryFromPartData(dataCur, secSizeCur);
   const void* floatUvs = MemoryFromPartData(dataCur, secSizeCur);
 #if !RSTL_KYOTO_MATERIAL_RECORDS
@@ -292,6 +315,10 @@ CModel::CModel(const rstl::auto_ptr< uchar >& data, int length, IObjectStore& st
 
   const uint surfaceCount =
       CBasics::SwapBytes(*reinterpret_cast< uint* >(MemoryFromPartData(dataCur, secSizeCur)));
+#if RSTL_KYOTO_MODEL_VERTEX_COUNTS
+  mPositionCount = positionSize / (3 * sizeof(float));
+  mNormalCount = normalSize / (hasShortNormals ? 3 * sizeof(short) : 3 * sizeof(float));
+#endif
   mSurfaces.reserve(surfaceCount);
   for (uint i = 0; i < surfaceCount; ++i) {
 #if RSTL_PRIME1
