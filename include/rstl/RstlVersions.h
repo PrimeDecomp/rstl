@@ -897,7 +897,7 @@
 #define RSTL_CGX_STATE_POINTER RSTL_ECHOES_GC
 // Corruption's CLight: processed color, no hard-light helpers, and its own function order.
 #define RSTL_KYOTO_LIGHT_CORRUPTION (RSTL_CORRUPTION)
-// Wii builds read the CColor yellow and grey constants directly instead of through getters.
+// Wii builds read the CColor constants directly instead of through getters.
 #define RSTL_CCOLOR_INLINE_CONSTANTS (RSTL_VERSION >= RSTL_RM3E)
 // CColor::ToRGB5A3 widens its channels to `uint`.
 #define RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS (RSTL_CORRUPTION)

@@ -66,31 +66,28 @@ public:
     }
   };
 
+  // Guessed names
+  enum {
+    kNumArrays = RSTL_KYOTO_CGX_CORRUPTION ? 17 : 12,
+    kNumChanCtrls = RSTL_KYOTO_CGX_CORRUPTION ? 4 : 2,
+  };
+
   struct SGXState {
+    const void* mArrayPtrs[kNumArrays];
 #if RSTL_KYOTO_CGX_CORRUPTION
-    const void* mArrayPtrs[17];
-    uchar mArrayStrides[17]; // Guessed name
+    uchar mArrayStrides[kNumArrays]; // Guessed name
     uchar x55[3];
-    ushort mPrevChanCtrls[4];
-    ushort mChanCtrls[4];
-#else
-    const void* mArrayPtrs[12];
-    ushort mPrevChanCtrls[2];
-    ushort mChanCtrls[2];
 #endif
+    ushort mPrevChanCtrls[kNumChanCtrls];
+    ushort mChanCtrls[kNumChanCtrls];
     GXColor mChanAmbColors[2];
     GXColor mChanMatColors[2];
     uint mDescList;
     union {
       uchar mChanFlags;
       struct {
-#if RSTL_KYOTO_CGX_CORRUPTION
         uchar unused : 3;
         uchar chansDirty : 4;
-#else
-        uchar unused : 5;
-        uchar chansDirty : 2;
-#endif
         uchar numDirty : 1;
       } mFlags;
     };
@@ -660,7 +657,6 @@ public:
 #endif
 
   // These streams write directly to the write-gather pipe on console.
-#if RSTL_KYOTO_FIFO_POSITION_BY_REFERENCE
   static inline void Position3f32Fifo(const volatile f32& x, f32 y, f32 z) {
 #ifdef TARGET_PC
     Position3f32(x, y, z);
@@ -670,17 +666,6 @@ public:
     GXWGFifo.f32 = z;
 #endif
   }
-#else
-  static inline void Position3f32Fifo(f32 x, f32 y, f32 z) {
-#ifdef TARGET_PC
-    Position3f32(x, y, z);
-#else
-    WriteFifo(x);
-    WriteFifo(y);
-    WriteFifo(z);
-#endif
-  }
-#endif
   static inline void PositionXZ(const f32* position) {
 #ifdef TARGET_PC
     Position3f32(position[0], 0.f, position[1]);
@@ -702,11 +687,7 @@ public:
 private:
 #ifndef TARGET_PC
   static inline void WriteFifo(f32 value) {
-#if RSTL_KYOTO_VOLATILE_FIFO
     *reinterpret_cast< volatile f32* >(GXFIFO_ADDR) = value;
-#else
-    *reinterpret_cast< f32* >(GXFIFO_ADDR) = value;
-#endif
   }
 #endif
 
@@ -720,7 +701,6 @@ private:
 #else
   static SGXState sGXState;
 #endif
-
 };
 
 inline void CGX::LoadNrmMtxIndx3x3(int index, int slot) {
@@ -732,9 +712,7 @@ inline void CGX::SetVtxAttrFmt(GXVtxFmt fmt, GXAttr attr, GXCompCnt count,
                                 GXCompType type, uchar frac) {
   GXSetVtxAttrFmt(fmt, attr, count, type, frac);
 }
-#endif
 
-#if !RSTL_KYOTO_CGX_CORRUPTION
 inline void CGX::LoadNrmMtxImm(const float mtx[][4], unsigned long id) {
   GXLoadNrmMtxImm(const_cast< MtxPtr >(mtx), id);
 }
@@ -762,8 +740,6 @@ inline CGX::STevState::STevState()
 inline CGX::STexState::STexState() : mCoordGen(0) {}
 #endif
 
-#if !RSTL_PRIME1
-NESTED_CHECK_SIZEOF(CGX, SGXState, RSTL_KYOTO_CGX_CORRUPTION ? 0x5d8 : 0x264)
-#endif
+NESTED_CHECK_SIZEOF(CGX, SGXState, RSTL_KYOTO_CGX_CORRUPTION ? 0x5d8 : RSTL_PRIME1 ? 0x260 : 0x264)
 
 #endif // _CGX

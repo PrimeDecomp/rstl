@@ -124,27 +124,7 @@ CColor CColor::Add(const CColor& a, const CColor& b) {
 #endif
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_GM8P_00
-CColor CColor::FromRGB5A3(uint color) {
-  const ushort c = color;
-  if (c & 0x8000) {
-    const GXColor col = {static_cast< uchar >(((c & 0x7c00) >> 7) | ((c & 0x7000) >> 13)),
-                         static_cast< uchar >(((c & 0x3e0) >> 2) | ((c & 0x380) >> 7)),
-                         static_cast< uchar >(((c & 0x1f) << 3) | ((c & 0x1c) >> 2)), 0xff};
-    return CColor(col.r, col.g, col.b, col.a);
-  } else {
-    const GXColor col = {static_cast< uchar >(((c & 0xf00) >> 4) | ((c & 0xf00) >> 8)),
-                         static_cast< uchar >((c & 0xf0) | ((c & 0xf0) >> 4)),
-                         static_cast< uchar >(((c & 0xf) << 4) | (c & 0xf)),
-                         static_cast< uchar >(((c & 0x7000) >> 7) | ((c & 0x7000) >> 10))};
-    return CColor(col.r, col.g, col.b, col.a);
-  }
-}
-#endif
-#else
-// Guessed name: target routine at 0x80320440 expands RGB5A3.
+// Guessed name
 CColor CColor::FromRGB5A3(ushort value) {
   const ushort c = value;
   if (c & 0x8000) {
@@ -161,11 +141,10 @@ CColor CColor::FromRGB5A3(ushort value) {
   }
 }
 
-// Guessed name: target routine at 0x80320420 packs RGB565.
+// Guessed name
 ushort CColor::ToRGB565() const {
   return ((mB & 0xf8) >> 3) | ((mG & 0xfc) << 3) | ((mR & 0xf8) << 8);
 }
-#endif
 
 ushort CColor::ToRGB5A3() const {
 #if RSTL_KYOTO_COLOR_UINT_RGB5A3_CHANNELS
