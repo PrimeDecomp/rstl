@@ -9,6 +9,8 @@ class CAnimChannelMask;
 
 class CQuantizedAnimFrame {
 public:
+  explicit CQuantizedAnimFrame(uint numDataChannels);   // Guessed signature
+  CQuantizedAnimFrame(const CQuantizedAnimFrame& other); // Guessed signature
   CQuantizedAnimFrame(short* data, uint numDataChannels);
   ~CQuantizedAnimFrame();
 

@@ -11,6 +11,18 @@ const uchar CQuantizedAnimFrame::skRotationChannels = 4;
 const uchar CQuantizedAnimFrame::skTranslationChannels = 3;
 const uchar CQuantizedAnimFrame::skScaleChannels = 3;
 
+CQuantizedAnimFrame::CQuantizedAnimFrame(uint numDataChannels)
+: mOwnsData(true)
+, mNumDataChannels(numDataChannels)
+, mData(rs_new_line(18) short[numDataChannels]) {}
+
+CQuantizedAnimFrame::CQuantizedAnimFrame(const CQuantizedAnimFrame& other)
+: mOwnsData(true)
+, mNumDataChannels(other.mNumDataChannels)
+, mData(rs_new_line(37) short[other.mNumDataChannels]) {
+  other.CopyPackedData(*this);
+}
+
 CQuantizedAnimFrame::CQuantizedAnimFrame(short* data, uint numDataChannels)
 : mOwnsData(false), mNumDataChannels(numDataChannels), mData(data) {}
 
