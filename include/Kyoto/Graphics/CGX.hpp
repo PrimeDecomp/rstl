@@ -21,12 +21,6 @@ class CColor;
 #define CGX_STATE (CGX::sGXState)
 #endif
 
-#if RSTL_KYOTO_CGX_ZMODE_GXBOOL
-typedef GXBool TZModeFlag;
-#else
-typedef bool TZModeFlag;
-#endif
-
 class CGX {
 public:
   struct STevState {
@@ -161,7 +155,7 @@ public:
                           GXChannelID color);
   static void SetBlendMode(GXBlendMode mode, GXBlendFactor srcFac, GXBlendFactor dstFac,
                            GXLogicOp op);
-  static void SetZMode(TZModeFlag compareEnable, GXCompare func, TZModeFlag updateEnable);
+  static void SetZMode(bool compareEnable, GXCompare func, bool updateEnable);
 
   static void SetAlphaCompare(GXCompare comp0, uchar ref0, GXAlphaOp op, GXCompare comp1,
                               uchar ref1);

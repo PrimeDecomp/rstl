@@ -166,8 +166,8 @@ private:
   static void ApplyAdditiveStageCountVisualization(const SMaterialPassState& state);
 
   // Guessed name
-  static void ConfigureDepthModeFromModelFlags(const CModelFlags& flags, GXBool compare,
-                                               GXCompare func, GXBool update);
+  static void ConfigureDepthModeFromModelFlags(const CModelFlags& flags, bool compare,
+                                               GXCompare func, bool update);
 
   // Guessed name
   static void FinalizePassStageCounts(const SMaterialPassState& state);
