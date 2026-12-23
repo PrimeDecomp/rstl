@@ -6,7 +6,7 @@
 #include "Kyoto/Animation/CParticlePOINode.hpp"
 #include "Kyoto/Animation/CSequenceHelper.hpp"
 
-#include "Kyoto/Animation/CSegIdMaskMap.hpp"
+#include "Kyoto/Animation/CSkeletonEventFilters.hpp"
 #include "Kyoto/Animation/CSoundPOINode.hpp"
 #include "Kyoto/Animation/CTreeUtils.hpp"
 #include "Kyoto/Animation/IMetaAnim.hpp"

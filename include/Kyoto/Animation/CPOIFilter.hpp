@@ -2,13 +2,13 @@
 #define _CPOIFILTER
 #include "rstl/RstlVersions.h"
 
-#include "Kyoto/Animation/CSegIdMaskMap.hpp"
+#include "Kyoto/Animation/CSkeletonEventFilters.hpp"
 #include "rstl/string.hpp"
 #include "rstl/types.h"
 
 // Guessed names.
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-typedef const CSegIdMaskMap& TPOIFilter;
+typedef const CSkeletonEventFilters& TPOIFilter;
 #else
 typedef int TPOIFilter;
 #endif

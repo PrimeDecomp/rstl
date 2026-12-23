@@ -1,8 +1,8 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CAnimTreeLoopIn.hpp"
 
-#include "Kyoto/Animation/CSegIdMaskMap.hpp"
 #include "Kyoto/Animation/CSequenceHelper.hpp"
+#include "Kyoto/Animation/CSkeletonEventFilters.hpp"
 #include "Kyoto/Animation/CTreeUtils.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 

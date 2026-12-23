@@ -3,7 +3,7 @@
 #include "Kyoto/Animation/CSequenceHelper.hpp"
 
 #include "Kyoto/Animation/CAnimTreeNode.hpp"
-#include "Kyoto/Animation/CSegIdMaskMap.hpp"
+#include "Kyoto/Animation/CSkeletonEventFilters.hpp"
 #include "Kyoto/Animation/CTreeUtils.hpp"
 #include "Kyoto/Animation/IMetaAnim.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
@@ -71,7 +71,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::vector< CAssetSoundPOINode > assetSoundNodes;
   rstl::vector< CAssetPOINode > assetNodes;
-  CSegIdMaskMap mask(150, CPOINode::skDefaultUnk2C);
+  CSkeletonEventFilters mask(150, CPOINode::skDefaultUnk2C);
 #endif
   const int numNodes = mNodes.size();
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
