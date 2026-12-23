@@ -11,16 +11,9 @@
 
 #include "rstl/StringExtras.hpp"
 #include "rstl/algorithm.hpp"
-#if !RSTL_PRIME1
 #include "stdio.h"
-#endif
 
 #include "stdlib.h"
-
-#if RSTL_PRIME1 || RSTL_KYOTO_ASSET_ID_CLASS
-// Unused asset-ID format retained in the original string pool.
-static const char* const skAssetIdFormat = "%02x%02x%02x%02x";
-#endif
 
 CTextParser::CTextParser(IObjectStore& store) : mObjectStore(store) {}
 
@@ -28,12 +21,7 @@ void CTextParser::ParseText(CTextExecuteBuffer& buffer, const wchar_t* str, int 
                             const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap) {
   int b = 0;
   int e = 0;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  for (b = 0, e = 0; str[e] && (len == -1 || e < len);) {
-#else
   while (str[e] && (len == -1 || e < len)) {
-#endif
     if (str[e] == L'&') {
       if ((len == -1 || e + 1 < len) && str[e + 1] != L'&') {
         if (e > b) {
@@ -162,14 +150,8 @@ CTextParser::GetImage(const wchar_t* str, int len,
 #else
 RSTL_PRIME1_CONST CAssetId CTextParser::GetAssetIdFromString(
     const rstl::string& inStr, const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  rstl::wstring str = CStringExtras::ConvertToUNICODE(inStr);
-  int id = (GetColorValue(str.data()) << 24)
-#else
   const rstl::wstring str = CStringExtras::ConvertToUNICODE(inStr);
   const CAssetId id = (static_cast< uint >(GetColorValue(str.data())) << 24)
-#endif
            | (GetColorValue(str.data() + 2) << 16) | (GetColorValue(str.data() + 4) << 8) |
            GetColorValue(str.data() + 6);
   if (textureMap) {
@@ -185,12 +167,7 @@ RSTL_PRIME1_CONST CAssetId CTextParser::GetAssetIdFromString(
 }
 
 TToken< CRasterFont > CTextParser::GetFont(const wchar_t* str, int len) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  uint id = (GetColorValue(str) << 24)
-#else
   const CAssetId id = (static_cast< uint >(GetColorValue(str)) << 24)
-#endif
             | (GetColorValue(str + 2) << 16) | (GetColorValue(str + 4) << 8) |
             GetColorValue(str + 6);
   return mObjectStore.GetObj(SObjectTag('FONT', id));
@@ -363,12 +340,7 @@ void CTextParser::ParseTag(CTextExecuteBuffer& buffer, const wchar_t* string, in
 bool CTextParser::BeginsWith(const wchar_t* str1, int len, const wchar_t* str2) {
   int i = 0;
   for (;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-       str2[i] != L'\x0'
-#else
        str2[i]
-#endif
        && i < len;
        ++i) {
     if (str1[i] != str2[i]) {
@@ -381,12 +353,7 @@ bool CTextParser::BeginsWith(const wchar_t* str1, int len, const wchar_t* str2) 
 bool CTextParser::Equals(const wchar_t* str1, int len, const wchar_t* str2) {
   int i = 0;
   for (;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-       str2[i] != L'\x0'
-#else
        str2[i]
-#endif
        && i < len;
        ++i) {
     if (str1[i] != str2[i]) {
@@ -400,30 +367,15 @@ int CTextParser::ParseInt(const wchar_t* str, int len, bool signVal) {
   bool neg = false;
   int procCur = 0;
   if (signVal && len > 0 &&
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-      *str
-#else
       str[0]
-#endif
           == L'-') {
     neg = true;
     procCur = 1;
   }
   int val = 0;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  while (len > procCur) {
-    val *= 10;
-    wchar_t ch = str[procCur];
-    val += ch - L'0';
-    ++procCur;
-  }
-#else
   for (; procCur < len; ++procCur) {
     val = val * 10 + (str[procCur] - L'0');
   }
-#endif
   return neg ? -val : val;
 }
 
@@ -445,26 +397,15 @@ RSTL_PRIME1_CONST int CTextParser::GetColorValue(const wchar_t* str) {
 }
 
 CTextColor CTextParser::ParseColor(const wchar_t* str, int len) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  uint r = GetColorValue(str + 1);
-  uint g = GetColorValue(str + 3);
-  uint b = GetColorValue(str + 5);
-  uint a = len == 9 ? GetColorValue(str + 7) : 255;
-#else
   const int r = GetColorValue(str + 1);
   const int g = GetColorValue(str + 3);
   const int b = GetColorValue(str + 5);
   const int a = len == 9 ? GetColorValue(str + 7) : 255;
-#endif
   return CTextColor(r, g, b, a);
 }
 
-#if !RSTL_PRIME1 && !RSTL_KYOTO_ASSET_ID_CLASS
 // Guessed: an unreferenced helper (dead-stripped from the DOL) whose format string still leads
 // this TU's string pool; it is the inverse of GetAssetIdFromString.
-static void FormatAssetId(char* out, CAssetId id) {
+static void FormatAssetId(char* out, uint id) {
   sprintf(out, "%02x%02x%02x%02x", id >> 24, (id >> 16) & 0xff, (id >> 8) & 0xff, id & 0xff);
 }
-#endif
-

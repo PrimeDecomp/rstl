@@ -32,13 +32,6 @@ inline CTextRenderBuffer::CTextRenderBuffer(const CTextRenderBuffer& other)
 , mBoundsDirty(other.mBoundsDirty) {}
 #endif
 
-// The members that CGuiTextSupport keeps in STextBufferState when it has one.
-#if RSTL_GUI_TEXT_BUFFER_STATE
-#define TEXT_BUFFER(member) mTextBufferState->member
-#else
-#define TEXT_BUFFER(member) member
-#endif
-
 CGuiTextProperties::CGuiTextProperties(
     bool wordWrap, EJustification justification, EVerticalJustification verticalJustification,
     const rstl::vector< rstl::pair< CAssetId, CAssetId > >* textureMap)
@@ -78,11 +71,7 @@ CGuiTextSupport::CGuiTextSupport(CAssetId font, int extentX, int extentY,
 , mPageCounter(0)
 , mMultipage(false) {
   if (mFontId != kInvalidAssetId) {
-#if RSTL_GUI_TEXT_BUFFER_STATE
     mFont = pool->GetObj(SObjectTag('FONT', mFontId));
-#else
-    mFont = TToken< CRasterFont >(pool->GetObj(SObjectTag('FONT', mFontId)));
-#endif
     mFont->Lock();
   }
 }
@@ -95,16 +84,12 @@ bool CGuiTextSupport::GetIsTextSupportFinishedLoading() const {
 }
 
 bool CGuiTextSupport::_GetIsTextSupportFinishedLoading() const {
-#if RSTL_GUI_TEXT_BUFFER_STATE
-  STextBufferState& state = *mTextBufferState.get();
-#else
-  const CGuiTextSupport& state = *this;
-#endif
-  for (int i = 0; i < state.mAssets.size(); ++i) {
-    if (!state.mAssets[i].IsLocked()) {
-      state.mAssets[i].Lock();
+  rstl::vector< CToken >& assets = GetTextBufferState().mAssets;
+  for (int i = 0; i < assets.size(); ++i) {
+    if (!assets[i].IsLocked()) {
+      assets[i].Lock();
     }
-    if (!state.mAssets[i].IsLoaded()) {
+    if (!assets[i].IsLoaded()) {
       return false;
     }
   }
@@ -115,7 +100,7 @@ bool CGuiTextSupport::_GetIsTextSupportFinishedLoading() const {
     }
     return font->IsFinishedLoading();
   }
-  if (!mFont.valid() && state.mAssets.size() == 0) {
+  if (!mFont.valid() && assets.size() == 0) {
     return false;
   }
   return true;
@@ -138,11 +123,11 @@ void CGuiTextSupport::SetText(const rstl::wstring& text, bool multipage) {
 }
 
 void CGuiTextSupport::AddText(const rstl::wstring& text) {
-  if (TEXT_BUFFER(mRenderBuffer)) {
+  if (GetTextBufferState().mRenderBuffer) {
     mPrimitiveStartTimes.reserve(mPrimitiveStartTimes.size() + 1);
     mPrimitiveStartTimes.push_back_unsafe(
         rstl::pair< float, int >(rstl::max_val(GetCurrentAnimationOverAge(), mCurrentTime),
-                                 TEXT_BUFFER(mRenderBuffer)->GetNumPrimitives()));
+                                 GetTextBufferState().mRenderBuffer->GetNumPrimitives()));
   }
   mText.append(text);
   ClearRenderBuffer();
@@ -246,43 +231,22 @@ void CGuiTextSupport::CheckAndRebuildTextBuffer() const {
   mExecuteBuffer.EndBlock();
 }
 
-typedef rstl::list< CTextRenderBuffer > CRenderPages;
-
-static inline void InsertRenderPages(
-    CRenderPages& pages, const CRenderPages::iterator& position, CRenderPages::const_iterator first,
-    CRenderPages::const_iterator last) {
-  for (CRenderPages::const_iterator it = first; it != last; ++it) {
-    pages.insert(position, *it);
-  }
-}
-
-static inline CRenderPages& AssignRenderPages(CRenderPages& destination, const CRenderPages& source) {
-  if (&destination == &source) {
-    return destination;
-  }
-  destination.clear();
-  InsertRenderPages(destination, destination.end(), source.begin(), source.end());
-  return destination;
-}
-
 bool CGuiTextSupport::CheckAndRebuildRenderBuffer() const {
-  if ((!mMultipage && !TEXT_BUFFER(mRenderBuffer)) || (mMultipage && TEXT_BUFFER(mPages).empty())) {
+  if ((!mMultipage && !GetTextBufferState().mRenderBuffer) ||
+      (mMultipage && GetTextBufferState().mPages.empty())) {
     CheckAndRebuildTextBuffer();
-    TEXT_BUFFER(mAssets) = TEXT_BUFFER(mExecuteBuffer).GetAssets();
+    GetTextBufferState().mAssets = GetTextBufferState().mExecuteBuffer.GetAssets();
     if (_GetIsTextSupportFinishedLoading()) {
       CheckAndRebuildTextBuffer();
       if (mMultipage) {
-#if RSTL_GUI_TEXT_BUFFER_STATE
-        mTextBufferState->mPages =
-            mTextBufferState->mExecuteBuffer.BuildRenderBufferPages(CVector2i(mExtentX, mExtentY));
-#else
-        AssignRenderPages(mPages, mExecuteBuffer.BuildRenderBufferPages(CVector2i(mExtentX, mExtentY)));
-#endif
+        GetTextBufferState().mPages = GetTextBufferState().mExecuteBuffer.BuildRenderBufferPages(
+            CVector2i(mExtentX, mExtentY));
       } else {
-        TEXT_BUFFER(mRenderBuffer) = TEXT_BUFFER(mExecuteBuffer).BuildRenderBuffer();
-        TEXT_BUFFER(mBounds) = TEXT_BUFFER(mRenderBuffer)->GetTextBounds();
+        GetTextBufferState().mRenderBuffer =
+            GetTextBufferState().mExecuteBuffer.BuildRenderBuffer();
+        GetTextBufferState().mBounds = GetTextBufferState().mRenderBuffer->GetTextBounds();
       }
-      TEXT_BUFFER(mExecuteBuffer).Clear();
+      GetTextBufferState().mExecuteBuffer.Clear();
     } else {
       return false;
     }
@@ -292,12 +256,8 @@ bool CGuiTextSupport::CheckAndRebuildRenderBuffer() const {
 }
 
 void CGuiTextSupport::ClearRenderBuffer() {
-  TEXT_BUFFER(mRenderBuffer).clear();
-#if RSTL_GUI_TEXT_BUFFER_STATE
-  mTextBufferState->mPages = rstl::list< CTextRenderBuffer >();
-#else
-  AssignRenderPages(mPages, CRenderPages());
-#endif
+  GetTextBufferState().mRenderBuffer.clear();
+  GetTextBufferState().mPages = rstl::list< CTextRenderBuffer >();
 }
 
 static inline CTextRenderBuffer* GetTypewriterPage(const CGuiTextSupport& support) {
@@ -386,7 +346,7 @@ float CGuiTextSupport::GetCurrentAnimationOverAge() const {
 
 int CGuiTextSupport::GetTotalPageCount() {
   if (CheckAndRebuildRenderBuffer()) {
-    return TEXT_BUFFER(mPages).size();
+    return GetTextBufferState().mPages.size();
   }
   return -1;
 }
@@ -398,11 +358,7 @@ void CGuiTextSupport::SetPage(int page) {
 }
 
 CTextRenderBuffer* CGuiTextSupport::GetCurrentPageRenderBuffer() const {
-#if RSTL_GUI_TEXT_BUFFER_STATE
-  STextBufferState& state = *mTextBufferState.get();
-#else
-  const CGuiTextSupport& state = *this;
-#endif
+  STextBufferState& state = GetTextBufferState();
   if (state.mRenderBuffer && !mMultipage) {
     return state.mRenderBuffer.get_ptr();
   }
@@ -419,16 +375,19 @@ CTextRenderBuffer* CGuiTextSupport::GetCurrentPageRenderBuffer() const {
 
 const rstl::pair< CVector2i, CVector2i >& CGuiTextSupport::GetBounds() {
   CheckAndRebuildRenderBuffer();
-  return TEXT_BUFFER(mBounds);
+  return GetTextBufferState().mBounds;
 }
 
-#if RSTL_GUI_TEXT_BUFFER_STATE
 void ScreenText::DrawExecuteBuffer(const CTextExecuteBuffer& buffer) {
   CViewport viewport = CGraphics::GetViewport();
   const float top = CCast::LtoF(viewport.mTop);
   const float bottom = CCast::LtoF(viewport.mTop + viewport.mHeight);
   CGraphics::SetViewPointMatrix(CTransform4f::Identity());
+#if RSTL_GUI_TEXT_BUFFER_STATE
   const int& left = viewport.mLeft;
+#else
+  const int left = viewport.mLeft;
+#endif
   const int right = viewport.mLeft + viewport.mWidth;
   CGraphics::SetOrtho(left, right, bottom, top, -4096.f, 4096.f);
   CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
@@ -444,31 +403,6 @@ void ScreenText::DrawExecuteBuffer(const CTextExecuteBuffer& buffer) {
   buffer.BuildRenderBuffer().Render(CColor::White(), 0.f);
   CGraphics::SetCullMode(kCM_Front);
 }
-#else
-void ScreenText::DrawExecuteBuffer(const CTextExecuteBuffer& buffer) {
-  const CViewport& current = CGraphics::GetViewport();
-  const CViewport viewport = current;
-  const float top = static_cast< float >(current.mTop);
-  const float bottom = static_cast< float >(current.mTop + current.mHeight);
-  const int height = current.mHeight;
-  CGraphics::SetViewPointMatrix(CTransform4f::Identity());
-  CGraphics::SetOrtho(static_cast< float >(viewport.mLeft),
-                      static_cast< float >(viewport.mLeft + viewport.mWidth),
-                      bottom, top, -4096.f, 4096.f);
-  CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-  CGraphics::SetCullMode(kCM_None);
-  CGraphics::SetDepthWriteMode(true, kE_Always, false);
-  CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
-
-  const CTransform4f transform =
-      CTransform4f::FromColumns(CVector3f::Right(), CVector3f::Forward(), CVector3f::Down(),
-                                CVector3f(0.f, 0.f, static_cast< float >(height)));
-  CGraphics::SetModelMatrix(transform);
-
-  buffer.BuildRenderBuffer().Render(CColor::White(), 0.f);
-  CGraphics::SetCullMode(kCM_Front);
-}
-#endif
 
 void ScreenText::DrawString(const rstl::string& text, int x, int y,
                             const TToken< CRasterFont >& font) {

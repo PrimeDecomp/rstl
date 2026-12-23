@@ -10,8 +10,8 @@ class CLineInstruction : public CInstruction {
 public:
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-  CLineInstruction(int words, int width, int height, const bool imageBaseline,
-                   EJustification justification, EVerticalJustification verticalJustification)
+  CLineInstruction(int words, int width, int height, EJustification justification,
+                   EVerticalJustification verticalJustification, const bool imageBaseline)
   : mWordCount(words)
   , mCurX(width)
   , mCurY(height)
@@ -41,9 +41,7 @@ public:
   int GetHeight() const;
   int GetBaseline() const;
   int GetWordCount() const { return mWordCount; }
-#if RSTL_PRIME1
   int GetX() const { return mCurX; }
-#endif
   int GetWidth() const { return mCurX; }
   int GetY() const { return mCurY; }
 
@@ -54,17 +52,11 @@ public:
   void AddHeight(int height) { mCurY += height; }
   void SetHeight(int height) { mCurY = height; }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   EJustification GetJustification() const { return mJustification; }
-#endif
   void SetJustification(RSTL_PRIME1_CONST EJustification justification) {
     mJustification = justification;
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   EVerticalJustification GetVerticalJustification() const { return mVerticalJustification; }
-#endif
   void SetVerticalJustification(RSTL_PRIME1_CONST EVerticalJustification justification) {
     mVerticalJustification = justification;
   }

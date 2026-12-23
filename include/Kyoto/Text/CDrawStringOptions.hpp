@@ -19,17 +19,13 @@ public:
 #if RSTL_KYOTO_CHARACTER_SPACING
   void SetCharacterExtraSpace(int spacing) { mExtraCharacterSpacing = spacing; }
 #endif
-#if RSTL_PRIME1
-  int GetExtraCharacterSpacing() const {
+  int GetCharacterExtraSpace() const {
 #if RSTL_KYOTO_CHARACTER_SPACING
     return mExtraCharacterSpacing;
 #else
     return 0;
 #endif
   }
-#else
-  int GetCharacterExtraSpace() const { return mExtraCharacterSpacing; }
-#endif
 
 private:
   ETextDirection mDirection;
@@ -39,8 +35,6 @@ private:
 #endif
 };
 
-#if !RSTL_PRIME1
-CHECK_SIZEOF(CDrawStringOptions, 0x4c)
-#endif
+CHECK_SIZEOF(CDrawStringOptions, RSTL_KYOTO_CHARACTER_SPACING ? 0x4c : 0x48)
 
 #endif // _CDRAWSTRINGOPTIONS

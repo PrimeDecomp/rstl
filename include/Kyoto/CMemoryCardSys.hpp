@@ -23,9 +23,7 @@
 typedef rstl::vector< uchar, rstl::aligned_allocator > TCardFileBuffer;
 #endif
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 typedef rstl::vector< char, rstl::aligned_allocator > TCardWorkArea;
-#endif
 
 class CTexture;
 
@@ -226,9 +224,6 @@ public:
   static ECardResult UnmountCard(EMemoryCardPort);
   static ECardResult Rename(EMemoryCardPort, const rstl::string&, const rstl::string&);
   static ECardResult GetNumFreeBytes(EMemoryCardPort port, uint& freeBytes, uint& freeFiles);
-#if RSTL_KYOTO_CARD_SYNC_IO
-  typedef rstl::vector< char, rstl::aligned_allocator > TCardWorkArea;
-#endif
   static TCardWorkArea& WorkAreaVector(EMemoryCardPort port);
   static char* AllocCardWorkArea(EMemoryCardPort port);
   static void FreeCardWorkArea(EMemoryCardPort port);
@@ -262,7 +257,6 @@ inline CMemoryStreamOut CMemoryCardSys::CCardFileInfo::BeginMemoryOut(uint sz) {
 #endif
 #endif // RSTL_VERSION != RSTL_GM8EAB_00
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 struct SMemoryCardFileInfo {
   CARDFileInfo mFileInfo;
   rstl::string mName;
@@ -287,7 +281,6 @@ struct SMemoryCardFileInfo {
   ECardResult GetSaveDataOffset(uint& offOut);
 };
 CHECK_SIZEOF(SMemoryCardFileInfo, 0x44);
-#endif
 
 extern CMemoryCardSys* gpMemoryCardSys;
 

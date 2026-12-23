@@ -108,8 +108,6 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
         float startV = in.ReadFloat();
         float endU = in.ReadFloat();
         float endV = in.ReadFloat();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #if RSTL_VERSION >= RSTL_GM8P_00
         int layer = version >= 3 ? in.Get< uchar >() : 0;
         schar a = version >= 4 ? in.Get< schar >() : static_cast< schar >(in.ReadInt32());
@@ -129,18 +127,11 @@ CRasterFont::CRasterFont(CInputStream& in, IObjectStore* store)
         int baseline = in.ReadInt32();
         int kernStart = in.ReadInt32();
 #endif
+#if RSTL_PRIME1
         mGlyphs.push_back(rstl::pair< wchar_t, CGlyph >(
-            static_cast< wchar_t >(chr), CGlyph(a, b, c, startU, startV, endU, endV, cellWidth,
-                                               cellHeight, baseline, kernStart, layer)));
+            static_cast< wchar_t >(chr), CGlyph(a, b, c, startU, startV, endU, endV, layer,
+                                                cellWidth, cellHeight, baseline, kernStart)));
 #else
-        int layer = version >= 3 ? in.ReadUint8() : 0;
-        char a = version >= 4 ? in.ReadInt8() : char(in.ReadInt32());
-        char b = version >= 4 ? in.ReadInt8() : char(in.ReadInt32());
-        char c = version >= 4 ? in.ReadInt8() : char(in.ReadInt32());
-        uchar cellWidth = version >= 4 ? in.ReadUint8() : uchar(in.ReadInt32());
-        uchar cellHeight = version >= 4 ? in.ReadUint8() : uchar(in.ReadInt32());
-        uchar baseline = version >= 4 ? in.ReadUint8() : uchar(in.ReadInt32());
-        int kernStart = version >= 4 ? in.ReadUint16() : short(in.ReadInt32());
         mGlyphs.push_back_unsafe(
             rstl::pair< wchar_t, CGlyph >(chr, CGlyph(a, b, c, startU, startV, endU, endV, layer,
                                                       cellWidth, cellHeight, baseline, kernStart)));
@@ -181,20 +172,8 @@ void CRasterFont::GetSize(const CDrawStringOptions& options, int& width, int& he
       int kerning =
           prevGlyph != nullptr ? KernLookup(mKerning, prevGlyph->GetKernStart(), *ptr) : 0;
       int newWidth = curWidth + glyph->GetA() + glyph->GetB() + glyph->GetC() + kerning +
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                     options.GetExtraCharacterSpacing();
-#else
                      options.GetCharacterExtraSpace();
-#endif
-      int newHeight = mMonoHeight -
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                      glyph->GetBaseLine()
-#else
-                      glyph->GetBaseline()
-#endif
-                      + glyph->GetCellHeight();
+      int newHeight = mMonoHeight - glyph->GetBaseLine() + glyph->GetCellHeight();
 
       if (options.GetTextDirection() == kTD_Horizontal) {
         width = newWidth;
@@ -215,11 +194,7 @@ int CRasterFont::GetMonoHeight() const { return mMonoHeight; }
 #endif
 
 int CRasterFont::GetCarriageAdvance() RSTL_ECHOES_CONST {
-#if RSTL_PRIME1
   return GetMonoHeight() + GetLineMargin();
-#else
-  return mMonoHeight + mLineMargin;
-#endif
 }
 
 #if RSTL_VERSION < RSTL_GM8P_00
@@ -297,26 +272,13 @@ void CRasterFont::SinglePassDrawString(const CDrawStringOptions& options, const 
         }
 
         if (buffer) {
-          buffer->AddCharacter(CVector2i(curX + xOffset,
-                                         yOffset + (y -
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                                                    curGlyph->GetBaseLine()
-#else
-                                                    curGlyph->GetBaseline()
-#endif
-                                                    )),
+          buffer->AddCharacter(CVector2i(curX + xOffset, yOffset + (y - curGlyph->GetBaseLine())),
                                *ptr, options.GetPaletteEntry(2));
         }
 
         if (options.GetTextDirection() == kTD_Horizontal) {
           curX += curGlyph->GetB() + curGlyph->GetC() +
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                  options.GetExtraCharacterSpacing();
-#else
                   options.GetCharacterExtraSpace();
-#endif
         }
       }
       prevGlyph = curGlyph;
@@ -350,13 +312,7 @@ CFactoryFnReturn FRasterFontFactory(const SObjectTag& tag, const rstl::auto_ptr<
 #else
 RSTL_PRIME1_CONST CFactoryFnReturn FRasterFontFactory(const SObjectTag& tag, CInputStream& in,
                                                       const CVParamTransfer& xfer) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const rstl::rc_ptr< IVParamObj > obj = xfer.mObj;
-#else
   const rstl::rc_ptr< IVParamObj > obj = xfer.GetObj();
-#endif
-
   CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
 
   return rs_new CRasterFont(in, pool);

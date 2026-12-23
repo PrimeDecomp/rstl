@@ -14,7 +14,6 @@ static inline uint CalculateCrc(const void* data, uint length) {
   return CCRC32::Calculate(data, length IF_NOT_RSTL_PRIME1(, 0xFFFFFFFF));
 }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult SMemoryCardFileInfo::FileRead() {
   rstl::vector< uchar >& saveData = mSaveData;
   saveData = rstl::vector< uchar >();
@@ -38,7 +37,6 @@ ECardResult SMemoryCardFileInfo::FileRead() {
     return kCR_CRC_MISMATCH;
   }
 }
-#endif
 
 static int RoundUpCardSize(int size, int align) { return (size + align - 1) & ~(align - 1); }
 
@@ -63,13 +61,11 @@ CMemoryCardSys::CCardFileInfo::Icon::Icon(CAssetId id, int speed, CSimplePool& p
   }
 }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 CMemoryCardSys::EMemoryCardPort SMemoryCardFileInfo::GetFileCardPort() {
   return static_cast< CMemoryCardSys::EMemoryCardPort >(mFileInfo.chan);
 }
 
 int SMemoryCardFileInfo::GetFileNo() const { return mFileInfo.fileNo; }
-#endif
 
 CMemoryCardSys::CCardFileInfo::SSaveBlock::SSaveBlock() : mSequence(0), mCorrupted(false) {}
 
@@ -122,7 +118,6 @@ ECardResult CMemoryCardSys::CCardFileInfo::Open() {
   return result;
 }
 
-#if RSTL_KYOTO_CARD_SYNC_IO
 ECardResult CMemoryCardSys::CCardFileInfo::CreateFileSync() {
   mWriteBothBlocks = true;
   mAlignedUserDataSize = RoundUpCardSize(mUserDataWrite.size(), kSupportedSectorSize);
@@ -130,7 +125,6 @@ ECardResult CMemoryCardSys::CCardFileInfo::CreateFileSync() {
   const int size = GetTotalNumBlocks() * kSupportedSectorSize;
   return static_cast< ECardResult >(CARDCreate(GetPort(), mFileName.data(), size, &mFileInfo));
 }
-#endif
 
 ECardResult CMemoryCardSys::CCardFileInfo::CreateFile() {
   mWriteBothBlocks = true;
@@ -274,7 +268,6 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteRead() {
   }
 }
 
-#if RSTL_KYOTO_CARD_SYNC_IO
 ECardResult CMemoryCardSys::CCardFileInfo::WriteFileSync() {
   RS_VERIFY_THROW(486, GetPort() != kCardPort_Invalid, false,
                   "Tried to read a file without opening it first");
@@ -313,7 +306,6 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFileSync() {
     return result;
   }
 }
-#endif
 
 ECardResult CMemoryCardSys::CCardFileInfo::WriteBlock(int slot) {
   const int offset = slot * mAlignedUserDataSize + kSupportedSectorSize;
@@ -400,7 +392,6 @@ CMemoryCardSys::EMemoryCardPort CMemoryCardSys::CCardFileInfo::GetPort() {
 
 int CMemoryCardSys::CCardFileInfo::GetFileNo() { return mFileInfo.fileNo; }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult SMemoryCardFileInfo::GetSaveDataOffset(uint& offOut) {
   CardStat stat;
   ECardResult result = CMemoryCardSys::GetStatus(GetFileCardPort(), GetFileNo(), stat);
@@ -434,7 +425,6 @@ ECardResult SMemoryCardFileInfo::GetSaveDataOffset(uint& offOut) {
   }
   return kCR_READY;
 }
-#endif
 
 #if RSTL_CARD_SAVE_BLOCKS
 int CMemoryCardSys::CCardFileInfo::GetTotalNumBlocks() { return 2 * mBlockCount + 1; }
@@ -532,12 +522,7 @@ void CMemoryCardSys::CCardFileInfo::WriteBannerData(COutputStream& out) RSTL_ECH
 
 void CMemoryCardSys::CCardFileInfo::WriteIconData(COutputStream& out) RSTL_ECHOES_CONST {
   const void* palette = nullptr;
-#if RSTL_PRIME1
   for (int i = 0; i < mIconToks.size(); ++i) {
-#else
-  const int count = mIconToks.size();
-  for (int i = 0; i < count; ++i) {
-#endif
     const CTexture& texture = **mIconToks[i].mTex;
     const ETexelFormat format = texture.GetTexelFormat();
     const void* data = texture.GetConstBitMapData(0);
@@ -552,7 +537,6 @@ void CMemoryCardSys::CCardFileInfo::WriteIconData(COutputStream& out) RSTL_ECHOE
   }
 }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 void CMemoryCardSys::CCardFileInfo::BuildCardBuffer() {
   const uint bannerSize = CalculateBannerDataSize();
   const uint totalSize = (bannerSize + mSaveBuffer.size() + 8191) & ~8191;
@@ -605,7 +589,6 @@ uint CMemoryCardSys::CCardFileInfo::CalculateBannerDataSize() {
   }
   return size;
 }
-#endif
 
 #if RSTL_CARD_SAVE_BLOCKS
 void CMemoryCardSys::CCardFileInfo::BuildHeader() {
@@ -697,11 +680,9 @@ uint CardStat::GetFileLength() { return mStat.length; }
 
 int CardStat::GetTime() const { return mStat.time; }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 int CardStat::GetBannerFormat() { return CARDGetBannerFormat(&mStat); }
 
 int CardStat::GetIconFormat(int idx) { return CARDGetIconFormat(&mStat, idx); }
-#endif
 
 int CardStat::GetCommentAddr() const { return mStat.commentAddr; }
 
@@ -769,11 +750,9 @@ ECardResult CMemoryCardSys::UnmountCard(EMemoryCardPort port) {
   return result;
 }
 
-#if RSTL_KYOTO_CARD_SYNC_IO
 ECardResult CMemoryCardSys::FormatCardSync(EMemoryCardPort port) {
   return static_cast< ECardResult >(CARDFormat(port));
 }
-#endif
 
 ECardResult CMemoryCardSys::FormatCard(EMemoryCardPort port) {
   return static_cast< ECardResult >(
@@ -812,11 +791,9 @@ void CMemoryCardSys::CCardFileInfo::LockIconToken(CAssetId iconTxtr, int speed, 
 }
 #endif
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult SMemoryCardFileInfo::Open() {
   return static_cast< ECardResult >(CARDOpen(GetFileCardPort(), mName.data(), &mFileInfo));
 }
-#endif
 
 #if !RSTL_CARD_SAVE_BLOCKS
 ECardResult CMemoryCardSys::CCardFileInfo::CreateFile() {
@@ -838,14 +815,12 @@ ECardResult CMemoryCardSys::FastDeleteFile(EMemoryCardPort port, int fileNo) {
   return static_cast< ECardResult >(CARDFastDeleteAsync(port, fileNo, nullptr));
 }
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult SMemoryCardFileInfo::Close() {
   const CMemoryCardSys::EMemoryCardPort port = GetFileCardPort();
   ECardResult result = static_cast< ECardResult >(CARDClose(&mFileInfo));
   mFileInfo.chan = port;
   return result;
 }
-#endif
 
 #if !RSTL_CARD_SAVE_BLOCKS
 ECardResult CMemoryCardSys::CCardFileInfo::CloseFile() {
@@ -856,12 +831,10 @@ ECardResult CMemoryCardSys::CCardFileInfo::CloseFile() {
 }
 #endif
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult CMemoryCardSys::Rename(EMemoryCardPort port, const rstl::string& oldName,
                                    const rstl::string& newName) {
   return static_cast< ECardResult >(CARDRenameAsync(port, oldName.data(), newName.data(), nullptr));
 }
-#endif
 
 ECardResult CMemoryCardSys::CheckCard(EMemoryCardPort port) {
   return static_cast< ECardResult >(CARDCheckAsync(port, nullptr));
@@ -957,7 +930,6 @@ ECardResult SMemoryCardFileInfo::StartRead() {
 }
 #endif
 
-#if !RSTL_KYOTO_CARD_SYNC_IO
 ECardResult SMemoryCardFileInfo::TryFileRead() {
   ECardResult result = CMemoryCardSys::GetResultCode(GetFileCardPort());
   if (result != kCR_READY) {
@@ -965,7 +937,6 @@ ECardResult SMemoryCardFileInfo::TryFileRead() {
   }
   return FileRead();
 }
-#endif
 
 ECardResult CMemoryCardSys::GetSerialNo(EMemoryCardPort port, long long& serialOut) {
   return static_cast< ECardResult >(CARDGetSerialNo(port, reinterpret_cast< u64* >(&serialOut)));
@@ -978,12 +949,10 @@ ECardResult CMemoryCardSys::GetStatus(EMemoryCardPort port, int fileNo, CardStat
   return result;
 }
 
-#if RSTL_KYOTO_CARD_SYNC_IO
 ECardResult CMemoryCardSys::SetStatusSync(EMemoryCardPort port, int fileNo, const CardStat& stat) {
   return static_cast< ECardResult >(
       CARDSetStatus(port, fileNo, const_cast< CARDStat* >(&stat.mStat)));
 }
-#endif
 
 ECardResult CMemoryCardSys::SetStatus(EMemoryCardPort port, int fileNo, const CardStat& stat) {
   return static_cast< ECardResult >(

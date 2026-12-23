@@ -39,11 +39,6 @@ public:
     mFirst = first;
   }
 
-#if RSTL_PRIME1
-  CKernPair(const CKernPair& other)
-  : mFirst(other.mFirst), mSecond(other.mSecond), mHowMuch(other.mHowMuch) {}
-#endif
-
   wchar_t GetFirst() const { return mFirst; }
   wchar_t GetSecond() const { return mSecond; }
   int GetHowMuch() const { return mHowMuch; }
@@ -59,18 +54,8 @@ private:
 class CGlyph {
 public:
   CGlyph(const int a, const int b, const int c, const float startU, const float startV,
-         const float endU, const float endV,
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-         const int layer,
-#endif
-         const int cellWidth, const int cellHeight, const int baseline, const int kernStart
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-         ,
-         const uchar layer = 0
-#endif
-         )
+         const float endU, const float endV, const int layer, const int cellWidth,
+         const int cellHeight, const int baseline, const int kernStart)
   : mA(a)
   , mB(b)
   , mC(c)
@@ -94,20 +79,11 @@ public:
   float GetStartV() const { return mStartV; }
   float GetEndU() const { return mEndU; }
   float GetEndV() const { return mEndV; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   int GetCellWidth() const { return mCellWidth; }
   int GetCellHeight() const { return mCellHeight; }
   int GetBaseLine() const { return mBaseline; }
-#else
-  uchar GetCellWidth() const { return mCellWidth; }
-  uchar GetCellHeight() const { return mCellHeight; }
-  uchar GetBaseline() const { return mBaseline; }
-#endif
 
   int GetKernStart() const { return mKernStart; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   int GetLayer() const {
 #if RSTL_VERSION >= RSTL_GM8P_00
     return mLayer;
@@ -115,9 +91,6 @@ public:
     return 0;
 #endif
   }
-#else
-  uchar GetLayer() const { return mLayer; }
-#endif
 
 private:
   short mA;
@@ -153,27 +126,17 @@ enum EFontMode {
 
 class CRasterFont {
 public:
-#if RSTL_PRIME1
-  friend class CFontInstruction;
-#endif
-
   CRasterFont(CInputStream& in, IObjectStore* store);
 
   EFontMode GetMode() const;
   int GetMonoWidth() const;
-#if RSTL_PRIME1
   int GetMonoHeight() const;
-#endif
   int GetCarriageAdvance() RSTL_ECHOES_CONST;
   int GetBaseLine() const;
 
   void GetSize(const CDrawStringOptions&, int&, int&, const wchar_t*, int) const;
   void SetTexture(const TToken< CTexture >& texture);
-#if RSTL_PRIME1
-  inline TToken< CTexture > GetTexture() { return *mTexture; }
-#else
   const TToken< CTexture >& GetTexture() const { return mTexture.data(); }
-#endif
   bool IsFinishedLoading();
   const CGlyph* GetGlyph(wchar_t c) const;
   bool HasGlyph(wchar_t c) const { return GetGlyph(c) != nullptr; }
@@ -187,9 +150,7 @@ public:
                             CTextRenderBuffer* buffer, const wchar_t* str, int length) const;
 
   void SetupRenderState();
-#if RSTL_PRIME1
-  int GetLineMargin();
-#endif
+  int GetLineMargin() RSTL_ECHOES_CONST;
 
 private:
   bool mInitialized;
@@ -213,10 +174,8 @@ CHECK_SIZEOF(CRasterFont, 0x94)
 inline int CRasterFont::GetMonoWidth() const { return mMonoWidth; }
 inline int CRasterFont::GetBaseLine() const { return mBaseline; }
 inline const CGlyph* CRasterFont::GetGlyph(wchar_t c) const { return InternalGetGlyph(c); }
-#endif
-#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00
 inline int CRasterFont::GetMonoHeight() const { return mMonoHeight; }
-inline int CRasterFont::GetLineMargin() { return mLineMargin; }
+inline int CRasterFont::GetLineMargin() RSTL_ECHOES_CONST { return mLineMargin; }
 #endif
 
 #endif // _CRASTERFONT

@@ -602,8 +602,6 @@
 #define RSTL_KYOTO_MATH_CUBIC_VALIDATION (RSTL_ECHOES_GC || RSTL_KYOTO_MATH_PROTO_SOLVERS)
 // The tween base owns the blend-root flags in Prime and all GameCube Echoes builds.
 #define RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE (RSTL_PRIME1 || RSTL_ECHOES_GC)
-// The GameCube electric particle loop advances the straight-segment accumulator by component.
-#define RSTL_KYOTO_ELECTRIC_COMPONENT_STEP (RSTL_VERSION < RSTL_RM3E)
 // The prototype's TTokenSet exact-compare case order, lower-cased locals and by-value const char.
 #define RSTL_KYOTO_TOKEN_SET_PROTO_FORMS (RSTL_VERSION == RSTL_G2MEAB)
 // Small value types declare their rstl container copy policies.
@@ -709,8 +707,6 @@
 #define RSTL_KYOTO_ALLOCATOR_LARGEST_FREE_CHUNK (RSTL_PRIME1 || RSTL_KYOTO_DEBUG_BUILD)
 // Wii's small pool records the last allocation size and returns a block count from Free.
 #define RSTL_KYOTO_SMALL_ALLOC_POOL_BLOCK_COUNTS (RSTL_VERSION >= RSTL_RM3E)
-// Plain `new` / `new[]` are inline wrappers passing "??(??)" to the source-position operator new.
-#define RSTL_KYOTO_INLINE_GLOBAL_NEW (!RSTL_PRIME1)
 // CCallStack also declares the prototype's (int, const char*, const char*) constructor.
 #define RSTL_KYOTO_CALLSTACK_SIGNED_CTOR (RSTL_VERSION == RSTL_G2MEAB)
 // Corruption's Wii modules import Free(void*); Echoes' Wii modules import Free(const void*).
@@ -1043,8 +1039,6 @@
 // The angle-sphere offset from the emitter origin is normalized (not Prime or US Echoes).
 #define RSTL_PARTICLE_ANGLE_SPHERE_NORMALIZE                                                       \
   (!RSTL_PRIME1 && RSTL_VERSION != RSTL_G2ME && !RSTL_ECHOES_DEMO)
-// CParticleSwoosh.cpp keeps its weak `vector< CParticleGen* >::clear` copy.
-#define RSTL_PARTICLE_SWOOSH_GEN_CLEAR RSTL_ECHOES_GC
 // The AAPH description flag and its generator bit (dropped by Corruption).
 #define RSTL_PARTICLE_AAPH (!RSTL_CORRUPTION)
 // Description elements Corruption adds (PART ISVF/SVEO/PBDM, ELSC BLDM, SWHC XROT/YROT/ZROT) and
@@ -1054,8 +1048,6 @@
 #define RSTL_PARTICLE_ALPHA_CONTEXTS (RSTL_CORRUPTION)
 // Color, emitter and swoosh calculations run in a different order.
 #define RSTL_PARTICLE_REORDERED_MATH (RSTL_CORRUPTION)
-// GetConeVelocity measures the distance along Y only where it needs it.
-#define RSTL_PARTICLE_CONE_LATE_Y_DISTANCE (RSTL_VERSION == RSTL_G2MEAB)
 // Textured electric line strips step from the already loaded UV start.
 #define RSTL_ELECTRIC_UV_START_FIRST (RSTL_VERSION == RSTL_G2MEAB)
 // CSpawnSystemKeyframeData default-constructs its empty spawn list.

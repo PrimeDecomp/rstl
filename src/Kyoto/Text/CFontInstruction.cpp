@@ -17,12 +17,7 @@ void CFontInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buf) c
 void CFontInstruction::GetAssets(rstl::vector< CToken >& assets) const {
   assets.push_back_unsafe(mFont);
   if (mFont.IsLoaded()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    assets.push_back(TToken< CRasterFont >(mFont)->mTexture.data());
-#else
     assets.push_back_unsafe(TToken< CRasterFont >(mFont)->GetTexture());
-#endif
   }
 }
 

@@ -1,17 +1,13 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Audio/CStreamAudioManager.hpp"
-#if RSTL_PRIME1 || defined(ENABLE_DEBUG_TOOLS)
 #include <stdio.h>
-#endif
 
 #include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Audio/CAudioSys.hpp"
 #include "Kyoto/Audio/CDSPStreamManager.hpp"
 #include "Kyoto/Basics/CCast.hpp"
 #include "rstl/StringExtras.hpp"
-#if !RSTL_PRIME1
 #include "float.h"
-#endif
 
 rstl::string CStreamAudioManager::mDefaultAudioFile;
 rstl::string CStreamAudioManager::mCurrentAudioFile;
@@ -232,19 +228,13 @@ void CStreamAudioManager::PlaySoftwareAudio(ESoftwareChannel chan, const rstl::s
   } else {
     int state;
     int vol;
-#if !RSTL_PRIME1
     float fadeFactor;
-#endif
     if (fadeIn > 0.f) {
-#if !RSTL_PRIME1
       fadeFactor = 0.f;
-#endif
       vol = 0;
       state = 1;
     } else {
-#if !RSTL_PRIME1
       fadeFactor = 1.f;
-#endif
       vol = volume & 0xFF;
       state = 2;
     }
@@ -382,9 +372,6 @@ void CStreamAudioManager::SetSfxVolume(uint vol) {
   }
 }
 
-#if RSTL_STUBBED_AUDIO_STREAMS && !RSTL_STRING_INLINE_CSTR_COMPARISONS
-bool rstl::operator!=(const rstl::string& lhs, const char* rhs) { return lhs.compare(rhs) != 0; }
-#endif
 
 void CStreamAudioManager::FadeBackIn(float fadeTime) {
   if (fadeTime == 0.f) {
@@ -477,12 +464,7 @@ void CStreamAudioManager::PlayTrack(const rstl::string& fileName) {
 #if !RSTL_STUBBED_AUDIO_STREAMS
       CAudioSys::TrkFlushTracks();
       CAudioSys::TrkQueueTrack(fileName,
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-                               NULL,
-#else
                                nullptr,
-#endif
                                0);
       CAudioSys::TrkNextTrack();
       CAudioSys::TrkSetRepeatMode(kTRM_RepeatAll);
@@ -515,8 +497,6 @@ void CStreamAudioManager::FadeInHardwareAudio(float fadeTime) {
   mCurrentState = 4;
 }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 rstl::string CStreamAudioManager::GetSoftwareAudioFileName(ESoftwareChannel chan) {
   const SDSPStreamCacheEntry& p = s_Players[chan];
   if (p.mPlayState == 0) {
@@ -524,7 +504,6 @@ rstl::string CStreamAudioManager::GetSoftwareAudioFileName(ESoftwareChannel chan
   }
   return p.mFileName;
 }
-#endif
 
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1 || RSTL_VERSION >= RSTL_GM8P_00
@@ -543,7 +522,7 @@ void CStreamAudioManager::StopSfx() {
 }
 #endif
 
-#if defined(ENABLE_DEBUG_TOOLS) && (RSTL_PRIME1 || RSTL_ECHOES)
+#if defined(ENABLE_DEBUG_TOOLS)
 void CStreamAudioManager::ReportDebugStreams(void (*report)(void*, const char*), void* context) {
   static const char* const states[] = {"Stopped", "FadeIn", "Playing", "FadeOut", "StopFade"};
   char text[256];
@@ -570,9 +549,6 @@ void CStreamAudioManager::ReportDebugStreams(void (*report)(void*, const char*),
 }
 #endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
 bool CStreamAudioManager::IsSoftwareChannelFree(ESoftwareChannel chan) {
   return CDSPStreamManager::CanStop(chan == kSC_Default ? 0 : 1);
 }
-#endif
