@@ -36,7 +36,6 @@
 #include "Metaforce/Display.hpp"
 #endif
 
-
 #if !RSTL_PRIME1
 static bool sGXAborted;
 #endif
@@ -55,7 +54,7 @@ static int sTotalSize;
 static uint sAlloced;
 static void* sSpareFrameBuffer;
 static int sSpareFrameBufferSize;
-#else
+#elif !RSTL_KYOTO_GRAPHICS_CORRUPTION
 static int sSpareFrameBufferSize;
 static void* sSpareFrameBuffer;
 #endif
@@ -223,19 +222,36 @@ CTevCombiners::CTevPass CGraphics::kEnvAddPrevious(
 #endif
 // clang-format on
 
+#if !RSTL_KYOTO_GRAPHICS_CORRUPTION
+CGraphics::CRenderState CGraphics::sRenderState;
+#endif
+struct SVtxDescr {
+  Vec mPosition;
+  Vec mNormal;
+  STextureCoordinate mTexCoord0;
+  STextureCoordinate mTexCoord1;
+  uint mColor;
+  ushort mTextureUsed;
+  uchar mStreamFlags;
+};
+
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
 static CStopwatch sFPSTimer;
-static rstl::optional_object< CGraphics::SDrawSyncState > sDrawSyncState;
-static TSignal0 sDrawDoneSignal;
-static CGraphics::SAlphaContextState sAlphaContexts[3];
+static int sSpareFrameBufferSize;
+static void* sSpareFrameBuffer;
 #endif
-
-CGraphics::CRenderState CGraphics::sRenderState;
 VecPtr CGraphics::vtxBuffer;
 VecPtr CGraphics::nrmBuffer;
 STextureCoordinate* CGraphics::txtBuffer0;
 STextureCoordinate* CGraphics::txtBuffer1;
 uint* CGraphics::clrBuffer;
+#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+static SVtxDescr vtxDescr;
+static rstl::optional_object< CGraphics::SDrawSyncState > sDrawSyncState;
+static TSignal0 sDrawDoneSignal;
+static CGraphics::SAlphaContextState sAlphaContexts[3];
+CGraphics::CRenderState CGraphics::sRenderState;
+#endif
 
 bool CGraphics::mJustReset;
 ERglCullMode CGraphics::mCullMode;
@@ -263,16 +279,9 @@ struct CGXLightParams {
 CGXLightParams mLightParams[8];
 #endif
 
-struct {
-  Vec mPosition;
-  Vec mNormal;
-  STextureCoordinate mTexCoord0;
-  STextureCoordinate mTexCoord1;
-  uint mColor;
-  ushort mTextureUsed;
-  uchar mStreamFlags;
-
-} vtxDescr;
+#if !RSTL_KYOTO_GRAPHICS_CORRUPTION
+SVtxDescr vtxDescr;
+#endif
 
 CVector3f CGraphics::kDefaultPositionVector(0.f, 0.f, 0.f);
 CVector3f CGraphics::kDefaultDirectionVector(0.f, 1.f, 0.f);
@@ -364,7 +373,11 @@ static int sAlloced;
 static uchar* sGraphicsArena;
 #endif
 
+#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+CViewport CGraphics::mViewport = {0, 0, 640, 448, 320.f, 224.f};
+#else
 CViewport CGraphics::mViewport = {0, 0, 640, 480, 320.f, 240.f};
+#endif
 ELightType CGraphics::mLightTypes[8] = {
     kLT_Directional, kLT_Directional, kLT_Directional, kLT_Directional,
     kLT_Directional, kLT_Directional, kLT_Directional, kLT_Directional,
@@ -416,6 +429,14 @@ void CGraphics::InitGraphicsFifo(GXFifoObj* obj, void* fifo, uint fifoSize) {
   CGX::InitFifoLimits(obj, fifoSize - 0x4000, fifoSize - 0x10000);
   CGX::SetCPUFifo(obj);
   CGX::SetGPFifo(obj);
+}
+#endif
+
+#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+// Guessed name.
+static void SetProgressiveFilter(GXRenderModeObj& mode) {
+  const u8 filter[7] = {4, 4, 16, 16, 16, 4, 4};
+  memcpy(mode.vfilter, filter, sizeof(filter));
 }
 #endif
 
@@ -490,7 +511,7 @@ bool CGraphics::Startup(const COsContext& osContext IF_NOT_TARGET_PC(, bool prog
 #endif
 
 #if RSTL_KYOTO_GRAPHICS_ARENA
-#if !RSTL_PRIME1 && RSTL_VERSION != RSTL_G2MP
+#if !RSTL_PRIME1 && !RSTL_KYOTO_GRAPHICS_CORRUPTION && RSTL_VERSION != RSTL_G2MP
 // Guessed name.
 static void SetProgressiveFilter(GXRenderModeObj& mode) {
   const u8 filter[7] = {4, 4, 16, 16, 16, 4, 4};
@@ -996,6 +1017,13 @@ static inline GXLightID get_hw_light_index(ERglLight light) {
 #endif
 }
 
+#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+// Guessed name.
+static void UnsupportedMethod() {
+  RS_VERIFY_THROW(1005, false, 0, "Method not supported on the Dolphin.");
+}
+#endif
+
 void CGraphics::LoadLight(ERglLight light, const CLight& info) {
   GXLightID lightId = get_hw_light_index(light);
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
@@ -1066,8 +1094,7 @@ void CGraphics::LoadLight(ERglLight light, const CLight& info) {
   }
 
 #if RSTL_KYOTO_LIGHT_CORRUPTION
-  CColor color = info.GetProcessedColor();
-  CGX::InitLightColor(&mLightObj[light], color.GetGXColor());
+  GXInitLightColor(&mLightObj[light], CColor(info.GetProcessedColor()).GetGXColor());
 #else
   CGX::InitLightColor(&mLightObj[light], info.GetColor().GetGXColor());
 #endif
@@ -1372,31 +1399,7 @@ CMatrix4f CGraphics::CalculatePerspectiveMatrix(float fovy, float aspect, float 
 #endif
 }
 
-void CGraphics::SetViewport(int left, int bottom, int width, int height) {
-  IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
-  mViewport.mLeft = left;
-  mViewport.mTop = mRenderModeObj.efbHeight - (bottom + height);
-  mViewport.mWidth = width;
-  mViewport.mHeight = height;
-  mViewport.mHalfWidth = static_cast< float >(width / 2);
-  mViewport.mHalfHeight = static_cast< float >(height / 2);
-  GXSetViewport(static_cast< float >(mViewport.mLeft), static_cast< float >(mViewport.mTop),
-                static_cast< float >(mViewport.mWidth), static_cast< float >(mViewport.mHeight),
-                mDepthNear, mDepthFar);
-}
-
-#if !RSTL_PRIME1
-int CGraphics::GetViewportTop(int bottom) {
-  IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
-  return mRenderModeObj.efbHeight - (bottom + mViewport.mHeight);
-}
-#endif
-
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
-int CGraphics::GetViewportTopFromBottomAndHeight(int bottom, int height) {
-  return mRenderModeObj.efbHeight - (bottom + height);
-}
-
 // Guessed name.
 CMatrix4f CGraphics::CalculateCenteredOrthographicMatrix(float width, float height, float znear,
                                                          float zfar) {
@@ -1424,6 +1427,32 @@ CMatrix4f CGraphics::CalculateCenteredOrthographicMatrix(float width, float heig
     1.f
       // clang-format on
   );
+}
+#endif
+
+void CGraphics::SetViewport(int left, int bottom, int width, int height) {
+  IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
+  mViewport.mLeft = left;
+  mViewport.mTop = mRenderModeObj.efbHeight - (bottom + height);
+  mViewport.mWidth = width;
+  mViewport.mHeight = height;
+  mViewport.mHalfWidth = static_cast< float >(width / 2);
+  mViewport.mHalfHeight = static_cast< float >(height / 2);
+  GXSetViewport(static_cast< float >(mViewport.mLeft), static_cast< float >(mViewport.mTop),
+                static_cast< float >(mViewport.mWidth), static_cast< float >(mViewport.mHeight),
+                mDepthNear, mDepthFar);
+}
+
+#if !RSTL_PRIME1
+int CGraphics::GetViewportTop(int bottom) {
+  IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
+  return mRenderModeObj.efbHeight - (bottom + mViewport.mHeight);
+}
+#endif
+
+#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+int CGraphics::GetViewportTopFromBottomAndHeight(int bottom, int height) {
+  return mRenderModeObj.efbHeight - (bottom + height);
 }
 #endif
 
@@ -1716,7 +1745,8 @@ void CGraphics::EndScene() {
   CFrameDelayedKiller::FlushAllocationsForFrame();
 }
 
-void CGraphics::SetDepthWriteMode(const bool test, ERglEnum comp, const bool write) {
+void CGraphics::SetDepthWriteMode(RSTL_KYOTO_SCALAR_PARAM_CONST bool test, ERglEnum comp,
+                                  RSTL_KYOTO_SCALAR_PARAM_CONST bool write) {
   mDepthFunc = comp;
   CGX::SetZMode(test, static_cast< GXCompare >(comp), write);
 }
@@ -1870,10 +1900,11 @@ void CGraphics::Render2D(const CTexture* tex, int x, int y, int w, int h, const 
 }
 #endif
 
-#if !RSTL_KYOTO_GRAPHICS_CORRUPTION
-#if !RSTL_ECHOES || RSTL_ECHOES_GC || IS_TARGET_PC
+#if !RSTL_ECHOES || RSTL_ECHOES_GC || RSTL_KYOTO_GRAPHICS_CORRUPTION || IS_TARGET_PC
 #include "DolphinCGraphics2D.cpp"
 #endif
+
+#if !RSTL_KYOTO_GRAPHICS_CORRUPTION
 
 #if RSTL_PRIME1
 static CVector2f GetRender2DPosition(int x, int y);
@@ -2254,14 +2285,14 @@ void CGraphics::SetTevStates(uchar flags) {
 }
 
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
-void CGraphics::RestoreLightingState(const SLightingState& state) {
-  SetLightingModeAndColor(state.mMode, state.mColor);
-  SetLightState(state.mLights);
-}
-
 CGraphics::SLightingState CGraphics::CaptureLightingState() {
   SLightingState state(mLightingMode, mLightingColor, mLightActive);
   return state;
+}
+
+void CGraphics::RestoreLightingState(const SLightingState& state) {
+  SetLightingModeAndColor(state.mMode, state.mColor);
+  SetLightState(state.mLights);
 }
 #endif
 
@@ -2786,7 +2817,7 @@ float CGraphics::GetFPS() {
   return value;
 }
 
-void CGraphics::SetUseVideoFilter(const bool b) {
+void CGraphics::SetUseVideoFilter(RSTL_KYOTO_SCALAR_PARAM_CONST bool b) {
   IF_TARGET_PC(const auto& mRenderModeObj = metaforce::GetRenderMode());
   mUseVideoFilter = b;
   CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, static_cast< GXBool >(b ? GX_ENABLE : GX_DISABLE),
@@ -3119,8 +3150,9 @@ CGraphics::CAlphaContextsGuard::~CAlphaContextsGuard() {
   for (int i = 0; i < 3; ++i) {
     RestoreAlphaContextState(i, mStates[i]);
   }
+  const int& previousContext = mPreviousContext;
   if (mPreviousContext != GetAlphaContext()) {
-    SelectAlphaContext(mPreviousContext);
+    SelectAlphaContext(previousContext);
   }
 }
 #endif

@@ -901,8 +901,6 @@
 // Corruption's CGX: extended GX state, out-of-line helpers, apply_fog in the header and its own
 // function order.
 #define RSTL_KYOTO_CGX_CORRUPTION (RSTL_CORRUPTION)
-// CGX::SetZMode takes GXBool arguments instead of bool.
-#define RSTL_KYOTO_CGX_ZMODE_GXBOOL (RSTL_VERSION == RSTL_G2MEAB)
 // CGX_Impl.hpp gives its includers inline TEV, channel, alpha-compare and texture-coordinate
 // setters. From PAL Prime on they are defined only in CGX.cpp, so callers no longer inline them.
 #define RSTL_KYOTO_CGX_INLINE_SETTERS (RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00)

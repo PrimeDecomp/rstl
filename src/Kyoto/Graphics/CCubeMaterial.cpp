@@ -3421,8 +3421,8 @@ uint CCubeMaterial::GetCompressedBlend() const {
     sMaterialTevSwaps.AddStage(stage);
   }
 
-  void CCubeMaterial::ConfigureDepthModeFromModelFlags(const CModelFlags& flags, GXBool compare,
-                                                       GXCompare func, GXBool update) {
+  void CCubeMaterial::ConfigureDepthModeFromModelFlags(const CModelFlags& flags, bool compare,
+                                                       GXCompare func, bool update) {
     const uint modelFlags = flags.GetOtherFlags();
     if (modelFlags & 0x2203) {
       const bool enabled = !(modelFlags & CModelFlags::kF_NoDepthCompare) && compare;

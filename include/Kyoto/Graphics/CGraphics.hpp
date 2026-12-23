@@ -350,8 +350,8 @@ public:
 
     u64 mBase;
     volatile ushort mIssued;
-    ushort mGotten;
-    bool mWrapped;
+    volatile ushort mGotten;
+    volatile bool mWrapped;
   };
 
   // Guessed name
