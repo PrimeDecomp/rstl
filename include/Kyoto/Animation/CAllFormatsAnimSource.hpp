@@ -14,9 +14,7 @@
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
 
 #include "Kyoto/CFactoryFnReturn.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CCompressedAnimSource.hpp"
-#endif
 
 class CInputStream;
 
@@ -39,11 +37,9 @@ public:
 
   const CAnimSource& AsCAnimSource() const {
     return *reinterpret_cast< const CAnimSource* >(mFormatData);
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   }
   const CCompressedAnimSource& AsCCompressedAnimSource() const { // Guessed name
     return *reinterpret_cast< const CCompressedAnimSource* >(mFormatData);
-#endif
   }
   const CFBStreamedCompression& AsCFBStreamedCompression() const {
     return *reinterpret_cast< const CFBStreamedCompression* >(mFormatData);
@@ -53,16 +49,12 @@ public:
 
 private:
   uint mFormatType;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   ALIGNAS(CAnimSource)
   ALIGNAS(CFBStreamedCompression)
-#endif
   uchar mFormatData[sizeof(CAnimSource) > sizeof(CFBStreamedCompression)
                         ? sizeof(CAnimSource)
                         : sizeof(CFBStreamedCompression)]
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
       ATTRIBUTE_ALIGN(4)
-#endif
           ;
 };
 CHECK_SIZEOF(CAnimFormatUnion, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x9c : RSTL_PRIME1 ? 0x68 : 0x88)
@@ -117,27 +109,22 @@ public:
     }
   }
   const CAnimSource& AsCAnimSource() const { return mFormatUnion.AsCAnimSource(); }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CCompressedAnimSource& AsCCompressedAnimSource() const { // Guessed name
     return mFormatUnion.AsCCompressedAnimSource();
   }
-#endif
   const CFBStreamedCompression& AsCFBStreamedCompression() const {
     return mFormatUnion.AsCFBStreamedCompression();
   }
   void GetFormatPointer(const CAnimSource*& ptr) const { ptr = &AsCAnimSource(); }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   void GetFormatPointer(const CCompressedAnimSource*& ptr) const {
     ptr = &AsCCompressedAnimSource();
   }
-#endif
   void GetFormatPointer(const CFBStreamedCompression*& ptr) const {
     ptr = &AsCFBStreamedCompression();
   }
 
   static rstl::ownership_transfer< IAnimReader >
   GetNewReader(const TLockedToken< CAllFormatsAnimSource >& tok, const CCharAnimTime& time
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
                , const CAnimPOIData* poiData
 #endif
@@ -159,12 +146,7 @@ inline TSubAnimTypeToken< T >::TSubAnimTypeToken(const TLockedToken< CAllFormats
   mToken->GetFormatPointer(mSource);
 }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
-                                   int size, const CVParamTransfer& param);
-#else
 RSTL_PRIME1_CONST CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag, CInputStream& in,
                                                      const CVParamTransfer& param);
-#endif
 
 #endif // _CALLFORMATSANIMSOURCE

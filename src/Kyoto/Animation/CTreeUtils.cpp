@@ -18,7 +18,6 @@ CTreeUtils::GetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                               const bool convertPhaseTrans
 #endif
 ) {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CAnimTreeEffectiveContribution contribA = a->GetContributionOfHighestInfluence();
   CAnimTreeEffectiveContribution contribB = b->GetContributionOfHighestInfluence();

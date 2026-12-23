@@ -20,9 +20,7 @@
 #include "rstl/math.hpp"
 
 #include "rstl/vector.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Animation/CVisibilityAnimationDataList.hpp"
-#endif
 
 class CInputStream;
 
@@ -57,7 +55,6 @@ public:
   uint GetFrameSizeInBytes() const;
 
   const uint* StartForFrame(uint frame) const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     return mStorage.get() + frame * (mRotationsPerFrame * 4 + mOffsetsPerFrame * 3);
 #else
@@ -76,25 +73,20 @@ public:
     const uint offset = mRotationsPerFrame * 4 + channel * 3;
     return *reinterpret_cast< const CVector3f* >(start + offset);
   }
-#if !RSTL_PRIME1
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
   uint GetRotationCount() const { return mRotationsPerFrame; } // Guessed name
-#endif
   const CVector3f* GetOffsetsForFrame(uint frame) const {
     const uint offset = GetFrameWordOffset(frame) + mRotationsPerFrame * 4;
     return reinterpret_cast< const CVector3f* >(mStorage.get() + offset);
   }
   uint GetOffsetCount() const { return mOffsetsPerFrame; }
-#endif
 
 private:
-#if !RSTL_PRIME1
   uint GetFrameWordOffset(uint frame) const {
     frame = rstl::min_val(frame, mNumFrames - 1);
     const uint wordsPerFrame = mRotationsPerFrame * 4 + mOffsetsPerFrame * 3;
     return wordsPerFrame * frame;
   }
-#endif
 
   rstl::auto_ptr< uint > mStorage;
   uint mNumFrames;
@@ -105,7 +97,6 @@ CHECK_SIZEOF(RotationAndOffsetStorage, 0x14)
 
 class CAnimSource {
 public:
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
   CAnimSource(CInputStream& in, IObjectStore& store);
 #else
@@ -142,9 +133,7 @@ public:
   // Guessed name.
   void GetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& storage,
                            const CCharAnimTime& time) const;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const CVisibilityAnimationDataReader* GetVisibilityDataAtTime(const CCharAnimTime& time) const;
-#endif
 
   const CCharAnimTime& GetAnimationDuration() const { return mDuration; }
   const CCharAnimTime& GetTimePerFrame() const { return mInterval; }
@@ -160,6 +149,15 @@ public:
   // Guessed name.
   bool HasScaleData() const { return !mScales.empty(); }
 #endif
+
+  // Guessed name; the channel of a segment, negative when it has none.
+  const schar& GetSegmentChannel(const CSegId& seg) const {
+#if RSTL_PRIME1
+    return mRotationChannels[seg.val()];
+#else
+    return mSegmentChannels[seg.val()];
+#endif
+  }
 
 private:
   // Guessed names.
@@ -180,16 +178,12 @@ private:
 
   CSegId mRoot;
 #if !RSTL_PRIME1
-  rstl::vector< signed char > mSegmentChannels;
+  rstl::vector< schar > mSegmentChannels;
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   rstl::vector< schar > mRotationChannels;
   rstl::vector< schar > mOffsetChannels;
-#else
-  rstl::vector< signed char > mRotationChannels;
-  rstl::vector< signed char > mOffsetChannels;
-  rstl::vector< signed char > mScaleChannels;
+#if !RSTL_PRIME1
+  rstl::vector< schar > mScaleChannels;
   rstl::vector< CVector3f > mScales;
   uint mScalesPerFrame;
 #endif

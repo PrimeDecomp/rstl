@@ -9,10 +9,10 @@
 #include "Kyoto/CVParamTransfer.hpp"
 #include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Alloc/Assert.hpp"
-#include "Kyoto/Animation/CCompressedAnimSourceReader.hpp"
 #include "Kyoto/Streams/CMemoryInStream.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Animation/CCompressedAnimSourceReader.hpp"
 #endif
 
 CAnimFormatUnion::CAnimFormatUnion(CInputStream& in, IObjectStore& store) {
@@ -98,7 +98,6 @@ RSTL_PRIME1_CONST CFactoryFnReturn AnimSourceFactory(const SObjectTag& tag,
 rstl::ownership_transfer< IAnimReader >
 CAllFormatsAnimSource::GetNewReader(const TLockedToken< CAllFormatsAnimSource >& tok,
                                     const CCharAnimTime& time
-// TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
                                     , const CAnimPOIData* poiData
 #endif

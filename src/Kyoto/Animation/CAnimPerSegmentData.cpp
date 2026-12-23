@@ -10,13 +10,9 @@ public:
   CAnimPerSegmentData(CInputStream& in);
 
 private:
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   CSegId mSegId;
-#endif
   rstl::vector< CQuaternion > mRotations;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::vector< CVector3f > mTranslations;
-#endif
 };
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 

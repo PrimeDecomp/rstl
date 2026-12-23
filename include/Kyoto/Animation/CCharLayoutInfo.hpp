@@ -18,21 +18,14 @@
 
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/Math/CMatrix3f.hpp"
-#endif
 
 class CCharLayoutNode {
 public:
   explicit CCharLayoutNode(CInputStream& in);
 
   ~CCharLayoutNode() {}
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CSegId GetParent() const { return mParent; }
-#else
   const CSegId& GetParent() const { return mParent; }
-#endif
 
   const CVector3f& GetReferenceStanceOffset() const { return mReferenceStanceOffset; }
 #if !RSTL_PRIME1
@@ -54,34 +47,27 @@ private:
 
   rstl::vector< CSegId > mConnectedParts;
 };
-CHECK_SIZEOF(CCharLayoutNode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x40 : RSTL_PRIME1 ? 0x20 : 0x40)
+CHECK_SIZEOF(CCharLayoutNode, RSTL_PRIME1 ? 0x20 : 0x40)
 
 class CCharLayoutInfo {
 public:
   explicit CCharLayoutInfo(CInputStream& in);
 
   CSegId GetSegIdFromString(const rstl::string& bone) const;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::map< rstl::string, CSegId >& GetNameMap() const { return mNameMap; }
-#endif
   const CCharLayoutNode& GetSegmentData(const CSegId& seg) const { return (*mNodes)[seg]; }
   // Guessed name.
   rstl::vector< CSegId >::const_iterator GetConnectedPartsEnd(const CSegId& seg) const {
     const CCharLayoutNode& node = GetSegmentData(seg);
     return node.GetConnectedParts().begin() + node.GetNumConnectedParts();
   }
-#if !RSTL_PRIME1
 
   int GetNumSegments() const { return mNodes->GetNumNodes(); }
-#endif
 
   const CSegIdList& GetBodyPartSegIds() const { return mSegIdList; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   const CVector3f& GetReferenceStanceOffset(const CSegId& id) const {
     return id != CSegId::Root() ? GetSegmentData(id).GetReferenceStanceOffset() : CVector3f::Zero();
   }
-#endif
   CSegId GetOriginalParent(const CSegId& seg) const { return GetSegmentData(seg).GetParent(); }
 #if !RSTL_PRIME1
 
@@ -99,23 +85,13 @@ public:
   const rstl::vector< CMatrix3f >& GetLinearRotationMatrices() const {
     return mLinearRotationMatrices;
   }
-  const rstl::map< rstl::string, CSegId >& GetNameMap() const { return mNameMap; }
 #endif
 #endif
 
   CVector3f GetFromParentUnrotated(const CSegId& id) const {
     const CCharLayoutNode& node = GetSegmentData(id);
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
     const CSegId parent = node.GetParent();
-#endif
-    return !mNodes->ContainsDataFor(
-#if RSTL_PRIME1
-               node.GetParent()
-#else
-               parent
-#endif
-               )
+    return !mNodes->ContainsDataFor(parent)
                ? node.GetReferenceStanceOffset()
                : node.GetReferenceStanceOffset() -
                      GetSegmentData(node.GetParent()).GetReferenceStanceOffset();
@@ -139,6 +115,6 @@ private:
 #endif
 #endif
 };
-CHECK_SIZEOF(CCharLayoutInfo, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x7c : RSTL_PRIME1 ? 0x2c : 0x7c)
+CHECK_SIZEOF(CCharLayoutInfo, RSTL_PRIME1 ? 0x2c : 0x7c)
 
 #endif // _CCHARLAYOUTINFO
