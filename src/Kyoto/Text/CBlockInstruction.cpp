@@ -3,8 +3,9 @@
 
 void CBlockInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buf) const {
   state.GetOptions().SetTextDirection(mDir);
-  state.SetBlock(this);
-  if (mDir == kTD_Horizontal) {
+  RSTL_KYOTO_LOCAL_POINTER_CONST CBlockInstruction* block = const_cast< CBlockInstruction* >(this);
+  state.SetBlock(block);
+  if (block->mDir == kTD_Horizontal) {
     SetupPositionLTR(state);
   }
 }

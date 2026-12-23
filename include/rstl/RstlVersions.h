@@ -656,6 +656,13 @@
 #define RSTL_KYOTO_PARAM_DATA_REFERENCE (RSTL_PRIME1 || RSTL_CORRUPTION)
 // CSimplePool's resource map orders tags by id, then by type.
 #define RSTL_KYOTO_POOL_TAG_TYPE_TIEBREAK (RSTL_CORRUPTION)
+// `const` on the local pointers that CBlockInstruction::Invoke and CRumbleVoice::GetIntensity test
+// members through.
+#if RSTL_CORRUPTION
+#define RSTL_KYOTO_LOCAL_POINTER_CONST
+#else
+#define RSTL_KYOTO_LOCAL_POINTER_CONST const
+#endif
 // CResLoader looks for network assets before the paks.
 #define RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS (RSTL_CORRUPTION)
 // CResFactory::GetResourceIdToNameList is defined in its header.
