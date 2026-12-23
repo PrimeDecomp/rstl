@@ -592,7 +592,7 @@
 #else
 #define RSTL_KYOTO_SCALAR_PARAM_CONST const
 #endif
-// The prototype's PVS octree traversal and its leaf bounds helper.
+// The prototype's PVS octree traversal and its leaf bounds helper, and its `GetVisSet` local order.
 #define RSTL_KYOTO_PVS_PROTO_TRAVERSAL (RSTL_VERSION == RSTL_G2MEAB)
 // The CCast conversion that reads a PVS octree node byte.
 #if RSTL_KYOTO_PVS_PROTO_TRAVERSAL
