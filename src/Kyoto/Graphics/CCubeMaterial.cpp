@@ -27,6 +27,10 @@
 #include "Prime/MetroidPrime/CGameDebug.hpp"
 
 #define CUBE_RENDERER PRIME_NAMESPACE CCubeRenderer
+#elif RSTL_CORRUPTION
+#include "Corruption/MetaRender/CCubeRenderer.hpp"
+
+#define CUBE_RENDERER CCubeRenderer
 #else
 #include "Echoes/MetaRender/CCubeRenderer.hpp"
 
@@ -36,6 +40,14 @@
 #include "dolphin/mtx.h"
 
 #include "Kyoto/MemoryCopy.hpp"
+#if RSTL_KYOTO_MATERIAL_RECORDS
+#include "Kyoto/Graphics/CMaterialTextureState.hpp"
+#include "Kyoto/Math/CVector3i.hpp"
+#include "rstl/algorithm.hpp"
+#include "rstl/optional_object.hpp"
+#include "rstl/set.hpp"
+#include "string.h"
+#endif
 
 // Material data is stored big-endian; these are no-ops on a big-endian host.
 #define ReadWord(word) BE_SWAP(*(word))
@@ -67,8 +79,10 @@ CVector3f CCubeMaterial::sViewingFrom(0.f, 0.f, 0.f);
 #if !RSTL_PRIME1
 static CVector3f sPlayerPosition(CVector3f::Zero());
 #endif
+#if !RSTL_KYOTO_MATERIAL_RECORDS
 
 static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
+#endif
 int sLastMaterialUnique = -1;
 #if RSTL_PRIME1
 static int sMaterialCachedState = 0;
@@ -106,6 +120,30 @@ static uchar sChannel0DisableLightMask = 0;
 static uchar sChannel1EnableLightMask = 0;
 static const GXColor sGXBlack = {0, 0, 0, 255};
 static const GXColor sGXWhite = {0xFF, 0xFF, 0xFF, 0xFF};
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+bool CCubeMaterial::sMaterialCacheEnabled = true;
+int CCubeMaterial::sLastMaterialIndex = -1;
+int CCubeMaterial::sLastParsedMaterialUnique = -1;
+const CCubeModel* CCubeMaterial::sCachedMaterialModel = nullptr;
+bool CCubeMaterial::sMaterialStateUnknown = false;
+bool CCubeMaterial::sResetAlphaCompare = false;
+// Guessed name
+static CCubeMaterial::SMaterialTevSwapState sMaterialTevSwaps;
+rstl::optional_object< CGraphics::SAlphaContextState > CCubeMaterial::sSavedAlphaContext;
+int CCubeMaterial::sMaterialStageCount = 0;
+CCubeMaterial::TMaterialPassFinalizer CCubeMaterial::sMaterialPassFinalizer =
+    CCubeMaterial::FinalizePassStageCounts;
+int CCubeMaterial::sGuiColorKRegister = -1;
+static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
+CColor CCubeMaterial::sTevRegister1Color(CColor::White());
+CColor CCubeMaterial::sLastMaterialRegisterColor(CColor::White());
+// Guessed name; eight quantized alpha levels, selected by the upper three bits.
+const GXTevKAlphaSel CCubeMaterial::sQuantizedAlphaSelectors[] = {
+    GX_TEV_KASEL_1_8, GX_TEV_KASEL_1_4, GX_TEV_KASEL_3_8, GX_TEV_KASEL_1_2,
+    GX_TEV_KASEL_5_8, GX_TEV_KASEL_3_4, GX_TEV_KASEL_7_8, GX_TEV_KASEL_1,
+};
+#endif
 
 #if !RSTL_PRIME1
 static const Mtx sEnvPostMtx = {
@@ -153,7 +191,7 @@ void CCubeMaterial::SetupBlendMode(const uint blendFactors, const CModelFlags& f
   CGX::SetAlphaCompare(alphaCompare, 64, GX_AOP_AND, GX_ALWAYS, 0);
 #endif
 
-  if (blendMode > CModelFlags::kT_Four && newSrcFactor == GX_BL_ONE) {
+  if (blendMode > 4 && newSrcFactor == GX_BL_ONE) {
     newSrcFactor = GX_BL_SRCALPHA;
     if (newDstFactor == GX_BL_ZERO) {
       newDstFactor = blendMode > 6 ? GX_BL_ONE : GX_BL_INVSRCALPHA;
@@ -345,6 +383,60 @@ static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx pt
 
   return 3;
 }
+
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+// Guessed name
+static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
+  const uint mode = params[0];
+  const float* values = reinterpret_cast< const float* >(params + 1);
+  const float scaleS = values[0];
+  const float scaleT = values[1];
+  const float angleOffset = values[2];
+  const float angularSpeed = values[3];
+  // The native reader skips values[4] and uses this offset for both axes.
+  const float offset = values[5];
+  const float speedS = values[6];
+  const float speedT = values[7];
+  const float seconds = CGraphics::GetSecondsMod900();
+  const float angle = seconds * angularSpeed + angleOffset;
+  const float sine = CMath::FastSinR(angle);
+  const float cosine = CMath::FastCosR(angle);
+  const float translationS = scaleS * (speedS * seconds + offset);
+  const float translationT = scaleT * (speedT * seconds + offset);
+  CTransform4f matrix(scaleS * cosine, scaleT * -sine, 0.f,
+                      translationS + (0.5f - 0.5f * (cosine - sine)), scaleS * sine,
+                      scaleT * cosine, 0.f, translationT + (0.5f - 0.5f * (sine + cosine)), 0.f,
+                      0.f, 0.f, 1.f);
+
+  static const CTransform4f xyProjection(1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  static const CTransform4f yzProjection(0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  static const CTransform4f xzProjection(1.f, 0.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  const CTransform4f inverseCamera = CGraphics::GetCameraTransform().GetInverse();
+  switch (static_cast< int >(mode)) {
+  case 0:
+    break;
+  case 3:
+    matrix *= xzProjection * inverseCamera;
+    break;
+  case 2:
+    matrix *= yzProjection * inverseCamera;
+    break;
+  case 1:
+    matrix *= xyProjection * inverseCamera;
+    break;
+  case 4:
+    matrix *= PortalPlane::GetMaterialProjectionTransform() * inverseCamera;
+    break;
+  }
+  ConstMtxPtr textureMatrix = matrix.GetCStyleMatrix();
+  CGX::LoadTexMtxImm(textureMatrix, mode == 0 ? texMtx : postTexMtx, GX_MTX3x4);
+  return 10;
+}
+#endif
 #endif
 
 static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
@@ -518,12 +610,1295 @@ static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptT
     return HandleUVModelMatrix(texMtx, ptTexMtx);
   case 7:
     return HandleUVCylinder(reinterpret_cast< const float* >(uvAnim + 1), texMtx, ptTexMtx);
-
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  case 8:
+    return LoadAnimatedTextureMatrix(uvAnim + 1, texMtx, ptTexMtx);
+#endif
   default:
     return 0;
   }
 #endif
 }
+
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+void CCubeMaterial::ConfigurePositionTexCoordGenerator(SMaterialPassState& state,
+                                                       GXPTTexMtx postTexMtx) {
+  CGX::SetTexCoordGen(static_cast< GXTexCoordID >(state.mTexCoordCount), GX_TG_MTX3x4, GX_TG_POS,
+                      static_cast< GXTexMtx >(GX_PNMTX0), GX_FALSE, postTexMtx);
+}
+
+void CCubeMaterial::ConfigureMaterialPassTextureStage(
+    SMaterialPassState& state, int materialIndex, int passIndex,
+    const CMaterialDataFactory::SMaterial& material, const CMaterialTextureState& textures,
+    GXChannelID channel) {
+  const CMaterialDataFactory::SPass& pass = material.mPasses[passIndex];
+  GXTexCoordID coord;
+  if (pass.x14_ != 0) {
+    const ushort* header = static_cast< const ushort* >(pass.mAnimationData);
+    const int generatorMode = header[0];
+    const int matrixMode = header[1];
+    HandleAnimatedUV(reinterpret_cast< const uint* >(header + 2), state.mTexMtx, state.mPostTexMtx);
+    if (generatorMode == 3) {
+      ConfigurePositionTexCoordGenerator(state, state.mPostTexMtx);
+      state.mPostTexMtx = static_cast< GXPTTexMtx >(state.mPostTexMtx + 3);
+    } else {
+      GXTexGenSrc source = GX_TG_TEX0;
+      switch (generatorMode) {
+      case 2:
+        source = static_cast< GXTexGenSrc >(GX_TG_TEX0 + pass.mUvIndex);
+        break;
+      case 0:
+        source = GX_TG_POS;
+        break;
+      case 1:
+        source = GX_TG_NRM;
+        break;
+      }
+      switch (matrixMode) {
+      case 0:
+        CGX::SetTexCoordGen(static_cast< GXTexCoordID >(state.mTexCoordCount), GX_TG_MTX3x4, source,
+                            GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+        break;
+      case 1:
+        CGX::SetTexCoordGen(static_cast< GXTexCoordID >(state.mTexCoordCount), GX_TG_MTX3x4, source,
+                            state.mTexMtx, GX_FALSE, GX_PTIDENTITY);
+        state.mTexMtx = static_cast< GXTexMtx >(state.mTexMtx + 3);
+        break;
+      case 2:
+        CGX::SetTexCoordGen(static_cast< GXTexCoordID >(state.mTexCoordCount), GX_TG_MTX3x4, source,
+                            GX_IDENTITY, GX_TRUE, state.mPostTexMtx);
+        state.mPostTexMtx = static_cast< GXPTTexMtx >(state.mPostTexMtx + 3);
+        break;
+      case 3:
+        CGX::SetTexCoordGen(static_cast< GXTexCoordID >(state.mTexCoordCount), GX_TG_MTX3x4, source,
+                            state.mTexMtx, GX_TRUE, state.mPostTexMtx);
+        state.mTexMtx = static_cast< GXTexMtx >(state.mTexMtx + 3);
+        state.mPostTexMtx = static_cast< GXPTTexMtx >(state.mPostTexMtx + 3);
+        break;
+      }
+    }
+    coord = static_cast< GXTexCoordID >(state.mTexCoordCount++);
+  } else {
+    coord = static_cast< GXTexCoordID >(textures.GetPassTexCoordIndex(materialIndex, passIndex));
+  }
+  const GXTexMapID map =
+      static_cast< GXTexMapID >(textures.GetPassTexMapIndex(materialIndex, passIndex));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), coord, map, channel);
+  if (channel == GX_COLOR0A0) {
+    state.mUsesRasterColor = true;
+  }
+}
+
+void CCubeMaterial::AppendCLRTextureColorStage(SMaterialPassState& state, bool useTextureAlpha,
+                                               uchar opacity, bool useRegisterColor,
+                                               const CMaterialDataFactory::SMaterial& material,
+                                               int materialIndex,
+                                               const CMaterialTextureState& textures) {
+  bool usesRasterAlpha = false;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO,
+                     useRegisterColor ? GX_CC_C0 : GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+  CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     useRegisterColor ? GX_CS_SCALE_2 : GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  if (useTextureAlpha) {
+    if (opacity == 255) {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_TEXA);
+    } else {
+      GXColor color;
+      color.a = opacity; // The native path initializes only the alpha used by this stage.
+      CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                         GX_CA_KONST, GX_CA_ZERO);
+      ++state.mKonstCount;
+    }
+  } else {
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, state.x1a_ ? GX_CA_APREV : GX_CA_RASA);
+    usesRasterAlpha = !state.x1a_;
+    state.x1a_ = true;
+  }
+  CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  ConfigureMaterialPassTextureStage(
+      state, materialIndex, CMaterialDataFactory::kP_CLR, material, textures,
+      (usesRasterAlpha || !useRegisterColor) ? GX_COLOR0A0 : GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+void CCubeMaterial::AppendCLRTextureRedAlphaStage(SMaterialPassState& state,
+                                                  const CMaterialDataFactory::SMaterial& material,
+                                                  int materialIndex,
+                                                  const CMaterialTextureState& textures) {
+  CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KASEL_K0_A);
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                     GX_CC_ZERO, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_TEXA);
+  CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_SUB, GX_TB_ZERO,
+                     GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_CLR, material,
+                                    textures, GX_COLOR_NULL);
+  CGX::SetTevSwapMode(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_SWAP0, GX_TEV_SWAP1);
+  sMaterialTevSwaps.AddStage(state.mTevCount);
+  ++state.mTevCount;
+}
+
+bool CCubeMaterial::AppendTRANTextureAlphaMultiplyStage(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_TRAN)) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                       GX_CC_ZERO, GX_CC_CPREV);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                       GX_CA_TEXA, GX_CA_ZERO);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_TRAN, material,
+                                      textures, GX_COLOR_NULL);
+    ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                material.mPasses[CMaterialDataFactory::kP_TRAN].mFlags);
+    ++state.mTevCount;
+    return true;
+  }
+  return false;
+}
+
+int CCubeMaterial::AllocateOptionalINCAKonstColor(SMaterialPassState& state,
+                                                  const CMaterialDataFactory::SMaterial& material,
+                                                  const CModelFlags& flags) {
+  if ((material.mPasses[CMaterialDataFactory::kP_INCA].mFlags & 8) &&
+      (flags.GetOtherFlags() & 0x4000)) {
+    const GXColor color = PortalPlane::sOptionalINCAColor.GetGXColor();
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+    ++state.mKonstCount;
+    return state.mKonstCount - 1;
+  }
+  return -1;
+}
+
+bool CCubeMaterial::AppendBLOITextureAlphaAddStage(SMaterialPassState& state,
+                                                   const CMaterialDataFactory::SMaterial& material,
+                                                   int materialIndex,
+                                                   const CMaterialTextureState& textures) {
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_BLOI))) {
+    return false;
+  }
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                     GX_CC_ZERO, GX_CC_CPREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_BLOI, material,
+                                    textures, GX_COLOR_NULL);
+  ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                              material.mPasses[CMaterialDataFactory::kP_BLOI].mFlags);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_TEXA, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  ++state.mTevCount;
+  return true;
+}
+
+bool CCubeMaterial::AppendBLOLTextureAlphaMultiplyStage(
+    SMaterialPassState& state, bool enabled, const CMaterialDataFactory::SMaterial& material,
+    int materialIndex, const CMaterialTextureState& textures) {
+  if (!enabled || !(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_BLOL))) {
+    return false;
+  }
+  ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                              material.mPasses[CMaterialDataFactory::kP_BLOL].mFlags);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                     GX_CC_ZERO, GX_CC_CPREV);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                     GX_CA_TEXA, GX_CA_ZERO);
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_BLOL, material,
+                                    textures, GX_COLOR_NULL);
+  ++state.mTevCount;
+  return true;
+}
+
+bool CCubeMaterial::AppendSelectedKonstAlphaAdditionStage(SMaterialPassState& state, uchar alpha) {
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                     GX_CC_ZERO, GX_CC_CPREV);
+  CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                       sQuantizedAlphaSelectors[alpha >> 5]);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_KONST, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+  return true;
+}
+
+void CCubeMaterial::AppendColorAdditionStage(SMaterialPassState& state, CColor color) {
+  if ((color.GetColor_u32() & 0xffffff00) == 0) {
+    return;
+  }
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color.GetGXColor());
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  ++state.mKonstCount;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ONE,
+                     GX_CC_KONST, GX_CC_CPREV);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+void CCubeMaterial::AppendColorModulationStage(SMaterialPassState& state, CColor color) {
+  if ((color.GetColor_u32() & 0xffffff00) == 0xffffff00) {
+    return;
+  }
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color.GetGXColor());
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  ++state.mKonstCount;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_CPREV,
+                     GX_CC_KONST, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+void CCubeMaterial::AppendThresholdAlphaColorAndAlphaModulationStage(SMaterialPassState& state,
+                                                                     CColor color) {
+  const uchar alpha = color.GetAlphau8();
+  const uchar threshold = alpha > 127 ? static_cast< uchar >((alpha - 128) * 2) : 0;
+  GXColor thresholdColor = {0, 0, 0, 0};
+  thresholdColor.r = threshold;
+  thresholdColor.g = threshold;
+  thresholdColor.b = threshold;
+  thresholdColor.a = threshold;
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), thresholdColor);
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KASEL_K0_A);
+  ++state.mKonstCount;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_CPREV,
+                     GX_CC_KONST, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                     GX_CA_KONST, GX_CA_ZERO);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+void CCubeMaterial::AppendRasterOrRegisterColorStage(
+    SMaterialPassState& state, bool useConstantAlpha, uchar opacity, bool useRegisterColor,
+    const CMaterialDataFactory::SMaterial& material) {
+  const GXTevColorArg colorArg = useRegisterColor ? GX_CC_C0 : GX_CC_RASC;
+  GXColor color = material.mColors.mColor.GetGXColor();
+  color.a = opacity;
+  bool usesRasterAlpha = false;
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, colorArg,
+                     GX_CC_KONST, GX_CC_ZERO);
+  CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     GX_CS_SCALE_2, GX_TRUE, GX_TEVPREV);
+  if (useConstantAlpha) {
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_KONST);
+  } else {
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, state.x1a_ ? GX_CA_APREV : GX_CA_RASA);
+    usesRasterAlpha = !state.x1a_;
+    state.x1a_ = true;
+  }
+  CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   (usesRasterAlpha || !useRegisterColor) ? GX_COLOR0A0 : GX_COLOR_NULL);
+  ++state.mKonstCount;
+  ++state.mTevCount;
+}
+
+bool CCubeMaterial::AppendINCATextureColorAdditionStage(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CModelFlags& flags, const CMaterialTextureState& textures) {
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_INCA))) {
+    return false;
+  }
+  const int konst = AllocateOptionalINCAKonstColor(state, material, flags);
+  if (konst != -1) {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + konst));
+  } else {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_1);
+  }
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_KONST,
+                     GX_CC_TEXC, GX_CC_CPREV);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_INCA, material,
+                                    textures, GX_COLOR_NULL);
+  ++state.mTevCount;
+  return true;
+}
+
+bool CCubeMaterial::AppendINCAColorAndAlphaAdditionStages(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CModelFlags& flags, const CMaterialTextureState& textures) {
+  const uchar alpha = material.mIntegers[2]; // BLOI
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_INCA))) {
+    if (alpha != 0) {
+      return AppendSelectedKonstAlphaAdditionStage(state, alpha);
+    }
+    return false;
+  }
+  const int konst = AllocateOptionalINCAKonstColor(state, material, flags);
+  if (konst != -1) {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + konst));
+  } else {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_1);
+  }
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_KONST,
+                     GX_CC_TEXC, GX_CC_CPREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_INCA, material,
+                                    textures, GX_COLOR_NULL);
+  if (material.mPasses[CMaterialDataFactory::kP_INCA].mFlags & 4) {
+    ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                material.mPasses[CMaterialDataFactory::kP_INCA].mFlags);
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                         sQuantizedAlphaSelectors[material.mIntegers[3] >> 5]); // BNIF
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                       GX_CA_KONST, GX_CA_APREV);
+    ++state.mTevCount;
+    if (alpha != 0) {
+      AppendSelectedKonstAlphaAdditionStage(state, alpha);
+    }
+  } else {
+    if (alpha != 0) {
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           sQuantizedAlphaSelectors[alpha >> 5]);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_KONST, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_APREV);
+    } else {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_APREV);
+    }
+    ++state.mTevCount;
+  }
+  return true;
+}
+
+bool CCubeMaterial::AppendRFLDTextureColorStages(SMaterialPassState& state, GXTevColorArg baseColor,
+                                                 bool useRegisterColor,
+                                                 const CMaterialDataFactory::SMaterial& material,
+                                                 int materialIndex,
+                                                 const CMaterialTextureState& textures) {
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_RFLD)) ||
+      (material.mHeader.mFlags & 0x400)) {
+    return false;
+  }
+  GXTevColorArg multiplier = GX_CC_ONE;
+  if (material.mHeader.mPassMask &
+      ((1 << CMaterialDataFactory::kP_RFLV) | (1 << CMaterialDataFactory::kP_LRLD) |
+       (1 << CMaterialDataFactory::kP_LURD))) {
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+    if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_RFLV)) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                         GX_CC_ZERO, GX_CC_TEXC);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_ZERO);
+      ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_RFLV,
+                                        material, textures, GX_COLOR_NULL);
+    } else if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_LRLD)) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO,
+                         useRegisterColor ? GX_CC_C0 : GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_ZERO);
+      ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_LRLD,
+                                        material, textures,
+                                        useRegisterColor ? GX_COLOR_NULL : GX_COLOR0A0);
+    } else if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_LURD)) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO,
+                         useRegisterColor ? GX_CC_C0 : GX_CC_RASC, GX_CC_TEXA, GX_CC_TEXC);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_ZERO);
+      ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_LURD,
+                                        material, textures,
+                                        useRegisterColor ? GX_COLOR_NULL : GX_COLOR0A0);
+    }
+    ++state.mTevCount;
+    multiplier = GX_CC_C2;
+  }
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_RFLD)) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_TEXC,
+                       multiplier, baseColor);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_APREV);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_RFLD, material,
+                                      textures, GX_COLOR_NULL);
+    ++state.mTevCount;
+  }
+  return true;
+}
+
+bool CCubeMaterial::AppendBLODAlphaStages(SMaterialPassState& state, bool useRegisterColor,
+                                          const CMaterialDataFactory::SMaterial& material,
+                                          int materialIndex,
+                                          const CMaterialTextureState& textures) {
+  if (!useRegisterColor) {
+    state.x18_ = true;
+    return false;
+  }
+  bool needsConstant = false;
+  bool addedStage = false;
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_BLOD))) {
+    needsConstant = !state.x18_;
+  } else {
+    ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                material.mPasses[CMaterialDataFactory::kP_BLOD].mFlags);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                       GX_CC_ZERO, GX_CC_CPREV);
+    const GXTevAlphaArg alphaSource = state.x1a_ ? GX_CA_APREV : GX_CA_RASA;
+    // The native function retains this branch despite its early return above.
+    if (!useRegisterColor) {
+      const uchar bloom = material.mIntegers[1]; // BLOD
+      if (bloom == 255 || state.x18_) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                           alphaSource, GX_CA_ZERO);
+        state.x18_ = true;
+      } else if (bloom == 0) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_ZERO);
+        state.x18_ = true;
+      } else {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                           alphaSource, GX_CA_ZERO);
+        needsConstant = !state.x18_;
+      }
+      state.x1a_ = true;
+    } else {
+      needsConstant = !state.x18_;
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                         GX_CA_TEXA, GX_CA_ZERO);
+    }
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_BLOD, material,
+                                      textures,
+                                      alphaSource == GX_CA_RASA ? GX_COLOR0A0 : GX_COLOR_NULL);
+    ++state.mTevCount;
+    addedStage = true;
+  }
+  if (needsConstant) {
+    const uchar bloom = material.mIntegers[1]; // BLOD
+    if (bloom != 255) {
+      CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                         GX_CC_ZERO, GX_CC_CPREV);
+      if (bloom == 0) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_ZERO);
+        CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                         GX_TEXMAP_NULL, GX_COLOR_NULL);
+      } else {
+        const GXTevAlphaArg alphaSource = state.x1a_ ? GX_CA_APREV : GX_CA_RASA;
+        CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                             sQuantizedAlphaSelectors[bloom >> 5]);
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, alphaSource,
+                           GX_CA_KONST, GX_CA_ZERO);
+        // G2MEAB selects the raster channel for APREV here, unlike the texture stage.
+        CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                         GX_TEXMAP_NULL, alphaSource == GX_CA_APREV ? GX_COLOR0A0 : GX_COLOR_NULL);
+        state.x1a_ = true;
+      }
+      ++state.mTevCount;
+      addedStage = true;
+    }
+    state.x18_ = true;
+  }
+  return addedStage;
+}
+
+bool CCubeMaterial::AppendMaterialColorRegister0Stage(
+    SMaterialPassState& state, bool useConstantAlpha,
+    const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  const bool hasDiffuse = material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_DIFF);
+  const bool hasConstantDiffuse = (material.mHeader.mFlags & 0x2c) == 4;
+  if (!hasDiffuse && !hasConstantDiffuse) {
+    return false;
+  }
+  if (!(material.mColors.mDiffuseBloom == sLastMaterialRegisterColor)) {
+    sLastMaterialRegisterColor = material.mColors.mDiffuseBloom;
+    GXSetTevColor(GX_TEVREG1,
+                  CColor::Modulate(sLastMaterialRegisterColor, sTevRegister1Color).GetGXColor());
+  }
+  if (hasDiffuse) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_TEXC,
+                       GX_CC_C1, GX_CC_RASC);
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+    if (useConstantAlpha) {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_KONST);
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KASEL_1);
+      CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                         GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    } else {
+      const uchar bloom = material.mIntegers[1]; // BLOD
+      state.x18_ = true;
+      CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                         GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+      if (bloom == 0) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_RASA);
+      } else if (bloom == 255) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                           GX_CA_A1, GX_CA_RASA);
+      } else {
+        GXColor color;
+        color.a = ((bloom | 31) * sTevRegister1Color.GetAlphau8()) / 255;
+        CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+        CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                             static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+        ++state.mKonstCount;
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                           GX_CA_KONST, GX_CA_RASA);
+      }
+      state.x1a_ = true;
+    }
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_DIFF, material,
+                                      textures, GX_COLOR0A0);
+  } else {
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_C1,
+                       GX_CC_KONST, GX_CC_RASC);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, useConstantAlpha ? GX_CA_KONST : GX_CA_ZERO);
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_3_8);
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KASEL_1);
+    CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                     GX_COLOR0A0);
+    state.mUsesRasterColor = true;
+    state.x1a_ = true;
+  }
+  ++state.mTevCount;
+  return true;
+}
+
+bool CCubeMaterial::AppendTRANTextureAlphaMultiplyIntoRegister2Stage(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_TRAN)) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                       GX_CC_ZERO, GX_CC_CPREV);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_A2,
+                       GX_CA_TEXA, GX_CA_ZERO);
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_TRAN, material,
+                                      textures, GX_COLOR_NULL);
+    ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                material.mPasses[CMaterialDataFactory::kP_TRAN].mFlags);
+    ++state.mTevCount;
+    return true;
+  }
+  return false;
+}
+
+bool CCubeMaterial::AppendRFLDTextureRedAlphaMultiplyStage(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  if ((material.mHeader.mFlags & 0x400) &&
+      (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_RFLD))) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                       GX_CC_ZERO, GX_CC_CPREV);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                       GX_CA_TEXA, GX_CA_ZERO);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_RFLD, material,
+                                      textures, GX_COLOR_NULL);
+    CGX::SetTevSwapMode(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_SWAP0, GX_TEV_SWAP1);
+    sMaterialTevSwaps.AddStage(state.mTevCount);
+    ++state.mTevCount;
+    return true;
+  }
+  return false;
+}
+
+bool CCubeMaterial::AppendRFLDTextureRedAlphaMultiplyIntoRegister2Stage(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  if ((material.mHeader.mFlags & 0x400) &&
+      (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_RFLD))) {
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                       GX_CC_ZERO, GX_CC_CPREV);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_A2,
+                       GX_CA_TEXA, GX_CA_ZERO);
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+    ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_RFLD, material,
+                                      textures, GX_COLOR_NULL);
+    CGX::SetTevSwapMode(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_SWAP0, GX_TEV_SWAP1);
+    sMaterialTevSwaps.AddStage(state.mTevCount);
+    ++state.mTevCount;
+    return true;
+  }
+  return false;
+}
+
+void CCubeMaterial::AppendThresholdAlphaColorModulationStage(SMaterialPassState& state,
+                                                             CColor color) {
+  const uchar alpha = color.GetAlphau8();
+  const uchar threshold = alpha > 127 ? static_cast< uchar >((alpha - 128) * 2) : 0;
+  GXColor thresholdColor = {0, 0, 0, 0};
+  thresholdColor.r = threshold;
+  thresholdColor.g = threshold;
+  thresholdColor.b = threshold;
+  thresholdColor.a = threshold;
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), thresholdColor);
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  ++state.mKonstCount;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_CPREV,
+                     GX_CC_KONST, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+void CCubeMaterial::AppendPremultipliedColorModulationStage(SMaterialPassState& state,
+                                                            CColor color) {
+  if (color.GetColor_u32() == 0xffffffff) {
+    return;
+  }
+  if (color.GetAlphau8() != 255) {
+    GXColor premultiplied = color.GetGXColor();
+    const uchar alpha = premultiplied.a;
+    premultiplied.r = premultiplied.r * alpha / 255;
+    premultiplied.g = premultiplied.g * alpha / 255;
+    premultiplied.b = premultiplied.b * alpha / 255;
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), premultiplied);
+  } else {
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color.GetGXColor());
+  }
+  CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                       static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+  ++state.mKonstCount;
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_CPREV,
+                     GX_CC_KONST, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_APREV);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                   GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+bool CCubeMaterial::AppendBLOLAndBLODAlphaStages(SMaterialPassState& state,
+                                                 const CMaterialDataFactory::SMaterial& material,
+                                                 int materialIndex,
+                                                 const CMaterialTextureState& textures) {
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_BLOL))) {
+    return AppendBLODAlphaStages(state, false, material, materialIndex, textures);
+  }
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_A1, GX_CA_TEXA,
+                     GX_CA_RASA);
+  CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                     GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                              material.mPasses[CMaterialDataFactory::kP_BLOL].mFlags);
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_BLOL, material,
+                                    textures, GX_COLOR0A0);
+  ++state.mTevCount;
+  state.x1a_ = true;
+  AppendBLODAlphaStages(state, true, material, materialIndex, textures);
+  return true;
+}
+
+void CCubeMaterial::AppendINCAModulatedTextureStage(SMaterialPassState& state,
+                                                    const CMaterialDataFactory::SMaterial& material,
+                                                    int materialIndex, const CModelFlags& flags,
+                                                    const CMaterialTextureState& textures) {
+  const int mode = static_cast< char >(flags.GetTrans());
+  if (mode == CModelFlags::kT_Two || mode == CModelFlags::kT_Opaque) {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_1);
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KASEL_1);
+  } else {
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount),
+                      flags.GetColorRef().GetGXColor());
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+    ++state.mKonstCount;
+  }
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_KONST,
+                     GX_CC_TEXC, GX_CC_ZERO);
+  CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                     GX_CA_ZERO, GX_CA_KONST);
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_INCA, material,
+                                    textures, GX_COLOR_NULL);
+  ++state.mTevCount;
+}
+
+bool CCubeMaterial::AppendInitialINCAColorAndAlphaStages(
+    SMaterialPassState& state, const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CModelFlags& flags, const CMaterialTextureState& textures) {
+  bool appendAlpha = false;
+  const uchar alpha = material.mIntegers[2]; // BLOI
+  state.x1a_ = true;
+  if (!(material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_INCA))) {
+    if (alpha != 0) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                         GX_CC_ZERO, GX_CC_ZERO);
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           sQuantizedAlphaSelectors[alpha >> 5]);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_KONST);
+      CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+      CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                       GX_TEXMAP_NULL, GX_COLOR_NULL);
+      ++state.mTevCount;
+      return true;
+    }
+    return false;
+  }
+  const int konst = AllocateOptionalINCAKonstColor(state, material, flags);
+  if (konst != -1) {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + konst));
+  } else {
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_1);
+  }
+  CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_TEXC,
+                     GX_CC_KONST, GX_CC_ZERO);
+  if (material.mPasses[CMaterialDataFactory::kP_INCA].mFlags & 4) {
+    ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                material.mPasses[CMaterialDataFactory::kP_INCA].mFlags);
+    const uchar bnif = material.mIntegers[3];
+    if (alpha != 0 && bnif == 0) {
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           sQuantizedAlphaSelectors[alpha >> 5]);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_KONST, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_TEXA);
+    } else {
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           sQuantizedAlphaSelectors[bnif >> 5]);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                         GX_CA_KONST, GX_CA_ZERO);
+      appendAlpha = alpha != 0;
+    }
+  } else if (alpha != 0) {
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                         sQuantizedAlphaSelectors[alpha >> 5]);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_KONST);
+  } else {
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_ZERO);
+  }
+  CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+  ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_INCA, material,
+                                    textures, GX_COLOR_NULL);
+  ++state.mTevCount;
+  if (appendAlpha) {
+    AppendSelectedKonstAlphaAdditionStage(state, alpha);
+  }
+  return true;
+}
+
+void CCubeMaterial::AppendTextureOrConstantAlphaStages(
+    bool multiplyPrevious, SMaterialPassState& state, uchar opacity,
+    const CMaterialDataFactory::SMaterial& material, int materialIndex,
+    const CMaterialTextureState& textures) {
+  if (material.mHeader.mPassMask &
+      ((1 << CMaterialDataFactory::kP_CLR) | (1 << CMaterialDataFactory::kP_TRAN))) {
+    if (opacity < 255) {
+      GXColor color = {255, 255, 255, 0};
+      color.a = opacity;
+      CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+      if (multiplyPrevious) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_APREV,
+                           GX_CA_KONST, GX_CA_ZERO);
+        CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                           GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                         GX_TEXMAP_NULL, GX_COLOR_NULL);
+        ++state.mTevCount;
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                           GX_CA_APREV, GX_CA_ZERO);
+      } else {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_KONST,
+                           GX_CA_TEXA, GX_CA_ZERO);
+      }
+    } else if (multiplyPrevious) {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_TEXA,
+                         GX_CA_APREV, GX_CA_ZERO);
+    } else {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_TEXA);
+    }
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_TRAN)) {
+      ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_TRAN,
+                                        material, textures, GX_COLOR_NULL);
+      ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                  material.mPasses[CMaterialDataFactory::kP_TRAN].mFlags);
+    } else {
+      ConfigureMaterialPassTextureStage(state, materialIndex, CMaterialDataFactory::kP_CLR,
+                                        material, textures, GX_COLOR_NULL);
+    }
+    ++state.mTevCount;
+  } else {
+    GXColor color = {255, 255, 255, 0};
+    color.a = opacity;
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+    CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                         static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+    if (multiplyPrevious) {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_KONST,
+                         GX_CA_APREV, GX_CA_ZERO);
+    } else {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_KONST);
+    }
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                     GX_COLOR_NULL);
+    ++state.mKonstCount;
+    ++state.mTevCount;
+  }
+}
+
+int CCubeMaterial::DrawOpaqueMaterialPass(const CMaterialDataFactory::SMaterial& material,
+                                          CCubeSurface surface, int index, const CModelFlags& flags,
+                                          CMaterialTextureState& textures) {
+  CGraphics::DisableDestinationAlpha(0);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  bool useRegisterColor = false;
+  if (AppendMaterialColorRegister0Stage(state, false, material, index, textures)) {
+    useRegisterColor = true;
+    AppendBLOLTextureAlphaMultiplyStage(state, true, material, index, textures);
+  }
+  AppendBLODAlphaStages(state, useRegisterColor, material, index, textures);
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+    AppendCLRTextureColorStage(state, false, 255, useRegisterColor, material, index, textures);
+  } else {
+    AppendRasterOrRegisterColorStage(state, false, 255, useRegisterColor, material);
+  }
+  AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+  AppendINCAColorAndAlphaAdditionStages(state, material, index, flags, textures);
+  AppendBLOITextureAlphaAddStage(state, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_Two:
+    AppendColorAdditionStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_One:
+  case CModelFlags::kT_Blend:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_ThresholdAlpha:
+    AppendThresholdAlphaColorAndAlphaModulationStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_TRUE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+
+int CCubeMaterial::DrawAlphaThresholdMaterialPass(const CMaterialDataFactory::SMaterial& material,
+                                                  CCubeSurface surface, int index,
+                                                  const CModelFlags& flags,
+                                                  CMaterialTextureState& textures) {
+  CGraphics::EnableDestinationAlpha(0, 0);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+    AppendCLRTextureRedAlphaStage(state, material, index, textures);
+  } else {
+    AppendRasterOrRegisterColorStage(state, false, 255, false, material);
+  }
+  const uchar alpha = flags.GetColorRef().GetAlphau8();
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_TRUE);
+  CGX::SetAlphaCompare(GX_GREATER, static_cast< uchar >(255 - alpha * 2), GX_AOP_AND, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+  sResetAlphaCompare = true;
+  sMaterialPassFinalizer(state);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+
+int CCubeMaterial::DrawAlphaBlendedMaterialPassWithoutAlphaUpdate(
+    const CMaterialDataFactory::SMaterial& material, CCubeSurface surface, int index, uchar opacity,
+    const CModelFlags& flags, CMaterialTextureState& textures) {
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  bool useRegisterColor = false;
+  if (AppendMaterialColorRegister0Stage(state, true, material, index, textures)) {
+    useRegisterColor = true;
+  }
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+    AppendCLRTextureColorStage(state, true, opacity, useRegisterColor, material, index, textures);
+  } else {
+    AppendRasterOrRegisterColorStage(state, true, opacity, useRegisterColor, material);
+  }
+  AppendTRANTextureAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureRedAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_Two:
+    AppendColorAdditionStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_One:
+  case CModelFlags::kT_Blend:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  CGraphics::DisableAlphaUpdate(0);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+
+int CCubeMaterial::DrawAlphaCutoff192BlendedMaterialPass(
+    const CMaterialDataFactory::SMaterial& material, CCubeSurface surface, int index,
+    const CModelFlags& flags, CMaterialTextureState& textures) {
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  bool useRegisterColor = false;
+  if (AppendMaterialColorRegister0Stage(state, true, material, index, textures)) {
+    useRegisterColor = true;
+  }
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+    AppendCLRTextureColorStage(state, true, 255, useRegisterColor, material, index, textures);
+  } else {
+    AppendRasterOrRegisterColorStage(state, true, 255, useRegisterColor, material);
+  }
+  AppendTRANTextureAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureRedAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+  AppendINCATextureColorAdditionStage(state, material, index, flags, textures);
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_TRUE);
+  CGX::SetAlphaCompare(GX_GREATER, 192, GX_AOP_AND, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  CGraphics::EnableDestinationAlpha(0, 0);
+  sResetAlphaCompare = true;
+  sMaterialPassFinalizer(state);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+
+int CCubeMaterial::DrawMaterialWithINCAAdditiveOverlay(
+    const CMaterialDataFactory::SMaterial& material, CCubeSurface surface, int index, uchar opacity,
+    const CModelFlags& flags, CMaterialTextureState& textures) {
+  const int passes = DrawAlphaBlendedMaterialPassWithoutAlphaUpdate(material, surface, index,
+                                                                    opacity, flags, textures);
+  if (flags.GetOtherFlags() & 0x1800) {
+    return passes;
+  }
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  AppendINCAModulatedTextureStage(state, material, index, flags, textures);
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  return passes + 1;
+}
+
+int CCubeMaterial::DrawAdditiveINCAMaterialPass(const CMaterialDataFactory::SMaterial& material,
+                                                CCubeSurface surface, int index,
+                                                const CModelFlags& flags,
+                                                CMaterialTextureState& textures) {
+  CGraphics::DisableDestinationAlpha(0);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  AppendInitialINCAColorAndAlphaStages(state, material, index, flags, textures);
+  AppendBLOITextureAlphaAddStage(state, material, index, textures);
+  AppendRFLDTextureColorStages(state, GX_CC_CPREV, false, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_One:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_Blend:
+  case CModelFlags::kT_Additive:
+    AppendPremultipliedColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_ThresholdAlpha:
+    AppendThresholdAlphaColorModulationStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+
+int CCubeMaterial::DrawMaterialWithOneOneINCAOverlay(
+    const CMaterialDataFactory::SMaterial& material, CCubeSurface surface, int index, uchar opacity,
+    const CModelFlags& flags, CMaterialTextureState& textures) {
+  const int passes = DrawAlphaBlendedMaterialWithAuxiliaryPasses(material, surface, index, opacity,
+                                                                 flags, textures);
+  if (flags.GetOtherFlags() & 0x1000) {
+    return passes;
+  }
+  ResetTrackedTevSwapModes(sMaterialTevSwaps);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  AppendInitialINCAColorAndAlphaStages(state, material, index, flags, textures);
+  AppendBLOITextureAlphaAddStage(state, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_One:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_Blend:
+    AppendPremultipliedColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_ThresholdAlpha:
+    AppendThresholdAlphaColorModulationStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  return passes + 1;
+}
+
+int CCubeMaterial::DrawAlphaBlendedMaterialWithAuxiliaryPasses(
+    const CMaterialDataFactory::SMaterial& material, CCubeSurface surface, int index, uchar opacity,
+    const CModelFlags& flags, CMaterialTextureState& textures) {
+  CGraphics::DisableDestinationAlpha(0);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  bool useRegisterColor = AppendMaterialColorRegister0Stage(state, true, material, index, textures);
+  AppendBLOLTextureAlphaMultiplyStage(state, useRegisterColor, material, index, textures);
+  if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+    AppendCLRTextureColorStage(state, true, opacity, useRegisterColor, material, index, textures);
+  } else {
+    AppendRasterOrRegisterColorStage(state, true, opacity, useRegisterColor, material);
+  }
+  AppendTRANTextureAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureRedAlphaMultiplyStage(state, material, index, textures);
+  AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_One:
+  case CModelFlags::kT_Blend:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_Two:
+    AppendColorAdditionStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  CGraphics::DisableAlphaUpdate(0);
+  if (flags.GetOtherFlags() & 0x1000) {
+    return 1;
+  }
+  CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  ResetTrackedTevSwapModes(sMaterialTevSwaps);
+  state = SMaterialPassState();
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  CGraphics::DisableDestinationAlpha(0);
+  AppendTextureOrConstantAlphaStages(false, state, opacity, material, index, textures);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  CGX::SetColorUpdate(false);
+  CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  int passes = 2;
+  ResetTrackedTevSwapModes(sMaterialTevSwaps);
+  state = SMaterialPassState();
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  if (AppendBLOLAndBLODAlphaStages(state, material, index, textures)) {
+    AppendTextureOrConstantAlphaStages(true, state, opacity, material, index, textures);
+    CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
+    CGX::SetColorUpdate(false);
+    sMaterialPassFinalizer(state);
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+    passes = 3;
+  }
+  CGX::SetColorUpdate(true);
+  return passes;
+}
+
+int CCubeMaterial::DrawAdditiveMaterialPass(const CMaterialDataFactory::SMaterial& material,
+                                            CCubeSurface surface, int index,
+                                            const CModelFlags& flags,
+                                            CMaterialTextureState& textures) {
+  CGraphics::DisableDestinationAlpha(0);
+  SMaterialPassState state;
+  state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
+  bool useRegisterColor =
+      AppendMaterialColorRegister0Stage(state, false, material, index, textures);
+  AppendBLOLTextureAlphaMultiplyStage(state, useRegisterColor, material, index, textures);
+  AppendBLODAlphaStages(state, useRegisterColor, material, index, textures);
+  const uchar opacity = material.mIntegers[0]; // OPAC
+  const bool useTextureAlpha = material.mHeader.mFlags & 8;
+  if (opacity == 255 && !useTextureAlpha) {
+    if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_CLR)) {
+      AppendCLRTextureColorStage(state, false, 255, useRegisterColor, material, index, textures);
+    } else {
+      AppendRasterOrRegisterColorStage(state, false, 255, useRegisterColor, material);
+    }
+    AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+    AppendINCAColorAndAlphaAdditionStages(state, material, index, flags, textures);
+  } else {
+    if (!useRegisterColor) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_ZERO,
+                         GX_CC_ZERO, GX_CC_CPREV);
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_RASA);
+      CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+      CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                       GX_TEXMAP_NULL, GX_COLOR0A0);
+      ++state.mTevCount;
+    }
+    CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_TEXC,
+                       useRegisterColor ? GX_CC_C0 : GX_CC_RASC, GX_CC_ZERO);
+    if (opacity < 255) {
+      GXColor color;
+      color.a = opacity; // Only alpha is consumed by this stage.
+      CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+      CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                           static_cast< GXTevKAlphaSel >(GX_TEV_KASEL_K0_A + state.mKonstCount));
+      ++state.mKonstCount;
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_KONST,
+                         GX_CA_TEXA, GX_CA_ZERO);
+    } else {
+      CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                         GX_CA_ZERO, GX_CA_TEXA);
+    }
+    CGX::SetTevColorOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       useRegisterColor ? GX_CS_SCALE_2 : GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    CGX::SetTevAlphaOp(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_ADD, GX_TB_ZERO,
+                       GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+    ConfigureMaterialPassTextureStage(state, index, CMaterialDataFactory::kP_CLR, material,
+                                      textures, useRegisterColor ? GX_COLOR_NULL : GX_COLOR0A0);
+    ++state.mTevCount;
+    AppendTRANTextureAlphaMultiplyIntoRegister2Stage(state, material, index, textures);
+    AppendRFLDTextureRedAlphaMultiplyIntoRegister2Stage(state, material, index, textures);
+    AppendRFLDTextureColorStages(state, GX_CC_CPREV, useRegisterColor, material, index, textures);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    const uchar alpha = material.mIntegers[2]; // BLOI
+    if (material.mHeader.mPassMask & (1 << CMaterialDataFactory::kP_INCA)) {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_A2,
+                         GX_CC_CPREV, GX_CC_TEXC);
+      ConfigureMaterialPassTextureStage(state, index, CMaterialDataFactory::kP_INCA, material,
+                                        textures, GX_COLOR_NULL);
+      if (material.mPasses[CMaterialDataFactory::kP_INCA].mFlags & 4) {
+        ConfigureTrackedTextureSwap(static_cast< GXTevStageID >(state.mTevCount),
+                                    material.mPasses[CMaterialDataFactory::kP_INCA].mFlags);
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_TEXA, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_APREV);
+        ++state.mTevCount;
+        if (alpha != 0) {
+          AppendSelectedKonstAlphaAdditionStage(state, alpha);
+        }
+      } else {
+        if (alpha != 0) {
+          CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_KONST, GX_CA_ZERO,
+                             GX_CA_ZERO, GX_CA_APREV);
+          CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                               sQuantizedAlphaSelectors[alpha >> 5]);
+        } else {
+          CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                             GX_CA_ZERO, GX_CA_APREV);
+        }
+        ++state.mTevCount;
+      }
+    } else {
+      CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, GX_CC_A2,
+                         GX_CC_CPREV, GX_CC_ZERO);
+      CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL,
+                       GX_TEXMAP_NULL, GX_COLOR_NULL);
+      if (alpha != 0) {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_KONST, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_APREV);
+        CGX::SetTevKAlphaSel(static_cast< GXTevStageID >(state.mTevCount),
+                             sQuantizedAlphaSelectors[alpha >> 5]);
+      } else {
+        CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                           GX_CA_ZERO, GX_CA_APREV);
+      }
+      ++state.mTevCount;
+    }
+  }
+  AppendBLOITextureAlphaAddStage(state, material, index, textures);
+  switch (static_cast< char >(flags.GetTrans())) {
+  case CModelFlags::kT_One:
+    AppendColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_Blend:
+  case CModelFlags::kT_Additive:
+    AppendPremultipliedColorModulationStage(state, flags.GetColor());
+    break;
+  case CModelFlags::kT_ThresholdAlpha:
+    AppendThresholdAlphaColorModulationStage(state, flags.GetColor());
+    break;
+  }
+  ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
+  sMaterialPassFinalizer(state);
+  if (!(flags.GetOtherFlags() & 0x1000)) {
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+  }
+  return 1;
+}
+#endif
 
 #if !RSTL_PRIME1
 static void HandleAlphaMask(uint vtxDesc, uint& tevCount, uint& texCount, uint& tcgCount) {
@@ -827,6 +2202,21 @@ uint CCubeMaterial::HandleReflection(const GXTexMapID indTexSlot, const int indM
 }
 
 void CCubeMaterial::EnsureTevsDirect() {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  if (sReflectionStage != -1) {
+    CGX::SetNumIndStages(0);
+    CGX::SetTevDirect(static_cast< GXTevStageID >(sReflectionStage));
+    sReflectionStage = -1;
+  }
+  ResetTrackedTevSwapModes(sMaterialTevSwaps);
+  if (sResetAlphaCompare) {
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    sResetAlphaCompare = false;
+  }
+  if (sSavedAlphaContext.valid()) {
+    CGraphics::RestoreAlphaContextState(0, *sSavedAlphaContext);
+  }
+#else
   if (sReflectionStage == -1) {
     return;
   }
@@ -834,6 +2224,7 @@ void CCubeMaterial::EnsureTevsDirect() {
   CGX::SetNumIndStages(0);
   CGX::SetTevDirect(static_cast< GXTevStageID >(sReflectionStage));
   sReflectionStage = -1;
+#endif
 }
 
 void CCubeMaterial::SetCurrentBlack() const {
@@ -850,7 +2241,7 @@ void CCubeMaterial::SetCurrentBlack() const {
 
   CGX::SetVtxDescv_Compressed(vertexDesc);
 
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
   GXTevColorArg colorArg = GX_CC_ZERO;
   if (sbRenderModelBlackKonst) {
     colorArg = GX_CC_ONE;
@@ -858,10 +2249,9 @@ void CCubeMaterial::SetCurrentBlack() const {
 #else
   const GXTevColorArg colorArg = sbRenderModelBlackKonst ? GX_CC_ONE : GX_CC_ZERO;
 #endif
-
   CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, colorArg);
 
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
   GXTevAlphaArg alphaArg = GX_CA_ZERO;
   if (sbRenderModelBlackKonst) {
     alphaArg = GX_CA_KONST;
@@ -869,7 +2259,6 @@ void CCubeMaterial::SetCurrentBlack() const {
 #else
   const GXTevAlphaArg alphaArg = sbRenderModelBlackKonst ? GX_CA_KONST : GX_CA_ZERO;
 #endif
-
   CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, alphaArg);
 
   CGX::SetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_1);
@@ -933,6 +2322,26 @@ static uint HandleColorChannels(uint chanCount, uint firstChan) {
 }
 
 static void HandleDepth(uint modelFlags, uint matFlags) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  GXCompare func;
+  if ((modelFlags & CModelFlags::kF_Unknown200) == 0) {
+    func = GX_LEQUAL;
+  } else if ((modelFlags & CModelFlags::kF_DepthGreater) != 0) {
+    if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
+      func = GX_GREATER;
+    } else {
+      func = GX_GEQUAL;
+    }
+  } else if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
+    func = GX_LESS;
+  } else {
+    func = GX_EQUAL;
+  }
+  CGX::SetZMode((modelFlags & CModelFlags::kF_NoDepthCompare) == 0, func,
+                (modelFlags & CModelFlags::kF_NoDepthUpdate) == 0 &&
+                    ((modelFlags & CModelFlags::kF_ForceDepthUpdate) != 0 ||
+                     (matFlags & kStateFlag_DepthWrite) != 0));
+#else
   GXCompare func = GX_NEVER;
 
   if ((modelFlags & CModelFlags::kF_DepthCompare) == 0) {
@@ -963,6 +2372,7 @@ else {
 CGX::SetZMode(true, func,
               (modelFlags & CModelFlags::kF_DepthUpdate) == CModelFlags::kF_DepthUpdate &&
                   (matFlags & kStateFlag_DepthWrite) != 0);
+#endif
 }
 
 static void DoPassthru(const uint finalTevCount) {
@@ -1110,7 +2520,9 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #if !RSTL_PRIME1
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
 #endif
+
   uint numIndStages = 0;
+
   GXTexMapID indTexSlot = GX_TEXMAP0;
 #if RSTL_PRIME1
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
@@ -1137,7 +2549,6 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
     sMaterialCachedState = 0;
 #endif
   }
-
 #if RSTL_PRIME1
   sRenderingModel = &model;
   sLastMaterialCached = GetData();
@@ -1185,6 +2596,7 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 
     return;
   }
+
   sLastMaterialUnique = groupIdx;
 #if !RSTL_PRIME1
   sKColorModulated = false;
@@ -1226,6 +2638,7 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #endif
 
   ++materialDataCur.words;
+
   const bool indTex = (matFlags & kStateFlag_ReflectionIndirectTexture) != 0;
   if (indTex) {
 #if RSTL_PRIME1
@@ -1237,13 +2650,12 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   }
 
   HandleDepth(flags.GetOtherFlags(), matFlags);
-
   const uint chanCount = ReadWord(&materialDataCur.words[0]);
   const uint firstChan = ReadWord(&materialDataCur.words[1]);
 
   materialDataCur.words += chanCount + 1;
-  const uint finalNumColorChans = HandleColorChannels(chanCount, firstChan);
 
+  const uint finalNumColorChans = HandleColorChannels(chanCount, firstChan);
   uint matTevCount;
 
   uint firstTev = 0;
@@ -1460,13 +2872,13 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
       {0.f, 0.f, 0.f, 1.f},
   }};
 #endif
-
   if ((surface == NULL && sLastModelCached == sRenderingModel) || sRenderingModel == NULL) {
 
     return;
   }
 
   const CVector3f& playerPos = GetReflectionPlayerPosition();
+
   CVector3f points[2];
   points[1] = playerPos;
   sLastModelCached = sRenderingModel;
@@ -1474,7 +2886,6 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
   CVector3f& modelPoint = points[0];
   CVector3f& playerPoint = points[1];
   float radius = 0.f;
-
   if (surface != NULL) {
 
     sMaterialCachedState = 2;
@@ -1491,6 +2902,7 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
   }
 
   CUBE_RENDERER* renderer = CUBE_RENDERER::That();
+
   if (renderer->GetReflectionFlag()) {
     if ((modelPoint - sPlayerPosition).MagSquared() <
         (sViewingFrom - sPlayerPosition).MagSquared()) {
@@ -1518,7 +2930,6 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
   CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse() * CGraphics::GetModelMatrix();
   CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), GX_TEXMTX6, GX_MTX3x4);
   CGX::LoadTexMtxImm(texMtx1, GX_PTTEXMTX6, GX_MTX3x4);
-
 #if RSTL_PRIME1
   CVector3f right = CVector3f::Cross(distVec / reflDist, CVector3f(0.f, 0.f, 1.f));
 #endif
@@ -1539,14 +2950,13 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
 
     right = CVector3f::Right();
   }
-
   const float playerZ = playerPoint.GetZ();
+
   const float scale = 0.02f * reflDist + 1.f;
   const float rightDist = CVector3f::Dot(modelPoint, right);
 
   xScale *= scale * sThrobX;
   yScale *= scale * sThrobY;
-
 #if RSTL_PRIME1
   Mtx texMtx = {
       {0.f, 0.f, 0.f, 0.f},
@@ -1577,20 +2987,30 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
 }
 
 void CCubeMaterial::KillCachedViewDepState() {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  sCachedMaterialModel = nullptr;
+#else
   sLastModelCached = nullptr;
 #if !RSTL_PRIME1
   sMaterialCachedState = 0;
+#endif
 #endif
 }
 
 void CCubeMaterial::ResetCachedMaterials() {
   KillCachedViewDepState();
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  sLastMaterialIndex = -1;
+  sLastParsedMaterialUnique = -1;
+  sMaterialStateUnknown = false;
+#else
   sRenderingModel = NULL;
   sLastMaterialCached = NULL;
 
   sLastMaterialUnique = -1;
 #if !RSTL_PRIME1
   sKColorModulated = false;
+#endif
 #endif
 }
 #if !RSTL_PRIME1
@@ -1683,4 +3103,525 @@ uint CCubeMaterial::GetCompressedBlend() const {
   void CCubeMaterial::UseNormalTevs() { sTevHandler = HandleNormalTevs; }
 
   void CCubeMaterial::UseThermalTevs() { sTevHandler = HandleThermalTevs; }
+
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+  CMaterialTextureState::CMaterialTextureState(
+      const rstl::vector< CMaterialDataFactory::SMaterial >& materials, CSimplePool* pool)
+  : mFirstUncachedTexture(0)
+  , mTexturesLocked(false)
+  , mTexturesLoaded(false)
+  , mMappingsFinalized(false) {
+    rstl::set< CAssetId > textureIds;
+    const CMaterialDataFactory::SMaterial* materialData = materials.data();
+    int materialCount = materials.size();
+    for (int i = 0; i < materialCount; ++i) {
+      const CMaterialDataFactory::SMaterial& material = materialData[i];
+      for (int pass = 0; pass < CMaterialDataFactory::kP_Count; ++pass) {
+        CAssetId id = material.mPasses[pass].mTextureId;
+        if (id != kInvalidAssetId) {
+          textureIds.insert(id);
+        }
+      }
+    }
+
+    rstl::vector< CAssetId > identifiers(textureIds.begin(), textureIds.end());
+    mTextures.reserve(identifiers.size());
+    for (int i = 0; i < identifiers.size(); ++i) {
+      mTextures.push_back(pool->GetObj(SObjectTag('TXTR', identifiers[i])));
+    }
+
+    mMaterials.reserve(materials.size());
+    materialData = materials.data();
+    materialCount = materials.size();
+    for (int i = 0; i < materialCount; ++i) {
+      const CMaterialDataFactory::SMaterial& material = materialData[i];
+      SMaterialTextures textures;
+      textures.mUniqueIndex = material.mHeader.mUniqueIndex;
+      for (int pass = 0; pass < CMaterialDataFactory::kP_Count; ++pass) {
+        const CMaterialDataFactory::SPass& materialPass = material.mPasses[pass];
+        CAssetId id = materialPass.mTextureId;
+        if (id != kInvalidAssetId) {
+          bool found = false;
+          for (int j = 0; j < textures.mTextureIndices.size(); ++j) {
+            if (identifiers[textures.mTextureIndices[j]] == id) {
+              textures.mPassTexMapIndices[pass] = j;
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            textures.mTextureIndices.push_back(
+                rstl::binary_find(identifiers.begin(), identifiers.end(), id) -
+                identifiers.begin());
+            textures.mPassTexMapIndices[pass] = textures.mTextureIndices.size() - 1;
+          }
+          if (materialPass.mAnimationData == nullptr) {
+            textures.mPassTexCoordIndices[pass] = materialPass.mUvIndex;
+          } else {
+            textures.mPassTexCoordIndices[pass] = -1;
+          }
+        } else {
+          textures.mPassTexMapIndices[pass] = -1;
+          textures.mPassTexCoordIndices[pass] = -1;
+        }
+      }
+      mMaterials.push_back(textures);
+    }
+  }
+
+  void CMaterialTextureState::LockTextures() {
+    if (!mTexturesLocked) {
+      mTexturesLocked = true;
+      mFirstUncachedTexture = 0;
+      for (int i = 0; i < mTextures.size(); ++i) {
+        mTextures[i].Lock();
+      }
+    }
+  }
+
+  bool CMaterialTextureState::TryCacheTextures() {
+    if (!mTexturesLocked) {
+      return false;
+    }
+    if (mTexturesLoaded) {
+      return true;
+    }
+    for (int i = mFirstUncachedTexture; i < mTextures.size(); ++i) {
+      if (!mTextures[i].TryCache()) {
+        mFirstUncachedTexture = i;
+        return false;
+      }
+    }
+    FinalizeMappings();
+    return true;
+  }
+
+  void CMaterialTextureState::FinalizeMappings() {
+    mTexturesLoaded = true;
+    if (!mMappingsFinalized) {
+      mMappingsFinalized = true;
+      int maxUniqueIndex = -1;
+      for (rstl::vector< SMaterialTextures >::iterator it = mMaterials.begin();
+           it != mMaterials.end(); ++it) {
+        SMaterialTextures& material = *it;
+        if (material.mUniqueIndex > maxUniqueIndex) {
+          maxUniqueIndex = material.mUniqueIndex;
+        }
+        material.mTexCoordSources.clear();
+        rstl::reserved_vector< CVector3i, CMaterialDataFactory::kP_Count > coordinates;
+        for (int pass = 0; pass < CMaterialDataFactory::kP_Count; ++pass) {
+          if (material.mPassTexCoordIndices[pass] != -1) {
+            if (material.mPassTexMapIndices[pass] == -1) {
+              material.mPassTexCoordIndices[pass] = 0;
+            } else {
+              const CTexture* texture =
+                  mTextures[material.mTextureIndices[material.mPassTexMapIndices[pass]]]
+                      .GetObject();
+              CVector3i coordinate(texture->GetWidth(), texture->GetHeight(),
+                                   material.mPassTexCoordIndices[pass]);
+              int index = rstl::find(coordinates.begin(), coordinates.end(), coordinate) -
+                          coordinates.begin();
+              if (index == coordinates.size()) {
+                coordinates.push_back(coordinate);
+                material.mTexCoordSources.push_back(
+                    static_cast< GXTexGenSrc >(GX_TG_TEX0 + material.mPassTexCoordIndices[pass]));
+              }
+              material.mPassTexCoordIndices[pass] = index;
+            }
+          }
+        }
+      }
+
+      if (maxUniqueIndex > -1) {
+        rstl::vector< int > uniqueIndices;
+        uniqueIndices.reserve(mMaterials.size());
+        int lastUniqueIndex = -1;
+        for (int i = 0; i < mMaterials.size(); ++i) {
+          const SMaterialTextures& material = mMaterials[i];
+          int maxPreviousIndex = -1;
+          int uniqueIndex = -1;
+          for (int j = 0; j < i; ++j) {
+            const SMaterialTextures& previous = mMaterials[j];
+            if (material.mUniqueIndex == previous.mUniqueIndex) {
+              const int previousIndex = uniqueIndices[j];
+              if (previousIndex <= maxPreviousIndex) {
+                continue;
+              }
+              if (material.mPassTexCoordIndices == previous.mPassTexCoordIndices) {
+                uniqueIndex = previousIndex;
+                break;
+              }
+              maxPreviousIndex = previousIndex;
+            }
+          }
+          if (uniqueIndex == -1) {
+            uniqueIndex = lastUniqueIndex + 1;
+            ++lastUniqueIndex;
+          }
+          uniqueIndices.push_back(uniqueIndex);
+        }
+        for (int i = 0; i < mMaterials.size(); ++i) {
+          mMaterials[i].mUniqueIndex = uniqueIndices[i];
+        }
+      }
+    }
+  }
+
+  void CMaterialTextureState::BindTextures(int materialIndex) {
+    TCachedToken< CTexture >* textures = mTextures.data();
+    const SMaterialTextures& material = mMaterials[materialIndex];
+    for (int i = 0; i < material.mTextureIndices.size(); ++i) {
+      TCachedToken< CTexture >& texture = textures[material.mTextureIndices[i]];
+      if (texture.IsLocked() && texture.IsLoaded()) {
+        texture.GetObject()->Load(static_cast< GXTexMapID >(i), CTexture::kCM_Repeat);
+      }
+    }
+  }
+
+  int CMaterialTextureState::GetPassTexMapIndex(int materialIndex, int pass) const {
+    return mMaterials[materialIndex].mPassTexMapIndices[pass];
+  }
+
+  int CMaterialTextureState::SetupTexCoordGenerators(int materialIndex) const {
+    const SMaterialTextures& material = mMaterials[materialIndex];
+    for (int i = 0; i < material.mTexCoordSources.size(); ++i) {
+      CGX::SetTexCoordGen(static_cast< GXTexCoordID >(i), GX_TG_MTX2x4,
+                          material.mTexCoordSources[i], GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+    }
+    return material.mTexCoordSources.size();
+  }
+
+  int CMaterialTextureState::GetPassTexCoordIndex(int materialIndex, int pass) const {
+    return mMaterials[materialIndex].mPassTexCoordIndices[pass];
+  }
+
+  void CCubeMaterial::SelectMaterialTevHandler(int mode) {
+    switch (mode) {
+    case 0:
+      sMaterialPassFinalizer = FinalizePassStageCounts;
+      return;
+    case 1:
+      sMaterialPassFinalizer = ApplyStageCountPalette;
+      return;
+    case 2:
+      sMaterialPassFinalizer = ApplyAdditiveStageCountVisualization;
+      return;
+    }
+  }
+
+  void CCubeMaterial::ApplyTevRegister1Color() {
+    CGX::SetTevColor(GX_TEVREG1, sTevRegister1Color.GetGXColor());
+    sLastMaterialRegisterColor = CColor::White();
+  }
+
+  void CCubeMaterial::SetTevRegister1Color(GXColor color) {
+    sTevRegister1Color.Set(*reinterpret_cast< const uint* >(&color));
+    ApplyTevRegister1Color();
+  }
+
+  void CCubeMaterial::SetDefaultTevSwapTables() {
+    CGX::SetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+    CGX::SetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_RED);
+    CGX::SetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_GREEN);
+    CGX::SetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_BLUE);
+  }
+
+  void CCubeMaterial::ResetGuiColorKRegister() { sGuiColorKRegister = -1; }
+
+  int CCubeMaterial::GetGuiColorKRegister() { return sGuiColorKRegister; }
+
+  void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
+                                          const CCubeModel& model) {
+    const int materialIndex = surface.GetMaterialIndex();
+    CMaterialTextureState& textures = model.GetTextureState();
+    const int uniqueIndex = textures.GetUniqueIndex(materialIndex);
+    const CMaterialDataFactory::SMaterial& material = model.GetMaterialByIndex(materialIndex);
+    if (sMaterialCacheEnabled && sCachedMaterialModel == &model) {
+      if (sLastMaterialIndex == materialIndex) {
+        if (!(flags.GetOtherFlags() & 0x1000)) {
+          CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+        }
+        return;
+      }
+      if (sLastMaterialIndex != -1 && sLastParsedMaterialUnique != -1 &&
+          sLastParsedMaterialUnique == uniqueIndex) {
+        textures.BindTextures(materialIndex);
+        if (!(flags.GetOtherFlags() & 0x1000)) {
+          CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+        }
+        sLastMaterialIndex = materialIndex;
+        return;
+      }
+    }
+
+    sCachedMaterialModel = &model;
+    sLastMaterialIndex = materialIndex;
+    sLastParsedMaterialUnique = uniqueIndex;
+    CCubeMaterial::EnsureTevsDirect();
+    sSavedAlphaContext = CGraphics::GetAlphaContextState(0);
+    textures.BindTextures(materialIndex);
+    CGX::SetVtxDescv_Compressed(material.mHeader.mVertexDesc);
+
+    const int blendMode = static_cast< signed char >(flags.GetTrans());
+    uchar opacity = material.mIntegers[0];
+    if (blendMode > 5) {
+      opacity = opacity * flags.GetColorRef().GetAlphau8() / 255;
+    }
+    const uint materialFlags = material.mHeader.mFlags;
+    const uint flag3 = (materialFlags >> 3) & 1;
+    const bool opaqueFlag4 = (materialFlags & 0x10) && opacity == 255;
+    const bool alpha = (flag3 || opacity < 255) && !opaqueFlag4;
+    const uint flag5 = (materialFlags >> 5) & 1;
+    const bool hasIncandescence = (material.mHeader.mPassMask & 0x410) != 0;
+    const bool keepAlpha = (flags.GetOtherFlags() & 0x800) || (materialFlags & 1);
+    const bool additive = blendMode > 7;
+    const bool defaultAlphaContext = CGraphics::GetAlphaContext() == 0;
+    const uint flag9 = (material.mHeader.mFlags >> 9) & 1;
+    int path = 2;
+    if (sbRenderModelBlack) {
+      path = 9;
+    } else if (flag9) {
+      path = 8;
+    } else if (flag5 && !flag3) {
+      path = 3;
+    } else if (additive) {
+      path = 4;
+    } else if (flag5) {
+      if (keepAlpha || !defaultAlphaContext) {
+        path = 1;
+      } else {
+        path = 6;
+      }
+    } else if (opaqueFlag4) {
+      path = 7;
+    } else if (alpha) {
+      if (keepAlpha || !defaultAlphaContext) {
+        if (hasIncandescence) {
+          path = 1;
+        } else {
+          path = 0;
+        }
+      } else {
+        if (hasIncandescence) {
+          path = 6;
+        } else {
+          path = 5;
+        }
+      }
+    }
+    if (flags.GetTrans() == CModelFlags::kT_ThresholdAlpha) {
+      const uchar modelAlpha = flags.GetColorRef().GetAlphau8();
+      if (modelAlpha > 127 && modelAlpha < 255) {
+        opacity = (modelAlpha - 128) * 2;
+      } else if (modelAlpha != 255) {
+        if (path == 2) {
+          path = 10;
+        } else {
+          path = 8;
+        }
+      }
+    }
+
+    int result = 0;
+    switch (path) {
+    case 0:
+      result = DrawAlphaBlendedMaterialPassWithoutAlphaUpdate(material, surface, materialIndex,
+                                                              opacity, flags, textures);
+      break;
+    case 1:
+      result = DrawMaterialWithINCAAdditiveOverlay(material, surface, materialIndex, opacity, flags,
+                                                   textures);
+      break;
+    case 2:
+      result = DrawOpaqueMaterialPass(material, surface, materialIndex, flags, textures);
+      break;
+    case 3:
+      result = DrawAdditiveINCAMaterialPass(material, surface, materialIndex, flags, textures);
+      break;
+    case 4:
+      result = DrawAdditiveMaterialPass(material, surface, materialIndex, flags, textures);
+      break;
+    case 5:
+      result = DrawAlphaBlendedMaterialWithAuxiliaryPasses(material, surface, materialIndex,
+                                                           opacity, flags, textures);
+      break;
+    case 6:
+      result = DrawMaterialWithOneOneINCAOverlay(material, surface, materialIndex, opacity, flags,
+                                                 textures);
+      break;
+    case 7:
+      result =
+          DrawAlphaCutoff192BlendedMaterialPass(material, surface, materialIndex, flags, textures);
+      break;
+    case 8:
+      result = DrawWhiteZeroAlphaBasePass(surface, flags);
+      break;
+    case 9:
+      result = DrawConstantColorZeroAlphaBasePass(
+          surface, flags, sbRenderModelBlackKonst ? CColor::White() : CColor::Black());
+      break;
+    case 10:
+      result = DrawAlphaThresholdMaterialPass(material, surface, materialIndex, flags, textures);
+      break;
+    }
+    if (result != 1) {
+      sLastMaterialIndex = -1;
+      sLastParsedMaterialUnique = -1;
+    }
+    sMaterialStateUnknown = false;
+    sMaterialStageCount = 0;
+  }
+
+  int CCubeMaterial::DrawWhiteZeroAlphaBasePass(CCubeSurface surface, const CModelFlags& flags) {
+    SMaterialPassState state;
+    CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ONE);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_ZERO);
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                     GX_COLOR_NULL);
+    ++state.mTevCount;
+    ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_FALSE);
+    CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ONE, GX_LO_CLEAR);
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    sMaterialPassFinalizer(state);
+    if (flags.GetOtherFlags() & 0x1000) {
+      return 1;
+    }
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+    return 1;
+  }
+
+  int CCubeMaterial::DrawConstantColorZeroAlphaBasePass(CCubeSurface surface,
+                                                        const CModelFlags& flags, CColor color) {
+    CGraphics::DisableDestinationAlpha(0);
+    SMaterialPassState state;
+    CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_KONST);
+    CGX::SetTevAlphaIn(static_cast< GXTevStageID >(state.mTevCount), GX_CA_ZERO, GX_CA_ZERO,
+                       GX_CA_ZERO, GX_CA_ZERO);
+    CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount), GX_TEV_KCSEL_K0);
+    CGX::SetTevKColor(GX_KCOLOR0, color.GetGXColor());
+    CGX::SetStandardTevColorAlphaOp(static_cast< GXTevStageID >(state.mTevCount));
+    CGX::SetTevOrder(static_cast< GXTevStageID >(state.mTevCount), GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                     GX_COLOR_NULL);
+    ++state.mTevCount;
+    CGX::SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    ConfigureDepthModeFromModelFlags(flags, GX_TRUE, GX_LEQUAL, GX_TRUE);
+    sMaterialPassFinalizer(state);
+    if (flags.GetOtherFlags() & 0x1000) {
+      return 1;
+    }
+    CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
+    return 1;
+  }
+
+  void CCubeMaterial::ResetTrackedTevSwapModes(SMaterialTevSwapState& state) {
+    state.mMask = 0;
+    for (int i = 0; i < state.mStages.size(); ++i) {
+      CGX::SetTevSwapMode(static_cast< GXTevStageID >(state.mStages[i]), GX_TEV_SWAP0,
+                          GX_TEV_SWAP0);
+    }
+    state.mStages.clear();
+  }
+
+  void CCubeMaterial::ConfigureTrackedTextureSwap(GXTevStageID stage, uint flags) {
+    const int selector = flags & 3;
+    if (selector == 3) {
+      return;
+    }
+    CGX::SetTevSwapMode(stage, GX_TEV_SWAP0, static_cast< GXTevSwapSel >(selector + 1));
+    sMaterialTevSwaps.AddStage(stage);
+  }
+
+  void CCubeMaterial::ConfigureDepthModeFromModelFlags(const CModelFlags& flags, GXBool compare,
+                                                       GXCompare func, GXBool update) {
+    const uint modelFlags = flags.GetOtherFlags();
+    if (modelFlags & 0x2203) {
+      const bool enabled = !(modelFlags & CModelFlags::kF_NoDepthCompare) && compare;
+      if ((modelFlags & CModelFlags::kF_Unknown200) &&
+          (modelFlags & CModelFlags::kF_DepthGreater)) {
+        if (modelFlags & CModelFlags::kF_DepthGreater) {
+          if (modelFlags & CModelFlags::kF_DepthNonInclusive) {
+            func = GX_GREATER;
+          } else {
+            func = GX_GEQUAL;
+          }
+        } else {
+          if (modelFlags & CModelFlags::kF_DepthNonInclusive) {
+            func = GX_LESS;
+          } else {
+            func = GX_EQUAL;
+          }
+        }
+      }
+      if (modelFlags & CModelFlags::kF_NoDepthUpdate) {
+        update = GX_FALSE;
+      } else if (modelFlags & CModelFlags::kF_ForceDepthUpdate) {
+        update = GX_TRUE;
+      }
+      CGX::SetZMode(enabled, func, update);
+    } else {
+      CGX::SetZMode(compare, func, update);
+    }
+  }
+
+  void CCubeMaterial::ApplyAdditiveStageCountVisualization(const SMaterialPassState& state) {
+    CGX::SetNumTevStages(1);
+    CGX::SetNumTexGens(0);
+    GXColor color = {0, 0, 0, 0};
+    const uchar intensity = state.mTevCount * 8;
+    color.r = intensity;
+    color.g = intensity;
+    color.b = intensity;
+    CGX::SetNumChans(1);
+    CGX::SetTevKColor(GX_KCOLOR0, color);
+    CGX::SetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
+    CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
+    CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_KONST);
+    CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
+    CGX::SetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+    CGX::SetColorUpdate(true);
+  }
+
+  void CCubeMaterial::ApplyStageCountPalette(const SMaterialPassState& state) {
+    CGX::SetNumTevStages(1);
+    CGX::SetNumTexGens(0);
+    CGX::SetNumChans(1);
+    static const CColor palette[] = {CColor::Yellow(), CColor::Green(), CColor::Blue(),
+                                     CColor::Purple(), CColor::Red(),   CColor::Orange()};
+    sMaterialStageCount += state.mTevCount;
+    if (sMaterialStageCount < 1 || sMaterialStageCount > sizeof(palette) / sizeof(palette[0])) {
+      CGX::SetTevKColor(GX_KCOLOR0, CColor::White().GetGXColor());
+    } else {
+      CGX::SetTevKColor(GX_KCOLOR0, palette[sMaterialStageCount - 1].GetGXColor());
+    }
+    CGX::SetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
+    CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
+    CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_KONST);
+    CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    CGX::SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+    CGX::SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+    CGX::SetColorUpdate(true);
+  }
+
+  void CCubeMaterial::FinalizePassStageCounts(const SMaterialPassState& state) {
+    CGX::SetNumTevStages(state.mTevCount);
+    CGX::SetNumTexGens(state.mTexCoordCount);
+    const bool channels = state.mUsesRasterColor || state.mTexCoordCount == 0;
+    CGX::SetNumChans(channels ? 1 : 0);
+  }
+
+  CMaterialDrawStateGuard::CMaterialDrawStateGuard(const CModelFlags& flags, CCubeSurface surface,
+                                                   const CCubeModel& model) {
+    CCubeMaterial::DrawMaterialSurface(CModelFlags(flags, flags.GetOtherFlags() | 0x1800), surface,
+                                       model);
+  }
+
+  CMaterialDrawStateGuard::~CMaterialDrawStateGuard() { CCubeMaterial::EnsureTevsDirect(); }
+#endif
 #endif
