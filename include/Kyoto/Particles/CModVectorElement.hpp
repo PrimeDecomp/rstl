@@ -158,7 +158,6 @@ public:
   bool GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const override;
 };
 
-#if !RSTL_PRIME1
 class CMVEBoxVolume : public CModVectorElement {
   CVectorElement* mCenter;
   CVectorElement* mSize;
@@ -190,7 +189,6 @@ public:
   bool GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const override;
 };
 CHECK_SIZEOF(CMVESphereVolume, 0x10)
-#endif
 
 #if RSTL_PARTICLE_CORRUPTION_ELEMENTS
 // Guessed name

@@ -19,30 +19,21 @@
 
 #include "Kyoto/TToken.hpp"
 
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3ME_00
+#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3ME_00
 
 namespace rstl {
 RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(CMatrix3f)
 } // namespace rstl
 
 #endif
-#endif
 
 class CGenDescription;
 class CModVectorElement;
-
-#if RSTL_PRIME1
-#ifdef __MWERKS__
-#pragma cpp_extensions on
-#endif
-#endif
 
 class CElementGen : public CParticleGen {
 public:
   static FourCC ResType() { return 'PART'; }
 
-#if RSTL_PRIME1
   struct CParticleListItem {
     ushort mPartIdx;
     CVector3f mViewPoint;
@@ -59,7 +50,6 @@ public:
     explicit CTexturedParticleListItem(short texMapIdx, short partIdx, const CVector3f& viewPoint)
     : mTexMapIdx(texMapIdx), mPartIdx(partIdx), mViewPoint(viewPoint) {}
   };
-#endif
 
   enum EModelOrientationType {
     kMOT_Normal,
@@ -69,10 +59,7 @@ public:
     kOSF_None,
     kOSF_One,
     kOSF_Two,
-#if !RSTL_PRIME1
     kOSF_DisableBounds = 4, // Guessed name.
-#endif
-
   };
   enum LightType {
     kLT_None = 0,
@@ -86,7 +73,6 @@ public:
     CVector3f mPrevPos;
     CVector3f mVel;
     int mStartFrame;
-#if RSTL_PRIME1
     union {
       float mLineLengthOrSize;
       uint mLineLengthOrSizeBits;
@@ -95,10 +81,6 @@ public:
       float mLineWidthOrRota;
       uint mLineWidthOrRotaBits;
     };
-#else
-    float mLineLengthOrSize;
-    float mLineWidthOrRota;
-#endif
 
     CColor mColor;
 
@@ -124,21 +106,8 @@ public:
     ];
   };
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   CElementGen();
-#else
-  // Guessed names for the sorting record and model-render state.
-  struct CParticleListItem {
-    ushort mPartIdx;
-    CVector3f mViewPoint;
-  };
-  // Guessed name, correlated with Prime's multi-texture sorting record.
-  struct CTexturedParticleListItem {
-    ushort mTexMapIdx;
-    ushort mPartIdx;
-    CVector3f mViewPoint;
-  };
+  // Guessed name for the model-render state.
 #if RSTL_PARTICLE_MODEL_BLEND_MODE
   struct SModelRenderState {
     SUVElementSet mUV;
@@ -168,7 +137,6 @@ public:
     }
   };
 #endif
-#endif
 
   CElementGen(TToken< CGenDescription >, EModelOrientationType = kMOT_Normal,
               EOptionalSystemFlags = kOSF_One);
@@ -187,21 +155,10 @@ public:
 
   virtual void SetModulationColor(const CColor& col) override;
   virtual void SetGeneratorRate(float rate) override;
-#if !RSTL_PRIME1
   virtual const CVector3f& GetTranslation() const override { return mTranslation; }
-#endif
-#if !RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
   virtual const CVector3f& GetGlobalTranslation() const override;
-#endif
   virtual const CTransform4f& GetOrientation() const override;
-#if RSTL_PRIME1
-  virtual const CVector3f& GetTranslation() const override { return mTranslation; }
-#endif
   virtual const CTransform4f& GetGlobalOrientation() const override;
-#if RSTL_PARTICLE_GEN_OUT_OF_LINE_ACCESSORS
-  virtual const CVector3f& GetGlobalTranslation() const override;
-#endif
-
   virtual const CVector3f& GetGlobalScale() const override;
   virtual bool GetParticleEmission() const override;
 
@@ -217,11 +174,9 @@ public:
   virtual CLight GetLight() const override;
   virtual void DestroyParticles() override;
   virtual uint Get4CharId() const override;
-#if RSTL_PRIME1
   void SetZTest(bool enabled) { mZTest = enabled; }
   rstl::vector< CParticle >& Particles() { return mParticles; }
   const rstl::vector< CParticle >& GetParticles() const { return mParticles; }
-#endif
 
   void EndLifetime();
   void ForceParticleCreation(int count);
@@ -238,17 +193,13 @@ public:
   void UpdateExistingParticles();
 #if RSTL_PARTICLE_EMITTER_VELOCITY
   void CreateNewParticles(int count, const CVector3f& emitterVelocity);
-  void SetEmitterVelocity(const CVector3f& velocity); // Guessed name
 #else
   void CreateNewParticles(int count);
 #endif
-#if RSTL_PARTICLE_MODEL_BLEND_MODE
+  void SetEmitterVelocity(const CVector3f& velocity); // Guessed name
   static void SetParticleBlendMode(int mode); // Guessed name
-#endif
   void UpdatePSTranslationAndOrientation();
-#if RSTL_PRIME1
   CElementGen* ConstructChildParticleSystem(TToken< CGenDescription >) const;
-#else
   CParticleGen* ConstructChildParticleSystem(const CToken& description, uint type,
                                              ushort seed) const;
   static CParticleGen*
@@ -262,10 +213,8 @@ public:
                                const CTransform4f& orientation, const CVector3f& globalTranslation,
                                const CTransform4f& globalOrientation, const CVector3f& globalScale,
                                const CColor& modulationColor, const CVector3f& localScale);
-#endif
   void UpdateChildParticleSystems(double dt);
   void RenderModels();
-#if !RSTL_PRIME1
   // Guessed names; Echoes separates model setup, drawing and cleanup.
   void BeginModelRender(SModelRenderState& state);
   void BeginIndirectModelRender(SModelRenderState& state);
@@ -275,30 +224,24 @@ public:
                                    const CParticle& particle);
   void EndModelRender(const SModelRenderState& state) const;
   void EndIndirectModelRender(const SModelRenderState& state);
-#endif
   void RenderLines();
   void RenderParticlesIndirectTexture();
-  static void RenderParticlesFlameThrower(CElementGen* const* gens, int count
-#if !RSTL_PRIME1
-                                          ,
+  static void RenderParticlesFlameThrower(CElementGen* const* gens, int count);
+  static void RenderParticlesFlameThrower(CElementGen* const* gens, int count,
                                           const CVector3f* globalTranslation,
                                           const CTransform4f* globalOrientation,
                                           const CVector3f* globalScale,
-                                          const CTransform4f* localScale
-#endif
-  );
+                                          const CTransform4f* localScale);
   void RenderParticles();
   void RenderBasicParticlesNoRotTS(const CTransform4f& xf) RSTL_ECHOES_CONST;
   void RenderBasicParticlesRotTS(const CTransform4f& xf) RSTL_ECHOES_CONST;
   void RenderBasicParticlesNoRotNoTS(const CTransform4f& xf) RSTL_ECHOES_CONST;
   void RenderBasicParticlesRotNoTS(const CTransform4f& xf) RSTL_ECHOES_CONST;
-#if !RSTL_PRIME1
   // Guessed names, extending Prime's basic-render variants with modulation color.
   void RenderBasicParticlesNoRotTSModulated(const CTransform4f& xf) const;
   void RenderBasicParticlesRotTSModulated(const CTransform4f& xf) const;
   void RenderBasicParticlesNoRotNoTSModulated(const CTransform4f& xf) const;
   void RenderBasicParticlesRotNoTSModulated(const CTransform4f& xf) const;
-#endif
 
   int GetParticleCountAll() const;
   int GetParticleCountAllInternal() const;
@@ -325,26 +268,15 @@ public:
 
   static void Initialize();
   static void ShutDown();
-#if RSTL_PRIME1
   static int GetParticleAliveCount() { return mParticleAliveCount; }
-#endif
 
   void SetGlobalOrientAndTrans(const CTransform4f& xf);
   void SetLeaveLightsEnabledForModelRender(bool b) { mModelsUseLights = b; }
 
   static void SetSubtractBlend(bool subtract) { sSubtractBlend = subtract; }
-#if RSTL_PRIME1
   static void SetMoveRedToAlphaBuffer(const bool move) { sMoveRedToAlphaBuffer = move; }
-#endif
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   static void SetGlobalSeed(const ushort seed) { sSeed = seed; }
-
-private:
-#else
-public:
-#endif
 
   TLockedToken< CGenDescription > mGenDesc;
   CGenDescription* mLoadedGenDesc;
@@ -426,18 +358,8 @@ public:
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1 && RSTL_VERSION == RSTL_GM8EAB_00
   // The demo has no VMD state here.
-#elif RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3IJ
+#elif RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
   bool mHasVMD[4];
-#else
-  // uchar x275_pad[3];
-  union {
-    struct {
-      bool mHasVMD[4];
-    };
-    uint mVmdStates;
-  };
-#endif
 #else
   union {
     bool mHasVMD[4];
@@ -488,29 +410,16 @@ public:
   float mLSLA;
   CColor mModuColor;
 
-#if RSTL_PRIME1
   static double kTickTime;
-#endif
   static bool sSubtractBlend;
 
   static ushort sSeed;
   static int mParticleAliveCount;
   static int mParticleSystemAliveCount;
-#if !RSTL_PRIME1
-
-public:
-  static void SetGlobalSeed(const ushort seed) { sSeed = seed; }
-
-  // Hypothesis: the sbss flag read by the G2ME01 CElementGen render paths.
-#endif
-
   static bool sMoveRedToAlphaBuffer;
-#if !RSTL_PRIME1
   static bool sEnableAlphaModulation; // Guessed name; distinct from sMoveRedToAlphaBuffer.
   static bool sDisableRendering;      // Guessed name
   static bool sLogSlowWarmup;         // Guessed name
-#endif
-
 };
 CHECK_SIZEOF(CElementGen, RSTL_PRIME1 ? (RSTL_VERSION >= RSTL_R3IJ ? 0x328 : RSTL_VERSION == RSTL_GM8EAB_00 ? 0x310 : 0x340)
                           : RSTL_PARTICLE_EMITTER_VELOCITY ? 0x350
@@ -529,11 +438,4 @@ inline bool CElementGen::GetParticleEmission() const { return mParticleEmission;
 inline int CElementGen::GetEmitterTime() const { return mCurFrame; }
 inline uint CElementGen::Get4CharId() const { return 'PART'; }
 #endif
-#if RSTL_PRIME1
-
-#ifdef __MWERKS__
-#pragma cpp_extensions reset
-#endif
-#endif
-
 #endif // _CELEMENTGEN

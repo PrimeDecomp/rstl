@@ -18,6 +18,7 @@
 #if !RSTL_PRIME1
 // Unreferenced; every nearby particle TU constructs one of these, likely from a shared header.
 static const CVector3f skOneVector(1.f, 1.f, 1.f);
+#endif
 
 static inline int GetKeyframeIndex(int frame, bool loop, int loopStart, int loopEnd) {
   if (loop) {
@@ -40,7 +41,6 @@ static inline const CParticleElectric::CParticleElectricManager* GetCurrentElect
   return reinterpret_cast< const CParticleElectric::CParticleElectricManager* >(
       CParticleGlobals::GetCurrentParticle());
 }
-#endif
 
 CVEConstant::CVEConstant(CRealElement* x, CRealElement* y, CRealElement* z)
 : mX(x), mY(y), mZ(z) {}
@@ -363,7 +363,6 @@ bool CVEMultiply::GetValue(int frame, CVector3f& valOut) const {
   return false;
 }
 
-#if !RSTL_PRIME1
 CVEInitialSwitch::CVEInitialSwitch(CVectorElement* a, CVectorElement* b) : x4_(a), x8_(b) {}
 
 CVEInitialSwitch::~CVEInitialSwitch() {
@@ -379,7 +378,6 @@ bool CVEInitialSwitch::GetValue(int frame, CVector3f& valOut) const {
   }
   return false;
 }
-#endif
 
 CVEPulse::CVEPulse(CIntElement* durationA, CIntElement* durationB, CVectorElement* a,
                    CVectorElement* b)
@@ -416,32 +414,18 @@ bool CVEPulse::GetValue(int frame, CVector3f& valOut) const {
 }
 
 CVEKeyframeEmitter::CVEKeyframeEmitter(CInputStream& in)
-#if RSTL_PRIME1
 : mPercent(in.Get< uint >())
 , mUnk1(in.Get< uint >())
 , mLoop(in.Get< bool >())
 , mUnk2(in.Get< bool >())
 , mLoopEnd(in.Get< uint >())
 , mLoopStart(in.Get< uint >())
-#else
-: mPercent(in.ReadLong())
-, mUnk1(in.ReadLong())
-, mLoop(in.ReadBool())
-, mUnk2(in.ReadBool())
-, mLoopEnd(in.ReadLong())
-, mLoopStart(in.ReadLong())
-#endif
 , mKeys(in) {}
 
 CVEKeyframeEmitter::~CVEKeyframeEmitter() {}
 
 bool CVEKeyframeEmitter::GetValue(int frame, CVector3f& valOut) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  if (!mPercent) {
-#else
   if (mPercent == 0) {
-#endif
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
     int emitterTime = CParticleGlobals::GetEmitterTime();
@@ -475,7 +459,6 @@ bool CVEKeyframeEmitter::GetValue(int frame, CVector3f& valOut) const {
   return false;
 }
 
-#if !RSTL_PRIME1
 CVEKeyframeInput::CVEKeyframeInput(CInputStream& in)
 : mPercent(in.ReadInt32())
 , mUnk1(in.ReadInt32())
@@ -505,7 +488,6 @@ bool CVEKeyframeInput::GetValue(int frame, CVector3f& valOut) const {
   }
   return false;
 }
-#endif
 
 CVERealToVector::CVERealToVector(CRealElement* value) : mValue(value) {}
 CVERealToVector::~CVERealToVector() { delete mValue; }

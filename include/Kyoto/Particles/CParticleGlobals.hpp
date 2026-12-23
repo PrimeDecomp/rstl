@@ -9,42 +9,26 @@
 
 class CParticleGlobals {
 public:
-#if !RSTL_PRIME1
-  // G2ME01 pushes this on the stack for the duration of a system update and restores the
-  // previous system when it goes out of scope.
-  struct SParticleSystem;
-  friend struct SParticleSystem;
+#if RSTL_PRIME1
+  typedef CElementGen SystemType;
+#else
+  typedef CParticleGen SystemType;
 #endif
 
+  // Pushed on the stack for the duration of a system update. The previous system is restored
+  // when it goes out of scope.
   struct SParticleSystem {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     FourCC mType;
-    CElementGen* mSystem;
+    SystemType* mSystem;
     SParticleSystem* mPrev;
 
-    SParticleSystem(FourCC type, CElementGen* system)
-#else
-    SParticleSystem(FourCC type, CParticleGen* system)
-#endif
-    : mType(type)
-    , mSystem(system)
-    , mPrev(mCurrentParticleSystem) {
+    SParticleSystem(FourCC type, SystemType* system)
+    : mType(type), mSystem(system), mPrev(mCurrentParticleSystem) {
       mCurrentParticleSystem = this;
     }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION < RSTL_R3IJ
+#if !RSTL_PRIME1 || RSTL_VERSION < RSTL_R3IJ
     ~SParticleSystem() { mCurrentParticleSystem = mPrev; }
 #endif
-#else
-    ~SParticleSystem() { mCurrentParticleSystem = mPrev; }
-
-    FourCC mType;
-    CParticleGen* mSystem;
-    SParticleSystem* mPrev;
-#endif
-
   };
 
   static void SetEmitterTime(int time);
@@ -63,22 +47,11 @@ public:
   static CElementGen::CParticle* GetCurrentParticle() { return mCurrentParticle; }
   static float* GetParticleAccessParameters() { return mParticleAccessParameters; }
   static SParticleSystem* GetCurrentParticleSystem() { return mCurrentParticleSystem; }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   static void SetCurrentParticleSystem(SParticleSystem* system) { mCurrentParticleSystem = system; }
-#else
   static void SetCurrentParticle(CElementGen::CParticle* particle) { mCurrentParticle = particle; }
   static void SetParticleAccessParameters(float* parameters) {
     mParticleAccessParameters = parameters;
   }
-#endif
-
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-public:
-#else
-private:
-#endif
 
   static int mParticleLifetime;
   static float mParticleLifetimeReal;

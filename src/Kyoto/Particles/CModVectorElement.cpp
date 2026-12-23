@@ -193,13 +193,7 @@ bool CMVEImplosion::GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const 
     return false;
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CVector3f dvs = dv / dvm;
-#else
   CVector3f dvs = (1.f / dvm) * dv;
-#endif
-
   float b;
   mMagScale->GetValue(frame, b);
   pVel += b * dvs;
@@ -246,13 +240,7 @@ bool CMVELinearImplosion::GetValue(int frame, CVector3f& pVel, CVector3f& pPos) 
     return false;
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CVector3f dvs = dv / dvm;
-#else
   CVector3f dvs = (1.f / dvm) * dv;
-#endif
-
   float b;
   mMagScale->GetValue(frame, b);
   pVel = b * dvs;
@@ -299,13 +287,7 @@ bool CMVEExponentialImplosion::GetValue(int frame, CVector3f& pVel, CVector3f& p
     return false;
   }
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CVector3f dvs = dv / dvm;
-#else
   CVector3f dvs = (1.f / dvm) * dv;
-#endif
-
   float b;
   mMagScale->GetValue(frame, b);
   pVel += dvm * (b * dvs);
@@ -343,15 +325,8 @@ bool CMVESwirl::GetValue(int frame, CVector3f& pVel, CVector3f& pPos) const {
   mFilterGain->GetValue(frame, c);
   mTangentialVelocity->GetValue(frame, d);
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00
-  pVel = (b * CVector3f::Dot(b, pVel) + d * CVector3f::Cross(b, posToHelix)) * c +
-         (1.f - c) * pVel;
-#else
   const CVector3f tangent = CVector3f::Cross(b, posToHelix) * d;
   pVel = (b * CVector3f::Dot(b, pVel) + tangent) * c + (1.f - c) * pVel;
-#endif
-
   return false;
 }
 

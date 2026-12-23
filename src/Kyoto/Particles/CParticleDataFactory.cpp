@@ -56,12 +56,7 @@ void IElement::CElementAllocator::Free(void* ptr, size_t) {
 
   if (sFreeChunk == nullptr || !sFreeChunk->Contains(ptr)) {
     sFreeChunk = nullptr;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, sElementAllocationChunks.begin());
-#else
-    for (rstl::list< CElementAllocationChunk >::iterator it = sElementAllocationChunks.begin();
-#endif
          it != sElementAllocationChunks.end(); ++it) {
       if (it->Contains(ptr)) {
         sFreeChunk = &*it;
@@ -72,12 +67,7 @@ void IElement::CElementAllocator::Free(void* ptr, size_t) {
 
   sFreeChunk->Free(ptr);
   if (sFreeChunk->GetAllocationCount() == 0) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     for (AUTO(it, sElementAllocationChunks.begin());
-#else
-    for (rstl::list< CElementAllocationChunk >::iterator it = sElementAllocationChunks.begin();
-#endif
          it != sElementAllocationChunks.end(); ++it) {
       if (&*it == sFreeChunk) {
         sElementAllocationChunks.erase(it);
@@ -103,21 +93,9 @@ CFactoryFnReturn FParticleFactory(const SObjectTag& tag, const rstl::auto_ptr< u
 #else
 RSTL_PRIME1_CONST CFactoryFnReturn FParticleFactory(const SObjectTag& tag, CInputStream& in,
                                                     const CVParamTransfer& xfer) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  rstl::rc_ptr< IVParamObj > obj = xfer.mObj;
-#else
   rstl::rc_ptr< IVParamObj > obj = xfer.GetObj();
-#endif
-
   CSimplePool* pool = static_cast< TObjOwnerParam< CSimplePool* >* >(obj.GetPtr())->GetData();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  CGenDescription* desc = CParticleDataFactory::GetGeneratorDesc(in, pool, tag.GetId());
-#else
   CGenDescription* desc = CParticleDataFactory::GetGeneratorDesc(in, pool, tag.id);
-#endif
-
   return desc;
 }
 #endif
@@ -350,13 +328,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (model) {
         desc->mPMDL = TCachedToken< CModel >(*model);
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mPMDL = rstl::optional_object_null();
-#else
         desc->mPMDL = CGenDescription::TParticleModel();
-#endif
-
       }
     } break;
     case SBIG('PMOP'):
@@ -398,13 +370,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (child) {
         desc->mICTS = TCachedToken< CGenDescription >(*child);
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mICTS = rstl::optional_object_null();
-#else
         desc->mICTS = CGenDescription::TChildGeneratorDesc();
-#endif
-
       }
       break;
     }
@@ -420,13 +386,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (child) {
         desc->mIDTS = TCachedToken< CGenDescription >(*child);
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mIDTS = rstl::optional_object_null();
-#else
         desc->mIDTS = CGenDescription::TChildGeneratorDesc();
-#endif
-
       }
       break;
     }
@@ -439,13 +399,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (child) {
         desc->mIITS = TCachedToken< CGenDescription >(*child);
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mIITS = rstl::optional_object_null();
-#else
         desc->mIITS = CGenDescription::TChildGeneratorDesc();
-#endif
-
       }
       break;
     }
@@ -460,13 +414,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (child) {
         desc->mSSWH = TCachedToken< CSwooshDescription >(*child);
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mSSWH = rstl::optional_object_null();
-#else
         desc->mSSWH = CGenDescription::TSwooshGeneratorDesc();
-#endif
-
       }
       break;
     }
@@ -482,13 +430,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (electric) {
         desc->mSELC = *electric;
       } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        desc->mSELC = rstl::optional_object_null();
-#else
         desc->mSELC = CGenDescription::TElectricGeneratorDesc();
-#endif
-
       }
       break;
     }
@@ -627,7 +569,6 @@ bool CParticleDataFactory::GetBool(CInputStream& in) {
   return in.ReadBool();
 }
 
-#if !RSTL_PRIME1
 int CParticleDataFactory::GetBitflag(CInputStream& in) {
   GetClassID(in);
   FourCC type = GetClassID(in);
@@ -642,7 +583,6 @@ int CParticleDataFactory::GetBitflag(CInputStream& in) {
     return 0;
   }
 }
-#endif
 
 int CParticleDataFactory::GetInt(CInputStream& in) { return in.ReadInt32(); }
 
@@ -1688,21 +1628,10 @@ CParticleDataFactory::GetChildGeneratorDesc(CInputStream& in, CSimplePool* pool,
   if (clsId != SBIG('NONE')) {
     id = in.Get< CAssetId >();
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CGenDescription > >();
-#endif
-
   }
   if (id == kNoParticleAssetId) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CGenDescription > >();
-#endif
   }
   return GetChildGeneratorDesc(id, pool, resources);
 }
@@ -1711,21 +1640,9 @@ rstl::optional_object< TToken< CGenDescription > >
 CParticleDataFactory::GetChildGeneratorDesc(CAssetId id, CSimplePool* pool,
                                             const rstl::vector< CAssetId >& resources) {
   if (rstl::count(resources.begin(), resources.end(), id) == 0) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return TToken< CGenDescription >(pool->GetObj(SObjectTag(CParticleGen::ResType(), id)));
-#else
     return TToken< CGenDescription >(pool->GetObj(SObjectTag('PART', id)));
-#endif
-
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  return rstl::optional_object_null();
-#else
   return rstl::optional_object< TToken< CGenDescription > >();
-#endif
-
 }
 
 rstl::optional_object< TToken< CSwooshDescription > >
@@ -1735,21 +1652,10 @@ CParticleDataFactory::GetSwooshGeneratorDesc(CInputStream& in, CSimplePool* pool
   if (clsId != SBIG('NONE')) {
     id = in.Get< CAssetId >();
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CSwooshDescription > >();
-#endif
-
   }
   if (id == kNoParticleAssetId) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CSwooshDescription > >();
-#endif
   }
   return TToken< CSwooshDescription >(pool->GetObj(SObjectTag(SBIG('SWHC'), id)));
 }
@@ -1761,21 +1667,10 @@ CParticleDataFactory::GetElectricGeneratorDesc(CInputStream& in, CSimplePool* po
   if (clsId != SBIG('NONE')) {
     id = in.Get< CAssetId >();
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CElectricDescription > >();
-#endif
-
   }
   if (id == kNoParticleAssetId) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CElectricDescription > >();
-#endif
   }
   return TToken< CElectricDescription >(pool->GetObj(SObjectTag(SBIG('ELSC'), id)));
 }
@@ -1787,21 +1682,10 @@ rstl::optional_object< TToken< CModel > > CParticleDataFactory::GetModel(CInputS
   if (clsId != SBIG('NONE')) {
     id = in.Get< CAssetId >();
   } else {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CModel > >();
-#endif
-
   }
   if (id == kNoParticleAssetId) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    return rstl::optional_object_null();
-#else
     return rstl::optional_object< TToken< CModel > >();
-#endif
   }
   return TToken< CModel >(pool->GetObj(SObjectTag(SBIG('CMDL'), id)));
 }

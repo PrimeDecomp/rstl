@@ -239,7 +239,6 @@ private:
 // Echoes additions. FourCC-based class names are placeholders; descriptive names follow
 // Prime/MP3 analogues. Member offsets come from the constructors.
 
-#if !RSTL_PRIME1
 class CVEInitialSwitch : public CVectorElement {
   CVectorElement* x4_;
   CVectorElement* x8_;
@@ -357,6 +356,5 @@ public:
   ~CVERandomVector() override;
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
-#endif
 
 #endif // _CVECTORELEMENT

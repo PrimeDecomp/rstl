@@ -32,7 +32,6 @@ private:
   CRealElement* mVelocityMag;
 };
 
-#if !RSTL_PRIME1
 // Echoes ELPS emitter: random point in (or on) a rotated ellipsoid.
 // Guessed name
 class CVEEllipsoid : public CEmitterElement {
@@ -53,7 +52,6 @@ private:
   CRealElement* mVelocityMag;
   bool mOnSurface;
 };
-#endif
 
 class CVEAngleSphere : public CEmitterElement {
 public:
@@ -74,7 +72,6 @@ private:
   CRealElement* mAngleYRange;
 };
 
-#if !RSTL_PRIME1
 // Echoes PLNE emitter: random point on a rotated rectangle, with an optional cone spread.
 // Guessed name
 class CEEPlaneEmitter : public CEmitterElement {
@@ -106,6 +103,5 @@ private:
 
 CHECK_SIZEOF(CVEEllipsoid, 0x18)
 CHECK_SIZEOF(CEEPlaneEmitter, 0x5C)
-#endif
 
 #endif // _CEMITTERELEMENT
