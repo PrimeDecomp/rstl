@@ -15,7 +15,6 @@ CAABox CCubeSurface::GetBounds() const {
   return CAABox(mData->mCenter, mData->mCenter);
 }
 
-#if RSTL_CORRUPTION
 uchar CCubeSurface::GetDrawMaskBitIndex() const {
   const uchar* extra = reinterpret_cast< const uchar* >(&mData->mBounds);
   switch (mData->mExtraSize) {
@@ -27,4 +26,3 @@ uchar CCubeSurface::GetDrawMaskBitIndex() const {
     return 0xff;
   }
 }
-#endif

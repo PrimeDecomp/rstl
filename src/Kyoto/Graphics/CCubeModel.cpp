@@ -16,26 +16,25 @@
 
 #include "string.h"
 
+// Guessed names
+enum {
+  kOccluderMaterialFlag = RSTL_KYOTO_MATERIAL_RECORDS ? 0x100 : kStateFlag_ShadowOccluderMesh,
+  // The first array can hold packed lightmap coordinates.
+  kSortedMaterialFlags = RSTL_KYOTO_MATERIAL_RECORDS ? 0x28 : kStateFlag_DepthSorting,
+  kFirstUnpackedTexCoord = RSTL_KYOTO_MATERIAL_RECORDS ? 0 : 1,
+};
+
 #if RSTL_PRIME1
 static bool sDrawingOccluders = false;
-
-#define GET_MATERIAL_FROM_SURFACE(surface) GetMaterialByIndex(surface.GetMaterialIndex())
 #else
 #if RSTL_KYOTO_MATERIAL_RECORDS
-#define OCCLUDER_FLAG 0x100
 #define MATERIAL_FLAGS(material) material.mHeader.mFlags
-// Guessed name; bit 0x100 rejects material flags.
-static uint sSkippedMaterialFlags = 0x100;
-// Guessed name; every texture coordinate array uses the unpacked coordinates.
-enum { kFirstUnpackedTexCoord = 0 };
 #else
-#define OCCLUDER_FLAG kStateFlag_ShadowOccluderMesh
 #define MATERIAL_FLAGS(material) material.GetFlags()
-// Guessed name; bits 0x200 and 0x8000 reject material flags.
-static uint sSkippedMaterialFlags = 0x8200;
 #endif
-
-#define GET_MATERIAL_FROM_SURFACE(surface) GetMaterial(surface)
+// Guessed name; materials with any of these flags are not drawn.
+static uint sSkippedMaterialFlags =
+    RSTL_KYOTO_MATERIAL_RECORDS ? kOccluderMaterialFlag : kOccluderMaterialFlag | 0x8000;
 #endif
 
 #if RSTL_KYOTO_MATERIAL_RECORDS
@@ -44,23 +43,11 @@ bool CCubeModel::sDrawingWireframe = false;
 static bool sDrawingWireframe = false;
 #endif
 bool CCubeModel::sUsingPackedLightmaps = false;
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-// Guessed name; the first array can hold packed lightmap coordinates.
-enum { kFirstUnpackedTexCoord = 1 };
-#endif
 
-#if !RSTL_KYOTO_MATERIAL_RECORDS
 inline uint GetMaterialOffset(const uchar* materialData, const int idx) {
   materialData += (idx * 4);
   return CBasics::SwapBytes(*reinterpret_cast< const uint* >(materialData - 4));
 }
-#endif
-
-#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
-#define SURFACE_DATA(surface) static_cast< CCubeSurface::SSurfaceData* >(surface)
-#else
-#define SURFACE_DATA(surface) (surface).mData
-#endif
 
 #if IS_TARGET_PC
 CCubeModel::CCubeModel(std::span< const TModelData > surfaces,
@@ -92,20 +79,17 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
 , mFirstSorted(nullptr)
 , mLoadTextures(static_cast< uchar >(!texturesLoaded))
 , mVisible(false)
+, mFlags(flags)
+, mIdx(idx)
 #if !RSTL_PRIME1
 , x40_(0)
 #endif
-
-, mFlags(flags)
-, mIdx(idx)
 #if !RSTL_PRIME1 && !RSTL_KYOTO_MATERIAL_RECORDS
 , mMaterialOffsets(nullptr)
 , mMaterialData(nullptr)
 #endif
 {
-#if !RSTL_PRIME1 && !RSTL_KYOTO_MATERIAL_RECORDS
   CacheMaterialData();
-#endif
 
 #if defined(TARGET_PC)
   const uint materialCount = ValidateModelMaterials(materialData);
@@ -125,43 +109,17 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
   SurfaceList& surf = mInstance.Surfaces();
 
   for (AUTO(it, surf.begin()); it != surf.end(); ++it) {
-    AUTO(data, SURFACE_DATA(*it));
-    data->mParent = this;
+    CCubeSurface(*it).mData->mParent = this;
   }
 
   for (int i = surf.size(); i > 0; i--) {
-#if !RSTL_KYOTO_MATERIAL_RECORDS
-    RSTL_ECHOES_CONST
-#endif
-    SurfaceListType& surface = surf[i - 1];
-#if RSTL_KYOTO_MATERIAL_RECORDS
-    if (GetMaterial(CCubeSurface(surface)).GetFlags() & 0x28) {
-      SURFACE_DATA(surface)->mNextSurface = mFirstSorted.mData;
-      mFirstSorted.mData = SURFACE_DATA(surface);
-    }
-#elif RSTL_PRIME1
-    uint materialIndex = static_cast< CCubeSurface::SSurfaceData* >(surface)->mMaterialIndex;
-    if (GetMaterialByIndex(materialIndex).IsFlagSet(kStateFlag_DepthSorting)) {
-      static_cast< CCubeSurface::SSurfaceData* >(surface)->mNextSurface = mFirstSorted.mRawdata;
-      mFirstSorted.mRawdata = static_cast< uchar* >(surface);
-    }
-#else
-    if (GetMaterial(surface).IsFlagSet(kStateFlag_DepthSorting)) {
-      surface.mData->mNextSurface = mFirstSorted.mData;
+    const SurfaceListType& surface = surf[i - 1];
+    if (GetMaterial(surface).GetFlags() & kSortedMaterialFlags) {
+      CCubeSurface(surface).mData->mNextSurface = mFirstSorted.mData;
       mFirstSorted = surface;
-    }
-#endif
-    else {
-#if RSTL_KYOTO_MATERIAL_RECORDS
-      SURFACE_DATA(surface)->mNextSurface = mFirstUnsorted.mData;
-      mFirstUnsorted.mData = SURFACE_DATA(surface);
-#elif RSTL_PRIME1
-      static_cast< CCubeSurface::SSurfaceData* >(surface)->mNextSurface = mFirstUnsorted.mRawdata;
-      mFirstUnsorted.mRawdata = static_cast< uchar* >(surface);
-#else
-      surface.mData->mNextSurface = mFirstUnsorted.mData;
+    } else {
+      CCubeSurface(surface).mData->mNextSurface = mFirstUnsorted.mData;
       mFirstUnsorted = surface;
-#endif
     }
   }
 #endif
@@ -306,7 +264,7 @@ CCubeMaterial CCubeModel::GetMaterialByIndex(const int idx) const {
 #endif
 
 void CCubeModel::DrawSurface(SurfaceArg surface, const CModelFlags& modelFlags) const {
-  const MaterialRef material = GET_MATERIAL_FROM_SURFACE(surface);
+  const MaterialRef material = GetMaterial(surface);
   if (IF_RSTL_PRIME1_ELSE(material.IsFlagSet(kStateFlag_ShadowOccluderMesh) && !sDrawingOccluders,
                           MATERIAL_FLAGS(material) & sSkippedMaterialFlags)) {
     return;
@@ -355,7 +313,7 @@ static inline const ushort proxy_to_uint(const uchar* data) {
 #endif
 
 void CCubeModel::DrawSurfaceWireframe(SurfaceArg surface) const {
-  const MaterialRef material = GET_MATERIAL_FROM_SURFACE(surface);
+  const MaterialRef material = GetMaterial(surface);
 #if RSTL_KYOTO_MATERIAL_RECORDS
   CGraphics::CAlphaContextGuard alphaGuard(0);
 #endif
@@ -394,17 +352,13 @@ void CCubeModel::DrawSurfaceWireframe(SurfaceArg surface) const {
     sLastDesc = vertexAttributes;
   }
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  const int matrixIndexCount = sMatrixIndexCount;
-  const int vertexStride = sAttrCount * 2 + matrixIndexCount;
-#else
-  const int vertexStride = sAttrCount * 2;
-#endif
   static const GXVtxDescList sDesc[] = {
       {GX_VA_POS, GX_INDEX16},
       {GX_VA_NULL, GX_NONE},
   };
 #if RSTL_KYOTO_MATERIAL_RECORDS
+  const int matrixIndexCount = sMatrixIndexCount;
+  const int vertexStride = sAttrCount * 2 + matrixIndexCount;
   static const GXVtxDescList sMatrixDesc[] = {
       {GX_VA_PNMTXIDX, GX_DIRECT},
       {GX_VA_POS, GX_INDEX16},
@@ -412,6 +366,7 @@ void CCubeModel::DrawSurfaceWireframe(SurfaceArg surface) const {
   };
   CGX::SetVtxDescv(sUseMatrixIndex ? sMatrixDesc : sDesc);
 #else
+  const int vertexStride = sAttrCount * 2;
   CGX::SetVtxDescv(sDesc);
 #endif
   CGX::SetTevDirect(GX_TEVSTAGE0);
@@ -579,7 +534,6 @@ void CCubeModel::DrawSurfaces(const CModelFlags& flags) const {
   }
 }
 
-#if !RSTL_PRIME1
 void CCubeModel::DrawSurfaces(u64 mask, const CModelFlags& flags) const {
   if (sDrawingWireframe) {
     for (CCubeSurface surface = GetNormalSurfaces(); surface.IsValid();
@@ -605,7 +559,6 @@ void CCubeModel::DrawSurfaces(u64 mask, const CModelFlags& flags) const {
     }
   }
 }
-#endif
 
 void CCubeModel::DrawNormalSurfaces(const CModelFlags& flags) const {
   if (sDrawingWireframe) {
@@ -643,12 +596,6 @@ void CCubeModel::DrawAlphaSurfaces(const CModelFlags& flags) const {
   }
 }
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
-#define FLAT_VERTEX_DESC(material) material.GetVertexDesc()
-#else
-#define FLAT_VERTEX_DESC(material) material.GetVertexDescLwzx()
-#endif
-
 #if RSTL_PRIME1
 void CCubeModel::DrawFlat(TModelPositions positions, TModelNormals normals,
                           ESurfaceSelection which) const
@@ -668,8 +615,8 @@ void CCubeModel::DrawFlat(int which) const
   if (which != kSS_Sorted) {
     for (CCubeSurface surface = mFirstUnsorted; surface.IsValid();
          surface = surface.GetNextSurface()) {
-      const MaterialRef material = GET_MATERIAL_FROM_SURFACE(surface);
-      CGX::SetVtxDescv_Compressed(FLAT_VERTEX_DESC(material));
+      const MaterialRef material = GetMaterial(surface);
+      CGX::SetVtxDescv_Compressed(material.GetVertexDesc());
       CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
     }
   }
@@ -677,8 +624,8 @@ void CCubeModel::DrawFlat(int which) const
   if (which != kSS_Unsorted) {
     for (CCubeSurface surface = mFirstSorted; surface.IsValid();
          surface = surface.GetNextSurface()) {
-      const MaterialRef material = GET_MATERIAL_FROM_SURFACE(surface);
-      CGX::SetVtxDescv_Compressed(FLAT_VERTEX_DESC(material));
+      const MaterialRef material = GetMaterial(surface);
+      CGX::SetVtxDescv_Compressed(material.GetVertexDesc());
       CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
     }
   }
@@ -692,21 +639,18 @@ void CCubeModel::Draw(const CModelFlags& flags) const {
 
 #if RSTL_PRIME1
 void CCubeModel::Draw(TModelPositions positions, TModelNormals normals,
-                      const CModelFlags& flags) const
-#else
-void CCubeModel::Draw(u64 mask, const CModelFlags& flags) const
-#endif
-{
-
+                      const CModelFlags& flags) const {
   CCubeMaterial::KillCachedViewDepState();
-#if RSTL_PRIME1
   SetSkinningArraysCurrent(positions, normals);
   DrawSurfaces(flags);
+}
 #else
+void CCubeModel::Draw(u64 mask, const CModelFlags& flags) const {
+  CCubeMaterial::KillCachedViewDepState();
   SetArraysCurrent();
   DrawSurfaces(mask, flags);
-#endif
 }
+#endif
 
 void CCubeModel::DrawNormal(const CModelFlags& flags) const {
   CCubeMaterial::KillCachedViewDepState();
@@ -725,9 +669,9 @@ void CCubeModel::SetDrawingOccluders(const bool drawOccluders) {
   sDrawingOccluders = drawOccluders;
 #else
   if (drawOccluders) {
-    sSkippedMaterialFlags &= ~OCCLUDER_FLAG;
+    sSkippedMaterialFlags &= ~kOccluderMaterialFlag;
   } else {
-    sSkippedMaterialFlags |= OCCLUDER_FLAG;
+    sSkippedMaterialFlags |= kOccluderMaterialFlag;
   }
 #endif
 }
@@ -750,9 +694,7 @@ void CCubeModel::RemapMaterialData(TModelData data,
   mInstance.SetMaterialPointer(data);
   mTextures = texture;
   mLoadTextures = false;
-#if !RSTL_PRIME1
   CacheMaterialData();
-#endif
 }
 #endif
 
@@ -767,16 +709,13 @@ void CCubeModel::DrawNormal(IF_RSTL_PRIME1(TModelPositions positions, TModelNorm
   CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
   CGX::SetStandardTevColorAlphaOp(GX_TEVSTAGE0);
   CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ONE, GX_LO_CLEAR);
-#if RSTL_PRIME1
-  DrawFlat(positions, normals, which);
-#else
-  CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-  DrawFlat(which);
-#endif
+  if (!RSTL_PRIME1) {
+    CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+  }
+  DrawFlat(IF_RSTL_PRIME1(positions, normals, ) which);
 }
 
-#if !RSTL_PRIME1
-#if !RSTL_KYOTO_MATERIAL_RECORDS
+#if !RSTL_PRIME1 && !RSTL_KYOTO_MATERIAL_RECORDS
 void CCubeModel::CacheMaterialData() {
   const uint* data = static_cast< const uint* >(mInstance.GetMaterialPointer());
   data += mTextures->size() + 1;
@@ -785,5 +724,4 @@ void CCubeModel::CacheMaterialData() {
   data += materialCount;
   mMaterialData = reinterpret_cast< const uchar* >(data);
 }
-#endif
 #endif

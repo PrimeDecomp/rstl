@@ -59,7 +59,6 @@ union scanner_t {
   const uchar* bytes;
 };
 
-#if !RSTL_PRIME1
 typedef void (*TTevHandler)(scanner_t& materialData, uint firstTev, uint& tevCount, uint& tcgCount);
 
 static void HandleThermalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
@@ -67,48 +66,40 @@ static void HandleThermalTevs(scanner_t& materialData, uint firstTev, uint& tevC
 static void HandleNormalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
                              uint& tcgCount);
 static void SetupAlphaMaskVtxDesc(uint vtxDesc);
-#endif
 
 static const float gkEpsilon32 = FLT_EPSILON;
 
 #if RSTL_PRIME1
 static CVector3f sPlayerPosition(0.f, 0.f, 0.f);
-#endif
-
 CVector3f CCubeMaterial::sViewingFrom(0.f, 0.f, 0.f);
-#if !RSTL_PRIME1
+#else
+CVector3f CCubeMaterial::sViewingFrom(0.f, 0.f, 0.f);
 static CVector3f sPlayerPosition(CVector3f::Zero());
 #endif
 #if !RSTL_KYOTO_MATERIAL_RECORDS
-
 static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
 #endif
 int sLastMaterialUnique = -1;
+static float sThrobX = 1.f;
+static float sThrobY = 1.f;
+static int sReflectionStage = -1;
+static int sAlphaMaskPostTexMtx = GX_PTIDENTITY;
+static int sAlphaMaskTexCoord = GX_TEXCOORD_NULL;
+static int sTransparencyKColor = -1;
 #if RSTL_PRIME1
 static int sMaterialCachedState = 0;
 const CCubeModel* CCubeMaterial::sLastModelCached = nullptr;
 const CCubeModel* CCubeMaterial::sRenderingModel = nullptr;
-const uchar* sLastMaterialCached = nullptr;
-static float sReflectionAlpha = 0.f;
-static float sLastTime = 0.f;
-#endif
-
-static float sThrobX = 1.f;
-static float sThrobY = 1.f;
-static int sReflectionStage = -1;
-#if !RSTL_PRIME1
-static int sAlphaMaskPostTexMtx = GX_PTIDENTITY;
-static int sAlphaMaskTexCoord = GX_TEXCOORD_NULL;
-static int sTransparencyKColor = -1;
+#else
 static TTevHandler sTevHandler = HandleNormalTevs;
 const CCubeModel* CCubeMaterial::sLastModelCached = nullptr;
 const CCubeModel* CCubeMaterial::sRenderingModel = nullptr;
 static int sMaterialCachedState = 0;
+#endif
 const uchar* sLastMaterialCached = nullptr;
 static bool sKColorModulated = false;
 static float sReflectionAlpha = 0.f;
 static float sLastTime = 0.f;
-#endif
 
 static bool sbRenderModelBlack = false;
 static bool sbRenderModelBlackKonst = false;
@@ -145,49 +136,29 @@ const GXTevKAlphaSel CCubeMaterial::sQuantizedAlphaSelectors[] = {
 };
 #endif
 
-#if !RSTL_PRIME1
-static const Mtx sEnvPostMtx = {
-    {0.5f, 0.0f, 0.0f, 0.5f},
-    {0.0f, 0.0f, 0.5f, 0.5f},
-    {0.0f, 0.0f, 0.0f, 1.0f},
-};
-static Mtx sScrollTexMtx = {
-    {1.f, 0.f, 0.f, 0.f},
-    {0.f, 1.f, 0.f, 0.f},
-    {0.f, 0.f, 1.f, 0.f},
-};
-
-struct SMtx {
-  Mtx m;
-};
-#endif
-
 void CCubeMaterial::SetupBlendMode(const uint blendFactors, const CModelFlags& flags,
                                    bool alphaTest) {
   GXBlendFactor newSrcFactor = static_cast< GXBlendFactor >(blendFactors & 0xFFFF);
   GXBlendFactor newDstFactor = static_cast< GXBlendFactor >(blendFactors >> 0x10);
   CModelFlags::ETrans blendMode = flags.GetTransSigned();
-#if !RSTL_PRIME1
-  GXCompare alphaCompare;
-#endif
 
-  if (alphaTest) {
 #if RSTL_PRIME1
+  if (alphaTest) {
     CGX::SetAlphaCompare(GX_GEQUAL, 64, GX_AOP_OR, GX_NEVER, 0);
-#else
-    alphaCompare = GX_GEQUAL;
-#endif
-
     newSrcFactor = GX_BL_ONE;
     newDstFactor = GX_BL_ZERO;
   } else {
-#if RSTL_PRIME1
     CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-#else
-    alphaCompare = GX_ALWAYS;
-#endif
   }
-#if !RSTL_PRIME1
+#else
+  GXCompare alphaCompare;
+  if (alphaTest) {
+    alphaCompare = GX_GEQUAL;
+    newSrcFactor = GX_BL_ONE;
+    newDstFactor = GX_BL_ZERO;
+  } else {
+    alphaCompare = GX_ALWAYS;
+  }
   CGX::SetAlphaCompare(alphaCompare, 64, GX_AOP_AND, GX_ALWAYS, 0);
 #endif
 
@@ -229,7 +200,6 @@ void CCubeMaterial::SetFullBrightWorld(bool enabled) {
 }
 #endif
 
-#if RSTL_PRIME1 || defined(ENABLE_DEBUG_TOOLS)
 static void SetFullBrightWorldTev(uint stage, uint colorArgs, bool lightmap) {
   // Retain the material's TEV operations and alpha path; replace only lighting inputs.
   uint fullBrightArgs = 0;
@@ -242,9 +212,7 @@ static void SetFullBrightWorldTev(uint stage, uint colorArgs, bool lightmap) {
   }
   CGX::SetTevColorIn_Compressed(static_cast< GXTevStageID >(stage), fullBrightArgs);
 }
-#endif
 
-#if !RSTL_PRIME1
 static uint HandleThermalTev(int tevCur, const uint* materialDataCur,
                              const uint* texMapTexCoordFlags) {
   const GXTevStageID stage = static_cast< GXTevStageID >(tevCur);
@@ -267,180 +235,9 @@ static uint HandleThermalTev(int tevCur, const uint* materialDataCur,
   CGX::SetTevKAlphaSel(stage, static_cast< GXTevKAlphaSel >(matFlags >> 0x10 & 0xFF));
   return texCoord;
 }
-#endif
 
-#if !RSTL_PRIME1
-static uint HandleUVInvModelView(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
-
-  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse().MultiplyIgnoreTranslation(
-      CGraphics::GetModelMatrix());
-  xf.SetTranslation(CVector3f::Zero());
-  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
-  CGX::LoadTexMtxImm(sEnvPostMtx, ptTexMtx, GX_MTX3x4);
-
-  return 1;
-}
-static uint HandleUVInvModelViewTranslated(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
-
-  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse() * CGraphics::GetModelMatrix();
-  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
-  CGX::LoadTexMtxImm(sEnvPostMtx, ptTexMtx, GX_MTX3x4);
-
-  return 1;
-}
-static uint HandleUVScroll(const float* params, GXTexMtx texMtx) {
-  const float f1 = ReadFloat(&params[0]);
-  const float f2 = ReadFloat(&params[1]);
-  const float f3 = ReadFloat(&params[2]);
-  const float f4 = ReadFloat(&params[3]);
-
-  const float seconds = CGraphics::GetSecondsMod900();
-  sScrollTexMtx[0][3] = f1 + seconds * f3;
-  sScrollTexMtx[1][3] = f2 + seconds * f4;
-  CGX::LoadTexMtxImm(sScrollTexMtx, texMtx, GX_MTX3x4);
-
-  return 5;
-}
-static uint HandleUVRotation(const float* params, GXTexMtx texMtx) {
-  const float f1 = ReadFloat(&params[0]);
-  const float f2 = ReadFloat(&params[1]);
-
-  const float seconds = CGraphics::GetSecondsMod900();
-  const float angle = f1 + seconds * f2;
-  const float asin = CMath::FastSinR(angle);
-  const float acos = CMath::FastCosR(angle);
-  Mtx mtx = {
-      {acos, -asin, 0.f, 0.5f * (1.f - (acos - asin))},
-      {asin, acos, 0.f, 0.5f * (1.f - (asin + acos))},
-      {0.f, 0.f, 1.f, 0.f},
-  };
-  CGX::LoadTexMtxImm(mtx, texMtx, GX_MTX3x4);
-  return 3;
-}
-static uint HandleUVFilmstrip(const float* params, uint type, GXTexMtx texMtx) {
-  const float f1 = ReadFloat(&params[0]);
-  const float f2 = ReadFloat(&params[1]);
-  const float f3 = ReadFloat(&params[2]);
-  const float f4 = ReadFloat(&params[3]);
-
-  const float value = (f4 + CGraphics::GetSecondsMod900()) * f1 * f3;
-  const float fmod = CMath::FastFmod(value, 1.f);
-  const float fs = CCast::FtoS(fmod * f2);
-  const float v2 = fs * f3;
-  if (type == 4) {
-    sScrollTexMtx[0][3] = v2;
-    sScrollTexMtx[1][3] = 0.f;
-
-  } else {
-    sScrollTexMtx[0][3] = 0.f;
-    sScrollTexMtx[1][3] = v2;
-  }
-  CGX::LoadTexMtxImm(sScrollTexMtx, texMtx, GX_MTX3x4);
-
-  return 5;
-}
-static uint HandleUVModelMatrix(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
-  static const SMtx sPtMtx = {{
-
-      {0.5f, 0.f, 0.f, 0.f},
-      {0.f, 0.f, 0.5f, 0.f},
-      {0.f, 0.f, 0.f, 1.f},
-  }};
-  CTransform4f xf = CGraphics::GetModelMatrix();
-  xf.SetTranslation(CVector3f::Zero());
-  SMtx tmpPtMtx = sPtMtx;
-  tmpPtMtx.m[0][3] = CGraphics::GetModelMatrix().Get03() * 0.05f;
-  tmpPtMtx.m[1][3] = CGraphics::GetModelMatrix().Get13() * 0.05f;
-  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
-  CGX::LoadTexMtxImm(tmpPtMtx.m, ptTexMtx, GX_MTX3x4);
-
-  return 1;
-}
-static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
-  static const SMtx sPtMtx = {{
-
-      {0.f, 0.f, 0.f, 0.f},
-      {0.f, 0.f, 0.f, 0.f},
-      {0.f, 0.f, 0.f, 1.f},
-  }};
-
-  const CTransform4f& vm = CGraphics::GetViewMatrix();
-  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse().MultiplyIgnoreTranslation(
-      CGraphics::GetModelMatrix());
-  xf.SetTranslation(CVector3f::Zero());
-  SMtx tmpPtMtx = sPtMtx;
-  float scale = ReadFloat(&params[0]);
-
-  scale = 0.5f * scale;
-  tmpPtMtx.m[0][0] = scale;
-  tmpPtMtx.m[0][3] =
-      CMath::FastFmod(0.025f * (vm.Get03() + vm.Get13()) * ReadFloat(&params[1]), 1.f);
-  tmpPtMtx.m[1][2] = scale;
-  tmpPtMtx.m[1][3] = CMath::FastFmod(0.05f * vm.Get23() * ReadFloat(&params[1]), 1.f);
-
-  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
-  CGX::LoadTexMtxImm(tmpPtMtx.m, ptTexMtx, GX_MTX3x4);
-
-  return 3;
-}
-
-#if RSTL_KYOTO_MATERIAL_RECORDS
-
-// Guessed name
-static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
-  const uint mode = params[0];
-  const float* values = reinterpret_cast< const float* >(params + 1);
-  const float scaleS = values[0];
-  const float scaleT = values[1];
-  const float angleOffset = values[2];
-  const float angularSpeed = values[3];
-  // The native reader skips values[4] and uses this offset for both axes.
-  const float offset = values[5];
-  const float speedS = values[6];
-  const float speedT = values[7];
-  const float seconds = CGraphics::GetSecondsMod900();
-  const float angle = seconds * angularSpeed + angleOffset;
-  const float sine = CMath::FastSinR(angle);
-  const float cosine = CMath::FastCosR(angle);
-  const float translationS = scaleS * (speedS * seconds + offset);
-  const float translationT = scaleT * (speedT * seconds + offset);
-  CTransform4f matrix(scaleS * cosine, scaleT * -sine, 0.f,
-                      translationS + (0.5f - 0.5f * (cosine - sine)), scaleS * sine,
-                      scaleT * cosine, 0.f, translationT + (0.5f - 0.5f * (sine + cosine)), 0.f,
-                      0.f, 0.f, 1.f);
-
-  static const CTransform4f xyProjection(1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 0.f,
-                                         1.f);
-  static const CTransform4f yzProjection(0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
-                                         1.f);
-  static const CTransform4f xzProjection(1.f, 0.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
-                                         1.f);
-  const CTransform4f inverseCamera = CGraphics::GetCameraTransform().GetInverse();
-  switch (static_cast< int >(mode)) {
-  case 0:
-    break;
-  case 3:
-    matrix *= xzProjection * inverseCamera;
-    break;
-  case 2:
-    matrix *= yzProjection * inverseCamera;
-    break;
-  case 1:
-    matrix *= xyProjection * inverseCamera;
-    break;
-  case 4:
-    matrix *= PortalPlane::GetMaterialProjectionTransform() * inverseCamera;
-    break;
-  }
-  ConstMtxPtr textureMatrix = matrix.GetCStyleMatrix();
-  CGX::LoadTexMtxImm(textureMatrix, mode == 0 ? texMtx : postTexMtx, GX_MTX3x4);
-  return 10;
-}
-#endif
-#endif
-
-static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
 #if RSTL_PRIME1
+static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
   static const Mtx postMtx = {
       {0.5f, 0.0f, 0.0f, 0.5f},
       {0.0f, 0.0f, 0.5f, 0.5f},
@@ -592,7 +389,191 @@ static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptT
   default:
     return 0;
   }
+}
 #else
+static const Mtx sEnvPostMtx = {
+    {0.5f, 0.0f, 0.0f, 0.5f},
+    {0.0f, 0.0f, 0.5f, 0.5f},
+    {0.0f, 0.0f, 0.0f, 1.0f},
+};
+static Mtx sScrollTexMtx = {
+    {1.f, 0.f, 0.f, 0.f},
+    {0.f, 1.f, 0.f, 0.f},
+    {0.f, 0.f, 1.f, 0.f},
+};
+
+struct SMtx {
+  Mtx m;
+};
+
+static uint HandleUVInvModelView(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
+
+  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse().MultiplyIgnoreTranslation(
+      CGraphics::GetModelMatrix());
+  xf.SetTranslation(CVector3f::Zero());
+  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
+  CGX::LoadTexMtxImm(sEnvPostMtx, ptTexMtx, GX_MTX3x4);
+
+  return 1;
+}
+static uint HandleUVInvModelViewTranslated(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
+
+  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse() * CGraphics::GetModelMatrix();
+  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
+  CGX::LoadTexMtxImm(sEnvPostMtx, ptTexMtx, GX_MTX3x4);
+
+  return 1;
+}
+static uint HandleUVScroll(const float* params, GXTexMtx texMtx) {
+  const float f1 = ReadFloat(&params[0]);
+  const float f2 = ReadFloat(&params[1]);
+  const float f3 = ReadFloat(&params[2]);
+  const float f4 = ReadFloat(&params[3]);
+
+  const float seconds = CGraphics::GetSecondsMod900();
+  sScrollTexMtx[0][3] = f1 + seconds * f3;
+  sScrollTexMtx[1][3] = f2 + seconds * f4;
+  CGX::LoadTexMtxImm(sScrollTexMtx, texMtx, GX_MTX3x4);
+
+  return 5;
+}
+static uint HandleUVRotation(const float* params, GXTexMtx texMtx) {
+  const float f1 = ReadFloat(&params[0]);
+  const float f2 = ReadFloat(&params[1]);
+
+  const float seconds = CGraphics::GetSecondsMod900();
+  const float angle = f1 + seconds * f2;
+  const float asin = CMath::FastSinR(angle);
+  const float acos = CMath::FastCosR(angle);
+  Mtx mtx = {
+      {acos, -asin, 0.f, 0.5f * (1.f - (acos - asin))},
+      {asin, acos, 0.f, 0.5f * (1.f - (asin + acos))},
+      {0.f, 0.f, 1.f, 0.f},
+  };
+  CGX::LoadTexMtxImm(mtx, texMtx, GX_MTX3x4);
+  return 3;
+}
+static uint HandleUVFilmstrip(const float* params, uint type, GXTexMtx texMtx) {
+  const float f1 = ReadFloat(&params[0]);
+  const float f2 = ReadFloat(&params[1]);
+  const float f3 = ReadFloat(&params[2]);
+  const float f4 = ReadFloat(&params[3]);
+
+  const float value = (f4 + CGraphics::GetSecondsMod900()) * f1 * f3;
+  const float fmod = CMath::FastFmod(value, 1.f);
+  const float fs = CCast::FtoS(fmod * f2);
+  const float v2 = fs * f3;
+  if (type == 4) {
+    sScrollTexMtx[0][3] = v2;
+    sScrollTexMtx[1][3] = 0.f;
+
+  } else {
+    sScrollTexMtx[0][3] = 0.f;
+    sScrollTexMtx[1][3] = v2;
+  }
+  CGX::LoadTexMtxImm(sScrollTexMtx, texMtx, GX_MTX3x4);
+
+  return 5;
+}
+static uint HandleUVModelMatrix(GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
+  static const SMtx sPtMtx = {{
+
+      {0.5f, 0.f, 0.f, 0.f},
+      {0.f, 0.f, 0.5f, 0.f},
+      {0.f, 0.f, 0.f, 1.f},
+  }};
+  CTransform4f xf = CGraphics::GetModelMatrix();
+  xf.SetTranslation(CVector3f::Zero());
+  SMtx tmpPtMtx = sPtMtx;
+  tmpPtMtx.m[0][3] = CGraphics::GetModelMatrix().Get03() * 0.05f;
+  tmpPtMtx.m[1][3] = CGraphics::GetModelMatrix().Get13() * 0.05f;
+  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
+  CGX::LoadTexMtxImm(tmpPtMtx.m, ptTexMtx, GX_MTX3x4);
+
+  return 1;
+}
+static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
+  static const SMtx sPtMtx = {{
+
+      {0.f, 0.f, 0.f, 0.f},
+      {0.f, 0.f, 0.f, 0.f},
+      {0.f, 0.f, 0.f, 1.f},
+  }};
+
+  const CTransform4f& vm = CGraphics::GetViewMatrix();
+  CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse().MultiplyIgnoreTranslation(
+      CGraphics::GetModelMatrix());
+  xf.SetTranslation(CVector3f::Zero());
+  SMtx tmpPtMtx = sPtMtx;
+  float scale = ReadFloat(&params[0]);
+
+  scale = 0.5f * scale;
+  tmpPtMtx.m[0][0] = scale;
+  tmpPtMtx.m[0][3] =
+      CMath::FastFmod(0.025f * (vm.Get03() + vm.Get13()) * ReadFloat(&params[1]), 1.f);
+  tmpPtMtx.m[1][2] = scale;
+  tmpPtMtx.m[1][3] = CMath::FastFmod(0.05f * vm.Get23() * ReadFloat(&params[1]), 1.f);
+
+  CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), texMtx, GX_MTX3x4);
+  CGX::LoadTexMtxImm(tmpPtMtx.m, ptTexMtx, GX_MTX3x4);
+
+  return 3;
+}
+
+#if RSTL_KYOTO_MATERIAL_RECORDS
+// Guessed name
+static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
+  const uint mode = params[0];
+  const float* values = reinterpret_cast< const float* >(params + 1);
+  const float scaleS = values[0];
+  const float scaleT = values[1];
+  const float angleOffset = values[2];
+  const float angularSpeed = values[3];
+  // The native reader skips values[4] and uses this offset for both axes.
+  const float offset = values[5];
+  const float speedS = values[6];
+  const float speedT = values[7];
+  const float seconds = CGraphics::GetSecondsMod900();
+  const float angle = seconds * angularSpeed + angleOffset;
+  const float sine = CMath::FastSinR(angle);
+  const float cosine = CMath::FastCosR(angle);
+  const float translationS = scaleS * (speedS * seconds + offset);
+  const float translationT = scaleT * (speedT * seconds + offset);
+  CTransform4f matrix(scaleS * cosine, scaleT * -sine, 0.f,
+                      translationS + (0.5f - 0.5f * (cosine - sine)), scaleS * sine,
+                      scaleT * cosine, 0.f, translationT + (0.5f - 0.5f * (sine + cosine)), 0.f,
+                      0.f, 0.f, 1.f);
+
+  static const CTransform4f xyProjection(1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  static const CTransform4f yzProjection(0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  static const CTransform4f xzProjection(1.f, 0.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f,
+                                         1.f);
+  const CTransform4f inverseCamera = CGraphics::GetCameraTransform().GetInverse();
+  switch (static_cast< int >(mode)) {
+  case 0:
+    break;
+  case 3:
+    matrix *= xzProjection * inverseCamera;
+    break;
+  case 2:
+    matrix *= yzProjection * inverseCamera;
+    break;
+  case 1:
+    matrix *= xyProjection * inverseCamera;
+    break;
+  case 4:
+    matrix *= PortalPlane::GetMaterialProjectionTransform() * inverseCamera;
+    break;
+  }
+  ConstMtxPtr textureMatrix = matrix.GetCStyleMatrix();
+  CGX::LoadTexMtxImm(textureMatrix, mode == 0 ? texMtx : postTexMtx, GX_MTX3x4);
+  return 10;
+}
+#endif
+
+static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
   const uint type = ReadWord(uvAnim);
   switch (type) {
   case 0:
@@ -617,8 +598,8 @@ static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptT
   default:
     return 0;
   }
-#endif
 }
+#endif
 
 #if RSTL_KYOTO_MATERIAL_RECORDS
 
@@ -1973,8 +1954,8 @@ static void HandleTransparency(uint& finalTevCount, uint& finalKColorCount,
 #if RSTL_PRIME1
                                const CModelFlags& modelFlags, uint blendFactors, uint& finalCCFlags,
                                uint& finalACFlags) {
-  const CModelFlags::ETrans blendMode = modelFlags.GetTrans();
-  const CColor& color = modelFlags.GetColorRef();
+  const CModelFlags::ETrans blendMode = modelFlags.GetTransSigned();
+  const GXColor& color = modelFlags.GetColorRef().GetGXColor();
 #else
                                const CModelFlags& modelFlags, uint blendFactors) {
   if ((modelFlags.GetOtherFlags() & CModelFlags::kF_Unknown400) != 0 &&
@@ -1997,13 +1978,8 @@ static void HandleTransparency(uint& finalTevCount, uint& finalKColorCount,
     const uint stageIndex = finalTevCount;
     const GXTevStageID stage = static_cast< GXTevStageID >(stageIndex);
     const GXTevStageID stage2 = static_cast< GXTevStageID >(stageIndex + 1);
-#if RSTL_PRIME1
-    CGX::SetTevColorIn(stage, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_KONST);
-    CGX::SetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
-#else
     CGX::SetTevColorIn_Compressed(stage, 0x73def);
     CGX::SetTevAlphaIn_Compressed(stage, 0x1ce7);
-#endif
     CGX::SetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
 
     CGX::SetTevKColorSel(stage,
@@ -2013,23 +1989,14 @@ static void HandleTransparency(uint& finalTevCount, uint& finalKColorCount,
 
     CGX::SetTevDirect(stage);
 
-#if RSTL_PRIME1
-    CGX::SetTevColorIn(stage2, GX_CC_CPREV, GX_CC_C0, GX_CC_KONST, GX_CC_ZERO);
-    CGX::SetTevAlphaIn(stage2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
-#else
     CGX::SetTevColorIn_Compressed(stage2, 0x7b840);
     CGX::SetTevAlphaIn_Compressed(stage2, 0x1ce7);
-#endif
     CGX::SetTevKColorSel(stage, static_cast< GXTevKColorSel >(finalKColorCount + GX_TEV_KCSEL_K0));
 
     CGX::SetStandardTevColorAlphaOp(stage2);
     CGX::SetTevDirect(stage2);
     CGX::SetTevOrder(stage2, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
-#if RSTL_PRIME1
-    CGX::SetTevKColor(static_cast< GXTevKColorID >(finalKColorCount), color.GetGXColor());
-#else
     CGX::SetTevKColor(static_cast< GXTevKColorID >(finalKColorCount), color);
-#endif
 
     finalKColorCount += 1;
     finalTevCount += 2;
@@ -2055,12 +2022,10 @@ static void HandleTransparency(uint& finalTevCount, uint& finalKColorCount,
 
     CGX::SetTevDirect(stage);
     CGX::SetTevOrder(stage, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
-#if RSTL_PRIME1
-    CGX::SetTevKColor(static_cast< GXTevKColorID >(finalKColorCount), color.GetGXColor());
-#else
+#if !RSTL_PRIME1
     sTransparencyKColor = finalKColorCount;
-    CGX::SetTevKColor(static_cast< GXTevKColorID >(finalKColorCount), color);
 #endif
+    CGX::SetTevKColor(static_cast< GXTevKColorID >(finalKColorCount), color);
     CGX::SetTevKColorSel(stage, static_cast< GXTevKColorSel >(finalKColorCount + GX_TEV_KCSEL_K0));
 
     CGX::SetTevKAlphaSel(stage,
@@ -2129,13 +2094,9 @@ uint CCubeMaterial::HandleReflection(const GXTexMapID indTexSlot, const int indM
     }
   }
 
-  GXTevColorArg colorArg = GX_CC_CPREV;
 #endif
-
+  GXTevColorArg colorArg = GX_CC_CPREV;
   uint out = 0;
-#if RSTL_PRIME1
-  GXTevColorArg colorArg = GX_CC_CPREV;
-#endif
 
   const GXTevStageID firstStage = static_cast< GXTevStageID >(tevCount);
   GXTevStageID finalTevCount;
@@ -2152,14 +2113,9 @@ uint CCubeMaterial::HandleReflection(const GXTexMapID indTexSlot, const int indM
     colorArg = GX_CC_KONST;
   }
 
-#if !RSTL_PRIME1
   const GXTevKColorID finalKColorCount = static_cast< GXTevKColorID >(kColorCount);
-#endif
 
   const GXTexMapID texMap = static_cast< GXTexMapID >(texCount);
-#if RSTL_PRIME1
-  const GXTevKColorID finalKColorCount = static_cast< GXTevKColorID >(kColorCount);
-#endif
 
   CColor reflectionColor;
   reflectionColor.Set(sReflectionAlpha, sReflectionAlpha, sReflectionAlpha, sReflectionAlpha);
@@ -2202,12 +2158,12 @@ uint CCubeMaterial::HandleReflection(const GXTexMapID indTexSlot, const int indM
 }
 
 void CCubeMaterial::EnsureTevsDirect() {
-#if RSTL_KYOTO_MATERIAL_RECORDS
   if (sReflectionStage != -1) {
     CGX::SetNumIndStages(0);
     CGX::SetTevDirect(static_cast< GXTevStageID >(sReflectionStage));
     sReflectionStage = -1;
   }
+#if RSTL_KYOTO_MATERIAL_RECORDS
   ResetTrackedTevSwapModes(sMaterialTevSwaps);
   if (sResetAlphaCompare) {
     CGX::SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
@@ -2216,14 +2172,6 @@ void CCubeMaterial::EnsureTevsDirect() {
   if (sSavedAlphaContext.valid()) {
     CGraphics::RestoreAlphaContextState(0, *sSavedAlphaContext);
   }
-#else
-  if (sReflectionStage == -1) {
-    return;
-  }
-
-  CGX::SetNumIndStages(0);
-  CGX::SetTevDirect(static_cast< GXTevStageID >(sReflectionStage));
-  sReflectionStage = -1;
 #endif
 }
 
@@ -2241,24 +2189,10 @@ void CCubeMaterial::SetCurrentBlack() const {
 
   CGX::SetVtxDescv_Compressed(vertexDesc);
 
-#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
-  GXTevColorArg colorArg = GX_CC_ZERO;
-  if (sbRenderModelBlackKonst) {
-    colorArg = GX_CC_ONE;
-  }
-#else
   const GXTevColorArg colorArg = sbRenderModelBlackKonst ? GX_CC_ONE : GX_CC_ZERO;
-#endif
   CGX::SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, colorArg);
 
-#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
-  GXTevAlphaArg alphaArg = GX_CA_ZERO;
-  if (sbRenderModelBlackKonst) {
-    alphaArg = GX_CA_KONST;
-  }
-#else
   const GXTevAlphaArg alphaArg = sbRenderModelBlackKonst ? GX_CA_KONST : GX_CA_ZERO;
-#endif
   CGX::SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, alphaArg);
 
   CGX::SetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_1);
@@ -2346,32 +2280,24 @@ static void HandleDepth(uint modelFlags, uint matFlags) {
 
   if ((modelFlags & CModelFlags::kF_DepthCompare) == 0) {
     func = GX_ALWAYS;
-#if RSTL_PRIME1
-  } else if ((modelFlags & CModelFlags::kF_DepthGreater) != 0) {
-#else
-  } else if ((modelFlags & CModelFlags::kF_Unknown200) != 0) {
+  } else if (RSTL_PRIME1 || (modelFlags & CModelFlags::kF_Unknown200) != 0) {
     if ((modelFlags & CModelFlags::kF_DepthGreater) != 0) {
-#endif
-
-    if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
-      func = GX_GREATER;
+      if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
+        func = GX_GREATER;
+      } else {
+        func = GX_GEQUAL;
+      }
+    } else if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
+      func = GX_LESS;
     } else {
-      func = GX_GEQUAL;
+      func = RSTL_PRIME1 ? GX_LEQUAL : GX_EQUAL;
     }
-  } else if ((modelFlags & CModelFlags::kF_DepthNonInclusive) != 0) {
-    func = GX_LESS;
-#if !RSTL_PRIME1
   } else {
-    func = GX_EQUAL;
+    func = GX_LEQUAL;
   }
-#endif
-}
-else {
-  func = GX_LEQUAL;
-}
-CGX::SetZMode(true, func,
-              (modelFlags & CModelFlags::kF_DepthUpdate) == CModelFlags::kF_DepthUpdate &&
-                  (matFlags & kStateFlag_DepthWrite) != 0);
+  CGX::SetZMode(true, func,
+                (modelFlags & CModelFlags::kF_DepthUpdate) == CModelFlags::kF_DepthUpdate &&
+                    (matFlags & kStateFlag_DepthWrite) != 0);
 #endif
 }
 
@@ -2384,7 +2310,6 @@ static void DoPassthru(const uint finalTevCount) {
   CGX::SetStandardTevColorAlphaOp(stage);
 }
 
-#if !RSTL_PRIME1
 static void HandleNormalTevs(scanner_t& materialData, uint firstTev, uint& tevCount,
                              uint& tcgCount) {
   scanner_t materialDataCur;
@@ -2491,7 +2416,6 @@ static void HandleThermalTevs(scanner_t& materialData, uint firstTev, uint& tevC
   tevCount = finalTevCount;
   tcgCount = 1;
 }
-#endif
 
 void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& surface,
                                const CCubeModel& model) const {
@@ -2517,41 +2441,33 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   scanner_t materialDataCur;
   materialDataCur.bytes = GetData();
 
-#if !RSTL_PRIME1
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
-#endif
 
   uint numIndStages = 0;
 
   GXTexMapID indTexSlot = GX_TEXMAP0;
-#if RSTL_PRIME1
-  const uint matFlags = ReadWord(&materialDataCur.words[0]);
-#endif
   uint texCount = ReadWord(&materialDataCur.words[1]);
 
   const bool reflection =
       (matFlags & (kStateFlag_Reflection | kStateFlag_ReflectionSurfaceEye)) != 0;
-#if !RSTL_PRIME1
-  sLastMaterialCached = GetData();
-  sRenderingModel = &model;
-#endif
-
-  if (reflection) {
 #if RSTL_PRIME1
+  if (reflection) {
     sLastMaterialCached = materialDataCur.bytes;
     sRenderingModel = &model;
-#endif
-
     EnsureViewDepStateCached((matFlags & kStateFlag_ReflectionSurfaceEye) != 0 ? &surface
                                                                                : nullptr);
-#if !RSTL_PRIME1
-  } else {
-    sMaterialCachedState = 0;
-#endif
   }
-#if RSTL_PRIME1
   sRenderingModel = &model;
   sLastMaterialCached = GetData();
+#else
+  sLastMaterialCached = GetData();
+  sRenderingModel = &model;
+  if (reflection) {
+    EnsureViewDepStateCached((matFlags & kStateFlag_ReflectionSurfaceEye) != 0 ? &surface
+                                                                               : nullptr);
+  } else {
+    sMaterialCachedState = 0;
+  }
 #endif
 
   if ((flags.GetOtherFlags() & CModelFlags::kF_NoTextureLock) == 0) {
@@ -2598,15 +2514,12 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   }
 
   sLastMaterialUnique = groupIdx;
-#if !RSTL_PRIME1
-  sKColorModulated = false;
-#endif
-
 #if RSTL_PRIME1
   CGX::SetVtxDescv_Compressed(ReadWord(&materialDataCur.words[0]));
   materialDataCur.words += 2;
 #else
-    CGX::SetVtxDescv_Compressed(vertexDesc);
+  sKColorModulated = false;
+  CGX::SetVtxDescv_Compressed(vertexDesc);
 #endif
 
   const bool packedLightmaps = (matFlags & kStateFlag_LightmapUvArray) != 0;
@@ -2630,23 +2543,18 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #if RSTL_PRIME1
   if (CUBE_RENDERER::That()->GetInAreaDraw()) {
     CGX::SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
-  } else {
+  } else
+#endif
+  {
     SetupBlendMode(blendFactors, flags, (matFlags & kStateFlag_AlphaTest) != 0);
   }
-#else
-    SetupBlendMode(blendFactors, flags, (matFlags & kStateFlag_AlphaTest) != 0);
-#endif
 
   ++materialDataCur.words;
 
   const bool indTex = (matFlags & kStateFlag_ReflectionIndirectTexture) != 0;
   if (indTex) {
-#if RSTL_PRIME1
-    indTexSlot = static_cast< GXTexMapID >(ReadWord(materialDataCur.words++));
-#else
       indTexSlot = static_cast< GXTexMapID >(ReadWord(materialDataCur.words));
       ++materialDataCur.words;
-#endif
   }
 
   HandleDepth(flags.GetOtherFlags(), matFlags);
@@ -2672,29 +2580,7 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   texMapTexCoordFlags = materialDataCur;
   texMapTexCoordFlags.bytes += matTevCount * 20;
   bool usesTevReg2 = false;
-#else
-    uint finalTevCount = ReadWord(materialDataCur.words);
-    ++materialDataCur.words;
-    uint tcgCount = 0;
-#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
-    const uint* stages = materialDataCur.words;
-    const uint stageCount = finalTevCount;
-#endif
-    sTevHandler(materialDataCur, firstTev, finalTevCount, tcgCount);
-#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
-    if (sFullBrightWorld && model.GetModelIndex() != -1 && !sbRenderModelShadow &&
-        sTevHandler == HandleNormalTevs) {
-      const uint* orders = stages + stageCount * 5;
-      for (uint i = 0; i < stageCount; ++i) {
-        const bool lightmap = (matFlags & kStateFlag_Lightmap) != 0 &&
-                              ((ReadWord(&orders[i]) >> 8) & 0xff) == GX_TEXMAP0;
-        SetFullBrightWorldTev(i, ReadWord(&stages[i * 5]), lightmap);
-      }
-    }
-#endif
-#endif
 
-#if RSTL_PRIME1
   const bool thermal = CUBE_RENDERER::That()->GetThermal();
   if (thermal) {
     scanner_t savedTexMapTexCoordFlags;
@@ -2732,13 +2618,8 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
       materialDataCur.words += 5;
       texMapTexCoordFlags.words += 1;
     }
-#else
-    if (flags.GetTransSigned() != CModelFlags::kT_Opaque) {
-      HandleTransparency(finalTevCount, finalKColorCount, flags, blendFactors);
-#endif
   }
 
-#if RSTL_PRIME1
   materialDataCur = texMapTexCoordFlags;
   uint tcgCount = 0;
   if (thermal) {
@@ -2777,11 +2658,36 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   if (flags.GetTrans() != CModelFlags::kT_Opaque) {
     HandleTransparency(finalTevCount, finalKColorCount, flags, blendFactors, finalCCFlags,
                        finalACFlags);
-#else
-    if ((flags.GetOtherFlags() & CModelFlags::kF_Unknown80) != 0) {
-      HandleAlphaMask(vertexDesc, finalTevCount, texCount, tcgCount);
-#endif
   }
+#else
+  uint finalTevCount = ReadWord(materialDataCur.words);
+  ++materialDataCur.words;
+  uint tcgCount = 0;
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+  const uint* stages = materialDataCur.words;
+  const uint stageCount = finalTevCount;
+#endif
+  sTevHandler(materialDataCur, firstTev, finalTevCount, tcgCount);
+#if defined(ENABLE_DEBUG_TOOLS) && RSTL_ECHOES
+  if (sFullBrightWorld && model.GetModelIndex() != -1 && !sbRenderModelShadow &&
+      sTevHandler == HandleNormalTevs) {
+    const uint* orders = stages + stageCount * 5;
+    for (uint i = 0; i < stageCount; ++i) {
+      const bool lightmap = (matFlags & kStateFlag_Lightmap) != 0 &&
+                            ((ReadWord(&orders[i]) >> 8) & 0xff) == GX_TEXMAP0;
+      SetFullBrightWorldTev(i, ReadWord(&stages[i * 5]), lightmap);
+    }
+  }
+#endif
+
+  if (flags.GetTransSigned() != CModelFlags::kT_Opaque) {
+    HandleTransparency(finalTevCount, finalKColorCount, flags, blendFactors);
+  }
+
+  if ((flags.GetOtherFlags() & CModelFlags::kF_Unknown80) != 0) {
+    HandleAlphaMask(vertexDesc, finalTevCount, texCount, tcgCount);
+  }
+#endif
 
   if (reflection) {
     if (sReflectionAlpha > 0.f) {
@@ -2865,13 +2771,6 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
       {0.f, 0.f, 0.5f, 0.5f},
       {0.f, 0.f, 0.f, 1.f},
   };
-#if !RSTL_PRIME1
-  static const SMtx texMtx2 = {{
-      {0.f, 0.f, 0.f, 0.f},
-      {0.f, 0.f, 0.f, 0.f},
-      {0.f, 0.f, 0.f, 1.f},
-  }};
-#endif
   if ((surface == NULL && sLastModelCached == sRenderingModel) || sRenderingModel == NULL) {
 
     return;
@@ -2930,23 +2829,16 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
   CTransform4f xf = CGraphics::GetViewMatrix().GetQuickInverse() * CGraphics::GetModelMatrix();
   CGX::LoadTexMtxImm(xf.GetCStyleMatrix(), GX_TEXMTX6, GX_MTX3x4);
   CGX::LoadTexMtxImm(texMtx1, GX_PTTEXMTX6, GX_MTX3x4);
-#if RSTL_PRIME1
-  CVector3f right = CVector3f::Cross(distVec / reflDist, CVector3f(0.f, 0.f, 1.f));
-#endif
 
   float xScale = 0.32258067f;
   float yScale = 0.32258067f;
-#if !RSTL_PRIME1
   CVector3f dir = (1.f / reflDist) * distVec;
   CVector3f right = CVector3f::Cross(dir, CVector3f(0.f, 0.f, 1.f));
-#endif
 
   if (right.CanBeNormalized()) {
     right.Normalize();
   } else {
-#if !RSTL_PRIME1
     dir = CVector3f::Forward();
-#endif
 
     right = CVector3f::Right();
   }
@@ -2957,53 +2849,46 @@ void CCubeMaterial::EnsureViewDepStateCached(const CCubeSurface* surface) {
 
   xScale *= scale * sThrobX;
   yScale *= scale * sThrobY;
-#if RSTL_PRIME1
   Mtx texMtx = {
       {0.f, 0.f, 0.f, 0.f},
       {0.f, 0.f, 0.f, 0.f},
       {0.f, 0.f, 0.f, 1.f},
   };
+#if RSTL_PRIME1
   // The unused initializer is retained after texMtx's initializer in the original rodata.
   Mtx unusedTexMtx = {
       {0.f, 0.f, 0.f, 0.f},
       {0.f, 0.f, 0.f, 0.f},
       {0.f, 0.f, 0.f, 1.f},
   };
+#endif
   texMtx[0][0] = xScale * right.GetX();
   texMtx[0][1] = xScale * right.GetY();
   texMtx[0][3] = -rightDist * xScale + 0.5f;
   texMtx[1][2] = yScale;
   texMtx[1][3] = -playerZ * yScale;
   CGX::LoadTexMtxImm(texMtx, GX_TEXMTX7, GX_MTX3x4);
-#else
-    SMtx texMtx = texMtx2;
-    texMtx.m[0][0] = xScale * right.GetX();
-    texMtx.m[0][1] = xScale * right.GetY();
-    texMtx.m[0][3] = -rightDist * xScale + 0.5f;
-    texMtx.m[1][2] = yScale;
-    texMtx.m[1][3] = -playerZ * yScale;
-    CGX::LoadTexMtxImm(texMtx.m, GX_TEXMTX7, GX_MTX3x4);
-#endif
 }
 
-void CCubeMaterial::KillCachedViewDepState() {
 #if RSTL_KYOTO_MATERIAL_RECORDS
-  sCachedMaterialModel = nullptr;
+void CCubeMaterial::KillCachedViewDepState() { sCachedMaterialModel = nullptr; }
+
+void CCubeMaterial::ResetCachedMaterials() {
+  KillCachedViewDepState();
+  sLastMaterialIndex = -1;
+  sLastParsedMaterialUnique = -1;
+  sMaterialStateUnknown = false;
+}
 #else
+void CCubeMaterial::KillCachedViewDepState() {
   sLastModelCached = nullptr;
 #if !RSTL_PRIME1
   sMaterialCachedState = 0;
-#endif
 #endif
 }
 
 void CCubeMaterial::ResetCachedMaterials() {
   KillCachedViewDepState();
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  sLastMaterialIndex = -1;
-  sLastParsedMaterialUnique = -1;
-  sMaterialStateUnknown = false;
-#else
   sRenderingModel = NULL;
   sLastMaterialCached = NULL;
 
@@ -3011,8 +2896,9 @@ void CCubeMaterial::ResetCachedMaterials() {
 #if !RSTL_PRIME1
   sKColorModulated = false;
 #endif
-#endif
 }
+#endif
+
 #if !RSTL_PRIME1
 uint CCubeMaterial::GetCompressedBlend() const {
   const uint* ptr = reinterpret_cast< const uint* >(mData);

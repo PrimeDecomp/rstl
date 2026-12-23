@@ -49,21 +49,25 @@ public:
     kF_ThermalHotUnsortedPass = 0x20,
   };
 
-#if RSTL_PRIME1 || RSTL_KYOTO_MATERIAL_RECORDS
+  // Guessed names: what a surface list holds, what a material lookup takes and returns, and how
+  // the draw functions take a surface.
+#if RSTL_PRIME1
   typedef void* SurfaceListType;
-#else
-  typedef CCubeSurface SurfaceListType;
-#endif
-  typedef rstl::vector< SurfaceListType > SurfaceList;
-
-  // Guessed name; what a material lookup returns.
-#if RSTL_KYOTO_MATERIAL_RECORDS
+  typedef CCubeMaterial MaterialRef;
+  typedef const CCubeSurface& MaterialSurfaceArg;
+  typedef const CCubeSurface& SurfaceArg;
+#elif RSTL_KYOTO_MATERIAL_RECORDS
+  typedef void* SurfaceListType;
   typedef const CMaterialDataFactory::SMaterial& MaterialRef;
+  typedef CCubeSurface MaterialSurfaceArg;
   typedef CCubeSurface SurfaceArg;
 #else
+  typedef CCubeSurface SurfaceListType;
   typedef CCubeMaterial MaterialRef;
+  typedef CCubeSurface MaterialSurfaceArg;
   typedef const CCubeSurface& SurfaceArg;
 #endif
+  typedef rstl::vector< SurfaceListType > SurfaceList;
 
   class ModelInstance {
   public:
@@ -138,11 +142,10 @@ public:
              rstl::vector< TCachedToken< CTexture > >* textures, TModelData materialData,
              const SModelArrays& arrays, const CAABox& bounds, uchar flags, bool texturesLoaded,
              uint idx);
-#elif RSTL_KYOTO_MATERIAL_RECORDS
+#else
   CCubeModel(CSimplePool* pool, SurfaceList* surfaces, TModelData materialData,
              const void* positions, const void* normals, const void* colors, const void* uvs,
              const CAABox& bounds, uchar flags, bool texturesLoaded, uint idx);
-#else
   CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTexture > >* textures,
              TModelData materialData, const void* positions, const void* normals,
              const void* colors, const void* uvs, const void* compressedUvs, const CAABox& bounds,
@@ -160,42 +163,29 @@ public:
   static void EnableShadowMaps(const CTexture*, const CTransform4f&, unsigned char, unsigned char);
   static void SetNewPlayerPositionAndTime(const CVector3f& pos, const CStopwatch& stopwatch);
   static void SetDrawingOccluders(bool);
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   static void MakeTexturesFromMats(TModelData data,
                                    rstl::vector< TCachedToken< CTexture > >& textures,
                                    IObjectStore& store, bool cache);
 
   void UnlockTextures() const;
-#endif
   bool TryLockTextures() const;
-#if RSTL_KYOTO_MATERIAL_RECORDS
   bool AreRequestedTexturesLoaded() const; // Guessed name
-#else
   void RemapMaterialData(TModelData data, rstl::vector< TCachedToken< CTexture > >* textures);
-#endif
   void SetStaticArraysCurrent() const;
   void SetArraysCurrent() const;
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   void SetSkinningArraysCurrent(TModelPositions positions, TModelNormals normals) const;
-#endif
   void SetUsingPackedLightmaps(bool v) const;
   static bool IsUsingPackedLightmaps() { return sUsingPackedLightmaps; }
 
   void Draw(const CModelFlags& flags) const;
   void Draw(u64 mask, const CModelFlags& flags) const;
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   void Draw(TModelPositions positions, TModelNormals normals, const CModelFlags& flags) const;
-#endif
   void DrawNormal(const CModelFlags& flags) const;
   void DrawNormal(ESurfaceSelection which) const;
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   void DrawNormal(TModelPositions positions, TModelNormals normals, ESurfaceSelection which) const;
-#endif
   void DrawAlpha(const CModelFlags& flags) const;
   void DrawFlat(int flags) const;
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   void DrawFlat(TModelPositions positions, TModelNormals normals, ESurfaceSelection which) const;
-#endif
   void DrawSurface(SurfaceArg surface, const CModelFlags& flags) const;
   void DrawSurfaceWireframe(SurfaceArg surface) const;
   void DrawSurfaceFlat(SurfaceArg surface) const; // Guessed name.
@@ -229,8 +219,8 @@ public:
   MaterialRef GetMaterialByIndex(int index) const;
   const rstl::vector< TCachedToken< CTexture > >& GetTextures() const { return *mTextures; }
 #endif
-  // Guessed name; the target passes a surface handle by value for material lookup.
-  MaterialRef GetMaterial(CCubeSurface surface) const {
+  // Guessed name
+  MaterialRef GetMaterial(MaterialSurfaceArg surface) const {
     return GetMaterialByIndex(surface.GetMaterialIndex());
   }
 
@@ -246,10 +236,8 @@ public:
 #endif
 
 private:
-#if !RSTL_KYOTO_MATERIAL_RECORDS
   void CacheMaterialData(); // Guessed name; caches the offsets and material payload.
 
-#endif
   ModelInstance mInstance;
 #if RSTL_KYOTO_MATERIAL_RECORDS
   rstl::vector< CMaterialDataFactory::SMaterial > mMaterials;
@@ -262,9 +250,7 @@ private:
   CCubeSurface mFirstSorted;
   mutable bool mLoadTextures : 1;
   bool mVisible : 1;
-#if !RSTL_PRIME1
   uchar x40_ : 6;
-#endif
 
   uchar mFlags; // EFlags
   int mIdx;
@@ -281,9 +267,7 @@ private:
   static bool sDrawingWireframe;
 #endif
 };
-#if !RSTL_PRIME1
-CHECK_SIZEOF(CCubeModel, RSTL_KYOTO_MATERIAL_RECORDS ? 0x78 : 0x50)
-#endif
+CHECK_SIZEOF(CCubeModel, RSTL_KYOTO_MATERIAL_RECORDS ? 0x78 : RSTL_PRIME1 ? 0x48 : 0x50)
 
 #if !RSTL_PRIME1 && !RSTL_KYOTO_MATERIAL_RECORDS
 inline CCubeMaterial CCubeModel::GetMaterialByIndex(int index) const {
@@ -291,6 +275,8 @@ inline CCubeMaterial CCubeModel::GetMaterialByIndex(int index) const {
   const uint offset = index != 0 ? CBasics::SwapBytes(mMaterialOffsets[index - 1]) : 0;
   return CCubeMaterial(mMaterialData + offset);
 }
+#else
+inline void CCubeModel::CacheMaterialData() {}
 #endif
 
 #endif // _CCUBEMODEL

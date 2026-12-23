@@ -20,25 +20,15 @@ CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float 
                              const CVector3f& lowerOffset, const CVector3f& middleOffset,
                              const CVector3f& upperOffset)
 : mModel(model, true), mPositions(nullptr), mVertexCount(0), mDisplayListSize(0) {
-#if RSTL_KYOTO_MATERIAL_RECORDS
   BuildMatrixIndexAttributes();
-#endif
 
   const CCubeModel& cubeModel = *mModel.GetObject()->GetModelInstance();
   const CCubeSurface firstSurface = cubeModel.GetSurface(0);
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  const CMaterialDataFactory::SMaterial& material = cubeModel.GetMaterial(firstSurface);
-#else
-  const CCubeMaterial material = cubeModel.GetMaterial(firstSurface);
-#endif
+  CCubeModel::MaterialRef material = cubeModel.GetMaterial(firstSurface);
 
   uint displayListSize = 0;
   const uint vertexStride = CDisplayListReader::GetVertexStride(material.GetVertexDesc());
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  const uint outputStride = vertexStride + mMatrixIndexAttributes.size();
-#else
-  const uint outputStride = vertexStride + 1;
-#endif
+  const uint outputStride = vertexStride + GetMatrixIndexAttributeCount();
 
   int maxVertexIndex = 0;
   union {
@@ -126,16 +116,11 @@ CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float 
           shortValue.bytes[0] = cursor[0];
           shortValue.bytes[1] = cursor[1];
           const ushort index = CBasics::SwapBytes(shortValue.value);
-#if RSTL_KYOTO_MATERIAL_RECORDS
           uchar matrixIndex = GX_PNMTX1 + list * kS_Count * 3 + segmentMatrixIndices[index];
-          for (int attr = 0; attr < mMatrixIndexAttributes.size(); ++attr) {
+          for (int attr = 0; attr < GetMatrixIndexAttributeCount(); ++attr) {
             output[attr] = matrixIndex;
           }
-          memcpy(output + mMatrixIndexAttributes.size(), cursor, vertexStride);
-#else
-          output[0] = GX_PNMTX1 + list * kS_Count * 3 + segmentMatrixIndices[index];
-          memcpy(output + 1, cursor, vertexStride);
-#endif
+          memcpy(output + GetMatrixIndexAttributeCount(), cursor, vertexStride);
           cursor += vertexStride;
           output += outputStride;
         }
@@ -173,15 +158,9 @@ void CFoldySurface::SetSegmentTransforms(int matrixGroup, const CTransform4f& lo
   PSMTXConcat(CGraphics::GetCameraMtx(), middle.GetCStyleMatrix(), middleModelView);
   PSMTXConcat(CGraphics::GetCameraMtx(), upper.GetCStyleMatrix(), upperModelView);
   const int firstMatrix = matrixGroup * kS_Count * 3;
-#if RSTL_KYOTO_MATERIAL_RECORDS
   CGX::LoadPosMtxImm(lowerModelView, firstMatrix + GX_PNMTX1);
   CGX::LoadPosMtxImm(middleModelView, firstMatrix + GX_PNMTX2);
   CGX::LoadPosMtxImm(upperModelView, firstMatrix + GX_PNMTX3);
-#else
-  CGX::LoadPosMtxImmUncached(lowerModelView, firstMatrix + GX_PNMTX1);
-  CGX::LoadPosMtxImmUncached(middleModelView, firstMatrix + GX_PNMTX2);
-  CGX::LoadPosMtxImmUncached(upperModelView, firstMatrix + GX_PNMTX3);
-#endif
 }
 
 void CFoldySurface::DrawDisplayList(int index) const {
@@ -204,22 +183,14 @@ void CFoldySurface::SetMaterialCurrent(const CModelFlags& flags) const {
   if (mVertexCount != 0) {
     CGX_SET_ARRAY(GX_VA_POS, mPositions.get(), sizeof(CVector3f), mVertexCount * sizeof(CVector3f), true);
   }
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  for (int i = 0; i < mMatrixIndexAttributes.size(); ++i) {
-    CGX::SetVtxDesc(mMatrixIndexAttributes[i], GX_DIRECT);
+  for (int i = 0; i < GetMatrixIndexAttributeCount(); ++i) {
+    CGX::SetVtxDesc(GetMatrixIndexAttribute(i), GX_DIRECT);
   }
-#else
-  CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-#endif
 }
 void CFoldySurface::ResetRenderState() const {
-#if RSTL_KYOTO_MATERIAL_RECORDS
-  for (int i = 0; i < mMatrixIndexAttributes.size(); ++i) {
-    CGX::SetVtxDesc(mMatrixIndexAttributes[i], GX_NONE);
+  for (int i = 0; i < GetMatrixIndexAttributeCount(); ++i) {
+    CGX::SetVtxDesc(GetMatrixIndexAttribute(i), GX_NONE);
   }
-#else
-  CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_NONE);
-#endif
   CGX::SetCurrentMtx(GX_PNMTX0);
 #if RSTL_KYOTO_MATERIAL_RECORDS
   CCubeMaterial::EnsureTevsDirect();

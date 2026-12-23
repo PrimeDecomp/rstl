@@ -32,8 +32,15 @@ public:
                             const CTransform4f& upper) const;
 
 private:
+  // Guessed names. The attributes that select the matrix of each vertex.
 #if RSTL_KYOTO_MATERIAL_RECORDS
-  void BuildMatrixIndexAttributes(); // Guessed name
+  void BuildMatrixIndexAttributes();
+  int GetMatrixIndexAttributeCount() const { return mMatrixIndexAttributes.size(); }
+  GXAttr GetMatrixIndexAttribute(int index) const { return mMatrixIndexAttributes[index]; }
+#else
+  void BuildMatrixIndexAttributes() {}
+  int GetMatrixIndexAttributeCount() const { return 1; }
+  GXAttr GetMatrixIndexAttribute(int) const { return GX_VA_PNMTXIDX; }
 #endif
 
   // Guessed names for the three supported spatial segments.
