@@ -16,6 +16,15 @@ CFactoryFnReturn FUserEvaluatorDataFactory(const SObjectTag& tag,
   return desc;
 }
 
+rstl::optional_object< TToken< CUserEvaluatorDescription > >
+CUserEvaluatorDataFactory::GetDescriptionToken(CInputStream& in, CSimplePool* pool) {
+  CUserEvaluatorDescription* desc = GetDescription(in, pool);
+  if (desc == nullptr) {
+    return rstl::optional_object_null();
+  }
+  return TToken< CUserEvaluatorDescription >(desc);
+}
+
 CUserEvaluatorDescription* CUserEvaluatorDataFactory::GetDescription(CInputStream& in,
                                                                      CSimplePool* pool) {
   rstl::vector< uint > resources;
