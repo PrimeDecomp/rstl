@@ -127,7 +127,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::CreateFileSync() {
   mWriteBothBlocks = true;
   mAlignedUserDataSize = RoundUpCardSize(mUserDataWrite.size(), kSupportedSectorSize);
   mBlockCount = mAlignedUserDataSize / kSupportedSectorSize;
-  const int size = GetTotalBlockCount() * kSupportedSectorSize;
+  const int size = GetTotalNumBlocks() * kSupportedSectorSize;
   return static_cast< ECardResult >(CARDCreate(GetPort(), mFileName.data(), size, &mFileInfo));
 }
 #endif
@@ -136,7 +136,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::CreateFile() {
   mWriteBothBlocks = true;
   mAlignedUserDataSize = RoundUpCardSize(mUserDataWrite.size(), kSupportedSectorSize);
   mBlockCount = mAlignedUserDataSize / kSupportedSectorSize;
-  const int size = GetTotalBlockCount() * kSupportedSectorSize;
+  const int size = GetTotalNumBlocks() * kSupportedSectorSize;
   return static_cast< ECardResult >(
       CARDCreateAsync(GetPort(), mFileName.data(), size, &mFileInfo, nullptr));
 }
@@ -161,9 +161,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::FileRead() {
   }
 
   const uint fileLength = stat.GetFileLength();
-  RS_VERIFY_THROW_AS(311, fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalBlockCount(),
-                     "fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalNumBlocks()",
-                     false, "Unexpected file length on opened file!");
+  RS_VERIFY_THROW(311, fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalNumBlocks(), false,
+                  "Unexpected file length on opened file!");
 
   mSaveBuffer = rstl::vector< uchar >();
   mHeaderBuffer.assign(kSupportedSectorSize, 0);
@@ -193,10 +192,10 @@ ECardResult CMemoryCardSys::CCardFileInfo::FileRead() {
     return result;
   }
 
-  return FinishRead();
+  return ExtractUserData();
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::StartRead() {
+ECardResult CMemoryCardSys::CCardFileInfo::ReadSelfAsync() {
   RS_VERIFY_THROW(360, GetPort() != kCardPort_Invalid, false,
                   "Tried to read a file without opening it first");
 
@@ -209,9 +208,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::StartRead() {
   }
 
   const uint fileLength = stat.GetFileLength();
-  RS_VERIFY_THROW_AS(371, fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalBlockCount(),
-                     "fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalNumBlocks()",
-                     false, "Unexpected file length on opened file!");
+  RS_VERIFY_THROW(371, fileLength == CMemoryCardSys::kSupportedSectorSize * GetTotalNumBlocks(), false,
+                  "Unexpected file length on opened file!");
 
   mSaveBuffer = rstl::vector< uchar >();
   mHeaderBuffer.assign(kSupportedSectorSize, 0);
@@ -227,7 +225,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::StartRead() {
   return result;
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::TryFileRead() {
+ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteRead() {
   if (mState == kState_Standby) {
     return kCR_READY;
   }
@@ -272,7 +270,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryFileRead() {
   } else {
     RS_VERIFY_THROW_DIRECT(476, mState == kState_ReadingData1, false,
                            CBasics::Stringize("Unexpected state %d", mState));
-    return FinishRead();
+    return ExtractUserData();
   }
 }
 
@@ -281,7 +279,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFileSync() {
   RS_VERIFY_THROW(486, GetPort() != kCardPort_Invalid, false,
                   "Tried to read a file without opening it first");
 
-  BuildSaveBlock();
+  BuildWriteBuffers();
   if (mWriteBothBlocks) {
     BuildHeader();
     void* header = mHeaderBuffer.data();
@@ -325,12 +323,12 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteBlock(int slot) {
       CARDWriteAsync(&mFileInfo, data, mAlignedUserDataSize, offset, nullptr));
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::WriteFile() {
+ECardResult CMemoryCardSys::CCardFileInfo::WriteSelfAsync() {
   RS_VERIFY_THROW(549, GetPort() != kCardPort_Invalid, false,
                   "Tried to read a file without opening it first");
 
   ECardResult result;
-  BuildSaveBlock();
+  BuildWriteBuffers();
   if (mWriteBothBlocks) {
     BuildHeader();
     void* data = mHeaderBuffer.data();
@@ -348,7 +346,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFile() {
   }
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::PumpCardTransfer() {
+ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteWrite() {
   if (mState == kState_Standby) {
     return kCR_READY;
   }
@@ -439,7 +437,7 @@ ECardResult SMemoryCardFileInfo::GetSaveDataOffset(uint& offOut) {
 #endif
 
 #if RSTL_CARD_SAVE_BLOCKS
-int CMemoryCardSys::CCardFileInfo::GetTotalBlockCount() { return 2 * mBlockCount + 1; }
+int CMemoryCardSys::CCardFileInfo::GetTotalNumBlocks() { return 2 * mBlockCount + 1; }
 #endif
 
 void CMemoryCardSys::CCardFileInfo::ResetBannerAndIcons() {
@@ -625,7 +623,7 @@ void CMemoryCardSys::CCardFileInfo::BuildHeader() {
   data[0] = BE_SWAP(CalculateCrc(data + 1, kSupportedSectorSize - 4));
 }
 
-void CMemoryCardSys::CCardFileInfo::BuildSaveBlock() {
+void CMemoryCardSys::CCardFileInfo::BuildWriteBuffers() {
   SSaveBlock& slot = mSaveBlocks[mWriteBlock];
   slot.mData.assign(mAlignedUserDataSize, 0);
   uint* data = reinterpret_cast< uint* >(slot.mData.data());
@@ -640,7 +638,7 @@ void CMemoryCardSys::CCardFileInfo::BuildSaveBlock() {
   mUserDataWrite = TCardFileBuffer();
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::FinishRead() {
+ECardResult CMemoryCardSys::CCardFileInfo::ExtractUserData() {
   mSaveBlocks[0].Check();
   mSaveBlocks[1].Check();
   SSaveBlock& slotA = mSaveBlocks[0];
@@ -870,7 +868,7 @@ ECardResult CMemoryCardSys::CheckCard(EMemoryCardPort port) {
 }
 
 #if !RSTL_CARD_SAVE_BLOCKS
-ECardResult CMemoryCardSys::CCardFileInfo::WriteFile() {
+ECardResult CMemoryCardSys::CCardFileInfo::WriteSelfAsync() {
   BuildCardBuffer();
   void* data = mUserDataWrite.data();
   const int size = mUserDataWrite.size();
@@ -881,7 +879,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFile() {
   return result;
 }
 
-ECardResult CMemoryCardSys::CCardFileInfo::PumpCardTransfer() {
+ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteWrite() {
   if (mState == kState_Standby) {
     return kCR_READY;
   } else if (mState == kState_Transferring) {

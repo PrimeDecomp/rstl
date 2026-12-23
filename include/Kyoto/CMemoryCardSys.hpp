@@ -161,24 +161,24 @@ public:
     ECardResult CreateFile();
     ECardResult CreateFileSync(); // Guessed name
     ECardResult CloseFile();
-    ECardResult StartRead();
-    ECardResult TryFileRead();
+    ECardResult ReadSelfAsync();
+    ECardResult TryCompleteRead();
     ECardResult FileRead();
-    ECardResult FinishRead();
+    ECardResult ExtractUserData();
     ECardResult CheckHeader();
-    ECardResult WriteFile();
+    ECardResult WriteSelfAsync();
     ECardResult WriteFileSync(); // Guessed name
     ECardResult WriteBlock(int index);
-    ECardResult PumpCardTransfer();
+    ECardResult TryCompleteWrite();
     ECardResult GetStatus(CardStat& stat);
     EMemoryCardPort GetPort();
     int GetFileNo();
-    int GetTotalBlockCount();
+    int GetTotalNumBlocks();
     uint CalculateBannerDataSize();
     uint CalculateTotalDataSize();
     void BuildCardBuffer();
     void BuildHeader();
-    void BuildSaveBlock();
+    void BuildWriteBuffers();
     void WriteBannerData(COutputStream& out) RSTL_ECHOES_CONST;
     void WriteIconData(COutputStream& out) RSTL_ECHOES_CONST;
 
