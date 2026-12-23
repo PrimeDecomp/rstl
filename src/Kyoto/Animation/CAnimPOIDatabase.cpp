@@ -5,6 +5,9 @@
 #include "rstl/algorithm.hpp"
 #include "rstl/functional.hpp"
 
+CAnimPOIDatabase::CAnimPOIDatabase(uchar version, const rstl::vector< TEntry >& entries)
+: mVersion(version), mEntries(entries) {}
+
 CAnimPOIDatabase::CAnimPOIDatabase(CInputStream& in) : mVersion(in.Get< uchar >()), mEntries(in) {}
 
 const CAnimPOIData* CAnimPOIDatabase::FindPOIDataByAssetId(const CAssetId& assetId) const {
