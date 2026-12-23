@@ -1,6 +1,7 @@
 #ifndef _CBURSTFIREDATAFACTORY
 #define _CBURSTFIREDATAFACTORY
 
+#include "rstl/optional_object.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 
 class CBurstFireDescription;
@@ -10,6 +11,9 @@ class CVParamTransfer;
 
 class CBurstFireDataFactory {
 public:
+  // Guessed name
+  static rstl::optional_object< TToken< CBurstFireDescription > >
+  GetDescriptionToken(CInputStream& in, CSimplePool* pool);
   // Guessed name
   static CBurstFireDescription* GetDescription(CInputStream& in, CSimplePool* pool);
 
