@@ -14,6 +14,24 @@
 
 #include "rstl/string.hpp"
 
+#if RSTL_STUBBED_AUDIO_STREAMS
+extern const int kDSPStreamBlockSize;
+
+class CDSPStreamManager {
+public:
+  static void Initialize();
+  static void Shutdown();
+
+  static int StartStreaming(const rstl::string& fileName, int volume, int type);
+  static void StopStreaming(int handle);
+  static void UpdateVolume(int handle, int volume);
+
+  // Used by the retained reference update code in CStreamAudioManager.
+  static bool IsStreamAvailable(int handle);
+  static bool CanStop(int handle);
+  static int GetStreamState(int handle);
+};
+#else
 #if !RSTL_PRIME1
 #include "dolphin/dvd.h"
 #include "musyx/musyx.h"
@@ -146,5 +164,6 @@ private:
 #endif
 };
 CHECK_SIZEOF(CDSPStreamManager, RSTL_PRIME1 ? 0xC0 : 0x300)
+#endif
 
 #endif // _CDSPSTREAMMANAGER
