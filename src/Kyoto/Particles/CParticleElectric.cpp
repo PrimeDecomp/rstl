@@ -32,7 +32,44 @@ static CVector3f sOneVector(1.f, 1.f, 1.f);
 
 ushort CParticleElectric::sSeed = 99;
 
-void CParticleElectric::ReseedRandom(uint seed) { mRandState = CRandom16(seed); }
+void CParticleElectric::SetLineBlendMode(int mode) {
+  if (mode == 0) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 5) {
+    CGraphics::DisableAlphaUpdate(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 1) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_One, kLO_Clear);
+  } else if (mode == 2) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 3) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 4) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
+  } else if (mode == 6) {
+    CGraphics::DisableDestinationAlpha(0);
+    CGraphics::SetBlendMode(kBM_None, kBF_One, kBF_Zero, kLO_Clear);
+  } else if (mode == 7) {
+    CGraphics::EnableDestinationAlpha(0, 255);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 8) {
+    CGraphics::EnableDestinationAlpha(0, 128);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  } else if (mode == 9) {
+    CGraphics::EnableDestinationAlpha(0, 64);
+    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
+  }
+  if (mode == 2) {
+    CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
+  } else {
+    CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
+  }
+}
 
 CParticleElectric::CParticleElectric(TToken< CElectricDescription > desc)
 : mElecDesc(desc)
@@ -313,7 +350,7 @@ void CParticleElectric::CalculateFractal(int start, int end, float ampl, float a
   }
 }
 
-const bool CParticleElectric::Update(double dt) {
+RSTL_KYOTO_SCALAR_PARAM_CONST bool CParticleElectric::Update(double dt) {
   CGlobalRandom random(mRandState);
   bool updated = false;
   if (mHaveGPSM) {
@@ -508,45 +545,6 @@ void CParticleElectric::RenderSwooshes() {
   }
 }
 
-void CParticleElectric::SetLineBlendMode(int mode) {
-  if (mode == 0) {
-    CGraphics::DisableAlphaUpdate(0);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
-  } else if (mode == 5) {
-    CGraphics::DisableAlphaUpdate(0);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-  } else if (mode == 1) {
-    CGraphics::DisableDestinationAlpha(0);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_One, kBF_One, kLO_Clear);
-  } else if (mode == 2) {
-    CGraphics::EnableDestinationAlpha(0, 255);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
-  } else if (mode == 3) {
-    CGraphics::EnableDestinationAlpha(0, 128);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
-  } else if (mode == 4) {
-    CGraphics::EnableDestinationAlpha(0, 64);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_One, kLO_Clear);
-  } else if (mode == 6) {
-    CGraphics::DisableDestinationAlpha(0);
-    CGraphics::SetBlendMode(kBM_None, kBF_One, kBF_Zero, kLO_Clear);
-  } else if (mode == 7) {
-    CGraphics::EnableDestinationAlpha(0, 255);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-  } else if (mode == 8) {
-    CGraphics::EnableDestinationAlpha(0, 128);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-  } else if (mode == 9) {
-    CGraphics::EnableDestinationAlpha(0, 64);
-    CGraphics::SetBlendMode(kBM_Blend, kBF_SrcAlpha, kBF_InvSrcAlpha, kLO_Clear);
-  }
-  if (mode == 2) {
-    CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
-  } else {
-    CGraphics::SetAlphaCompare(kAF_Greater, 0, kAO_And, kAF_Always, 0);
-  }
-}
-
 void CParticleElectric::RenderLines() {
 #if RSTL_PARTICLE_ALPHA_CONTEXTS
   CGraphics::CAlphaContextsGuard alphaGuard;
@@ -693,17 +691,11 @@ void CParticleElectric::DrawTexturedLineStrip(
     const rstl::vector< CVector3f, rstl::aligned_allocator >& verts, float width,
     const CColor& color, const SUVElementSet& uvs) {
   const int count = verts.size();
-#if RSTL_ELECTRIC_UV_START_FIRST
-  float u = uvs.xMin;
-  const float du = (uvs.xMax - u) / static_cast< float >(count - 1);
-  float v = uvs.yMin;
-  const float dv = (uvs.yMax - v) / static_cast< float >(count - 1);
-#else
   const float du = (uvs.xMax - uvs.xMin) / static_cast< float >(count - 1);
   const float dv = (uvs.yMax - uvs.yMin) / static_cast< float >(count - 1);
-  float u = uvs.xMin;
-  float v = uvs.yMin;
-#endif
+  RSTL_ELECTRIC_UV_START_CONST SUVElementSet& start = const_cast< SUVElementSet& >(uvs);
+  float u = start.xMin;
+  float v = start.yMin;
   CGraphics::SetLineWidth(width, kTO_Zero);
   CGX::SetTevKColor(GX_KCOLOR0, CColor::Modulate(GetModulationColor(), color).GetGXColor());
   CGX::Begin(GX_LINESTRIP, GX_VTXFMT0, count);
@@ -1201,6 +1193,7 @@ void CParticleElectric::SetParticleEmission(RSTL_PRIME1_CONST bool emission) {
 }
 
 uint CParticleElectric::Get4CharId() const { return 'ELSC'; }
+void CParticleElectric::ReseedRandom(uint seed) { mRandState = CRandom16(seed); }
 #if !RSTL_PRIME1
 void CParticleElectric::SetGeneratorRate(float rate) { mGeneratorRate = rstl::max_val(rate, 0.f); }
 

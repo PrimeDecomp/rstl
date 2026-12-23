@@ -1067,8 +1067,12 @@
 #define RSTL_PARTICLE_ALPHA_CONTEXTS (RSTL_CORRUPTION)
 // Color, emitter and swoosh calculations run in a different order.
 #define RSTL_PARTICLE_REORDERED_MATH (RSTL_CORRUPTION)
-// Textured electric line strips step from the already loaded UV start.
-#define RSTL_ELECTRIC_UV_START_FIRST (RSTL_VERSION == RSTL_G2MEAB)
+// `const` on the reference that textured electric line strips read their UV start through.
+#if RSTL_VERSION == RSTL_G2MEAB
+#define RSTL_ELECTRIC_UV_START_CONST
+#else
+#define RSTL_ELECTRIC_UV_START_CONST const
+#endif
 // CSpawnSystemKeyframeData default-constructs its empty spawn list.
 #define RSTL_PARTICLE_DEFAULT_EMPTY_SPAWNS (RSTL_CORRUPTION)
 // Flags read while building real and velocity elements are const locals.

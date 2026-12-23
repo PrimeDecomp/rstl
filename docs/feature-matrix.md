@@ -369,6 +369,7 @@
 | `RSTL_BIT_VECTOR_SET_BIT_CONST` | `const` | `const` | (empty) |
 | `RSTL_ECHOES_CONST` | `const` | `const` | `const` |
 | `RSTL_FLT_MAX` | `3.402823466e+38f` | `3.402823466e+38f` | `3.402823466e+38f` |
+| `RSTL_ELECTRIC_UV_START_CONST` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_ANIMATION_INLINE` | (empty) | (empty) | (empty) |
 | `RSTL_KYOTO_CONST_UNLESS_WPAD_EMU` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_FLT_MAX` | `3.402823466e+38f` | `3.402823466e+38f` | `FLT_MAX` |
