@@ -20,12 +20,11 @@ CPASAnimState::CPASAnimState(CInputStream& in) : mId(pas::kAS_Invalid) {
   mSelectionCache.reserve(animCount);
 
   for (uint i = 0; i < parmCount; i++) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     const CPASParmInfo info(in);
+#if RSTL_PRIME1
     mParms.push_back(info);
 #else
-    mParms.push_back_unsafe(CPASParmInfo(in));
+    mParms.push_back_unsafe(info);
 #endif
   }
 
@@ -60,15 +59,25 @@ CPASAnimState::CPASAnimState(CInputStream& in) : mId(pas::kAS_Invalid) {
     }
 
     CPASAnimInfo animInfo(id, parms);
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+    mAnims.push_back_unsafe(animInfo);
+#else
     rstl::vector< CPASAnimInfo >::iterator iter =
         rstl::lower_bound(mAnims.begin(), mAnims.end(), animInfo);
     mAnims.insert(iter, animInfo);
+#endif
   }
 }
 
 #if !RSTL_PRIME1
 const CPASAnimInfo* CPASAnimState::GetAnimInfoByIndex(int index) const { return &mAnims[index]; }
 #endif
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+CPASAnimParm CPASAnimState::GetAnimParmData(int animIndex, uint parmIdx) const {
+  return mAnims[animIndex].GetAnimParmData(parmIdx, mParms[parmIdx].GetParameterType());
+}
+#else
 
 CPASAnimParm CPASAnimState::GetAnimParmData(int animId, uint parmIdx) const {
 // TODO: verify that this Prime/Echoes difference is real
@@ -102,72 +111,78 @@ void CPASAnimState::AddAnimParmData(int animId,
 #endif
   mAnims.insert(it, animInfo);
 }
+#endif
 
-rstl::pair< float, int >
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#define ADD_SELECTION(id)                                                                          \
+  mSelectionCache.push_back_unsafe(SPASAnimSelection(animWeight, id, animIndex))
+#define FULL_WEIGHT 100.f
+#elif RSTL_PRIME1
+#define ADD_SELECTION(id) mSelectionCache.push_back(id)
+#define FULL_WEIGHT 1.f
+#else
+#define ADD_SELECTION(id) mSelectionCache.push_back_unsafe(id)
+#define FULL_WEIGHT 1.f
+#endif
+
+SPASAnimSelection
 CPASAnimState::FindBestAnimation(const rstl::reserved_vector< CPASAnimParm, 8 >& parms,
                                  CRandom16& random, int ignoreAnim) const {
   float weight = -1.f;
   mSelectionCache.clear();
-  if (HasAnims()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    for (AUTO(it, mAnims.begin()); it != mAnims.end(); ++it) {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  for (int animIndex = 0; animIndex < mAnims.size(); ++animIndex) {
+    const CPASAnimInfo* it = &mAnims[animIndex];
 #else
+  if (HasAnims())
     for (rstl::vector< CPASAnimInfo >::const_iterator it = mAnims.begin(); it != mAnims.end();
          ++it) {
 #endif
-      if (it->GetAnimId() == ignoreAnim) {
-        continue;
-      }
+    if (it->GetAnimId() == ignoreAnim) {
+      continue;
+    }
 
-      float animWeight = mParms.size() > 0 ? 0.f : 1.f;
-      int unweightedCount = 0;
-      for (uint i = 0; i < mParms.size(); ++i) {
-        const CPASAnimParm::UParmValue& value = it->GetAnimParmValue(i);
-        const CPASParmInfo& info = mParms[i];
-        const float parmWeight = info.GetParameterWeight();
-        float computedWeight = 0.f;
-        switch (info.GetWeightFunction()) {
-        case CPASParmInfo::kWF_ExactMatch:
-          computedWeight = ComputeExactMatchWeight(i, parms[i], value);
-          break;
-        case CPASParmInfo::kWF_PercentError:
-          computedWeight = ComputePercentErrorWeight(i, parms[i], value);
-          break;
-        case CPASParmInfo::kWF_AngularPercent:
-          computedWeight = ComputeAngularPercentErrorWeight(i, parms[i], value);
-          break;
-        case CPASParmInfo::kWF_NoWeight:
-          ++unweightedCount;
-          break;
-        }
-        animWeight += parmWeight * computedWeight;
+    float animWeight = mParms.size() > 0 ? 0.f : FULL_WEIGHT;
+    int unweightedCount = 0;
+    for (uint i = 0; i < mParms.size(); ++i) {
+      const CPASAnimParm::UParmValue& value = it->GetAnimParmValue(i);
+      const CPASParmInfo& info = mParms[i];
+      const float parmWeight = info.GetParameterWeight();
+      float computedWeight = 0.f;
+      switch (info.GetWeightFunction()) {
+      case CPASParmInfo::kWF_ExactMatch:
+        computedWeight = ComputeExactMatchWeight(i, parms[i], value);
+        break;
+      case CPASParmInfo::kWF_PercentError:
+        computedWeight = ComputePercentErrorWeight(i, parms[i], value);
+        break;
+      case CPASParmInfo::kWF_AngularPercent:
+        computedWeight = ComputeAngularPercentErrorWeight(i, parms[i], value);
+        break;
+      case CPASParmInfo::kWF_NoWeight:
+        ++unweightedCount;
+        break;
       }
+      animWeight += parmWeight * computedWeight;
+    }
 
-      if (unweightedCount == mParms.size()) {
-        animWeight = 1.f;
-      }
-      if (animWeight > weight) {
-        mSelectionCache.clear();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        mSelectionCache.push_back(it->GetAnimId());
-#else
-        mSelectionCache.push_back_unsafe(it->GetAnimId());
-#endif
-        weight = animWeight;
-      } else if (animWeight == weight) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-        mSelectionCache.push_back(it->GetAnimId());
-#else
-        mSelectionCache.push_back_unsafe(it->GetAnimId());
-#endif
-        weight = animWeight;
-      }
+    if (unweightedCount == mParms.size()) {
+      animWeight = FULL_WEIGHT;
+    }
+    if (animWeight > weight) {
+      mSelectionCache.clear();
+      ADD_SELECTION(it->GetAnimId());
+      weight = animWeight;
+    } else if (animWeight == weight) {
+      ADD_SELECTION(it->GetAnimId());
+      weight = animWeight;
     }
   }
-  return rstl::pair< float, int >(weight, PickRandomAnimation(random));
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  return PickRandomAnimation(random);
+#else
+  return SPASAnimSelection(weight, PickRandomAnimation(random));
+#endif
 }
 
 float CPASAnimState::ComputeExactMatchWeight(uint idx, const CPASAnimParm& parm,
@@ -279,6 +294,15 @@ float CPASAnimState::ComputeAngularPercentErrorWeight(uint idx, const CPASAnimPa
   return ret;
 #endif
 }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+SPASAnimSelection CPASAnimState::PickRandomAnimation(CRandom16& random) const {
+  if (mSelectionCache.size() != 0) {
+    return mSelectionCache[random.Range(0, mSelectionCache.size() - 1)];
+  }
+  return SPASAnimSelection(0.f, -1, -1);
+}
+#else
 
 int CPASAnimState::PickRandomAnimation(CRandom16& random) const {
   int anim = -1;
@@ -299,4 +323,4 @@ int CPASAnimState::PickRandomAnimation(CRandom16& random) const {
   }
   return anim;
 }
-
+#endif

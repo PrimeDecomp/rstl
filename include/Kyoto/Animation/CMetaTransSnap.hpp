@@ -11,7 +11,11 @@ public:
   EMetaTransType GetType() const override { return kMTT_Snap; }
 #else
   // IMetaTrans
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  EMetaTransType GetType() const override { return kMTT_Snap; }
+#else
   EMetaTransType GetType() const override;
+#endif
 #endif
 
   rstl::ncrc_ptr< CAnimTreeNode > VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,

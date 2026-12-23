@@ -41,6 +41,7 @@ CHECK_SIZEOF(CPASParmInfo, 0x14)
 namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CPASParmInfo)
 
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 template <> struct vector_copy_construction_policy< CPASParmInfo > {
   enum { value = true };
   static void copy_n(CPASParmInfo* src, int n, CPASParmInfo* dest) {
@@ -50,6 +51,7 @@ template <> struct vector_copy_construction_policy< CPASParmInfo > {
     }
   }
 };
+#endif
 } // namespace rstl
 #endif
 

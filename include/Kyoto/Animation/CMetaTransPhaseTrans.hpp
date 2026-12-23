@@ -17,15 +17,16 @@ public:
                                                      const CAnimSysContext& animSys) const override;
 
   void WriteTransData(COutputStream&) const override;
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CCharAnimTime& GetTransDur() const { return mTransDur; }
+  bool GetCharacterSpaceBlend() const { return mCharacterSpaceBlend; }
+  const bool GetRunA() const { return mRunA; }
+  uint GetFlags() const { return mFlags; }
+#endif
 
 private:
   CCharAnimTime mTransDur;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  bool xc_;
-#else
   bool mCharacterSpaceBlend;
-#endif
 
   bool mRunA;
   uint mFlags;

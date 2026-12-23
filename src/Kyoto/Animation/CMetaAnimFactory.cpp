@@ -13,15 +13,15 @@ rstl::rc_ptr< IMetaAnim > CMetaAnimFactory::CreateMetaAnim(CInputStream& in) {
   EMetaAnimType type = static_cast< EMetaAnimType >(in.ReadLong());
   switch (type) {
   case kMAT_Play:
-    return rs_new CMetaAnimPlay(in);
+    return rs_new_line(21) CMetaAnimPlay(in);
   case kMAT_Blend:
-    return rs_new CMetaAnimBlend(in);
+    return rs_new_line(27) CMetaAnimBlend(in);
   case kMAT_PhaseBlend:
-    return rs_new CMetaAnimPhaseBlend(in);
+    return rs_new_line(33) CMetaAnimPhaseBlend(in);
   case kMAT_Random:
-    return rs_new CMetaAnimRandom(in);
+    return rs_new_line(39) CMetaAnimRandom(in);
   case kMAT_Sequence:
-    return rs_new CMetaAnimSequence(in);
+    return rs_new_line(45) CMetaAnimSequence(in);
   default:
     return rstl::rc_ptr< IMetaAnim >();
   }

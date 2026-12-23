@@ -7,7 +7,10 @@
 #include "Kyoto/CSimplePool.hpp"
 
 #include "Kyoto/Streams/COutputStream.hpp"
-
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Animation/CAnimPOIDatabase.hpp"
+#endif
 rstl::ncrc_ptr< CAnimTreeNode >
 CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
                                  const CMetaAnimTreeBuildOrders& orders) const {
@@ -15,6 +18,22 @@ CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
     return GetAnimationTree(animSys,
                             CMetaAnimTreeBuildOrders::PreAdvanceForAll(*orders.mRecursiveAdvance));
   }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+
+  const SObjectTag tag('ANIM', CAssetId(mPrimitive.GetResourceId()));
+  if (!animSys.GetObjectStore().ObjectIsLive(tag)) {
+    rs_debugger_printf("Requested animation '%s' is not currently instanced -- LOADING\n",
+                       mPrimitive.GetName().data());
+  }
+  TLockedToken< CAllFormatsAnimSource > anim = animSys.GetObjectStore().GetObj(tag);
+  const CAnimPOIData* pAnimPOIData =
+      animSys.GetPOIDatabase()->FindPOIDataByAssetId(mPrimitive.GetResourceId());
+  RS_VERIFY_THROW(63, pAnimPOIData != NULL, 0,
+                  "CMetaAnimPlay::VGetAnimationTree -- NULL Anim POI Data!");
+  rstl::ownership_transfer< IAnimReader > reader =
+      CAllFormatsAnimSource::GetNewReader(anim, mStartTime, pAnimPOIData);
+  return rs_new_line(68) CAnimTreeAnimReaderContainer(reader, mPrimitive);
+#else
 
   IObjectStore& pool = animSys.GetSimplePool();
   const SObjectTag tag('ANIM', mPrimitive.GetResourceId());
@@ -37,6 +56,7 @@ CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
                                              , animIdx
 #endif
                                              );
+#endif
 }
 
 void CMetaAnimPlay::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const {

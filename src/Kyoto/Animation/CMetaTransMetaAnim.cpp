@@ -14,8 +14,8 @@ CMetaTransMetaAnim::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
                                        const CAnimSysContext& animSys) const {
   rstl::ncrc_ptr< CAnimTreeNode > animNode =
       mMetaAnim->GetAnimationTree(animSys, CMetaAnimTreeBuildOrders::NoSpecialOrders());
-  return rs_new CAnimTreeLoopIn(a, b, animNode, animSys,
-                                CAnimTreeLoopIn::CreatePrimitiveName(a, b, animNode));
+  return rs_new_line(54) CAnimTreeLoopIn(a, b, animNode, animSys,
+                                         CAnimTreeLoopIn::CreatePrimitiveName(a, b, animNode));
 }
 
 void CMetaTransMetaAnim::WriteTransData(COutputStream& out) const { mMetaAnim->PutTo(out); }
