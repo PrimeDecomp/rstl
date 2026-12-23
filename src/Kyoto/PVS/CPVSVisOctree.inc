@@ -24,13 +24,19 @@ CPVSVisSet CPVSVisOctree::GetVisSet(const CVector3f& point) const {
     return CPVSVisSet(kVSS_OutOfBounds);
   }
 
+#if !RSTL_KYOTO_PVS_PROTO_TRAVERSAL
   uchar nodeData;
+#endif
   const char* data = mOctreeData.get();
   mMin = mBounds.GetMinPoint();
   mMax = mBounds.GetMaxPoint();
 
+#if RSTL_KYOTO_PVS_PROTO_TRAVERSAL
+  uchar nodeData;
+#endif
   int child;
-  while ((child = IterateSearch((nodeData = CCast::ToUint8(*data++)), point)) != -1) {
+  while ((child = IterateSearch((nodeData = CCast::RSTL_KYOTO_PVS_NODE_CAST(*data++)), point)) !=
+         -1) {
     if (child != 0) {
       if ((nodeData & 0x60) == 0) {
         const uint index = child - 1;
