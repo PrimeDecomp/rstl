@@ -5,9 +5,7 @@
 
 #include "Kyoto/Animation/CBoolPOINode.hpp"
 #include "Kyoto/Streams/COutputStream.hpp"
-#if RSTL_PRIME1
 #include "string.h"
-#endif
 
 #if RSTL_PRIME1
 bool CPreAdvanceIndicator::IsTime() const { return mIsTime; }
@@ -63,22 +61,15 @@ CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimRea
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   CBoolPOINode nodes[64];
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  const char* name = ind.GetString();
+  const TPOIName name = ind.GetName();
   const uint count = anim.GetBoolPOIList(anim.GetTimeRemaining(), nodes, 64, 0, 0);
-#else
-  const uint nameHash = ind.GetNameHash();
-  const uint count = anim.GetBoolPOIList(anim.VGetTimeRemaining(), nodes, 64, 0, 0);
-#endif
   for (uint i = 0; i < count; ++i) {
     const CBoolPOINode& node = nodes[i];
     if (
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
         strcmp(node.GetString().data(), name) == 0
 #else
-        node.GetNameHash() == nameHash
+        node.GetNameHash() == name
 #endif
         && node.GetValue()) {
       return node.GetTime();
@@ -91,14 +82,8 @@ CCharAnimTime IMetaAnim::GetTime(const CPreAdvanceIndicator& ind, const IAnimRea
 void IMetaAnim::AdvanceAnim(IAnimReader& anim, const CCharAnimTime& dt) {
   CCharAnimTime remaining = dt;
   while (remaining > CCharAnimTime::ZeroFlat()) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
     SAdvancementResults result = anim.AdvanceView(remaining);
     remaining = result.GetRemainder();
-#else
-    SAdvancementResults result = anim.VAdvanceView(remaining);
-    remaining = result.mRemTime;
-#endif
   }
 }
 

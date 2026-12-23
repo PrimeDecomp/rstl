@@ -9,9 +9,7 @@ CMetaTransSnap::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
 }
 
 void CMetaTransSnap::WriteTransData(COutputStream& out) const {}
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 
-#if !RSTL_PRIME1
+#if RSTL_ECHOES
 EMetaTransType CMetaTransSnap::GetType() const { return kMTT_Snap; }
-#endif
 #endif

@@ -4,10 +4,8 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/IMetaTrans.hpp"
 
+#include "Kyoto/SObjectTag.hpp"
 #include "rstl/rc_ptr.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/CAssetId.hpp"
-#endif
 
 class CInputStream;
 class IMetaTrans;
@@ -17,12 +15,10 @@ public:
   explicit CHalfTransition(CInputStream& in);
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   // Emitted out of line in CHalfTransition.cpp.
-  const rstl::rc_ptr< IMetaTrans >& GetMetaTrans() const; // 0x8055DE78, Prime's name
-  const CAssetId& GetToAnimId() const;                    // 0x8055DE80, Guessed name
+  const rstl::rc_ptr< IMetaTrans >& GetMetaTrans() const; // Prime's name
+  const CAssetId& GetToAnimId() const;                    // Guessed name
 #else
-#if !RSTL_PRIME1
   ~CHalfTransition() {}
-#endif
 
   uint GetPrimitiveIndex() const { return mId; }
   const rstl::rc_ptr< IMetaTrans >& GetMetaTrans() const { return mTrans; }

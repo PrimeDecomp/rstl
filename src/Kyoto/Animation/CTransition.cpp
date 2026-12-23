@@ -13,13 +13,7 @@ CTransition::CTransition(CInputStream& in)
 , mToAnim(in.Get< CAssetId >())
 #else
 : mId(in.Get< uint >())
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-, mAnimA(in.Get< uint >())
-, mAnimB(in.Get< uint >())
-#else
 , mAnimPair(in)
-#endif
 #endif
 , mTrans(CMetaTransFactory::CreateMetaTrans(in)) {
 }

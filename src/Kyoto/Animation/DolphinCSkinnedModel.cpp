@@ -178,14 +178,14 @@ private:
 // Guessed names for the surface-drawing functors.
 struct SDrawSurfaceFlat {
   void operator()(const CCubeModel& model, const CCubeSurface& surface
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_KYOTO_MATERIAL_RECORDS
                   ,
                   const CModelFlags& flags
 #endif
   ) const;
 };
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_MATERIAL_RECORDS
 struct SDrawWireframe {
   void operator()(const CCubeModel& model, const CCubeSurface& surface,
                   const CModelFlags& flags) const;
@@ -807,9 +807,13 @@ void CSkinnedModel::DolphinDrawWithFlags(const CPoseAsTransforms_Linear* pose, u
 void CSkinnedModel::DolphinDrawFromWorkspace(const SSkinningWorkspace& workspace, uint drawFlags,
                                              const CModelFlags& flags) const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_MATERIAL_RECORDS
   if (CCubeModel::IsDrawingWireframe()) {
     DolphinDrawInternal(workspace, drawFlags, flags, SDrawWireframe());
-  } else if (drawFlags & kDF_Flat) {
+    return;
+  }
+#endif
+  if (drawFlags & kDF_Flat) {
     DolphinDrawInternal(workspace, drawFlags, flags, SDrawFlat());
   } else {
     DolphinDrawInternal(workspace, drawFlags, flags, SDrawSurface());
@@ -960,7 +964,7 @@ void CSkinnedModel::DrawSorted(const CPoseAsTransforms_Linear* pose,
 namespace {
 // Guessed name.
 inline u64 GetSurfaceMask(const CCubeModel& model, const CCubeSurface& surface) {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_MATERIAL_RECORDS
   return model.GetMaterial(surface).mHeader.mCollisionFlags;
 #else
   const CCubeMaterial material = model.GetMaterial(surface);
@@ -969,12 +973,12 @@ inline u64 GetSurfaceMask(const CCubeModel& model, const CCubeSurface& surface) 
 }
 
 inline void SDrawSurfaceFlat::operator()(const CCubeModel& model, const CCubeSurface& surface
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_KYOTO_MATERIAL_RECORDS
                                          ,
                                          const CModelFlags& flags
 #endif
 ) const {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_MATERIAL_RECORDS
   CGX::SetVtxDescv_Compressed(model.GetMaterial(surface).mHeader.mVertexDesc);
 #else
   const CCubeMaterial material = model.GetMaterial(surface);
@@ -983,7 +987,7 @@ inline void SDrawSurfaceFlat::operator()(const CCubeModel& model, const CCubeSur
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
 }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_MATERIAL_RECORDS
 inline void SDrawWireframe::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                        const CModelFlags& flags) const {
   model.DrawSurfaceWireframe(surface);
@@ -998,7 +1002,7 @@ inline void SDrawSurface::operator()(const CCubeModel& model, const CCubeSurface
 inline void SDrawFlat::operator()(const CCubeModel& model, const CCubeSurface& surface,
                                   const CModelFlags& flags) const {
   SDrawSurfaceFlat()(model, surface
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_KYOTO_MATERIAL_RECORDS
                      ,
                      flags
 #endif
@@ -1016,7 +1020,7 @@ inline void SDrawFlatMasked::operator()(const CCubeModel& model, const CCubeSurf
                                         const CModelFlags& flags) const {
   if (GetSurfaceMask(model, surface) & mMask) {
     SDrawSurfaceFlat()(model, surface
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_KYOTO_MATERIAL_RECORDS
                        ,
                        flags
 #endif

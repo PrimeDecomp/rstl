@@ -20,11 +20,7 @@ public:
 #else
   CAssetId GetResourceId() const { return mAnimId; }
 #endif
-#if RSTL_PRIME1
-  uint GetAnimDatabaseIndex() const { return mAnimIdx; }
-#else
   int GetAnimDatabaseIndex() const { return mAnimIdx; }
-#endif
   const rstl::string& GetName() const { return mAnimName; }
   int Compare(const CPrimitive& other) const {
     return CStringExtras::CompareCaseInsensitive(mAnimName, other.mAnimName);
@@ -32,12 +28,7 @@ public:
 
 private:
   CAssetId mAnimId;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  uint mAnimIdx;
-#else
   int mAnimIdx;
-#endif
   rstl::string mAnimName;
 };
 

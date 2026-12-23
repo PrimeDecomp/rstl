@@ -4,10 +4,8 @@
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 #include "Kyoto/TToken.hpp"
 #include "rstl/optional_object.hpp"
-#endif
 #include "rstl/rc_ptr.hpp"
 #include "rstl/set.hpp"
 #include "rstl/string.hpp"
@@ -27,6 +25,7 @@ public:
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   explicit CAnimationDatabase(const rstl::vector< CAnimation >& animations);
   rstl::rc_ptr< IMetaAnim > GetMetaAnim(uint idx) const;
+  uint GetNumMetaAnims() const { return mMetaAnims.size(); } // Guessed name
   rstl::string GetMetaAnimName(uint idx) const;
   void GetUniquePrimitivesFromMetaAnim(rstl::set< CPrimitive >& primsOut,
                                        const rstl::string& name) const;

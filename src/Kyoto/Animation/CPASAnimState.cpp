@@ -69,9 +69,7 @@ CPASAnimState::CPASAnimState(CInputStream& in) : mId(pas::kAS_Invalid) {
   }
 }
 
-#if !RSTL_PRIME1
 const CPASAnimInfo* CPASAnimState::GetAnimInfoByIndex(int index) const { return &mAnims[index]; }
-#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
 CPASAnimParm CPASAnimState::GetAnimParmData(int animIndex, uint parmIdx) const {
@@ -80,13 +78,8 @@ CPASAnimParm CPASAnimState::GetAnimParmData(int animIndex, uint parmIdx) const {
 #else
 
 CPASAnimParm CPASAnimState::GetAnimParmData(int animId, uint parmIdx) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  AUTO(it, rstl::binary_find(mAnims.begin(), mAnims.end(), CPASAnimInfo(animId)));
-#else
   rstl::vector< CPASAnimInfo >::const_iterator it =
       rstl::binary_find(mAnims.begin(), mAnims.end(), CPASAnimInfo(animId));
-#endif
   if (it != mAnims.end()) {
     return it->GetAnimParmData(parmIdx, mParms[parmIdx].GetParameterType());
   }
@@ -102,13 +95,8 @@ void CPASAnimState::AddAnimParmData(int animId,
   }
 
   CPASAnimInfo animInfo(animId, values);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  AUTO(it, rstl::lower_bound(mAnims.begin(), mAnims.end(), animInfo));
-#else
   const rstl::vector< CPASAnimInfo >::iterator it =
       rstl::lower_bound(mAnims.begin(), mAnims.end(), animInfo);
-#endif
   mAnims.insert(it, animInfo);
 }
 #endif
@@ -275,24 +263,14 @@ float CPASAnimState::ComputeAngularPercentErrorWeight(uint idx, const CPASAnimPa
     error = CMath::AbsF(parm.GetEnumValue() - value.m_int);
     break;
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  if (range > FLT_EPSILON) {
-    return rstl::min_val(
-        rstl::max_val(1.f - (error > 0.5f * range ? range - error : error) / (0.5f * range), 0.f),
-        1.f);
-  }
-  return error < FLT_EPSILON ? 1.f : 0.f;
-#else
   float ret;
   if (range > FLT_EPSILON) {
-    const float weight = 1.f - (error > 0.5f * range ? range - error : error) / (0.5f * range);
-    ret = rstl::min_val(rstl::max_val(weight, 0.f), 1.f);
+    const float ratio = (error > 0.5f * range ? range - error : error) / (0.5f * range);
+    ret = rstl::min_val(rstl::max_val(1.f - ratio, 0.f), 1.f);
   } else {
     ret = error < FLT_EPSILON ? 1.f : 0.f;
   }
   return ret;
-#endif
 }
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 

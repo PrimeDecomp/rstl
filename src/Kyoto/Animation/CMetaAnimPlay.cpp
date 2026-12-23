@@ -7,10 +7,6 @@
 #include "Kyoto/CSimplePool.hpp"
 
 #include "Kyoto/Streams/COutputStream.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Alloc/Assert.hpp"
-#include "Kyoto/Animation/CAnimPOIDatabase.hpp"
-#endif
 rstl::ncrc_ptr< CAnimTreeNode >
 CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
                                  const CMetaAnimTreeBuildOrders& orders) const {
@@ -38,18 +34,10 @@ CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
   IObjectStore& pool = animSys.GetSimplePool();
   const SObjectTag tag('ANIM', mPrimitive.GetResourceId());
   TLockedToken< CAllFormatsAnimSource > anim = pool.GetObj(tag);
-#if !RSTL_PRIME1
   const int animIdx = mPrimitive.GetAnimDatabaseIndex();
-#endif
-  rstl::ownership_transfer< IAnimReader > reader =
-      CAllFormatsAnimSource::GetNewReader(anim, mStartTime
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-                                          , animSys.GetEventData(animIdx)
-#endif
-                                          );
+  rstl::ownership_transfer< IAnimReader > reader = CAllFormatsAnimSource::GetNewReader(
+      anim, mStartTime IF_NOT_RSTL_PRIME1(, animSys.GetEventData(animIdx)));
   return rs_new CAnimTreeAnimReaderContainer(reader, mPrimitive.GetName()
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
                                              , mPrimitive.GetAnimDatabaseIndex()
 #else

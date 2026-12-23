@@ -7,15 +7,11 @@
 
 class CMetaTransSnap : public IMetaTrans {
 public:
-#if RSTL_PRIME1
-  EMetaTransType GetType() const override { return kMTT_Snap; }
-#else
   // IMetaTrans
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_ECHOES
   EMetaTransType GetType() const override { return kMTT_Snap; }
 #else
   EMetaTransType GetType() const override;
-#endif
 #endif
 
   rstl::ncrc_ptr< CAnimTreeNode > VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
@@ -25,8 +21,6 @@ public:
   void WriteTransData(COutputStream&) const override;
 };
 
-#if !RSTL_PRIME1
 CHECK_SIZEOF(CMetaTransSnap, 0x4)
-#endif
 
 #endif // _CMETATRANSSNAP

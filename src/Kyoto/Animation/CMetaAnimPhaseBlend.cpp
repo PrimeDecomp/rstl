@@ -53,15 +53,10 @@ void CMetaAnimPhaseBlend::WriteAnimData(COutputStream& out) const {
   mAnimA->PutTo(out);
   mAnimB->PutTo(out);
   out.WriteReal32(mBlend);
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-  out.WriteChar(bool(mCharacterSpaceBlend));
-#else
-#if RSTL_VERSION >= RSTL_R32J
+#if !RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J
   out.WriteChar(mCharacterSpaceBlend);
 #else
   out.WriteChar(bool(mCharacterSpaceBlend));
-#endif
 #endif
 }
 
