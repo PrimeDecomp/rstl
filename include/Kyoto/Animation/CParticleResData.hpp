@@ -1,11 +1,15 @@
 #ifndef _CPARTICLERESDATA
 #define _CPARTICLERESDATA
 
+#include "rstl/RstlVersions.h"
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
 #include "Kyoto/CAssetId.hpp"
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "rstl/set.hpp"
+#endif
 #include "rstl/vector.hpp"
 
 class CInputStream;
@@ -18,6 +22,12 @@ public:
                    const rstl::vector< CAssetId >& elscA, const rstl::vector< CAssetId >& spsc,
                    const rstl::vector< CAssetId >& srsc, const rstl::vector< CAssetId >& elscB)
   : mPart(part), mSwhc(swhc), mElscA(elscA), mSpsc(spsc), mSrsc(srsc), mElscB(elscB) {}
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  // Guessed signature
+  CParticleResData(const rstl::set< CAssetId >& part, const rstl::set< CAssetId >& swhc,
+                   const rstl::set< CAssetId >& elscA, const rstl::set< CAssetId >& spsc,
+                   const rstl::set< CAssetId >& srsc, const rstl::set< CAssetId >& elscB);
+#endif
   const rstl::vector< CAssetId >& GetParts() const { return mPart; }
   const rstl::vector< CAssetId >& GetSwooshes() const { return mSwhc; }
   const rstl::vector< CAssetId >& GetElectrics() const { return mElscA; }
