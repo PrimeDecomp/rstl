@@ -16,17 +16,30 @@
 
 #include "dolphin/os.h"
 #include "string.h"
-
 CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float upperX,
                              const CVector3f& lowerOffset, const CVector3f& middleOffset,
                              const CVector3f& upperOffset)
 : mModel(model, true), mPositions(nullptr), mVertexCount(0), mDisplayListSize(0) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  BuildMatrixIndexAttributes();
+#endif
+
   const CCubeModel& cubeModel = *mModel.GetObject()->GetModelInstance();
   const CCubeSurface firstSurface = cubeModel.GetSurface(0);
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  const CMaterialDataFactory::SMaterial& material = cubeModel.GetMaterial(firstSurface);
+#else
   const CCubeMaterial material = cubeModel.GetMaterial(firstSurface);
+#endif
+
   uint displayListSize = 0;
   const uint vertexStride = CDisplayListReader::GetVertexStride(material.GetVertexDesc());
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  const uint outputStride = vertexStride + mMatrixIndexAttributes.size();
+#else
   const uint outputStride = vertexStride + 1;
+#endif
+
   int maxVertexIndex = 0;
   union {
     ushort value;
@@ -61,7 +74,8 @@ CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float 
 
   rstl::vector< uchar > segmentMatrixIndices(maxVertexIndex + 1);
   mPositions = static_cast< CVector3f* >(
-      CMemory::Alloc((maxVertexIndex + 1) * sizeof(CVector3f), IAllocator::kHI_RoundUpLen));
+      rs_aligned_new_line_in("CFoldySurface.cpp", 105, (maxVertexIndex + 1) * sizeof(CVector3f)));
+
   mVertexCount = maxVertexIndex + 1;
   const CVector3f* positions =
       static_cast< const CVector3f* >(cubeModel.GetModelInstance().GetVertexPointer());
@@ -81,11 +95,15 @@ CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float 
     segmentMatrixIndices[i] = segment;
   }
   DCFlushRange(mPositions.get(), mVertexCount * sizeof(CVector3f));
-
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  uint alignedSize = (displayListSize + 31) & ~31;
+#else
   size_t alignedSize = (displayListSize + 31) & ~31;
+#endif
+
   for (int list = 0; list < kS_Count; ++list) {
     rstl::single_ptr< uchar > data(
-        static_cast< uchar* >(CMemory::Alloc(alignedSize, IAllocator::kHI_RoundUpLen)));
+        static_cast< uchar* >(rs_aligned_new_line_in("CFoldySurface.cpp", 148, alignedSize)));
     uchar* output = data.get();
     for (int i = 0; i < cubeModel.GetSurfaceCount(); ++i) {
       const CCubeSurface surface(cubeModel.GetSurface(i));
@@ -108,8 +126,16 @@ CFoldySurface::CFoldySurface(const TToken< CModel >& model, float lowerX, float 
           shortValue.bytes[0] = cursor[0];
           shortValue.bytes[1] = cursor[1];
           const ushort index = CBasics::SwapBytes(shortValue.value);
+#if RSTL_KYOTO_MATERIAL_RECORDS
+          uchar matrixIndex = GX_PNMTX1 + list * kS_Count * 3 + segmentMatrixIndices[index];
+          for (int attr = 0; attr < mMatrixIndexAttributes.size(); ++attr) {
+            output[attr] = matrixIndex;
+          }
+          memcpy(output + mMatrixIndexAttributes.size(), cursor, vertexStride);
+#else
           output[0] = GX_PNMTX1 + list * kS_Count * 3 + segmentMatrixIndices[index];
           memcpy(output + 1, cursor, vertexStride);
+#endif
           cursor += vertexStride;
           output += outputStride;
         }
@@ -147,9 +173,15 @@ void CFoldySurface::SetSegmentTransforms(int matrixGroup, const CTransform4f& lo
   PSMTXConcat(CGraphics::GetCameraMtx(), middle.GetCStyleMatrix(), middleModelView);
   PSMTXConcat(CGraphics::GetCameraMtx(), upper.GetCStyleMatrix(), upperModelView);
   const int firstMatrix = matrixGroup * kS_Count * 3;
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  CGX::LoadPosMtxImm(lowerModelView, firstMatrix + GX_PNMTX1);
+  CGX::LoadPosMtxImm(middleModelView, firstMatrix + GX_PNMTX2);
+  CGX::LoadPosMtxImm(upperModelView, firstMatrix + GX_PNMTX3);
+#else
   CGX::LoadPosMtxImmUncached(lowerModelView, firstMatrix + GX_PNMTX1);
   CGX::LoadPosMtxImmUncached(middleModelView, firstMatrix + GX_PNMTX2);
   CGX::LoadPosMtxImmUncached(upperModelView, firstMatrix + GX_PNMTX3);
+#endif
 }
 
 void CFoldySurface::DrawDisplayList(int index) const {
@@ -161,15 +193,57 @@ void CFoldySurface::SetMaterialCurrent(const CModelFlags& flags) const {
   mModel.GetObject()->Touch(0);
   const CCubeModel& cubeModel = *mModel.GetObject()->GetModelInstance();
   const CCubeSurface surface(cubeModel.GetSurface(0));
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  CGraphics::SetModelMatrix(CTransform4f::Identity());
+  CCubeMaterial::DrawMaterialSurface(CModelFlags(flags, flags.GetOtherFlags() | 0x1800), surface,
+                                     cubeModel);
+#else
   cubeModel.GetMaterial(surface).SetCurrent(flags, surface, cubeModel);
+#endif
   cubeModel.SetArraysCurrent();
   if (mVertexCount != 0) {
     CGX_SET_ARRAY(GX_VA_POS, mPositions.get(), sizeof(CVector3f), mVertexCount * sizeof(CVector3f), true);
   }
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  for (int i = 0; i < mMatrixIndexAttributes.size(); ++i) {
+    CGX::SetVtxDesc(mMatrixIndexAttributes[i], GX_DIRECT);
+  }
+#else
   CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
+#endif
+}
+void CFoldySurface::ResetRenderState() const {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  for (int i = 0; i < mMatrixIndexAttributes.size(); ++i) {
+    CGX::SetVtxDesc(mMatrixIndexAttributes[i], GX_NONE);
+  }
+#else
+  CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_NONE);
+#endif
+  CGX::SetCurrentMtx(GX_PNMTX0);
+#if RSTL_KYOTO_MATERIAL_RECORDS
+  CCubeMaterial::EnsureTevsDirect();
+#endif
 }
 
-void CFoldySurface::ResetRenderState() const {
-  CGX::SetVtxDesc(GX_VA_PNMTXIDX, GX_NONE);
-  CGX::SetCurrentMtx(GX_PNMTX0);
+#if RSTL_KYOTO_MATERIAL_RECORDS
+
+void CFoldySurface::BuildMatrixIndexAttributes() {
+  mMatrixIndexAttributes.clear();
+  mMatrixIndexAttributes.push_back(GX_VA_PNMTXIDX);
+  CCubeMaterial::ResetCachedMaterials();
+  const CCubeModel& model = *mModel.GetObject()->GetModelInstance();
+  const CCubeSurface surface(model.GetModelInstance().Surfaces().front());
+  CMaterialDrawStateGuard guard(CModelFlags::Normal(), surface, model);
+  const uchar count = CGX::GetNumTexGens();
+  for (int i = 0; i < count; ++i) {
+    GXTexGenSrc source;
+    int matrixIndex;
+    CGX::GetTexCoordGen(static_cast< GXTexCoordID >(i), nullptr, &source, &matrixIndex, nullptr,
+                        nullptr);
+    if (source == GX_TG_POS && matrixIndex == 0) {
+      mMatrixIndexAttributes.push_back(static_cast< GXAttr >(GX_VA_TEX0MTXIDX + i));
+    }
+  }
 }
+#endif
