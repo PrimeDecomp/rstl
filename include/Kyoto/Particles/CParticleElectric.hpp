@@ -27,7 +27,7 @@ public:
   explicit CParticleElectric(TToken< CElectricDescription > desc);
 
   ~CParticleElectric() override;
-  const bool Update(double) override;
+  RSTL_KYOTO_SCALAR_PARAM_CONST bool Update(double) override;
   void Render() override;
   void SetOrientation(const CTransform4f& orientation) override;
   void SetTranslation(const CVector3f& translation) override;
