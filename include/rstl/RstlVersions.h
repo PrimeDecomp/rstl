@@ -761,6 +761,8 @@
 #define RSTL_KYOTO_SEGMENT_COUNT 100
 #define RSTL_KYOTO_SEGMENT_SLOT_COUNT (RSTL_PRIME1 ? 5 : 3)
 #endif
+// CStackSegStatementSet is a word larger than its base.
+#define RSTL_KYOTO_STACK_SEG_SET_EXTRA_WORD (RSTL_ECHOES || RSTL_VERSION == RSTL_G2MEAB)
 // CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
 // SMemoryCardFileInfo is absent.
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
