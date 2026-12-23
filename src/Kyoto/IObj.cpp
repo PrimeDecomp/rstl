@@ -43,8 +43,11 @@ FourCC SObjectTag::Text2Type(const char* text) {
   return type;
 }
 
+// Guessed name
+static inline char NextChar(const char*& str) { return *str++; }
+
 long long CAssetId::ParseDecimalString(const char* str) {
-  long long value = 0;
+  unsigned long long value = 0;
   int sign = 1;
   while (*str == ' ' || *str == '\t') {
     ++str;
@@ -54,12 +57,12 @@ long long CAssetId::ParseDecimalString(const char* str) {
   }
   while (*str != '\0') {
     if (*str >= '0' && *str <= '9') {
-      value = value * 10 + *str++ - '0';
+      value = value * 10 + NextChar(str) - '0';
     } else {
       ++str;
     }
   }
-  return sign * value;
+  return value * sign;
 }
 
 CAssetId::CAssetId(const char* str) {
