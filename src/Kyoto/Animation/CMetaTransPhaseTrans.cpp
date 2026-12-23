@@ -37,11 +37,7 @@ CMetaTransPhaseTrans::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& 
   float scaleB = durationB / durationA;
   CAnimTreeEffectiveContribution contribution = a->GetContributionOfHighestInfluence();
   rstl::optional_object< float > phase = contribution.GetPhase();
-#if RSTL_PRIME1
-  b->SetPhase(*phase);
-#else
   b->VSetPhase(*phase);
-#endif
   rstl::ownership_transfer< IVaryingAnimationTimeScale > timeScaleA =
       rs_new_line(87) CLinearAnimationTimeScale(CCharAnimTime::ZeroFlat(), 1.f, mTransDur, scaleA);
   rstl::ownership_transfer< IVaryingAnimationTimeScale > timeScaleB =

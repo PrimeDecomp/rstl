@@ -5,14 +5,12 @@
 
 #include "Kyoto/Animation/CAnimTreeNode.hpp"
 #include "Kyoto/Animation/CCharAnimTime.hpp"
+#include "Kyoto/Animation/CPOIFilter.hpp"
 
 #include "rstl/optional_object.hpp"
 #include "rstl/rc_ptr.hpp"
 #include "rstl/set.hpp"
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
 #include "rstl/string.hpp"
-#endif
 
 class COutputStream;
 
@@ -27,18 +25,12 @@ class CAnimTreeNode;
 class CPreAdvanceIndicator {
 public:
   explicit CPreAdvanceIndicator(const CCharAnimTime& time) : mIsTime(true), mTime(time) {}
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   explicit CPreAdvanceIndicator(const char* string);
-#endif
   bool IsTime() const;
   const CCharAnimTime& GetTime() const;
   bool IsString() const;
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   const char* GetString() const;
-#endif
-#if !RSTL_PRIME1
-  uint GetNameHash() const { return mNameHash; } // Guessed name.
-#endif
+  TPOIName GetName() const; // Guessed name
 
 private:
   bool mIsTime;
@@ -51,13 +43,13 @@ private:
 };
 CHECK_SIZEOF(CPreAdvanceIndicator, RSTL_PRIME1 ? 0x40 : 0x10)
 
-#if !RSTL_PRIME1
+#if RSTL_PRIME1
+inline TPOIName CPreAdvanceIndicator::GetName() const { return GetString(); }
+#else
 inline bool CPreAdvanceIndicator::IsTime() const { return mIsTime; }
 inline bool CPreAdvanceIndicator::IsString() const { return !mIsTime; }
 inline const CCharAnimTime& CPreAdvanceIndicator::GetTime() const { return mTime; }
-#endif
-
-#if !RSTL_PRIME1
+inline TPOIName CPreAdvanceIndicator::GetName() const { return mNameHash; }
 
 namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CPreAdvanceIndicator)
@@ -72,9 +64,7 @@ public:
   rstl::optional_object< CPreAdvanceIndicator > mRecursiveAdvance;
   rstl::optional_object< CPreAdvanceIndicator > mSingleAdvance;
 };
-#if !RSTL_PRIME1
-CHECK_SIZEOF(CMetaAnimTreeBuildOrders, 0x28)
-#endif
+CHECK_SIZEOF(CMetaAnimTreeBuildOrders, RSTL_PRIME1 ? 0x88 : 0x28)
 
 class IMetaAnim {
 public:

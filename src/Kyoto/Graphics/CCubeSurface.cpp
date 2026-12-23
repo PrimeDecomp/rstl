@@ -3,7 +3,7 @@
 const CVector3f CCubeSurface::skDefaultNormal = CUnitVector3f(1.f, 0.f, 0.f);
 
 CAABox CCubeSurface::GetBounds() const {
-#if RSTL_KYOTO_MATERIAL_RECORDS
+#if RSTL_CORRUPTION
   if (mData->mExtraSize >= sizeof(CAABox))
 #else
   if (mData->mExtraSize != 0)
@@ -15,7 +15,7 @@ CAABox CCubeSurface::GetBounds() const {
   return CAABox(mData->mCenter, mData->mCenter);
 }
 
-#if RSTL_KYOTO_MATERIAL_RECORDS
+#if RSTL_CORRUPTION
 uchar CCubeSurface::GetDrawMaskBitIndex() const {
   const uchar* extra = reinterpret_cast< const uchar* >(&mData->mBounds);
   switch (mData->mExtraSize) {

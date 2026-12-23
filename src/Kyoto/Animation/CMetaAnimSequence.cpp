@@ -25,11 +25,7 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
   while (it != end) {
     rstl::rc_ptr< IMetaAnim > anim = *it;
     rstl::ncrc_ptr< CAnimTreeNode > tree = anim->GetAnimationTree(animSys, orders);
-#if RSTL_PRIME1
-    names.push_back(tree->GetPrimitiveName());
-#else
     names.push_back_unsafe(tree->GetPrimitiveName());
-#endif
     ++it;
   }
   return rs_new_line(72)
@@ -61,11 +57,7 @@ rstl::vector< rstl::rc_ptr< IMetaAnim > > CMetaAnimSequence::CreateSequence(CInp
   sequence.reserve(size);
   for (int i = 0; i < size; i++) {
     rstl::rc_ptr< IMetaAnim > anim = CMetaAnimFactory::CreateMetaAnim(in);
-#if RSTL_PRIME1
-    sequence.push_back(anim);
-#else
     sequence.push_back_unsafe(anim);
-#endif
   }
   return sequence;
 }

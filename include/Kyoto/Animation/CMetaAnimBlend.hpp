@@ -26,6 +26,6 @@ private:
   float mBlend;
   bool mCharacterSpaceBlend;
 };
-CHECK_SIZEOF(CMetaAnimBlend, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x1c : RSTL_PRIME1 ? 0x14 : 0x1c)
+CHECK_SIZEOF(CMetaAnimBlend, RSTL_PRIME1 ? 0x14 : 0x1c)
 
 #endif // _CMETAANIMBLEND

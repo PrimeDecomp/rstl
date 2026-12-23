@@ -9,10 +9,6 @@
 #include "Kyoto/Animation/CSteadyStateAnimInfo.hpp"
 #include "Kyoto/Animation/IAnimReader.hpp"
 #include "rstl/vector.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Animation/CAssetPOINode.hpp"
-#include "Kyoto/Animation/CAssetSoundPOINode.hpp"
-#endif
 
 class CSequenceFundamentals {
 public:

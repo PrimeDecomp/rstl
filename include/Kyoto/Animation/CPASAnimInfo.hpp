@@ -32,8 +32,8 @@ namespace rstl {
 RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(CPASAnimInfo)
 RSTL_DECLARE_BITWISE_CONSTRUCTION(CPASAnimInfo)
 
-#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
-template <> struct vector_copy_construction_policy< CPASAnimInfo > {
+template <>
+struct vector_copy_construction_policy< CPASAnimInfo > {
   enum { value = true };
   static void copy_n(CPASAnimInfo* src, int n, CPASAnimInfo* dest) {
     CPASAnimInfo* cur = dest;
@@ -42,7 +42,7 @@ template <> struct vector_copy_construction_policy< CPASAnimInfo > {
     }
   }
 };
-#endif
+
 } // namespace rstl
 #endif
 
