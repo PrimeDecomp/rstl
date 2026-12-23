@@ -286,6 +286,8 @@
 #define RSTL_VECTOR_OUT_OF_CLASS (RSTL_VERSION >= RSTL_P2ME)
 // `assign` keeps its inline declaration.
 #define RSTL_VECTOR_INLINE_DECLS (!RSTL_CORRUPTION)
+// The vector copy constructor tests for empty storage through a mutable reference to its source.
+#define RSTL_VECTOR_COPY_MUTABLE_SOURCE (RSTL_VERSION == RSTL_G2MEAB)
 // `begin` builds the iterator from `mItems` instead of `data()`.
 #define RSTL_VECTOR_ITEM_BEGIN (RSTL_VERSION >= RSTL_P2ME)
 // `end` and `insert_into` bind their pointers to `T* const` locals.

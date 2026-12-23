@@ -395,8 +395,9 @@ inline vector< T, Alloc >::vector(const vector& other)
 #endif
 mCount(other.mCount)
 , mCapacity(other.mCapacity) {
-#if RSTL_CORRUPTION
-  if (other.mCapacity == 0 && other.mCount == 0) {
+#if RSTL_VECTOR_COPY_MUTABLE_SOURCE
+  vector& source = const_cast< vector& >(other);
+  if (source.mCount == 0 && source.mCapacity == 0) {
 #else
   if (other.mCount == 0 && other.mCapacity == 0) {
 #endif
