@@ -1,5 +1,6 @@
 #include "rstl/RstlVersions.h"
 #include "Kyoto/Animation/CSegStatementSet.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Animation/CSegIdList.hpp"
 #include "Kyoto/Animation/CSegStatement.hpp"
@@ -84,6 +85,17 @@ void CSegStatementSet::Add(const CSegIdList& list, const CCharLayoutInfo& info,
       result.Set(prior.Offset() + (other.Offset() - info.GetFromParentUnrotated(id)) * weight);
     }
     Set(id, result);
+  }
+}
+
+void CSegStatementSet::Blend(const CSegIdList& list, const CCharLayoutInfo& info,
+                             const CSegStatementSet* const* sets, int numSources,
+                             const float* weights, int numWeights) {
+  RS_VERIFY_THROW(131, numSources == numWeights, false,
+                  "CSegStatementSet::Blend -- Unequal number of source seg statement sets and "
+                  "weights!");
+  for (int i = 0; i < numSources; ++i) {
+    Add(list, info, *sets[i], weights[i]);
   }
 }
 
