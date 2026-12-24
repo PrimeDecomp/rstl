@@ -219,9 +219,9 @@ public:
   void BeginModelRender(SModelRenderState& state);
   void BeginIndirectModelRender(SModelRenderState& state);
   void RenderModelParticle(SModelRenderState& state, const CColor& color,
-                           const CParticle& particle);
+                           const CParticle& particle) const;
   void RenderIndirectModelParticle(SModelRenderState& state, const CColor& color,
-                                   const CParticle& particle);
+                                   const CParticle& particle) const;
   void EndModelRender(const SModelRenderState& state) const;
   void EndIndirectModelRender(const SModelRenderState& state);
   void RenderLines();
@@ -263,6 +263,7 @@ public:
   float GetGenerationRate();
   int GetNumSpawnedParticleSystems() const;
   CParticleGen* SpawnedParticleSystem(int index);
+  const CGenDescription* GetDescription() const { return mLoadedGenDesc; } // Guessed name
   float* ParticleAdditionalData(uint index);
   const CAdvancedValues* GetParticleAdditionalData(uint index) const;
 

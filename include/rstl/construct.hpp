@@ -716,7 +716,16 @@ RSTL_FILL_BY_VALUE(char)
 inline void construct(void* dest, unsigned char src) { *static_cast< unsigned char* >(dest) = src; }
 #endif
 namespace vector_detail {
+#if RSTL_BYTE_FILL_VALUE
+static inline void uninitialized_fill_n(unsigned char* dest, int n, unsigned char value) {
+  unsigned char* cur = dest;
+  for (int i = 0; i < n; ++i, ++cur) {
+    construct(cur, value);
+  }
+}
+#else
 RSTL_FILL_BY_VALUE(unsigned char)
+#endif
 } // namespace vector_detail
 #if RSTL_SCALAR_FILL_HELPERS
 using vector_detail::uninitialized_fill_n;

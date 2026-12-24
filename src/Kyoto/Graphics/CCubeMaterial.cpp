@@ -527,12 +527,12 @@ static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx pt
 static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
   const uint mode = params[0];
   const float* values = reinterpret_cast< const float* >(params + 1);
-  // The native reader skips values[4] and uses this offset for both axes.
-  const float offset = values[5];
+  float offset;
   const float scaleS = values[0];
   const float scaleT = values[1];
   const float angleOffset = values[2];
   const float angularSpeed = values[3];
+  offset = values[5];
   const float speedS = values[6];
   const float speedT = values[7];
   const float seconds = CGraphics::GetSecondsMod900();

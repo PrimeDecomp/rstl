@@ -533,6 +533,14 @@ void CMemoryCardSys::CCardFileInfo::LockIconToken(CAssetId iconTxtr, int speed, 
   mIconToks.push_back(Icon(iconTxtr, speed, pool));
 }
 
+// Guessed names.
+enum EIconFormat { kIF_C8 = CARD_STAT_ICON_C8, kIF_RGB5A3 = CARD_STAT_ICON_RGB5A3 };
+#if RSTL_KYOTO_CARD_ICON_FORMAT_INT
+typedef int TIconFormat;
+#else
+typedef EIconFormat TIconFormat;
+#endif
+
 ECardResult CMemoryCardSys::CCardFileInfo::GetStatus(CardStat& stat) {
   ECardResult result = CMemoryCardSys::GetStatus(GetPort(), GetFileNo(), stat);
   if (result != kCR_READY) {
@@ -558,10 +566,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::GetStatus(CardStat& stat) {
   const int count = mIconToks.size();
   for (; i < count; ++i) {
 #endif
-    int format = CARD_STAT_ICON_C8;
-    if ((*mIconToks[i].mTex)->GetTexelFormat() == kTexelFormat_RGB5A3) {
-      format = CARD_STAT_ICON_RGB5A3;
-    }
+    const TIconFormat format =
+        (*mIconToks[i].mTex)->GetTexelFormat() == kTexelFormat_RGB5A3 ? kIF_RGB5A3 : kIF_C8;
     stat.SetIconFormat(format, i);
     stat.SetIconSpeed(mIconToks[i].mSpeed, i);
   }

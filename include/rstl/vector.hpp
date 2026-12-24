@@ -140,6 +140,9 @@ public:
 #if RSTL_VECTOR_FILL_CTOR_PRECONDITION
     RSTL_PRECONDITION(mItems != nullptr);
 #endif
+#if RSTL_BYTE_FILL_VALUE && !RSTL_SCALAR_FILL_HELPERS
+    using vector_detail::uninitialized_fill_n;
+#endif
     uninitialized_fill_n(mItems, count, v);
   }
 #else

@@ -109,12 +109,12 @@ CTransform4f CTransform4f::RotateZ(const CRelAngle& z) {
 #if RSTL_KYOTO_TRANSFORM4F_CORRUPTION
 CTransform4f CTransform4f::FromEulerAngles(const float& x, const float& y, const float& z,
                                            const CVector3f& translation) {
-  const float cosZ = cos(z);
-  const float sinZ = sin(z);
-  const float cosY = cos(y);
-  const float sinY = sin(y);
-  const float cosX = cos(x);
-  const float sinX = sin(x);
+  const float cosZ = CMath::SlowCosineR(z);
+  const float sinZ = CMath::SlowSineR(z);
+  const float cosY = CMath::SlowCosineR(y);
+  const float sinY = CMath::SlowSineR(y);
+  const float cosX = CMath::SlowCosineR(x);
+  const float sinX = CMath::SlowSineR(x);
   const float sinYSinZ = sinY * sinZ;
   const float sinYCosZ = sinY * cosZ;
   return CTransform4f(cosX * cosY, cosX * sinYSinZ - sinX * cosZ, cosX * sinYCosZ + sinX * sinZ,
