@@ -3308,6 +3308,9 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #if RSTL_PRIME1
       CGenDescription* desc = gens[map]->mLoadedGenDesc;
       genDesc = desc;
+#elif RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      const CGenDescription* desc = gens[map]->mLoadedGenDesc;
+      genDesc = gens[map]->mLoadedGenDesc;
 #else
       genDesc = gens[map]->mLoadedGenDesc;
 #endif
@@ -3336,7 +3339,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
           SetParticleTevScale(scales[map]);
         }
       }
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+      if (desc->mORNT && !oriented) {
+#else
       if (genDesc->mORNT && !oriented) {
+#endif
         oriented = true;
         CGraphics::SetModelMatrix(orientedModelMatrix);
       } else if (oriented) {
