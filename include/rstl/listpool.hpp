@@ -52,10 +52,9 @@ class listpool
       int remaining = mCount - index - 1;
       T* pos = data() + index;
       T* it = pos + remaining;
-      for (; remaining >= 0; --remaining) {
+      for (; remaining >= 0; --remaining, --it) {
         construct(it + 1, *it);
         destroy(it);
-        --it;
       }
       construct(pos, value);
       ++mCount;

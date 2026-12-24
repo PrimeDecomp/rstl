@@ -92,7 +92,8 @@ TSegIdMap< T >::TSegIdMap(uchar count)
                                           TLink(RSTL_PRIME1 ? -1 : CSegId::Null().val())))
 , mNodes(nullptr)
 , mCurPrevBone(CSegId::Null().val()) {
-  mNodes = reinterpret_cast< T* >(rs_new uchar[count * sizeof(T)]);
+  mNodes = reinterpret_cast< T* >(
+      rs_new_line_in("TSegIdMapVariableSize.h", 141) uchar[count * sizeof(T)]);
 #if !RSTL_PRIME1
   CCharAnimMemoryMetrics::AddToTotalSize(mCapacity, CCharAnimMemoryMetrics::kASS_Two);
 #endif
