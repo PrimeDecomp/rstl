@@ -798,6 +798,9 @@
 // Animation sets key animations by asset ID; points of interest can name assets and carry a segment
 // mask, and animations have visibility tracks.
 #define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_CORRUPTION)
+// CPoseAsTransforms_Linear::BuildPose names the element and rotation storage before making its
+// iterators. The G2MEAB code needs it; the G2ME01 and G2MP01 code needs plain begin() calls.
+#define RSTL_KYOTO_POSE_NAMED_STORAGE (RSTL_CORRUPTION)
 // The frame-copy loops of CAnimSource also branch on the zero-offset flag for missing rotations.
 #define RSTL_ANIM_SOURCE_ZERO_ROTATION_BRANCH (RSTL_VERSION == RSTL_G2MEAB)
 // CAnimSource's copied frame index has the type of the frame lookup parameters.

@@ -18,9 +18,9 @@ CMetaAnimSequence::VGetAnimationTree(const CAnimSysContext& animSys,
   }
 
   rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator it = mSequence.begin();
-  rstl::vector< rstl::rc_ptr< IMetaAnim > >::const_iterator end = mSequence.end();
+  const rstl::rc_ptr< IMetaAnim >* end = mSequence.end().get_pointer();
   rstl::vector< rstl::string > names;
-  AUTO(len, end - it);
+  int len = end - it.get_pointer();
   names.reserve(len++);
   while (it != end) {
     rstl::rc_ptr< IMetaAnim > anim = *it;

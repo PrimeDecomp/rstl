@@ -22,6 +22,9 @@ public:
   float GetScaleScale() const { return mScaleScale; }                      // Guessed name
   const ushort GetNumKeyframes() const { return mNumKeyframes; }           // Guessed name
 
+  bool HasOffsets() const { return (mFlags & skHasOffsets) != 0; } // Guessed name
+  bool HasScales() const { return (mFlags & skHasScales) != 0; }   // Guessed name
+
   static const uint skHasOffsets; // Guessed name
   static const uint skHasScales;  // Guessed name
 

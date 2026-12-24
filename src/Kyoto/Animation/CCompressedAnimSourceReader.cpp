@@ -331,18 +331,13 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
   if (time != mCurTime) {
     const_cast< CCompressedAnimSourceReader* >(this)->SeekDecodeTime(time);
   }
-  const bool hasOffsets =
-      (mSource->GetHeader().GetFlags() & CCompressedAnimSourceHeader::skHasOffsets) != 0;
-  const bool hasScales =
-      (mSource->GetHeader().GetFlags() & CCompressedAnimSourceHeader::skHasScales) != 0;
-  const uchar numSegmentsInAnimation = mChannelMask.GetNumChannels();
-  const uchar* const masks = mChannelMask.GetMasks();
+  const bool hasOffsets = mSource->GetHeader().HasOffsets();
+  const bool hasScales = mSource->GetHeader().HasScales();
+  const int numSegmentsInAnimation = mChannelMask.GetNumChannels();
+  const uchar* masks = mChannelMask.GetMasks();
   const short* first = mFirstFrame.GetData();
   const short* second = mSecondFrame.GetData();
-  UJointCursor rotations = storage.GetRotations();
-  UJointCursor translations = storage.GetTranslations();
-  UJointCursor scales = storage.GetScales();
-  const int stride = storage.GetStride();
+  CJointPoseWriteCursor joint(storage);
   // clang-format off
   RS_VERIFY_THROW_DIRECT(
       615, numSegmentsInAnimation == CCast::ToUint32( layout.GetBodyPartSegIds().size() ),
@@ -367,28 +362,28 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
   __asm__ { mtspr 918, quantization }
   if (!hasScales && !hasOffsets) {
     if (storage.UsesZeroOffsets()) {
-      const uchar* channel = masks;
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        if (*channel & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+      for (uint i = 0; i < numJoints; ++i) {
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
+        if (mask & CAnimChannelMask::skRotation) {
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
       }
     } else {
-      const uchar* channel = masks;
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        if (*channel & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+      for (uint i = 0; i < numJoints; ++i) {
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
+        if (mask & CAnimChannelMask::skRotation) {
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
       }
     }
   }
@@ -396,44 +391,44 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
     storage.SetHasOffsets(true);
     if (storage.UsesZeroOffsets()) {
       for (uint i = 0; i < numJoints; ++i) {
-        uchar mask = masks[i];
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
         if (mask & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
         if (mask & CAnimChannelMask::skTranslation) {
-          *translations.mVector = InterpolateQuantizedVector(
+          joint.Translation() = InterpolateQuantizedVector(
               first + dataChannel, second + dataChannel, t, mSource->GetHeader().GetOffsetScale());
           dataChannel += CQuantizedAnimFrame::skTranslationChannels;
         } else {
-          *translations.mVector = CVector3f::Zero();
+          joint.Translation() = CVector3f::Zero();
         }
-        translations.mBytes += stride;
+        joint.NextTranslation();
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (uint i = 0; i < numJoints; ++i, ++referenceOffsets) {
-        uchar mask = masks[i];
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
         if (mask & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
         if (mask & CAnimChannelMask::skTranslation) {
-          *translations.mVector = InterpolateQuantizedVector(
+          joint.Translation() = InterpolateQuantizedVector(
               first + dataChannel, second + dataChannel, t, mSource->GetHeader().GetOffsetScale());
           dataChannel += CQuantizedAnimFrame::skTranslationChannels;
         } else {
-          *translations.mVector = *referenceOffsets;
+          joint.Translation() = *referenceOffsets;
         }
-        translations.mBytes += stride;
+        joint.NextTranslation();
       }
     }
   }
@@ -441,63 +436,62 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
     storage.SetHasOffsets(true);
     storage.SetHasScales(true);
     if (storage.UsesZeroOffsets()) {
-      const uchar* channel = masks;
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        uchar mask = *channel;
+      for (uint i = 0; i < numJoints; ++i) {
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
         if (mask & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
         if (mask & CAnimChannelMask::skTranslation) {
-          *translations.mVector = InterpolateQuantizedVector(
+          joint.Translation() = InterpolateQuantizedVector(
               first + dataChannel, second + dataChannel, t, mSource->GetHeader().GetOffsetScale());
           dataChannel += CQuantizedAnimFrame::skTranslationChannels;
         } else {
-          *translations.mVector = CVector3f::Zero();
+          joint.Translation() = CVector3f::Zero();
         }
-        translations.mBytes += stride;
+        joint.NextTranslation();
         if (mask & CAnimChannelMask::skScale) {
-          *scales.mVector = InterpolateQuantizedVector(first + dataChannel, second + dataChannel, t,
-                                                       mSource->GetHeader().GetScaleScale());
+          joint.Scale() = InterpolateQuantizedVector(first + dataChannel, second + dataChannel, t,
+                                                     mSource->GetHeader().GetScaleScale());
           dataChannel += CQuantizedAnimFrame::skScaleChannels;
         } else {
-          *scales.mVector = CVector3f::One();
+          joint.Scale() = CVector3f::One();
         }
-        scales.mBytes += stride;
+        joint.NextScale();
       }
     } else {
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (uint i = 0; i < numJoints; ++i) {
-        const uchar mask = masks[i];
+        const uint mask = CAnimChannelMask::GetChannels(masks, i);
         if (mask & CAnimChannelMask::skRotation) {
-          *rotations.mRotation =
+          joint.Rotation() =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
           dataChannel += CQuantizedAnimFrame::skRotationChannels;
         } else {
-          *rotations.mRotation = CQuaternion::NoRotation();
+          joint.Rotation() = CQuaternion::NoRotation();
         }
-        rotations.mBytes += stride;
+        joint.NextRotation();
         if (mask & CAnimChannelMask::skTranslation) {
-          *translations.mVector = InterpolateQuantizedVector(
+          joint.Translation() = InterpolateQuantizedVector(
               first + dataChannel, second + dataChannel, t, mSource->GetHeader().GetOffsetScale());
           dataChannel += CQuantizedAnimFrame::skTranslationChannels;
         } else {
-          *translations.mVector = *referenceOffsets;
+          joint.Translation() = *referenceOffsets;
         }
-        translations.mBytes += stride;
+        joint.NextTranslation();
         ++referenceOffsets;
         if (mask & CAnimChannelMask::skScale) {
-          *scales.mVector = InterpolateQuantizedVector(first + dataChannel, second + dataChannel, t,
-                                                       mSource->GetHeader().GetScaleScale());
+          joint.Scale() = InterpolateQuantizedVector(first + dataChannel, second + dataChannel, t,
+                                                     mSource->GetHeader().GetScaleScale());
           dataChannel += CQuantizedAnimFrame::skScaleChannels;
         } else {
-          *scales.mVector = CVector3f::One();
+          joint.Scale() = CVector3f::One();
         }
-        scales.mBytes += stride;
+        joint.NextScale();
       }
     }
   }
