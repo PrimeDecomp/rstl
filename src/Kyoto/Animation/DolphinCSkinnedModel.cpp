@@ -868,7 +868,8 @@ void CSkinnedModel::BuildSkinningMatrices(const CTransform4f* transforms,
     SSkinningMatrices* matrix = matrices;
     const uchar* bone = boneIndices.data();
     const CTransform4f* transform = transforms;
-    for (int i = 0; i < boneIndices.size(); ++matrix, ++bone, ++transform, ++i) {
+    for (boneCount = 0; boneCount < boneIndices.size();
+         ++matrix, ++bone, ++transform, ++boneCount) {
       bones[*bone].BuildSkinningMatrices(*transform, *matrix, uniformScale);
       DCFlushRange(matrix, sizeof(SSkinningMatrices));
     }
