@@ -74,7 +74,6 @@ public:
   ~CSkinnedModelState();
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  // The workspace view of the members below, which have SSkinningWorkspace's layout.
   const SSkinningWorkspace& GetWorkspace() const {
     return *reinterpret_cast< const SSkinningWorkspace* >(this);
   }
