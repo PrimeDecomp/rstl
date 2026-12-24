@@ -2328,6 +2328,9 @@ int CCubeMaterial::DrawWhiteZeroAlphaBasePass(CCubeSurface surface, const CModel
   return 1;
 }
 
+// Guessed name
+static inline bool HasFlag(uint flags, uint mask) { return (flags & mask) != 0; }
+
 void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
                                         const CCubeModel& model) {
   CMaterialDataFactory::SMaterial& material =
@@ -2367,11 +2370,11 @@ void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSur
     opacity = opacity * flags.GetColorRef().GetAlphau8() / 255;
   }
   const uint materialFlags = material.mHeader.mFlags;
-  const uint flag3 = (materialFlags >> 3) & 1;
+  const uint flag3 = HasFlag(materialFlags, 8);
   const bool opaqueFlag4 = (materialFlags & 0x10) && opacity == 255;
   const bool alpha = (flag3 || opacity < 255) && !opaqueFlag4;
-  const uint flag5 = (materialFlags >> 5) & 1;
-  const bool hasIncandescence = (material.mHeader.mPassMask & 0x410) != 0;
+  const uint flag5 = HasFlag(materialFlags, 0x20);
+  const uint hasIncandescence = HasFlag(material.mHeader.mPassMask, 0x410);
   const bool keepAlpha = (flags.GetOtherFlags() & 0x800) || (materialFlags & 1);
   const bool additive = blendMode > 7;
   const bool defaultAlphaContext = CGraphics::GetAlphaContext() == 0;
