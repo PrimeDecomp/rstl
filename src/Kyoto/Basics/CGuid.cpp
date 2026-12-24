@@ -51,7 +51,8 @@ CGuid CGuid::Generate() {
   ++counter;
   SGuidData data;
   const uint high = uint(random.Next()) << 16;
-  data.mData1 = random.Next() + high;
+  const uint low = random.Next();
+  data.mData1 = low + high;
   data.mData2 = random.Next();
   data.mData3 = random.Next();
   data.mData4[0] = random.Next();
@@ -79,8 +80,9 @@ void CGuid::ParseString(const rstl::string& text) {
   // and resets the result even after copying it. This unfinished behavior is native.
   if (text.length() == 36) {
     uchar data[16];
-    uchar* dst = data;
-    for (int i = 1; i < 35; ++i) {
+    uchar* dst;
+    int i;
+    for (i = 1, dst = data; i < 35; ++i) {
       switch (i) {
       case 9:
       case 14:

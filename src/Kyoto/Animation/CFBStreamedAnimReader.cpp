@@ -568,7 +568,6 @@ void CFBFullBodyAspectsForStream::SetTime(const CTimeRemainderAndFraction& time)
   mT = rstl::min_val(mT, 1.f);
 }
 
-// Prime's Wii advancement routine inlines this helper; Echoes keeps the call.
 #if RSTL_PRIME1
 inline void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement,
                                                    const CSegId& seg) const {
@@ -638,7 +637,8 @@ CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
 }
 
 #if !RSTL_PRIME1
-    void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
+RSTL_KYOTO_SEG_STATEMENT_INLINE void
+CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {
     statement.Set(CQuaternion::NoRotation());

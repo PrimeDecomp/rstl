@@ -25,6 +25,7 @@ class listpool
     const T* data() const { return reinterpret_cast< const T* >(mItems); }
 
     T& get_value(int index) { return data()[index]; }
+    int size() const { return mCount; }
 
     void clear() {
       T* it = data();
@@ -70,7 +71,7 @@ public:
 
     const_iterator(node* current, int index) : mCurrent(current), mIndex(index) {}
     const_iterator& operator++() {
-      if (mIndex == mCurrent->mCount - 1) {
+      if (mIndex == mCurrent->size() - 1) {
         mCurrent = mCurrent->mNext;
         mIndex = 0;
       } else {

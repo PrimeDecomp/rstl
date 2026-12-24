@@ -137,6 +137,18 @@ template <>
 struct reserved_vector_copy_policy< unsigned long > {
   enum { placement = false };
 };
+
+// Guessed name.
+template < typename T >
+static inline T* uninitialized_construct_n(const T* src, int n, T* dest) {
+  RSTL_PRECONDITION(n >= 0);
+  const T* it = src;
+  T* cur = dest;
+  for (int remaining = n; remaining != 0; --remaining, ++it, ++cur) {
+    construction_policy< T, false >::construct(cur, *it);
+  }
+  return cur;
+}
 #endif
 
 template < typename T, int N >
@@ -197,17 +209,7 @@ public:
   reserved_vector(const reserved_vector& other) : mCount(other.mCount) {
 #if RSTL_RESERVED_VECTOR_POLICY_COPY
     if (reserved_vector_copy_policy< T >::placement) {
-      // These class elements require placement construction in fixed storage.
-      RSTL_PRECONDITION(other.mCount >= 0);
-      RSTL_PRECONDITION(other.mCount <= N);
-      RSTL_PRECONDITION(mCount == other.mCount);
-      RSTL_PRECONDITION(other.data() != nullptr);
-      RSTL_PRECONDITION(data() != nullptr);
-      const T* it = other.begin();
-      T* cur = data();
-      for (int remaining = mCount; remaining != 0; --remaining, ++it, ++cur) {
-        construction_policy< T, false >::construct(cur, *it);
-      }
+      uninitialized_construct_n(other.data(), mCount, data());
     } else {
       uninitialized_copy_n(other.data(), mCount, data());
     }
@@ -415,16 +417,15 @@ private:
     }
 #if RSTL_RESERVED_VECTOR_DESTROY_INDEXED
     T* ptr = data();
+    for (int i = 0; i < mCount; ++i) {
+      destroy(static_cast< T* const >(&ptr[i]));
+    }
 #else
     T* const ptr = data();
-#endif
     for (int i = 0; i < mCount; i += 1) {
-#if RSTL_RESERVED_VECTOR_DESTROY_INDEXED
-      destroy(&ptr[i]);
-#else
       destroy(ptr + i);
-#endif
     }
+#endif
   }
 };
 

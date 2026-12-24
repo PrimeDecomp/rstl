@@ -97,6 +97,15 @@ CTransform4f CTransform4f::RotateY(const CRelAngle& y) {
   );
 }
 
+CTransform4f CTransform4f::RotateZ(const CRelAngle& z) {
+  const float sinAngle = sin(z.AsRadians());
+  const float cosAngle = cos(z.AsRadians());
+  return CTransform4f(cosAngle, -sinAngle, 0.f, 0.f, //
+                      sinAngle, cosAngle, 0.f, 0.f,  //
+                      0.f, 0.f, 1.f, 0.f             //
+  );
+}
+
 #if RSTL_KYOTO_TRANSFORM4F_CORRUPTION
 CTransform4f CTransform4f::FromEulerAngles(const float& x, const float& y, const float& z,
                                            const CVector3f& translation) {
@@ -114,15 +123,6 @@ CTransform4f CTransform4f::FromEulerAngles(const float& x, const float& y, const
                       cosY * cosZ, translation.GetZ());
 }
 #endif
-
-CTransform4f CTransform4f::RotateZ(const CRelAngle& z) {
-  const float sinAngle = sin(z.AsRadians());
-  const float cosAngle = cos(z.AsRadians());
-  return CTransform4f(cosAngle, -sinAngle, 0.f, 0.f, //
-                      sinAngle, cosAngle, 0.f, 0.f,  //
-                      0.f, 0.f, 1.f, 0.f             //
-  );
-}
 
 #if RSTL_KYOTO_TRANSFORM4F_CORRUPTION
 #define ROTATE_LOCAL_ELEMENT(n) m##n
@@ -389,6 +389,60 @@ void CTransform4f::SetRotation(const CTransform4f& rotation){
   m22 = rotation.Get22();
 }
 
+#if RSTL_KYOTO_TRANSFORM4F_CORRUPTION
+void CTransform4f::TransformPointArray(const CVector3f* in, CVector3f* out, int count) const {
+  if (count == 0) {
+    return;
+  }
+#if RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD
+  float xx, xy, xz, tx, yx, yy, yz, ty, zx, zy, zz, tz;
+  float x = in->GetX();
+  float y = in->GetY();
+  float z = in->GetZ();
+  xx = m00;
+  xy = m01;
+  xz = m02;
+  tx = m03;
+  yx = m10;
+  yy = m11;
+  yz = m12;
+  ty = m13;
+  zx = m20;
+  zy = m21;
+  zz = m22;
+  tz = m23;
+  const CVector3f* next = in + 1;
+  int i = 0;
+  do {
+    const float px = xx * x + xy * y + xz * z;
+    const float py = yx * x + yy * y + yz * z;
+    const float pz = zx * x + zy * y + zz * z;
+    x = next->GetX();
+    y = next->GetY();
+    z = next->GetZ();
+    ++next;
+    *out = CVector3f(tx + px, ty + py, tz + pz);
+    ++out;
+  } while (++i < count);
+#else
+  const float xx = m00, xy = m01, xz = m02, tx = m03;
+  const float yx = m10, yy = m11, yz = m12, ty = m13;
+  const float zx = m20, zy = m21, zz = m22, tz = m23;
+  int i = 0;
+  do {
+    const float x = in->GetX();
+    const float y = in->GetY();
+    const float z = in->GetZ();
+    *out = CVector3f(tx + (xx * x + xy * y + xz * z),
+                     ty + (yx * x + yy * y + yz * z),
+                     tz + (zx * x + zy * y + zz * z));
+    ++in;
+    ++out;
+  } while (++i < count);
+#endif
+}
+#endif
+
 #ifdef __MWERKS__
 CTransform4f::CTransform4f(register const CTransform4f& other){
   // Hack to get around compiler error.
@@ -517,28 +571,6 @@ CVector3f CTransform4f::operator*(const CVector3f& vec) const {
   return CVector3f(m00 * vec.GetX() + m01 * vec.GetY() + m02 * vec.GetZ() + m03,
                    m10 * vec.GetX() + m11 * vec.GetY() + m12 * vec.GetZ() + m13,
                    m20 * vec.GetX() + m21 * vec.GetY() + m22 * vec.GetZ() + m23);
-}
-#endif
-
-#if RSTL_KYOTO_TRANSFORM4F_CORRUPTION
-void CTransform4f::TransformPointArray(const CVector3f* in, CVector3f* out, int count) const {
-  if (count == 0) {
-    return;
-  }
-  const float xx = m00, xy = m01, xz = m02, tx = m03;
-  const float yx = m10, yy = m11, yz = m12, ty = m13;
-  const float zx = m20, zy = m21, zz = m22, tz = m23;
-  int i = 0;
-  do {
-    const float x = in->GetX();
-    const float y = in->GetY();
-    const float z = in->GetZ();
-    *out = CVector3f(tx + (xx * x + xy * y + xz * z),
-                     ty + (yx * x + yy * y + yz * z),
-                     tz + (zx * x + zy * y + zz * z));
-    ++in;
-    ++out;
-  } while (++i < count);
 }
 #endif
 

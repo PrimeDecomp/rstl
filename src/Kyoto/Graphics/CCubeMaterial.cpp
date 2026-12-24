@@ -101,16 +101,6 @@ static bool sKColorModulated = false;
 static float sReflectionAlpha = 0.f;
 static float sLastTime = 0.f;
 
-static bool sbRenderModelBlack = false;
-static bool sbRenderModelBlackKonst = false;
-
-static bool sbRenderModelShadow = false;
-static CTexture* spShadowTexture = NULL;
-
-static uchar sChannel0DisableLightMask = 0;
-static uchar sChannel1EnableLightMask = 0;
-static const GXColor sGXBlack = {0, 0, 0, 255};
-static const GXColor sGXWhite = {0xFF, 0xFF, 0xFF, 0xFF};
 #if RSTL_KYOTO_MATERIAL_RECORDS
 
 bool CCubeMaterial::sMaterialCacheEnabled = true;
@@ -122,18 +112,26 @@ bool CCubeMaterial::sResetAlphaCompare = false;
 // Guessed name
 static CCubeMaterial::SMaterialTevSwapState sMaterialTevSwaps;
 rstl::optional_object< CGraphics::SAlphaContextState > CCubeMaterial::sSavedAlphaContext;
-int CCubeMaterial::sMaterialStageCount = 0;
 CCubeMaterial::TMaterialPassFinalizer CCubeMaterial::sMaterialPassFinalizer =
     CCubeMaterial::FinalizePassStageCounts;
 int CCubeMaterial::sGuiColorKRegister = -1;
+#endif
+
+static bool sbRenderModelBlack = false;
+static bool sbRenderModelBlackKonst = false;
+
+static bool sbRenderModelShadow = false;
+static CTexture* spShadowTexture = NULL;
+
+static uchar sChannel0DisableLightMask = 0;
+static uchar sChannel1EnableLightMask = 0;
+static const GXColor sGXBlack = {0, 0, 0, 255};
+static const GXColor sGXWhite = {0xFF, 0xFF, 0xFF, 0xFF};
+#if RSTL_KYOTO_MATERIAL_RECORDS
 static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
 CColor CCubeMaterial::sTevRegister1Color(CColor::White());
 CColor CCubeMaterial::sLastMaterialRegisterColor(CColor::White());
-// Guessed name; eight quantized alpha levels, selected by the upper three bits.
-const GXTevKAlphaSel CCubeMaterial::sQuantizedAlphaSelectors[] = {
-    GX_TEV_KASEL_1_8, GX_TEV_KASEL_1_4, GX_TEV_KASEL_3_8, GX_TEV_KASEL_1_2,
-    GX_TEV_KASEL_5_8, GX_TEV_KASEL_3_4, GX_TEV_KASEL_7_8, GX_TEV_KASEL_1,
-};
+int CCubeMaterial::sMaterialStageCount = 0;
 #endif
 
 void CCubeMaterial::SetupBlendMode(const uint blendFactors, const CModelFlags& flags,
@@ -571,6 +569,12 @@ static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTT
   CGX::LoadTexMtxImm(textureMatrix, mode == 0 ? texMtx : postTexMtx, GX_MTX3x4);
   return 10;
 }
+
+// Guessed name
+const GXTevKAlphaSel CCubeMaterial::sQuantizedAlphaSelectors[] = {
+    GX_TEV_KASEL_1_8, GX_TEV_KASEL_1_4, GX_TEV_KASEL_3_8, GX_TEV_KASEL_1_2,
+    GX_TEV_KASEL_5_8, GX_TEV_KASEL_3_4, GX_TEV_KASEL_7_8, GX_TEV_KASEL_1,
+};
 #endif
 
 static uint HandleAnimatedUV(const uint* uvAnim, GXTexMtx texMtx, GXPTTexMtx ptTexMtx) {
@@ -3123,11 +3127,12 @@ uint CCubeMaterial::GetCompressedBlend() const {
         rstl::vector< int > uniqueIndices;
         uniqueIndices.reserve(mMaterials.size());
         int lastUniqueIndex = -1;
-        for (int i = 0; i < mMaterials.size(); ++i) {
+        for (uint i = 0; i < mMaterials.size(); ++i) {
           const SMaterialTextures& material = mMaterials[i];
           int maxPreviousIndex = -1;
           int uniqueIndex = -1;
-          for (int j = 0; j < i; ++j) {
+          const int previousCount = i;
+          for (int j = 0; j < previousCount; ++j) {
             const SMaterialTextures& previous = mMaterials[j];
             if (material.mUniqueIndex == previous.mUniqueIndex) {
               const int previousIndex = uniqueIndices[j];
@@ -3207,10 +3212,10 @@ uint CCubeMaterial::GetCompressedBlend() const {
   }
 
   void CCubeMaterial::SetDefaultTevSwapTables() {
-    CGX::SetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-    CGX::SetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_RED);
-    CGX::SetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_GREEN);
-    CGX::SetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_BLUE);
+    CGX::SetDefaultTevSwapModeTable(GX_TEV_SWAP0, GX_CH_ALPHA);
+    CGX::SetDefaultTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED);
+    CGX::SetDefaultTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN);
+    CGX::SetDefaultTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE);
   }
 
   void CCubeMaterial::ResetGuiColorKRegister() { sGuiColorKRegister = -1; }
@@ -3219,10 +3224,11 @@ uint CCubeMaterial::GetCompressedBlend() const {
 
   void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
                                           const CCubeModel& model) {
+    const CMaterialDataFactory::SMaterial& material =
+        model.GetMaterialByIndex(surface.GetMaterialIndex());
     const int materialIndex = surface.GetMaterialIndex();
     CMaterialTextureState& textures = model.GetTextureState();
     const int uniqueIndex = textures.GetUniqueIndex(materialIndex);
-    const CMaterialDataFactory::SMaterial& material = model.GetMaterialByIndex(materialIndex);
     if (sMaterialCacheEnabled && sCachedMaterialModel == &model) {
       if (sLastMaterialIndex == materialIndex) {
         if (!(flags.GetOtherFlags() & 0x1000)) {
