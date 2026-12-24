@@ -47,8 +47,8 @@ public:
 
 private:
   // Guessed names
-  void ResetDecodeState() const;
-  void SeekDecodeTime(const CCharAnimTime& time) const;
+  void ResetDecodeState();
+  void SeekDecodeTime(const CCharAnimTime& time);
   void GetSegStatement(CSegStatement& statement, const CSegId& seg) const;
   CQuaternion InterpolateQuantizedRotation(const short* first, const short* second, float t) const;
   CVector3f InterpolateQuantizedVector(const short* first, const short* second, float t,
@@ -58,16 +58,16 @@ private:
   float GetFrameInterpolantFromTime(float time) const;
 
   TSubAnimTypeToken< CCompressedAnimSource > mSource; // Guessed name
-  mutable ushort mCurrentKey;                         // Guessed name
+  ushort mCurrentKey;                                 // Guessed name
   CAnimKeyframeTimes mKeyframeTimes;                  // Guessed name
   CAnimChannelMask mChannelMask;                      // Guessed name
-  mutable CAnimBitStream mBitStream;                  // Guessed name
+  CAnimBitStream mBitStream;                          // Guessed name
   short* mFirstFrameBuffer;                           // Guessed name
   short* mSecondFrameBuffer;                          // Guessed name
-  mutable CQuantizedAnimFrame mFirstFrame;            // Guessed name
-  mutable CQuantizedAnimFrame mSecondFrame;           // Guessed name
+  CQuantizedAnimFrame mFirstFrame;                    // Guessed name
+  CQuantizedAnimFrame mSecondFrame;                   // Guessed name
   CSteadyStateAnimInfo mSteadyStateInfo;              // Guessed name
-  mutable float mDecodeTime;                          // Guessed name
+  float mDecodeTime;                                  // Guessed name
   CVisibilityAnimationDataList mVisibilityData;       // Guessed name
   bool mOwnsFrameBuffers;                             // Guessed name
 };
