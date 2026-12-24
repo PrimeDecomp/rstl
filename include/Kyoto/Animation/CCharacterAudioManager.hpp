@@ -46,13 +46,13 @@ private:
     bool IsPlaying() const;
     void Stop();
     void Update(float dt, const CAnimData& animData, const CTransform4f& worldTransform);
-    int GetIndex() const { return mIndex; }
+    s32 GetIndex() const { return mIndex; }
     bool IsExclusive() const { return mExclusive; }
     bool IsLooping() const { return mHandle.IsLooping(); }
     CAssetId GetSoundAsset() const { return mSoundAsset; }
 
     CAssetId mSoundAsset;
-    int mIndex;
+    s32 mIndex;
     rstl::rc_ptr< CSoundEvaluator > mVolumeEvaluator;
     rstl::rc_ptr< CSoundEvaluator > mPitchEvaluator;
     CSegId mLocator;

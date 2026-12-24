@@ -1,3 +1,5 @@
+#include "rstl/list.hpp"
+
 #include "Kyoto/Network/CBBASupport.hpp"
 
 #include "Kyoto/Alloc/Assert.hpp"
@@ -931,10 +933,10 @@ const char* CBBASupport::GetErrorName(EBBAErrors error) {
 }
 
 void CBBASupport::Printf(const char* format, ...) {
-  char buffer[2048];
+  char buffer[2048 + 1];
   va_list args;
   va_start(args, format);
-  vsnprintf(buffer, sizeof(buffer), format, args);
+  vsnprintf(buffer, sizeof(buffer) - 1, format, args);
   if (IsConnectionActive()) {
     SendString(rstl::string_l("Print ") + rstl::string(buffer), kSC_Channel0, nullptr);
   } else {

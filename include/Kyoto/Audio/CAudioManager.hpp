@@ -1,6 +1,7 @@
 #ifndef _CAUDIOMANAGER
 #define _CAUDIOMANAGER
 
+#include "rstl/list.hpp"
 #include "Kyoto/Audio/CAudioHandle.hpp"
 #include "Kyoto/Math/CVector3f.hpp"
 #include "rstl/reserved_vector.hpp"

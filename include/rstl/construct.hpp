@@ -606,6 +606,25 @@ RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
 #endif
 #endif
 
+#if RSTL_DESTROY_CONST_ITEM
+// Guessed name
+template < typename T >
+RSTL_CONSTRUCT_INLINE void destroy_item(T* const in) {
+  destroy_impl(in);
+}
+
+// Raw-pointer ranges of this type destroy each item through a `T* const`.
+#define RSTL_DECLARE_CONST_ITEM_DESTRUCTION(T)                                                     \
+  template <>                                                                                      \
+  inline void destroy_impl(T* begin, T* end) {                                                     \
+    for (T* it = begin; it != end; ++it) {                                                         \
+      destroy_item(it);                                                                            \
+    }                                                                                              \
+  }
+#else
+#define RSTL_DECLARE_CONST_ITEM_DESTRUCTION(T)
+#endif
+
 template < typename It, typename T >
 static inline T uninitialized_copy(It begin, It end, T out) {
 #if RSTL_RANGE_PRECONDITIONS

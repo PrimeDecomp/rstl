@@ -41,7 +41,11 @@ public:
   };
 
   CSpawnSystemKeyframeData(CInputStream& in);
-  ~CSpawnSystemKeyframeData() {}
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed signature; stripped from the link.
+  CSpawnSystemKeyframeData(const CSpawnSystemKeyframeData& other);
+#endif
+  ~CSpawnSystemKeyframeData();
 
   void LoadAllSpawnedSystemTokens(CSimplePool* pool);
   rstl::vector< CSpawnSystemKeyframeInfo >& GetSpawnedSystemsAtFrame(uint frame);
@@ -61,5 +65,11 @@ CHECK_SIZEOF(CSpawnSystemKeyframeData, 0x20)
 NESTED_CHECK_SIZEOF(CSpawnSystemKeyframeData, CSpawnSystemKeyframeInfo,
                     RSTL_KYOTO_ASSET_ID_CLASS ? 0x20 : 0x1c)
 #endif
+
+namespace rstl {
+RSTL_DECLARE_CONST_ITEM_DESTRUCTION(CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo)
+}
+
+inline CSpawnSystemKeyframeData::~CSpawnSystemKeyframeData() {}
 
 #endif // _CSPAWNSYSTEMKEYFRAMEDATA

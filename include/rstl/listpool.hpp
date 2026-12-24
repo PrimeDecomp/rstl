@@ -27,10 +27,17 @@ class listpool
     T& get_value(int index) { return data()[index]; }
     int size() const { return mCount; }
 
+#if RSTL_LISTPOOL_DESTROY_ITEM
+    // Guessed name
+    static void destroy_item(T* const item) { item->~T(); }
+#else
+    static void destroy_item(T* item) { destroy(item); }
+#endif
+
     void clear() {
       T* it = data();
       for (int i = 0; i < mCount; ++i) {
-        destroy(it);
+        destroy_item(it);
         ++it;
       }
       mCount = 0;
@@ -38,23 +45,32 @@ class listpool
 
     void erase(int index) {
       T* it = data() + index;
-      destroy(it);
+      destroy_item(it);
       for (int i = index; i < mCount - 1; ++i) {
         T* next = it + 1;
         construct(it, *next);
-        destroy(next);
+        destroy_item(next);
         ++it;
       }
       --mCount;
     }
 
     void insert(int index, const T& value) {
+#if RSTL_LISTPOOL_INSERT_DECLS_FIRST
+      T* it;
+      T* pos;
+      int remaining = mCount - index - 1;
+      pos = data() + index;
+      it = pos + remaining;
+      for (; remaining >= 0; --it, --remaining) {
+#else
       int remaining = mCount - index - 1;
       T* pos = data() + index;
       T* it = pos + remaining;
       for (; remaining >= 0; --remaining, --it) {
+#endif
         construct(it + 1, *it);
-        destroy(it);
+        destroy_item(it);
       }
       construct(pos, value);
       ++mCount;

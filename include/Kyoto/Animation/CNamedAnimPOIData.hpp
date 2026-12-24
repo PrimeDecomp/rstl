@@ -63,4 +63,8 @@ private:
 };
 CHECK_SIZEOF(CNamedAnimPOIData, 0x34)
 
+namespace rstl {
+RSTL_DECLARE_CONST_ITEM_DESTRUCTION(CNamedAnimPOIData::SParticleEntry)
+}
+
 #endif // _CNAMEDANIMPOIDATA

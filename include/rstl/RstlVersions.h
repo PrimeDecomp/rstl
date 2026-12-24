@@ -159,6 +159,8 @@
 #define RSTL_DESTROY_PRECONDITION (RSTL_VERSION < RSTL_GM8P_00)
 // `destroy(T*)` and `destroy(begin, end)` forward to `destroy_impl`.
 #define RSTL_DESTROY_VIA_IMPL (RSTL_VERSION == RSTL_G2MEAB)
+// Some item types destroy raw-pointer ranges by passing each item as a `T* const`.
+#define RSTL_DESTROY_CONST_ITEM (RSTL_VERSION == RSTL_G2MEAB)
 // A non-inline declaration gives the single-element `destroy_impl` helpers weak linkage.
 #define RSTL_DESTROY_IMPL_EXTERN_DECL (RSTL_VERSION == RSTL_G2MEAB)
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
@@ -383,6 +385,10 @@
 #define RSTL_LIST_SORT_NODE_CURSOR (RSTL_VERSION >= RSTL_G2MEAB)
 // `listpool` holds an `Alloc mAllocator` member instead of deriving from `Alloc`.
 #define RSTL_LISTPOOL_ALLOCATOR_MEMBER (RSTL_CORRUPTION)
+// listpool destroys its items through a helper that takes a `T* const`.
+#define RSTL_LISTPOOL_DESTROY_ITEM (RSTL_VERSION == RSTL_G2MEAB)
+// `listpool` declares its insert cursors ahead of the item count.
+#define RSTL_LISTPOOL_INSERT_DECLS_FIRST (RSTL_VERSION == RSTL_G2MEAB)
 
 // ============================================================================================
 // rstl: bit_vector

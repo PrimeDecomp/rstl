@@ -80,7 +80,7 @@ void CCharacterAudioManager::StopSoundsByIndex(int index) {
   CActiveSounds::iterator it = mActiveSounds.begin();
   const CActiveSounds::const_iterator end = mActiveSounds.end();
   while (it != end) {
-    if (index == it->GetIndex() || index == -1) {
+    if (it->GetIndex() == index || index == -1) {
       if (it->IsExclusive()) {
         mExclusivePriority = -3.402823466e38f;
         mExclusiveSound = kInvalidAssetId;

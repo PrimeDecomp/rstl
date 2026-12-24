@@ -84,7 +84,7 @@ public:
 
 private:
   rstl::optional_object< TLockedToken< CAudioSoundEffect > > mSound;
-  CAudioHandle mHandle;
+  mutable CAudioHandle mHandle; // Guessed name
   float mElapsed;
   float mVolume;
   float mPitchBend;

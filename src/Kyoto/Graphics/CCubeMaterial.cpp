@@ -526,12 +526,12 @@ static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx pt
 static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
   const uint mode = params[0];
   const float* values = reinterpret_cast< const float* >(params + 1);
+  // The native reader skips values[4] and uses this offset for both axes.
+  const float offset = values[5];
   const float scaleS = values[0];
   const float scaleT = values[1];
   const float angleOffset = values[2];
   const float angularSpeed = values[3];
-  // The native reader skips values[4] and uses this offset for both axes.
-  const float offset = values[5];
   const float speedS = values[6];
   const float speedT = values[7];
   const float seconds = CGraphics::GetSecondsMod900();
@@ -888,7 +888,8 @@ void CCubeMaterial::AppendRasterOrRegisterColorStage(
   GXColor color = material.mColors.mColor.GetGXColor();
   color.a = opacity;
   bool usesRasterAlpha = false;
-  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+  const GXColor& konstColor = color;
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), konstColor);
   CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
                        static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
   CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, colorArg,
@@ -3224,7 +3225,7 @@ uint CCubeMaterial::GetCompressedBlend() const {
 
   void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
                                           const CCubeModel& model) {
-    const CMaterialDataFactory::SMaterial& material =
+    CMaterialDataFactory::SMaterial& material =
         model.GetMaterialByIndex(surface.GetMaterialIndex());
     const int materialIndex = surface.GetMaterialIndex();
     CMaterialTextureState& textures = model.GetTextureState();
