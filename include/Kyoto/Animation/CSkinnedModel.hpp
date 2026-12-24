@@ -73,13 +73,34 @@ public:
   CSkinnedModelState(const CSkinnedModelState& other);
   ~CSkinnedModelState();
 
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  // The workspace view of the members below, which have SSkinningWorkspace's layout.
+  const SSkinningWorkspace& GetWorkspace() const {
+    return *reinterpret_cast< const SSkinningWorkspace* >(this);
+  }
+  // Guessed name
+  const CTransform4f* GetTransforms() const { return mTransforms; }
+
+  CTransform4f* mTransforms;
+  SSkinningMatrices* mMatrices;
+  int mBoneCount;
+  mutable bool mOwned;
+  bool mTransient;
+  bool mUniformScale;
+  rstl::reserved_vector< uint, 256 > mVisibility;   // Guessed name
+  rstl::reserved_vector< uchar, 256 > mBoneIndices; // Guessed name
+  rstl::reserved_vector< uchar, 256 > mBoneRemap;   // Guessed name
+#else
   const SSkinningWorkspace& GetWorkspace() const { return mWorkspace; }
   // Guessed name
   const CTransform4f* GetTransforms() const { return mWorkspace.mTransforms; }
+#endif
 
 private:
   CSkinnedModelState& operator=(const CSkinnedModelState&);
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   SSkinningWorkspace mWorkspace;
+#endif
 };
 CHECK_SIZEOF(CSkinnedModelState, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
 class CCharLayoutInfo;
