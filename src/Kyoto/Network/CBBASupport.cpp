@@ -43,17 +43,15 @@ struct SPacketHeader {
 // Guessed name
 static inline void SwapWord(uint& word) {
   uchar* bytes = reinterpret_cast< uchar* >(&word);
-  uchar temp = bytes[0];
-  bytes[0] = bytes[3];
-  bytes[3] = temp;
-  temp = bytes[1];
-  bytes[1] = bytes[2];
-  bytes[2] = temp;
+  rstl::swap(bytes[0], bytes[3]);
+  rstl::swap(bytes[1], bytes[2]);
 }
 
 // Guessed names
 static CGuid sLocalGuid = CGuid::sDefault;
 static int sSocket = -1;
+// Guessed name
+static int sInvalidExitStatus = -1;
 static bool sInitialized;
 static bool sConnectionActive;
 static bool sAsyncConnectionPending;
@@ -63,24 +61,10 @@ static TFunctor2< int, const SNamedData& > sDataCallbacks[kDC_Count];
 static CBBASupport::SOpenFileList sOpenFiles;
 static rstl::vector< CBBASupport::SNetworkAsset > sNetworkAssets;
 
-SFilenameResult::~SFilenameResult() {}
-
-void CBBASupport::Printf(const char* format, ...) {
-  char buffer[2048];
-  va_list args;
-  va_start(args, format);
-  vsnprintf(buffer, sizeof(buffer), format, args);
-  if (IsConnectionActive()) {
-    SendString(rstl::string_l("Print ") + rstl::string(buffer), kSC_Channel0, nullptr);
-  } else {
-    rs_debugger_printf("rs_bba_printf: ");
-    rs_debugger_printf("%s", buffer);
-  }
-  va_end(args);
-}
-
 SFilenameResult::SFilenameResult(const rstl::string& filename, int size, FourCC type)
 : mFilename(filename), mSize(size), mType(type) {}
+
+SFilenameResult::~SFilenameResult() {}
 
 SFilenameResult CBBASupport::ConstructInvalidFilenameResult() {
   return SFilenameResult(rstl::string(), -1, -1);
@@ -118,6 +102,25 @@ bool CBBASupport::IsBBAFullyConnected() {
     sAsyncConnectionPending = false;
   }
   return false;
+}
+
+bool CBBASupport::WaitForConnection() {
+  while (!IsBBAFullyConnected()) {
+    if (!sConnectionActive) {
+      return false;
+    }
+    CStopwatch::Wait(0.5f);
+    rs_debugger_printf("Waiting for BBA socket connection..\n");
+    PollMessages();
+  }
+  return true;
+}
+
+void CBBASupport::HandleAsyncConnectionCompletion(int, const rstl::string& message) {
+  if (message == rstl::string_l("game_connection_received") && sAsyncConnectionPending) {
+    rs_debugger_printf("\n*** Async BBA connection completed OK! ***\n");
+    sAsyncConnectionPending = false;
+  }
 }
 
 int CBBASupport::InitializeBBA(int mode) {
@@ -168,44 +171,66 @@ int CBBASupport::InitializeBBA(int mode) {
   return kFE_OK;
 }
 
-void CBBASupport::Shutdown() {
-  if (!sInitialized) {
-    return;
-  }
-  if (sConnectionActive) {
-    OSReport("BBA Socket shutdown.\n");
-    sConnectionActive = false;
-  }
-  BBA_ShutdownHardware();
-  for (int channel = 0; channel < kMT_Count; ++channel) {
-    sReceivedMessages[channel] = SReceivedMessageList();
-  }
-  sNetworkAssets = rstl::vector< SNetworkAsset >();
-  sInitialized = false;
-}
-
-void CBBASupport::RegisterStringMessageCallback(
-    int channel, const TFunctor2< int, const rstl::string& >& callback) {
-  sStringCallbacks[channel] = callback;
-}
-
-bool CBBASupport::WaitForConnection() {
-  while (!IsBBAFullyConnected()) {
-    if (!sConnectionActive) {
-      return false;
+int CBBASupport::ReceiveMessagePackets() {
+  int received = 0;
+  while (HasPendingSocketBytes()) {
+    uchar header[sizeof(SMessageHeader) + sizeof(SPacketHeader)];
+    int result = ReceiveSocketBytes(header, sizeof(header));
+    if (result < 0) {
+      return result;
     }
-    CStopwatch::Wait(0.5f);
-    rs_debugger_printf("Waiting for BBA socket connection..\n");
-    PollMessages();
+    SMessageHeader messageHeader;
+    SPacketHeader packetHeader;
+    memcpy(&messageHeader, header, sizeof(messageHeader));
+    memcpy(&packetHeader, header + sizeof(messageHeader), sizeof(packetHeader));
+    SwapWord(messageHeader.mMagic);
+    SwapWord(messageHeader.mLength);
+    if (messageHeader.mMagic == kMessageHeaderMagic) {
+      SOwnedBuffer buffer(rs_new_line(427) uchar[messageHeader.mLength], true);
+      int remaining = messageHeader.mLength;
+      uchar* cursor = static_cast< uchar* >(buffer.mData);
+      uint index = 0;
+      while (remaining > 0) {
+        SwapWord(packetHeader.mMagic);
+        SwapWord(packetHeader.mIndex);
+        SwapWord(packetHeader.mCrc);
+        SwapWord(packetHeader.mLength);
+        if (packetHeader.mMagic != kPacketHeaderMagic) {
+          rs_debugger_printf("msg packet invalid header\n");
+          return -1;
+        }
+        if (packetHeader.mIndex != index) {
+          rs_debugger_printf("msg packet out of order, expected %d got %d...\n", index,
+                             packetHeader.mIndex);
+          return -1;
+        }
+        result = ReceiveSocketBytes(cursor, packetHeader.mLength);
+        if (result < 0) {
+          return result;
+        }
+        if (CalculatePacketCRC(cursor, packetHeader.mLength) != packetHeader.mCrc) {
+          rs_debugger_printf("crc failure in msg packet\n");
+          return -1;
+        }
+        ++index;
+        remaining -= packetHeader.mLength;
+        cursor += packetHeader.mLength;
+        if (remaining > 0) {
+          result = ReceiveSocketBytes(&packetHeader, sizeof(packetHeader));
+          if (result < 0) {
+            return result;
+          }
+        }
+      }
+      CMemoryInStream stream(buffer.mData, messageHeader.mLength);
+      SReceivedMessage message(rs_new_line(501) SNetworkMessageBody(stream, sLocalGuid));
+      sReceivedMessages[message->mType].push_back(message);
+    } else {
+      rs_debugger_printf("received msg with errors...\n");
+    }
+    ++received;
   }
-  return true;
-}
-
-void CBBASupport::HandleAsyncConnectionCompletion(int, const rstl::string& message) {
-  if (message == rstl::string_l("game_connection_received") && sAsyncConnectionPending) {
-    rs_debugger_printf("\n*** Async BBA connection completed OK! ***\n");
-    sAsyncConnectionPending = false;
-  }
+  return received;
 }
 
 CBBASupport::SReceivedMessageList::iterator
@@ -223,10 +248,10 @@ CBBASupport::RemoveReceivedMessage(const SReceivedMessageList::iterator& message
 
 void CBBASupport::DispatchReceivedMessages() {
   for (int channel = 0; channel < kMT_Count; ++channel) {
-    SReceivedMessageList& queue = sReceivedMessages[channel];
-    for (SReceivedMessageList::iterator it = queue.begin(); it != queue.end(); ++it) {
+    for (SReceivedMessageList::iterator it = sReceivedMessages[channel].begin();
+         it != sReceivedMessages[channel].end(); ++it) {
       const SNetworkMessageBody* body = (*it).GetPtr();
-      const EBBAMessageType type = body->mType;
+      const uint type = body->mType;
       int index;
       switch (type) {
       case kMT_String0:
@@ -305,6 +330,106 @@ int CBBASupport::ReceiveSocketBytes(void* data, const int length) {
   return length;
 }
 
+bool CBBASupport::SendStringMessage(const rstl::string& text, int channel, const CGuid* guid) {
+  const EBBAMessageType types[kSC_Count] = {kMT_String1, kMT_HostCommand, kMT_String0,
+                                            kMT_ConnectionStatus, kMT_String4};
+  const EBBAMessageType type = types[channel];
+  bool result;
+  SStringMessage stringMessage(text);
+  COutputStreamVector stream(kStreamBufferLength);
+  text.PutTo(stream);
+  const int length = stream.GetBuffer().size();
+  SOwnedBuffer payload(rs_new_line(707) uchar[length], true);
+  memcpy(payload.mData, stream.GetBuffer().data(), length);
+  SNetworkMessageBody message(sLocalGuid, guid != nullptr ? *guid : CGuid::Generate(), type, length,
+                              payload);
+  result = SendMessagePackets(message) >= 0;
+  return result;
+}
+
+bool CBBASupport::SendString(const rstl::string& text, int channel, const CGuid* guid) {
+  if (!WaitForConnection()) {
+    rs_debugger_printf("BBA system not initialized in CBBASupport::SendString.\n");
+    return false;
+  }
+  return SendStringMessage(text, channel, guid);
+}
+
+bool CBBASupport::SendNamedDataMessage(const rstl::string& name, SOwnedBuffer data, int size,
+                                       int channel, const CGuid* guid) {
+  const EBBAMessageType types[kDC_Count] = {kMT_NamedData0, kMT_NamedData1, kMT_NamedData2};
+  const EBBAMessageType type = types[channel];
+  bool result;
+  SNamedData named(name, data, size);
+  COutputStreamVector stream(kStreamBufferLength);
+  named.Write(stream);
+  const int length = stream.GetBuffer().size();
+  SOwnedBuffer payload(rs_new_line(747) uchar[length], true);
+  memcpy(payload.mData, stream.GetBuffer().data(), length);
+  SNetworkMessageBody message(sLocalGuid, guid != nullptr ? *guid : CGuid::Generate(), type, length,
+                              payload);
+  result = SendMessagePackets(message) >= 0;
+  return result;
+}
+
+bool CBBASupport::SendNamedDataChunk(const rstl::string& name, SOwnedBuffer data, int size,
+                                     int channel, CGuid guid) {
+  if (!WaitForConnection()) {
+    rs_debugger_printf("BBA system not initialized in CBBASupport::SendNamedDataChunk.\n");
+    return false;
+  }
+  return SendNamedDataMessage(name, data, size, channel, &guid);
+}
+
+void CBBASupport::RegisterStringMessageCallback(
+    int channel, const TFunctor2< int, const rstl::string& >& callback) {
+  sStringCallbacks[channel] = callback;
+}
+
+int CBBASupport::SendMessagePackets(const SNetworkMessageBody& message) {
+  COutputStreamVector body(kStreamBufferLength);
+  message.Write(body);
+  const int total = body.GetWrittenBytes();
+  const uchar* cursor = body.GetBuffer().data();
+
+  SMessageHeader messageHeader;
+  int remaining;
+  COutputStreamVector wire(kStreamBufferLength);
+  messageHeader.mMagic = kMessageHeaderMagic;
+  messageHeader.mLength = total;
+  SwapWord(messageHeader.mMagic);
+  SwapWord(messageHeader.mLength);
+  wire.Put(&messageHeader, sizeof(messageHeader));
+
+  remaining = total;
+  uint index = 0;
+  int sentBytes = 0;
+  for (; remaining > 0; ++index) {
+    const int length = remaining < kPacketPayloadMax ? remaining : kPacketPayloadMax;
+    SPacketHeader packetHeader;
+    packetHeader.mMagic = kPacketHeaderMagic;
+    packetHeader.mIndex = index;
+    packetHeader.mCrc = CalculatePacketCRC(cursor, length);
+    packetHeader.mLength = length;
+    SwapWord(packetHeader.mMagic);
+    SwapWord(packetHeader.mIndex);
+    SwapWord(packetHeader.mCrc);
+    SwapWord(packetHeader.mLength);
+    wire.Put(&packetHeader, sizeof(packetHeader));
+    wire.Put(cursor, length);
+    wire.Flush();
+    const int sent =
+        SendSocketBytes(wire.GetBuffer().data() + sentBytes, wire.GetBuffer().size() - sentBytes);
+    sentBytes = wire.GetBuffer().size();
+    if (sent < 0) {
+      return sent;
+    }
+    remaining -= length;
+    cursor += length;
+  }
+  return total;
+}
+
 int CBBASupport::SendSocketBytes(const void* data, int length) {
   const int sent = SOSend(sSocket, const_cast< void* >(data), length, 0);
   if (static_cast< uint >(sent) == static_cast< uint >(length)) {
@@ -319,127 +444,44 @@ int CBBASupport::SendSocketBytes(const void* data, int length) {
 
 bool CBBASupport::IsConnectionActive() { return sConnectionActive; }
 
-CAssetId CBBASupport::GetAutoStartWorld() {
-  CAssetId world = kInvalidAssetId;
-  if (!IsConnectionActive()) {
-    return world;
+void CBBASupport::Shutdown() {
+  if (!sInitialized) {
+    return;
   }
-  if (!IsBBAFullyConnected()) {
-    return world;
+  if (sConnectionActive) {
+    OSReport("BBA Socket shutdown.\n");
+    sConnectionActive = false;
   }
-  rstl::string command("getautostartworld");
-  CGuid guid = CGuid::Generate();
-  SendString(command, kSC_HostCommand, &guid);
-  rstl::optional_object< SReceivedMessageList::iterator > reply =
-      WaitForMessageWithGuid(guid, 0.2f);
-  if (!reply) {
-    return world;
+  BBA_ShutdownHardware();
+  for (int channel = 0; channel < kMT_Count; ++channel) {
+    sReceivedMessages[channel] = SReceivedMessageList();
   }
-  rstl::string text = DecodeStringMessage((**reply).GetPtr());
-  CTextTokenizer tokenizer(text.c_str());
-  rstl::string prefix = tokenizer.GetNextToken(0, '"');
-  if (prefix != rstl::string_l("autostartworld")) {
-    return world;
-  }
-  rstl::string id = tokenizer.GetNextToken(0, '"');
-  world = CAssetId(id.c_str());
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
-  return world;
+  sNetworkAssets = rstl::vector< SNetworkAsset >();
+  sInitialized = false;
 }
 
-SNetworkWorld CBBASupport::GetNetworkWorld() {
-  SNetworkWorld world(kInvalidAssetId, rstl::string_l(""));
-  if (!IsConnectionActive()) {
-    return world;
+rstl::optional_object< CBBASupport::SReceivedMessageList::iterator >
+CBBASupport::WaitForMessageWithGuid(const CGuid& guid, float timeout) {
+  const CStopwatch timer;
+  float lastReport = 0.f;
+  while (timer.GetElapsedTime() < timeout) {
+    if (timer.GetElapsedTime() - lastReport > timeout / 2.f) {
+      lastReport = timer.GetElapsedTime();
+      rs_debugger_printf("Waiting for message with guid %s\n", guid.ToString().c_str());
+    }
+    ReceiveMessagePackets();
+    for (int channel = 0; channel < kMT_Count; ++channel) {
+      for (SReceivedMessageList::iterator it = sReceivedMessages[channel].begin();
+           it != sReceivedMessages[channel].end(); ++it) {
+        if ((*it)->mGuid == guid) {
+          return rstl::optional_object< SReceivedMessageList::iterator >(it);
+        }
+      }
+    }
   }
-  if (!IsBBAFullyConnected()) {
-    return world;
-  }
-  rstl::string command("getnetworkworld");
-  CGuid guid = CGuid::Generate();
-  SendString(command, kSC_HostCommand, &guid);
-  rstl::optional_object< SReceivedMessageList::iterator > reply =
-      WaitForMessageWithGuid(guid, 0.2f);
-  if (!reply) {
-    return world;
-  }
-  rstl::string text = DecodeStringMessage((**reply).GetPtr());
-  CTextTokenizer tokenizer(text.c_str());
-  rstl::string prefix = tokenizer.GetNextToken(0, '"');
-  if (prefix != rstl::string_l("networkworld")) {
-    return world;
-  }
-  world.mName = tokenizer.GetNextToken(0, '"');
-  rstl::string id = tokenizer.GetNextToken(0, '"');
-  world.mId = CAssetId(id.c_str());
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
-  return world;
-}
-
-CBBASupport::SRemoteCommandResult
-CBBASupport::ExecuteRemoteSystemCommand(const rstl::string& command, float timeout) {
-  SRemoteCommandResult failure(rstl::string_l(""), -1);
-  if (!IsConnectionActive()) {
-    return failure;
-  }
-  if (!IsBBAFullyConnected()) {
-    return failure;
-  }
-  rstl::string request("system ");
-  request.append(command);
-  CGuid guid = CGuid::Generate();
-  SendString(request, kSC_HostCommand, &guid);
-  rstl::optional_object< SReceivedMessageList::iterator > reply =
-      WaitForMessageWithGuid(guid, timeout);
-  if (!reply) {
-    return failure;
-  }
-  SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
-  rstl::string text = DecodeStringMessage(message.GetPtr());
-  CTextTokenizer tokenizer(text.c_str());
-  rstl::string prefix("systemresult");
-  if (CStringExtras::CompareCaseInsensitive(tokenizer.GetNextToken(0, '"'), prefix) != 0) {
-    return failure;
-  }
-  const int status = atoi(tokenizer.GetNextToken(0, '"').c_str());
-  return SRemoteCommandResult(rstl::string(tokenizer.GetRemainingText()), status);
-}
-
-rstl::string CBBASupport::GetRemoteEnvironmentVariable(const rstl::string& name) {
-  rstl::string empty("");
-  if (!IsConnectionActive()) {
-    return empty;
-  }
-  if (!IsBBAFullyConnected()) {
-    return empty;
-  }
-  rstl::string command("getenv ");
-  command.append(name);
-  CGuid guid = CGuid::Generate();
-  SendString(command, kSC_HostCommand, &guid);
-  rstl::optional_object< SReceivedMessageList::iterator > reply =
-      WaitForMessageWithGuid(guid, 1.4f);
-  if (!reply) {
-    return empty;
-  }
-  SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
-  rstl::string text = DecodeStringMessage(message.GetPtr());
-  rstl::string prefix("envvar");
-  if (CStringExtras::CompareCaseInsensitive(text.substr(0, prefix.length()), prefix) != 0) {
-    return empty;
-  }
-  text = text.substr(prefix.length());
-  return CStringExtras::TrimString(text);
-}
-
-const rstl::vector< CBBASupport::SNetworkAsset >& CBBASupport::GetNetworkAssets() {
-  return sNetworkAssets;
+  rs_debugger_printf("Waiting for message with guid %s timed out @%f sec\n",
+                     guid.ToString().c_str(), timer.GetElapsedTime());
+  return rstl::optional_object< SReceivedMessageList::iterator >();
 }
 
 const CBBASupport::SNetworkAsset& CBBASupport::FindNetworkAsset(CAssetId id) {
@@ -474,7 +516,10 @@ CBBASupport::ParseNetworkAssets(const rstl::string& text) {
 }
 
 void CBBASupport::RefreshNetworkAssets() {
-  if (!IsConnectionActive() || !IsBBAFullyConnected()) {
+  if (!IsConnectionActive()) {
+    return;
+  }
+  if (!IsBBAFullyConnected()) {
     return;
   }
   rstl::string command("getnetworkassets");
@@ -486,8 +531,7 @@ void CBBASupport::RefreshNetworkAssets() {
     return;
   }
   SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
   rstl::string text = DecodeStringMessage(message.GetPtr());
   const rstl::string prefix("NETWORKASSETS");
   if (CStringExtras::CompareCaseInsensitive(text.substr(0, prefix.length()), prefix) != 0) {
@@ -495,6 +539,157 @@ void CBBASupport::RefreshNetworkAssets() {
   }
   text = text.substr(prefix.length());
   sNetworkAssets = ParseNetworkAssets(text);
+}
+
+rstl::string CBBASupport::GetRemoteEnvironmentVariable(const rstl::string& name) {
+  rstl::string empty("");
+  if (!IsConnectionActive()) {
+    return empty;
+  }
+  if (!IsBBAFullyConnected()) {
+    return empty;
+  }
+  rstl::string command("getenv ");
+  command.append(name);
+  CGuid guid = CGuid::Generate();
+  SendString(command, kSC_HostCommand, &guid);
+  rstl::optional_object< SReceivedMessageList::iterator > reply =
+      WaitForMessageWithGuid(guid, 1.4f);
+  if (!reply) {
+    return empty;
+  }
+  SReceivedMessage message = **reply;
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  rstl::string text = DecodeStringMessage(message.GetPtr());
+  rstl::string prefix("envvar");
+  if (CStringExtras::CompareCaseInsensitive(text.substr(0, prefix.length()), prefix) != 0) {
+    return empty;
+  }
+  text = text.substr(prefix.length());
+  return CStringExtras::TrimString(text);
+}
+
+SFilenameResult CBBASupport::GetFilenameForAssetId(CAssetId id) {
+  if (id == kInvalidAssetId) {
+    return ConstructInvalidFilenameResult();
+  }
+  if (!IsConnectionActive()) {
+    return ConstructInvalidFilenameResult();
+  }
+  if (!IsBBAFullyConnected()) {
+    return ConstructInvalidFilenameResult();
+  }
+  rstl::string command(CBasics::Stringize("get_filename_for_assetid %s", id.ToHexString().c_str()),
+                       -1);
+  CGuid guid = CGuid::Generate();
+  SendString(command, kSC_HostCommand, &guid);
+  rstl::optional_object< SReceivedMessageList::iterator > reply =
+      WaitForMessageWithGuid(guid, 0.2f);
+  if (!reply) {
+    return ConstructInvalidFilenameResult();
+  }
+  rstl::string text = DecodeStringMessage((**reply).GetPtr());
+  CTextTokenizer tokenizer(text.c_str());
+  rstl::string status = tokenizer.GetNextToken(0, '"');
+  if (status != rstl::string_l("assetid_filename")) {
+    return ConstructInvalidFilenameResult();
+  }
+  rstl::string filename = tokenizer.GetNextToken(0, '"');
+  const int size = atoi(tokenizer.GetNextToken(0, '"').c_str());
+  const FourCC type = SObjectTag::Text2Type(tokenizer.GetNextToken(0, '"').c_str());
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  return SFilenameResult(rstl::string(filename), size, type);
+}
+
+CBBASupport::SRemoteCommandResult
+CBBASupport::ExecuteRemoteSystemCommand(const rstl::string& command, float timeout) {
+  SRemoteCommandResult failure(rstl::string_l(""), sInvalidExitStatus);
+  if (!IsConnectionActive()) {
+    return failure;
+  }
+  if (!IsBBAFullyConnected()) {
+    return failure;
+  }
+  rstl::string request("system ");
+  request.append(command + rstl::string_l(""));
+  CGuid guid = CGuid::Generate();
+  SendString(request, kSC_HostCommand, &guid);
+  rstl::optional_object< SReceivedMessageList::iterator > reply =
+      WaitForMessageWithGuid(guid, timeout);
+  if (!reply) {
+    return failure;
+  }
+  SReceivedMessage message = **reply;
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  rstl::string text = DecodeStringMessage(message.GetPtr());
+  CTextTokenizer tokenizer(text.c_str());
+  rstl::string prefix("systemresult");
+  if (CStringExtras::CompareCaseInsensitive(tokenizer.GetNextToken(0, '"'), prefix) != 0) {
+    return failure;
+  }
+  const int status = atoi(tokenizer.GetNextToken(0, '"').c_str());
+  return SRemoteCommandResult(rstl::string(tokenizer.GetRemainingText()), status);
+}
+
+const rstl::vector< CBBASupport::SNetworkAsset >& CBBASupport::GetNetworkAssets() {
+  return sNetworkAssets;
+}
+
+SNetworkWorld CBBASupport::GetNetworkWorld() {
+  SNetworkWorld world(kInvalidAssetId, rstl::string_l(""));
+  if (!IsConnectionActive()) {
+    return world;
+  }
+  if (!IsBBAFullyConnected()) {
+    return world;
+  }
+  rstl::string command("getnetworkworld");
+  CGuid guid = CGuid::Generate();
+  SendString(command, kSC_HostCommand, &guid);
+  rstl::optional_object< SReceivedMessageList::iterator > reply =
+      WaitForMessageWithGuid(guid, 0.2f);
+  if (!reply) {
+    return world;
+  }
+  rstl::string text = DecodeStringMessage((**reply).GetPtr());
+  CTextTokenizer tokenizer(text.c_str());
+  rstl::string prefix = tokenizer.GetNextToken(0, '"');
+  if (prefix != rstl::string_l("networkworld")) {
+    return world;
+  }
+  world.mName = tokenizer.GetNextToken(0, '"');
+  rstl::string id = tokenizer.GetNextToken(0, '"');
+  world.mId = CAssetId(id.c_str());
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  return world;
+}
+
+CAssetId CBBASupport::GetAutoStartWorld() {
+  CAssetId world = kInvalidAssetId;
+  if (!IsConnectionActive()) {
+    return world;
+  }
+  if (!IsBBAFullyConnected()) {
+    return world;
+  }
+  rstl::string command("getautostartworld");
+  CGuid guid = CGuid::Generate();
+  SendString(command, kSC_HostCommand, &guid);
+  rstl::optional_object< SReceivedMessageList::iterator > reply =
+      WaitForMessageWithGuid(guid, 0.2f);
+  if (!reply) {
+    return world;
+  }
+  rstl::string text = DecodeStringMessage((**reply).GetPtr());
+  CTextTokenizer tokenizer(text.c_str());
+  rstl::string prefix = tokenizer.GetNextToken(0, '"');
+  if (prefix != rstl::string_l("autostartworld")) {
+    return world;
+  }
+  rstl::string id = tokenizer.GetNextToken(0, '"');
+  world = CAssetId(id.c_str());
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  return world;
 }
 
 CBBASupport::SOpenFileList::iterator CBBASupport::FindOpenFile(int handle) {
@@ -539,8 +734,7 @@ int CBBASupport::BBAOpen(const char* path, EBBAOpenMode mode, int* handle) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
   rstl::string text = DecodeStringMessage(message.GetPtr());
   CTextTokenizer tokenizer(text.c_str());
   rstl::string status = tokenizer.GetNextToken(0, '"');
@@ -551,9 +745,8 @@ int CBBASupport::BBAOpen(const char* path, EBBAOpenMode mode, int* handle) {
   if (size < 0) {
     return kFE_CantOpen;
   }
-  SOpenFile file(rstl::string(path, -1), size, mode);
-  SOpenFileList::iterator opened = sOpenFiles.insert(sOpenFiles.begin(), file);
-  *handle = reinterpret_cast< int >(&*opened);
+  *handle = reinterpret_cast< int >(&*sOpenFiles.insert(
+      sOpenFiles.begin(), SOpenFile(rstl::string(path, -1), size, mode)));
   return kFE_OK;
 }
 
@@ -582,7 +775,8 @@ int CBBASupport::BBARead(int handle, void* buffer, int size) {
   if (file->mMode != kBOM_Read) {
     return kFE_CouldntRead;
   }
-  if (size + file->mPosition > file->mSize) {
+  const uint position = file->mPosition;
+  if (position + size > file->mSize) {
     return kFE_CouldntRead;
   }
   rstl::string command(
@@ -596,8 +790,7 @@ int CBBASupport::BBARead(int handle, void* buffer, int size) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
   SNamedData data = DecodeNamedDataMessage(message.GetPtr());
   if (data.mName != rstl::string_l("FileReadOK")) {
     return kFE_CouldntRead;
@@ -622,7 +815,8 @@ int CBBASupport::BBAWrite(int handle, const void* data, int size) {
   }
   rstl::string command(CBasics::Stringize("filewrite \"%s\"", file->mFilename.c_str()), -1);
   SOwnedBuffer buffer(data, false);
-  if (!SendNamedDataChunk(command, buffer, size, kDC_FileWrite, CGuid::Generate())) {
+  const CGuid& guid = CGuid::Generate();
+  if (!SendNamedDataChunk(command, buffer, size, kDC_FileWrite, guid)) {
     return kFE_CouldntWrite;
   }
   return kFE_OK;
@@ -685,8 +879,7 @@ int CBBASupport::DeleteFile(const char* name) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
+  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
   rstl::string text = DecodeStringMessage(message.GetPtr());
   CTextTokenizer tokenizer(text.c_str());
   rstl::string status = tokenizer.GetNextToken(0, '"');
@@ -709,210 +902,39 @@ int CBBASupport::BBAGetBytesRemaining(int handle, int* remaining) {
   return kFE_OK;
 }
 
-bool CBBASupport::SendString(const rstl::string& text, int channel, const CGuid* guid) {
-  if (!WaitForConnection()) {
-    rs_debugger_printf("BBA system not initialized in CBBASupport::SendString.\n");
-    return false;
+// Guessed name
+const char* CBBASupport::GetErrorName(EBBAErrors error) {
+  static const char* kNames[] = {
+      "kFE_OK",
+      "kFE_CantInitializeBBA",
+      "kFE_TimedOut",
+      "kFE_InvalidOpenMode",
+      "kFE_CantOpen",
+      "kFE_NotOpen",
+      "kFE_CantClose",
+      "kFE_CouldntRead",
+      "kFE_PartialRead",
+      "kFE_CouldntWrite",
+      "kFE_PartialWrite",
+      "kFE_CouldntSeek",
+      "kFE_InvalidSeekType",
+  };
+  if (error >= kFE_OK && error <= kFE_InvalidSeekType) {
+    return kNames[error];
   }
-  return SendStringMessage(text, channel, guid);
+  return "Uknown EBBAErrors";
 }
 
-bool CBBASupport::SendNamedDataChunk(const rstl::string& name, SOwnedBuffer data, int size,
-                                     int channel, CGuid guid) {
-  if (!WaitForConnection()) {
-    rs_debugger_printf("BBA system not initialized in CBBASupport::SendNamedDataChunk.\n");
-    return false;
+void CBBASupport::Printf(const char* format, ...) {
+  char buffer[2048];
+  va_list args;
+  va_start(args, format);
+  vsnprintf(buffer, sizeof(buffer), format, args);
+  if (IsConnectionActive()) {
+    SendString(rstl::string_l("Print ") + rstl::string(buffer), kSC_Channel0, nullptr);
+  } else {
+    rs_debugger_printf("rs_bba_printf: ");
+    rs_debugger_printf("%s", buffer);
   }
-  return SendNamedDataMessage(name, data, size, channel, &guid);
-}
-
-bool CBBASupport::SendNamedDataMessage(const rstl::string& name, SOwnedBuffer data, int size,
-                                       int channel, const CGuid* guid) {
-  const EBBAMessageType types[kDC_Count] = {kMT_NamedData0, kMT_NamedData1, kMT_NamedData2};
-  const EBBAMessageType type = types[channel];
-  SNamedData named(name, data, size);
-  COutputStreamVector stream(kStreamBufferLength);
-  named.Write(stream);
-  const int length = stream.GetBuffer().size();
-  SOwnedBuffer payload(rs_new_line(747) uchar[length], true);
-  memcpy(payload.mData, stream.GetBuffer().data(), length);
-  SNetworkMessageBody message(sLocalGuid, guid != nullptr ? *guid : CGuid::Generate(), type, length,
-                              payload);
-  return SendMessagePackets(message) >= 0;
-}
-
-bool CBBASupport::SendStringMessage(const rstl::string& text, int channel, const CGuid* guid) {
-  const EBBAMessageType types[kSC_Count] = {kMT_String1, kMT_HostCommand, kMT_String0,
-                                            kMT_ConnectionStatus, kMT_String4};
-  const EBBAMessageType type = types[channel];
-  SStringMessage stringMessage(text);
-  COutputStreamVector stream(kStreamBufferLength);
-  text.PutTo(stream);
-  const int length = stream.GetBuffer().size();
-  SOwnedBuffer payload(rs_new_line(707) uchar[length], true);
-  memcpy(payload.mData, stream.GetBuffer().data(), length);
-  SNetworkMessageBody message(sLocalGuid, guid != nullptr ? *guid : CGuid::Generate(), type, length,
-                              payload);
-  return SendMessagePackets(message) >= 0;
-}
-
-int CBBASupport::SendMessagePackets(const SNetworkMessageBody& message) {
-  COutputStreamVector body(kStreamBufferLength);
-  message.Write(body);
-  const int total = body.GetWrittenBytes();
-  const uchar* cursor = body.GetBuffer().data();
-
-  COutputStreamVector wire(kStreamBufferLength);
-  SMessageHeader messageHeader;
-  messageHeader.mMagic = kMessageHeaderMagic;
-  messageHeader.mLength = total;
-  SwapWord(messageHeader.mMagic);
-  SwapWord(messageHeader.mLength);
-  wire.Put(&messageHeader, sizeof(messageHeader));
-
-  int remaining = total;
-  int sentBytes = 0;
-  for (uint index = 0; remaining > 0; ++index) {
-    const int length = remaining < kPacketPayloadMax ? remaining : kPacketPayloadMax;
-    SPacketHeader packetHeader;
-    packetHeader.mMagic = kPacketHeaderMagic;
-    packetHeader.mIndex = index;
-    packetHeader.mCrc = CalculatePacketCRC(cursor, length);
-    packetHeader.mLength = length;
-    SwapWord(packetHeader.mMagic);
-    SwapWord(packetHeader.mIndex);
-    SwapWord(packetHeader.mCrc);
-    SwapWord(packetHeader.mLength);
-    wire.Put(&packetHeader, sizeof(packetHeader));
-    wire.Put(cursor, length);
-    wire.Flush();
-    const int sent =
-        SendSocketBytes(wire.GetBuffer().data() + sentBytes, wire.GetBuffer().size() - sentBytes);
-    sentBytes = wire.GetBuffer().size();
-    if (sent < 0) {
-      return sent;
-    }
-    remaining -= length;
-    cursor += length;
-  }
-  return total;
-}
-
-int CBBASupport::ReceiveMessagePackets() {
-  int received = 0;
-  while (HasPendingSocketBytes()) {
-    uchar header[sizeof(SMessageHeader) + sizeof(SPacketHeader)];
-    int result = ReceiveSocketBytes(header, sizeof(header));
-    if (result < 0) {
-      return result;
-    }
-    SMessageHeader messageHeader;
-    SPacketHeader packetHeader;
-    memcpy(&messageHeader, header, sizeof(messageHeader));
-    memcpy(&packetHeader, header + sizeof(messageHeader), sizeof(packetHeader));
-    SwapWord(messageHeader.mMagic);
-    SwapWord(messageHeader.mLength);
-    if (messageHeader.mMagic == kMessageHeaderMagic) {
-      SOwnedBuffer buffer(rs_new_line(427) uchar[messageHeader.mLength], true);
-      int remaining = messageHeader.mLength;
-      uchar* cursor = static_cast< uchar* >(buffer.mData);
-      uint index = 0;
-      while (remaining > 0) {
-        SwapWord(packetHeader.mMagic);
-        SwapWord(packetHeader.mIndex);
-        SwapWord(packetHeader.mCrc);
-        SwapWord(packetHeader.mLength);
-        if (packetHeader.mMagic != kPacketHeaderMagic) {
-          rs_debugger_printf("msg packet invalid header\n");
-          return -1;
-        }
-        if (packetHeader.mIndex != index) {
-          rs_debugger_printf("msg packet out of order, expected %d got %d...\n", index,
-                             packetHeader.mIndex);
-          return -1;
-        }
-        result = ReceiveSocketBytes(cursor, packetHeader.mLength);
-        if (result < 0) {
-          return result;
-        }
-        if (packetHeader.mCrc != CalculatePacketCRC(cursor, packetHeader.mLength)) {
-          rs_debugger_printf("crc failure in msg packet\n");
-          return -1;
-        }
-        ++index;
-        remaining -= packetHeader.mLength;
-        cursor += packetHeader.mLength;
-        if (remaining > 0) {
-          result = ReceiveSocketBytes(&packetHeader, sizeof(packetHeader));
-          if (result < 0) {
-            return result;
-          }
-        }
-      }
-      CMemoryInStream stream(buffer.mData, messageHeader.mLength);
-      SReceivedMessage message(rs_new_line(501) SNetworkMessageBody(stream, sLocalGuid));
-      sReceivedMessages[message->mType].push_back(message);
-    } else {
-      rs_debugger_printf("received msg with errors...\n");
-    }
-    ++received;
-  }
-  return received;
-}
-
-rstl::optional_object< CBBASupport::SReceivedMessageList::iterator >
-CBBASupport::WaitForMessageWithGuid(const CGuid& guid, float timeout) {
-  const CStopwatch timer;
-  float lastReport = 0.f;
-  while (timer.GetElapsedTime() < timeout) {
-    if (timer.GetElapsedTime() - lastReport > timeout * 0.5f) {
-      lastReport = timer.GetElapsedTime();
-      rs_debugger_printf("Waiting for message with guid %s\n", guid.ToString().c_str());
-    }
-    ReceiveMessagePackets();
-    for (int channel = 0; channel < kMT_Count; ++channel) {
-      for (SReceivedMessageList::iterator it = sReceivedMessages[channel].begin();
-           it != sReceivedMessages[channel].end(); ++it) {
-        if ((*it)->mGuid == guid) {
-          return rstl::optional_object< SReceivedMessageList::iterator >(it);
-        }
-      }
-    }
-  }
-  rs_debugger_printf("Waiting for message with guid %s timed out @%f sec\n",
-                     guid.ToString().c_str(), timer.GetElapsedTime());
-  return rstl::optional_object< SReceivedMessageList::iterator >();
-}
-
-SFilenameResult CBBASupport::GetFilenameForAssetId(CAssetId id) {
-  if (id == kInvalidAssetId) {
-    return ConstructInvalidFilenameResult();
-  }
-  if (!IsConnectionActive()) {
-    return ConstructInvalidFilenameResult();
-  }
-  if (!IsBBAFullyConnected()) {
-    return ConstructInvalidFilenameResult();
-  }
-  rstl::string command(CBasics::Stringize("get_filename_for_assetid %s", id.ToHexString().c_str()),
-                       -1);
-  CGuid guid = CGuid::Generate();
-  SendString(command, kSC_HostCommand, &guid);
-  rstl::optional_object< SReceivedMessageList::iterator > reply =
-      WaitForMessageWithGuid(guid, 0.2f);
-  if (!reply) {
-    return ConstructInvalidFilenameResult();
-  }
-  rstl::string text = DecodeStringMessage((**reply).GetPtr());
-  CTextTokenizer tokenizer(text.c_str());
-  rstl::string status = tokenizer.GetNextToken(0, '"');
-  if (status != rstl::string_l("assetid_filename")) {
-    return ConstructInvalidFilenameResult();
-  }
-  rstl::string filename = tokenizer.GetNextToken(0, '"');
-  const int size = atoi(tokenizer.GetNextToken(0, '"').c_str());
-  const FourCC type = SObjectTag::Text2Type(tokenizer.GetNextToken(0, '"').c_str());
-  const SReceivedMessageList::iterator replyIterator = *reply;
-  RemoveReceivedMessage(replyIterator);
-  return SFilenameResult(rstl::string(filename), size, type);
+  va_end(args);
 }

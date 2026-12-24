@@ -126,6 +126,8 @@ public:
   typedef SOpenFileList::node SOpenFileNode;
 
   static void Printf(const char* format, ...);
+  // Guessed name
+  static const char* GetErrorName(EBBAErrors error);
 
   static bool SendString(const rstl::string& text, int channel, const CGuid* guid);
 
@@ -155,7 +157,7 @@ public:
 
   // Guessed names
   struct SRemoteCommandResult {
-    SRemoteCommandResult(const rstl::string& output, int status)
+    SRemoteCommandResult(const rstl::string& output, const int& status)
     : mOutput(output), mStatus(status) {}
 
     rstl::string mOutput;
