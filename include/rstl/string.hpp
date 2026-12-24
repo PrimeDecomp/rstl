@@ -22,6 +22,9 @@ struct char_traits {
   }
 
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
+#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
+  static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
+#endif
 
 #if RSTL_STRING_TRAITS_VALUE_PARAM
   static void assign(_CharTp* out, int count, _CharTp value) {
@@ -49,6 +52,11 @@ struct char_traits< char > {
   }
 
   static void assign(char& out, const char& value) { out = value; }
+#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
+  static void assign_range(char& out, const char& value) {
+    reinterpret_cast< unsigned char& >(out) = reinterpret_cast< const unsigned char& >(value);
+  }
+#endif
 
 #if RSTL_STRING_TRAITS_VALUE_PARAM
   static void assign(char* out, int count, char value) {
@@ -77,6 +85,9 @@ struct case_insensitive_char_traits {
   }
 
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
+#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
+  static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
+#endif
 
 #if RSTL_STRING_TRAITS_VALUE_PARAM
   static void assign(_CharTp* out, int count, _CharTp value) {
@@ -231,7 +242,11 @@ public:
     internal_allocate(len + 1);
     int i = 0;
     for (It it = first; it != last; ++it) {
+#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
+      Traits::assign_range(const_cast< _CharTp& >(mPtr[i++]), *it);
+#else
       Traits::assign(const_cast< _CharTp& >(mPtr[i++]), *it);
+#endif
     }
 #if RSTL_PRIME1
     Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());

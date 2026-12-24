@@ -108,7 +108,18 @@ CFBStreamedCompression::~CFBStreamedCompression() {
 CCharAnimTime CFBStreamedCompression::GetAnimationDuration() const {
   return MainHeader().GetMaxTime();
 }
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
 
-const uchar CStandardMultiFormatHeader::kCurrentVersionNumber = 1;
+// Guessed name; stripped from the link.
+static rstl::vector< CSegId > GetSegIdList(const CFBStreamedCompression& anim) {
+  const CFBStreamedPerChannelHeaderList& channels =
+      anim.GetPerChannelHeaderList(anim.TimeHeader(anim.MainHeader()));
+  rstl::vector< CSegId > segIds;
+  segIds.reserve(channels.size());
+  for (CFBStreamedPerChannelHeaderList::const_iterator it = channels.begin(); it != channels.end();
+       ++it) {
+    segIds.push_back(it->GetSegId());
+  }
+  return segIds;
+}
 #endif

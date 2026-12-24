@@ -184,7 +184,7 @@
 #define RSTL_POINTER_FILL_OVERLOAD (RSTL_VERSION >= RSTL_R3IJ)
 // `uninitialized_fill_n` takes builtin values by value and assigns them.
 #define RSTL_SCALAR_FILL_HELPERS (RSTL_VERSION >= RSTL_R3IJ)
-// The prototype passes builtin fill values by value only for `signed char`.
+// Corruption passes `char` and `signed char` fill values and constructs `unsigned char` by value.
 #define RSTL_BYTE_FILL_VALUE (RSTL_CORRUPTION)
 // PAL and Japanese GameCube Prime place each fill value directly at the iterator.
 #define RSTL_FILL_DIRECT_PLACEMENT (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
@@ -516,6 +516,8 @@
 #else
 #define RSTL_STRING_RANGE_CTOR_EOS 0
 #endif
+// The iterator-range constructor copies each byte as unsigned.
+#define RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY (RSTL_CORRUPTION)
 // The default constructor carries the (empty) pointer precondition.
 #define RSTL_STRING_DEFAULT_CTOR_PRECONDITION (RSTL_CORRUPTION)
 // `~basic_string` carries the (empty) pointer precondition.
@@ -625,6 +627,9 @@
 #define RSTL_KYOTO_BUFFER_FACTORIES (RSTL_CORRUPTION)
 // Spellings only the prototype's units use where Echoes' equivalent compiles differently.
 #define RSTL_KYOTO_PROTO_SOURCE_FORMS (RSTL_CORRUPTION)
+// CGameAllocator block headers take the previous block by reference and get their post guard from a
+// helper.
+#define RSTL_KYOTO_GAME_MEM_INFO_GUARD_HELPER (!RSTL_CORRUPTION || RSTL_VERSION == RSTL_G2MEAB)
 
 // Expands to `virtual` on the Wii (Trilogy) versions only, for members that became virtual there.
 #if RSTL_VERSION >= RSTL_R32J
@@ -778,6 +783,8 @@
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
 // Reconstructions of stripped functions whose strings remain in the G2MEAB pools.
 #define RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS (RSTL_VERSION == RSTL_G2MEAB)
+// CCharLayoutInfo builds its linear data from the node map; the Wii builds use the accessor.
+#define RSTL_KYOTO_LAYOUT_NODE_MAP_LOOKUP (RSTL_VERSION < RSTL_R3IJ)
 // Animation sets key animations by asset ID; points of interest can name assets and carry a segment
 // mask, and animations have visibility tracks.
 #define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_CORRUPTION)

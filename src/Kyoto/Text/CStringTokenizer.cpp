@@ -61,3 +61,25 @@ rstl::string CTextTokenizer::GetNextToken(ETokenType* tokenType, char quote) {
 
 const char* CTextTokenizer::GetRemainingText() const { return mInput; }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CTextTokenizer::SkipLine() {
+  while (mInput != 0 && *mInput != '\0' && strchr("\r\n", *mInput) == 0) {
+    ++mInput;
+  }
+}
+
+// Guessed name; stripped from the link.
+void CTextTokenizer::SkipBlock() {
+  int depth = 0;
+  do {
+    ETokenType type = kTT_Unquoted;
+    const rstl::string token = GetNextToken(&type, '"');
+    if (type == kTT_Unquoted && strcmp(token.data(), "{") == 0) {
+      ++depth;
+    } else if (type == kTT_Unquoted && strcmp(token.data(), "}") == 0) {
+      --depth;
+    }
+  } while (depth > 0 && !IsAtEnd());
+}
+#endif

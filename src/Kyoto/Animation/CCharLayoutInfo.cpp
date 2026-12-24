@@ -48,8 +48,21 @@ static void CopyNameMap(const rstl::map< rstl::string, CSegId >& names) {
   rstl::map< rstl::string, CSegId > copy(names);
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+static CSegIdList* CloneSegIdList(const CCharLayoutInfo& info) {
+  return rs_new_line(83) CSegIdList(info.GetBodyPartSegIds());
+}
+
+// Guessed name; stripped from the link.
+static rstl::vector< CMatrix3f >* CloneRotationMatrices(const CCharLayoutInfo& info) {
+  const rstl::vector< CMatrix3f > matrices(info.GetLinearRotationMatrices());
+  return rs_new_line(102) rstl::vector< CMatrix3f >(matrices);
+}
+#endif
+
 void CCharLayoutInfo::InitializeLinearData() {
-  const int count = mSegIdList.size();
+  int count = mSegIdList.size();
   mLinearParents.reserve(count);
   mLinearReferenceStanceOffsets.reserve(count);
   mLinearParentOffsets.reserve(count);
@@ -62,7 +75,11 @@ void CCharLayoutInfo::InitializeLinearData() {
 
   for (int i = 0; i < count; ++i) {
     CSegId id(i);
+#if RSTL_KYOTO_LAYOUT_NODE_MAP_LOOKUP
+    const CCharLayoutNode& node = (*mNodes)[id];
+#else
     const CCharLayoutNode& node = GetSegmentData(id);
+#endif
     mLinearParents.push_back_unsafe(node.GetParent());
     mLinearReferenceStanceOffsets.push_back_unsafe(node.GetReferenceStanceOffset());
     mLinearParentOffsets.push_back_unsafe(GetFromParentUnrotated(id));
@@ -123,4 +140,11 @@ static void CopyConnectedParts(const CCharLayoutNode& node) {
 }
 
 static void DeleteLayoutNode(CCharLayoutNode* node) { delete node; }
+#endif
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+static CCharLayoutInfo* CreateLayoutInfo(CInputStream& in) {
+  return rs_new_line(204) CCharLayoutInfo(in);
+}
 #endif
