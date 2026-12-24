@@ -27,6 +27,11 @@ public:
   };
 
   explicit CGuid(const rstl::string& text);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  explicit CGuid(const char* text); // Guessed signature; stripped from the link.
+  // Guessed name; stripped from the link.
+  void GetBytes(uchar* bytes) const;
+#endif
   explicit CGuid(const SGuidData& data);
   // Guessed name. Preserves the prototype's incomplete text parser.
   void ParseString(const rstl::string& text);
