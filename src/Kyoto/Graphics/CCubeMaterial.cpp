@@ -527,7 +527,6 @@ static uint HandleUVCylinder(const float* params, GXTexMtx texMtx, GXPTTexMtx pt
 static uint LoadAnimatedTextureMatrix(const uint* params, GXTexMtx texMtx, GXPTTexMtx postTexMtx) {
   const uint mode = params[0];
   const float* values = reinterpret_cast< const float* >(params + 1);
-  // The native reader skips values[4] and uses one offset for both axes.
   float offset;
   const float scaleS = values[0];
   const float scaleT = values[1];
