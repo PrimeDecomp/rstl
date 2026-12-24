@@ -41,6 +41,10 @@ public:
   };
 
   CSpawnSystemKeyframeData(CInputStream& in);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed signature; stripped from the link.
+  CSpawnSystemKeyframeData(const CSpawnSystemKeyframeData& other);
+#endif
   ~CSpawnSystemKeyframeData();
 
   void LoadAllSpawnedSystemTokens(CSimplePool* pool);

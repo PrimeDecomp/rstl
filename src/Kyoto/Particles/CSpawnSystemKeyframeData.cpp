@@ -4,6 +4,16 @@
 #include "Kyoto/SObjectTag.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed signature; stripped from the link.
+CSpawnSystemKeyframeData::CSpawnSystemKeyframeData(const CSpawnSystemKeyframeData& other)
+: x0_(other.x0_)
+, x4_(other.x4_)
+, mEndFrame(other.mEndFrame)
+, xc_(other.xc_)
+, mFrames(other.mFrames) {}
+#endif
+
 #if RSTL_PRIME1
 inline CSpawnSystemKeyframeData::CSpawnSystemKeyframeInfo::CSpawnSystemKeyframeInfo(
     CInputStream& in)
