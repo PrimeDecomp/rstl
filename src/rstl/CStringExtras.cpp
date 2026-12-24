@@ -72,8 +72,8 @@ rstl::string CStringExtras::ConvertToLowerCase(const rstl::string& str) {
   rstl::string ret(str);
   for (int i = 0; i < ret.length(); ++i) {
 #if RSTL_STRING_EXTRAS_PROTO_API
-    char& c = ret[i];
-    c = ConvertToLowerCase(c);
+    char& c = const_cast< char* >(ret.data())[i];
+    ret[i] = ConvertToLowerCase(c);
 #else
     const unsigned char& c = reinterpret_cast< const unsigned char* >(ret.data())[i];
     ret.reserve(ret.length());
