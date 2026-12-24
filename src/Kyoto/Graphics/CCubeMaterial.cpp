@@ -3459,7 +3459,7 @@ void CMaterialTextureState::FinalizeMappings() {
   }
 }
 
-void CMaterialTextureState::BindTextures(int materialIndex) const {
+int CMaterialTextureState::BindTextures(int materialIndex) const {
   const SMaterialTextures& material = mMaterials[materialIndex];
   for (int i = 0; i < material.mTextureIndices.size(); ++i) {
     const TCachedToken< CTexture >& texture = mTextures[material.mTextureIndices[i]];
@@ -3467,6 +3467,7 @@ void CMaterialTextureState::BindTextures(int materialIndex) const {
       texture.GetObject()->Load(static_cast< GXTexMapID >(i), CTexture::kCM_Repeat);
     }
   }
+  return material.mTextureIndices.size();
 }
 
 int CMaterialTextureState::GetPassTexMapIndex(int materialIndex, int pass) const {
