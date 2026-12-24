@@ -373,12 +373,16 @@ public:
 
 #if RSTL_RESERVED_VECTOR_FILL_TYPE
   void resize(int count, typename type_traits< T >::reserved_vector_fill_type item = T()) {
+    RSTL_PRECONDITION(count >= 0);
+    RSTL_PRECONDITION(count <= N);
+    RSTL_PRECONDITION(mCount <= N);
     if (mCount == count) {
       return;
     }
     if (mCount > count) {
       destroy(begin() + count, end());
     } else {
+      using vector_detail::uninitialized_fill_n;
       uninitialized_fill_n(data() + mCount, count - mCount, item);
     }
     mCount = count;

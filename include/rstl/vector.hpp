@@ -448,7 +448,7 @@ void vector< T, Alloc >::assign(int size, typename type_traits< T >::vector_fill
   }
 }
 
-#if !RSTL_SCALAR_FILL_HELPERS
+#if !RSTL_SCALAR_FILL_HELPERS && !RSTL_BYTE_FILL_VALUE
 namespace vector_detail {
 using rstl::uninitialized_fill_n;
 } // namespace vector_detail
