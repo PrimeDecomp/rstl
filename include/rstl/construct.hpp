@@ -753,7 +753,7 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
   }
 }
 
-#if RSTL_BYTE_FILL_VALUE && !RSTL_SCALAR_FILL_HELPERS
+#if !RSTL_SCALAR_FILL_HELPERS
 namespace vector_detail {
 using rstl::uninitialized_fill_n;
 } // namespace vector_detail

@@ -81,8 +81,7 @@ static CVector3f sPlayerPosition(CVector3f::Zero());
 #endif
 #if !RSTL_KYOTO_MATERIAL_RECORDS
 static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
-#endif
-#if RSTL_KYOTO_MATERIAL_RECORDS
+#else
 bool CCubeMaterial::sMaterialCacheEnabled = true;
 int CCubeMaterial::sLastMaterialIndex = -1;
 int CCubeMaterial::sLastParsedMaterialUnique = -1;

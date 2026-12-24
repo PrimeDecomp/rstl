@@ -216,12 +216,12 @@ struct SDrawFlatMasked {
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Guessed name
-inline bool IsSurfaceVisible(CCubeSurface surface, const SSkinningWorkspace& workspace) {
+inline bool IsSurfaceVisible(CCubeSurface surface, const CSkinnedModelState& state) {
   const uchar bit = surface.GetDrawMaskBitIndex();
   if (bit == 0xff) {
     return true;
   }
-  const rstl::reserved_vector< uint, 256 >& visibility = workspace.mVisibility;
+  const rstl::reserved_vector< uint, 256 >& visibility = state.GetVisibility();
   if (visibility.empty()) {
     return true;
   }
@@ -242,6 +242,9 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
                                         const TFlatDraw& flat
 #endif
 ) const {
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const CSkinnedModelState& state = static_cast< const CSkinnedModelState& >(workspace);
+#endif
   CTransform4f saved(CGraphics::GetModelMatrix());
   int currentBank = -1;
   mModel->PreDrawModel(flags);
@@ -260,7 +263,7 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
     BuildSkinningMatrices(workspace.mTransforms, matrices, workspace.mUniformScale
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
                           ,
-                          workspace.mBoneIndices, workspace.mBoneCount
+                          state.mBoneIndices, workspace.mBoneCount
 #endif
     );
   }
@@ -282,8 +285,8 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
     for (CCubeSurface surface = surfaces[i]; surface.IsValid();
          surface = surface.GetNextSurface()) {
-      if (IsSurfaceVisible(surface, workspace)) {
-        LoadMatrixBank(currentBank, surface.GetMatrixBank(), workspace.mBoneRemap);
+      if (IsSurfaceVisible(surface, state)) {
+        LoadMatrixBank(currentBank, surface.GetMatrixBank(), state.mBoneRemap);
         draw(*model, surface, flags);
       }
     }
@@ -320,17 +323,17 @@ void CSkinnedModel::DolphinDrawInternal(const SSkinningWorkspace& workspace, uin
 #endif
 }
 
+CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient,
-                                       const rstl::vector< uchar >* boneIndices)
-: mTransforms(transient ? nullptr
-                        : static_cast< CTransform4f* >(rs_alloc_line_in(
-                              "DolphinCSkinnedModel.cpp", 56, boneCount * sizeof(CTransform4f))))
-, mMatrices(nullptr)
-, mBoneCount(boneCount)
-, mOwned(true)
-, mTransient(transient)
-, mUniformScale(false) {
+                                       ,
+                                       const rstl::vector< uchar >* boneIndices
+#endif
+                                       )
+: SSkinningWorkspace(transient ? nullptr
+                               : static_cast< CTransform4f* >(
+                                     rs_alloc_line_in("DolphinCSkinnedModel.cpp", 56,
+                                                      boneCount * sizeof(CTransform4f))),
+                     boneCount, transient) {
   if (mTransient) {
     const uint transformSize = (boneCount * sizeof(CTransform4f) + 31) & ~31;
     const uint matrixSize = (boneCount * sizeof(SSkinningMatrices) + 31) & ~31;
@@ -339,6 +342,7 @@ CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient,
     mMatrices =
         reinterpret_cast< SSkinningMatrices* >(static_cast< uchar* >(data) + transformSize);
   }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   if (boneIndices != nullptr) {
     mBoneRemap.resize(256, 0xff);
     for (int i = 0; i < boneIndices->size(); ++i) {
@@ -347,64 +351,27 @@ CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient,
       mBoneIndices.push_back(bone);
     }
   }
-}
-#else
-CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient)
-: mWorkspace(transient ? nullptr
-                       : static_cast< CTransform4f* >(rs_alloc_line_in(
-                             "DolphinCSkinnedModel.cpp", 56, boneCount * sizeof(CTransform4f))),
-             boneCount, transient) {
-  if (mWorkspace.mTransient) {
-    const uint transformSize = (boneCount * sizeof(CTransform4f) + 31) & ~31;
-    const uint matrixSize = (boneCount * sizeof(SSkinningMatrices) + 31) & ~31;
-    void* data = GPUMemory::EnsureAllocation(transformSize + matrixSize);
-    mWorkspace.mTransforms = static_cast< CTransform4f* >(data);
-    mWorkspace.mMatrices =
-        reinterpret_cast< SSkinningMatrices* >(static_cast< uchar* >(data) + transformSize);
-  }
-}
 #endif
+}
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 CSkinnedModelState::CSkinnedModelState(const CSkinnedModelState& other)
-: mTransforms(other.mTransforms)
-, mMatrices(other.mMatrices)
-, mBoneCount(other.mBoneCount)
-, mOwned(other.mOwned)
-, mTransient(other.mTransient)
-, mUniformScale(other.mUniformScale)
+: SSkinningWorkspace(other)
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
 , mVisibility(other.mVisibility)
 , mBoneIndices(other.mBoneIndices)
-, mBoneRemap(other.mBoneRemap) {
+, mBoneRemap(other.mBoneRemap)
+#endif
+{
   other.mOwned = false;
 }
-#else
-CSkinnedModelState::CSkinnedModelState(const CSkinnedModelState& other) {
-  const SSkinningWorkspace& from = other.mWorkspace;
-  SSkinningWorkspace& to = mWorkspace;
-  to.mTransforms = from.mTransforms;
-  to.mMatrices = from.mMatrices;
-  to.mBoneCount = from.mBoneCount;
-  to.mOwned = from.mOwned;
-  to.mTransient = from.mTransient;
-  to.mUniformScale = from.mUniformScale;
-  from.mOwned = false;
-}
-#endif
 
 CSkinnedModelState::~CSkinnedModelState() {
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  CSkinnedModelState& workspace = *this;
-#else
-  SSkinningWorkspace& workspace = mWorkspace;
-#endif
-  if (workspace.mOwned) {
-    if (workspace.mTransient) {
-      DCFlushRange(workspace.mTransforms,
-                   (workspace.mBoneCount * sizeof(CTransform4f) + 31) & ~31);
+  if (mOwned) {
+    if (mTransient) {
+      DCFlushRange(mTransforms, (mBoneCount * sizeof(CTransform4f) + 31) & ~31);
       GPUMemory::ReleaseAllocation();
     } else {
-      CMemory::Free(workspace.mTransforms);
+      CMemory::Free(mTransforms);
     }
   }
 }
@@ -711,13 +678,11 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
 #endif
 ) const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  CSkinnedModelState& workspace = state;
-  const int count = WORKSPACE_BONE_COUNT(workspace);
-  CTransform4f* transforms = workspace.mTransforms;
-#else
-  SSkinningWorkspace& workspace = state.mWorkspace;
-  CTransform4f* transforms = workspace.mTransforms;
-  const int count = WORKSPACE_BONE_COUNT(workspace);
+  const int count = state.mBoneCount;
+#endif
+  CTransform4f* transforms = state.mTransforms;
+#if !RSTL_KYOTO_ANIMATION_ASSET_SETS
+  const int count = mSkinRules->GetNumVirtualBones();
 #endif
   bool uniformScale = false;
   if (pose == nullptr) {
@@ -730,7 +695,7 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
     const CSkinRules& skinRules = **mSkinRules;
     skinRules.BuildAccumulatedTransforms(
         *pose, transforms, count,
-        !workspace.mBoneIndices.empty() ? workspace.mBoneIndices.data() : nullptr);
+        !state.mBoneIndices.empty() ? state.mBoneIndices.data() : nullptr);
 #else
     mSkinRules->BuildAccumulatedTransforms(*pose, **mLayoutInfo, transforms);
 #endif
@@ -738,12 +703,12 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
       uniformScale = true;
     }
   }
-  workspace.mUniformScale = uniformScale;
-  if (workspace.mMatrices != nullptr) {
-    BuildSkinningMatrices(workspace.mTransforms, workspace.mMatrices, workspace.mUniformScale
+  state.mUniformScale = uniformScale;
+  if (state.mMatrices != nullptr) {
+    BuildSkinningMatrices(state.mTransforms, state.mMatrices, state.mUniformScale
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
                           ,
-                          workspace.mBoneIndices, workspace.mBoneCount
+                          state.mBoneIndices, state.mBoneCount
 #endif
     );
   }
@@ -751,23 +716,23 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
     sPointGen(*this, state.GetWorkspace(), sPointGenData);
   }
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  workspace.mVisibility.clear();
+  state.mVisibility.clear();
   if (pose != nullptr) {
     const rstl::vector< uint >& visibility = pose->GetVisibility();
     if (visibility.empty() && flags != nullptr &&
         (flags->GetEnabledVisibility() != 0 || flags->GetDisabledVisibility() != 0)) {
-      workspace.mVisibility.resize_uninitialized(1);
-      workspace.mVisibility[0] = ~0u;
+      state.mVisibility.resize_uninitialized(1);
+      state.mVisibility[0] = ~0u;
     } else {
-      workspace.mVisibility.resize_uninitialized(visibility.size());
-      uint* out = workspace.mVisibility.data();
+      state.mVisibility.resize_uninitialized(visibility.size());
+      uint* out = state.mVisibility.data();
       for (int i = 0; i < visibility.size(); ++i, ++out) {
         *out = visibility[i];
       }
     }
-    if (flags != nullptr && workspace.mVisibility.size() > 0) {
-      workspace.mVisibility[0] |= flags->GetEnabledVisibility();
-      workspace.mVisibility[0] &= ~flags->GetDisabledVisibility();
+    if (flags != nullptr && state.mVisibility.size() > 0) {
+      state.mVisibility[0] |= flags->GetEnabledVisibility();
+      state.mVisibility[0] &= ~flags->GetDisabledVisibility();
     }
   }
 #endif
