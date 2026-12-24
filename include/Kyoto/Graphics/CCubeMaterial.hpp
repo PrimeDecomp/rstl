@@ -392,6 +392,10 @@ private:
 #endif
 
   static void SetupBlendMode(uint blendFactors, const CModelFlags& flags, bool alphaTest);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed name; stripped from the link.
+  static void DumpMaterial(const CMaterialDataFactory::SMaterial& material);
+#endif
 #if RSTL_PRIME1
   static uint HandleReflection(bool usesTevReg2, GXTexMapID indTexSlot, int indMtxScaleExp,
                                uint tevCount, uint texCount, uint tcgCount, uint finalKColorCount,
