@@ -690,6 +690,12 @@ static inline void uninitialized_fill_n(T** dest, int n, T* const& value) {
 // Builtin values are filled by value with plain assignment.
 #define RSTL_FILL_BY_VALUE(T)                                                                        static inline void uninitialized_fill_n(T* dest, int n, T value) {                                   for (int i = 0; i < n; ++i, ++dest) {                                                                *dest = value;                                                                                   }                                                                                                }
 RSTL_FILL_BY_VALUE(signed char)
+#if !RSTL_SCALAR_FILL_HELPERS
+RSTL_FILL_BY_VALUE(char)
+#endif
+#if RSTL_BYTE_FILL_VALUE
+inline void construct(void* dest, unsigned char src) { *static_cast< unsigned char* >(dest) = src; }
+#endif
 namespace vector_detail {
 RSTL_FILL_BY_VALUE(unsigned char)
 } // namespace vector_detail

@@ -136,8 +136,9 @@ bool CGameAllocator::Initialize(COsContext& ctx) {
       reinterpret_cast< intptr_t >(mFirst) -
       (reinterpret_cast< uintptr_t >(mFirst) & kAllocatorPointerTopNybbleMask));
 #if RSTL_KYOTO_DEBUG_BUILD
+  void* arenaLo = OSGetArenaLo();
   rs_debugger_printf("TotalMem:%d\tHead:0x%08lx\tArenaLow:0x%08lx.\n", mHeapSize, mFirst,
-                     OSGetArenaLo());
+                     arenaLo);
 #else
   OSGetArenaLo();
 #endif
@@ -1380,5 +1381,33 @@ void CGameAllocator::OffsetFakeStatics(int offset) {
 #if !RSTL_KYOTO_ALLOCATOR_MULTIPLE_HEAPS
   mFakeStatics += offset;
 #endif
+}
+#endif
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CGameAllocator::ReportHeapCorruption() const {
+  const SGameMemInfo* lastGood = nullptr;
+  const SGameMemInfo* info = mFirst;
+  while (info != nullptr && info->IsPriorGuardBlockIntact() && info->IsPostGuardBlockIntact()) {
+    lastGood = info;
+    info = info->GetNext();
+  }
+  if (info == nullptr) {
+    return;
+  }
+
+  rs_debugger_printf("*****************Heap Corrupted!*******************\n");
+  if (lastGood == nullptr) {
+    rs_debugger_printf("First heap allocation block corrupted.\n");
+  } else {
+    const char* type = lastGood->mType ? lastGood->mType : "Unknown type";
+    const char* fileAndLine =
+        lastGood->mFileAndLine ? lastGood->mFileAndLine : "Unknown file and line";
+    rs_debugger_printf("Last good block:0x%08x\t%s\t%s\n", lastGood, fileAndLine, type);
+  }
+  const char* type = info->mType ? info->mType : "Unknown type";
+  const char* fileAndLine = info->mFileAndLine ? info->mFileAndLine : "Unknown file and line";
+  rs_debugger_printf("Corrupted block:0x%08x\t%s\t%s\n", info, fileAndLine, type);
 }
 #endif

@@ -38,6 +38,72 @@ ECardResult SMemoryCardFileInfo::FileRead() {
   }
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CMemoryCardSys::PrintResult(ECardResult result) {
+  rs_debugger_printf("CMemoryCardSys: ");
+  switch (result) {
+  case kCR_BUSY:
+    rs_debugger_printf("Card is busy.\n");
+    break;
+  case kCR_WRONGDEVICE:
+    rs_debugger_printf("Unrecognized device.\n");
+    break;
+  case kCR_NOCARD:
+    rs_debugger_printf("No card present or unmounted card.\n");
+    break;
+  case kCR_NOFILE:
+    rs_debugger_printf("File not found.\n");
+    break;
+  case kCR_IOERROR:
+    rs_debugger_printf("Card is dirty or dead.\n");
+    break;
+  case kCR_BROKEN:
+    rs_debugger_printf("Card file system is corrupted.\n");
+    break;
+  case kCR_EXIST:
+    rs_debugger_printf("File already exists.\n");
+    break;
+  case kCR_NOENT:
+    rs_debugger_printf("No more free directory entries.\n");
+    break;
+  case kCR_INSSPACE:
+    rs_debugger_printf("Insufficient space.\n");
+    break;
+  case kCR_NOPERM:
+    rs_debugger_printf("Permission denied.\n");
+    break;
+  case kCR_LIMIT:
+    rs_debugger_printf("Size limit exceeded.\n");
+    break;
+  case kCR_NAMETOOLONG:
+    rs_debugger_printf("Filename too long.\n");
+    break;
+  case kCR_ENCODING:
+    rs_debugger_printf("Character encoding mismatch.\n");
+    break;
+  case kCR_CANCELED:
+    rs_debugger_printf("User canceled operation.\n");
+    break;
+  case kCR_FATAL_ERROR:
+    rs_debugger_printf("Programmer error.\n");
+    break;
+  case kCR_BAD_SECTOR_SIZE:
+    rs_debugger_printf("Bad sector size.\n");
+    break;
+  case kCR_UNALIGNED_ADDRESS:
+    rs_debugger_printf("Unaligned address.\n");
+    break;
+  case kCR_BAD_READ_SIZE:
+    rs_debugger_printf("Bad read size.\n");
+    break;
+  default:
+    rs_debugger_printf("\n");
+    break;
+  }
+}
+#endif
+
 static int RoundUpCardSize(int size, int align) { return (size + align - 1) & ~(align - 1); }
 
 CMemoryCardSys::CCardFileInfo::Icon::Icon(CAssetId id, int speed, CSimplePool& pool)

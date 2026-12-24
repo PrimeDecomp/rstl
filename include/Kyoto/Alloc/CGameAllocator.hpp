@@ -19,7 +19,7 @@ public:
     friend class CGameAllocator;
 
   public:
-#if !RSTL_KYOTO_PROTO_SOURCE_FORMS
+#if RSTL_KYOTO_GAME_MEM_INFO_GUARD_HELPER
     // Guessed name
     static size_t PostGuard() {
       enum EGuard { kG_Value = EXPAND_PATTERN(0xEF) };
@@ -184,6 +184,10 @@ public:
 #endif
   void DumpAllocations() const;
   size_t GetLargestFreeChunk() const;
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed name; stripped from the link.
+  void ReportHeapCorruption() const;
+#endif
 
 private:
   inline void ReleaseHeapAllocations(SGameMemInfo*& first, SGameMemInfo*& last);
