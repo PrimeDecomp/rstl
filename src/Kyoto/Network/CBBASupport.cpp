@@ -234,7 +234,7 @@ int CBBASupport::ReceiveMessagePackets() {
 }
 
 CBBASupport::SReceivedMessageList::iterator
-CBBASupport::RemoveReceivedMessage(const SReceivedMessageList::iterator& message) {
+CBBASupport::RemoveReceivedMessage(SReceivedMessageList::iterator message) {
   for (int channel = 0; channel < kMT_Count; ++channel) {
     SReceivedMessageList& queue = sReceivedMessages[channel];
     for (SReceivedMessageList::iterator it = queue.begin(); it != queue.end(); ++it) {
@@ -373,7 +373,7 @@ bool CBBASupport::SendNamedDataMessage(const rstl::string& name, SOwnedBuffer da
 }
 
 bool CBBASupport::SendNamedDataChunk(const rstl::string& name, SOwnedBuffer data, int size,
-                                     int channel, CGuid guid) {
+                                     int channel, const CGuid& guid) {
   if (!WaitForConnection()) {
     rs_debugger_printf("BBA system not initialized in CBBASupport::SendNamedDataChunk.\n");
     return false;
@@ -389,11 +389,10 @@ void CBBASupport::RegisterStringMessageCallback(
 int CBBASupport::SendMessagePackets(const SNetworkMessageBody& message) {
   COutputStreamVector body(kStreamBufferLength);
   message.Write(body);
-  const int total = body.GetWrittenBytes();
-  const uchar* cursor = body.GetBuffer().data();
-
   SMessageHeader messageHeader;
   int remaining;
+  const int total = body.GetWrittenBytes();
+  const uchar* cursor = body.GetBuffer().data();
   COutputStreamVector wire(kStreamBufferLength);
   messageHeader.mMagic = kMessageHeaderMagic;
   messageHeader.mLength = total;
@@ -531,7 +530,7 @@ void CBBASupport::RefreshNetworkAssets() {
     return;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   rstl::string text = DecodeStringMessage(message.GetPtr());
   const rstl::string prefix("NETWORKASSETS");
   if (CStringExtras::CompareCaseInsensitive(text.substr(0, prefix.length()), prefix) != 0) {
@@ -559,7 +558,7 @@ rstl::string CBBASupport::GetRemoteEnvironmentVariable(const rstl::string& name)
     return empty;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   rstl::string text = DecodeStringMessage(message.GetPtr());
   rstl::string prefix("envvar");
   if (CStringExtras::CompareCaseInsensitive(text.substr(0, prefix.length()), prefix) != 0) {
@@ -597,7 +596,7 @@ SFilenameResult CBBASupport::GetFilenameForAssetId(CAssetId id) {
   rstl::string filename = tokenizer.GetNextToken(0, '"');
   const int size = atoi(tokenizer.GetNextToken(0, '"').c_str());
   const FourCC type = SObjectTag::Text2Type(tokenizer.GetNextToken(0, '"').c_str());
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   return SFilenameResult(rstl::string(filename), size, type);
 }
 
@@ -620,7 +619,7 @@ CBBASupport::ExecuteRemoteSystemCommand(const rstl::string& command, float timeo
     return failure;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   rstl::string text = DecodeStringMessage(message.GetPtr());
   CTextTokenizer tokenizer(text.c_str());
   rstl::string prefix("systemresult");
@@ -660,7 +659,7 @@ SNetworkWorld CBBASupport::GetNetworkWorld() {
   world.mName = tokenizer.GetNextToken(0, '"');
   rstl::string id = tokenizer.GetNextToken(0, '"');
   world.mId = CAssetId(id.c_str());
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   return world;
 }
 
@@ -688,7 +687,7 @@ CAssetId CBBASupport::GetAutoStartWorld() {
   }
   rstl::string id = tokenizer.GetNextToken(0, '"');
   world = CAssetId(id.c_str());
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   return world;
 }
 
@@ -734,7 +733,7 @@ int CBBASupport::BBAOpen(const char* path, EBBAOpenMode mode, int* handle) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   rstl::string text = DecodeStringMessage(message.GetPtr());
   CTextTokenizer tokenizer(text.c_str());
   rstl::string status = tokenizer.GetNextToken(0, '"');
@@ -790,7 +789,7 @@ int CBBASupport::BBARead(int handle, void* buffer, int size) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   SNamedData data = DecodeNamedDataMessage(message.GetPtr());
   if (data.mName != rstl::string_l("FileReadOK")) {
     return kFE_CouldntRead;
@@ -815,7 +814,7 @@ int CBBASupport::BBAWrite(int handle, const void* data, int size) {
   }
   rstl::string command(CBasics::Stringize("filewrite \"%s\"", file->mFilename.c_str()), -1);
   SOwnedBuffer buffer(data, false);
-  const CGuid& guid = CGuid::Generate();
+  CGuid guid = CGuid::Generate();
   if (!SendNamedDataChunk(command, buffer, size, kDC_FileWrite, guid)) {
     return kFE_CouldntWrite;
   }
@@ -879,7 +878,7 @@ int CBBASupport::DeleteFile(const char* name) {
     return kFE_TimedOut;
   }
   SReceivedMessage message = **reply;
-  RemoveReceivedMessage(SReceivedMessageList::iterator(*reply));
+  RemoveReceivedMessage(*reply);
   rstl::string text = DecodeStringMessage(message.GetPtr());
   CTextTokenizer tokenizer(text.c_str());
   rstl::string status = tokenizer.GetNextToken(0, '"');

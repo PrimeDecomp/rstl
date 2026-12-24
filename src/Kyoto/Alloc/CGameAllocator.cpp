@@ -259,16 +259,10 @@ void* CGameAllocator::Alloc(size_t size, const EHint hint, const EScope scope, c
 
   if (mMediumPool && size <= 0x400 && !(hint & kHI_TopOfHeap)) {
     if (!mMediumPool->HasPuddles()) {
-#if !RSTL_KYOTO_PROTO_SOURCE_FORMS
       enum ENullPointer { kNP_NullPointer = 0 };
       ENullPointer cleared = kNP_NullPointer;
       mMediumPool->AddPuddle(0x1000, mInitialMediumPoolData, false);
       mInitialMediumPoolData = reinterpret_cast< void* >(cleared);
-#else
-      buf = nullptr;
-      mMediumPool->AddPuddle(0x1000, mInitialMediumPoolData, false);
-      mInitialMediumPoolData = buf;
-#endif
     }
 
     buf = mMediumPool->Alloc(size);
@@ -738,10 +732,10 @@ IAllocator::SMetrics CGameAllocator::GetMetrics() const
 int CGameAllocator::EnumAllocations(FEnumAllocationsCb func, const void* ptr, bool b) const {
 
   int i = 0;
+  const SGameMemInfo* iter = mFirst;
 #if RSTL_KYOTO_DEBUG_BUILD
   const SGameMemInfo* lastIntact = nullptr;
 #endif
-  const SGameMemInfo* iter = mFirst;
 
   while (iter != nullptr) {
     if (!iter->IsPriorGuardBlockIntact()) {

@@ -197,7 +197,7 @@ private:
   static rstl::optional_object< SReceivedMessageList::iterator >
   WaitForMessageWithGuid(const CGuid& guid, float timeout);
   static bool SendNamedDataChunk(const rstl::string& name, SOwnedBuffer data, int size, int channel,
-                                 CGuid guid);
+                                 const CGuid& guid);
   // Guessed name
   static bool SendNamedDataMessage(const rstl::string& name, SOwnedBuffer data, int size,
                                    int channel, const CGuid* guid);
@@ -211,7 +211,7 @@ private:
   static SFilenameResult ConstructInvalidFilenameResult();
   // Guessed name
   static SReceivedMessageList::iterator
-  RemoveReceivedMessage(const SReceivedMessageList::iterator& message);
+  RemoveReceivedMessage(SReceivedMessageList::iterator message);
   // Guessed name
   static int ReceiveSocketBytes(void* data, int length);
   // Guessed name
