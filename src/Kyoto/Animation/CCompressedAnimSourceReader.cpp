@@ -473,10 +473,9 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
         scales.mBytes += stride;
       }
     } else {
-      const uchar* channel = masks;
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        uchar mask = *channel;
+      for (uint i = 0; i < numJoints; ++i) {
+        uchar mask = masks[i];
         if (mask & CAnimChannelMask::skRotation) {
           *rotations.mRotation =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);

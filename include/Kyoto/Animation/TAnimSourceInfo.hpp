@@ -10,9 +10,9 @@ public:
   explicit TAnimSourceInfo(const TSubAnimTypeToken< T >& source) : mSource(source) {}
 
   // IAnimSourceInfo
+  ~TAnimSourceInfo() override {}
   CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
   bool HasScaleData() const override { return mSource->HasScaleData(); }
-  ~TAnimSourceInfo() override {}
 
 private:
   TSubAnimTypeToken< T > mSource;
