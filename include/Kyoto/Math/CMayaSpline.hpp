@@ -10,6 +10,7 @@
 #include "rstl/pair.hpp"
 
 #include "rstl/reserved_vector.hpp"
+#include "rstl/string.hpp"
 #include "rstl/vector.hpp"
 
 class COutputStream;
@@ -120,34 +121,39 @@ CHECK_SIZEOF(CMayaSpline, 0x40)
 #endif
 #else
 class CMayaSplineKnot {
+public:
+  // Guessed enumerator names
+  enum ETangentType {
+    kTT_Invalid = -1,
+    kTT_Linear,
+    kTT_Flat,
+    kTT_Smooth,
+    kTT_Step,
+    kTT_Clamped,
+    kTT_Fixed,
+  };
+
+private:
   float mTime;
   float mAmplitude;
-  mutable uint mFlagA : 8;
-  mutable uint mFlagB : 8;
+  mutable uint mInTangentType : 8;
+  mutable uint mOutTangentType : 8;
   mutable uint mDirty : 1;
   mutable CVector2f mCachedTangentA;
   mutable CVector2f mCachedTangentB;
 
 public:
   CMayaSplineKnot(CInputStream& in);
-  CMayaSplineKnot(float time, float amplitude, int flagA, int flagB,
+  CMayaSplineKnot(float time, float amplitude, int inTangentType, int outTangentType,
                   const CAbsAngle& inAngle = CAbsAngle::FromRadians(0.f),
                   const CAbsAngle& outAngle = CAbsAngle::FromRadians(0.f));
-  void PutTo(COutputStream& out) const; // Guessed name
+  void PutTo(COutputStream& out) const;
   bool operator<(const CMayaSplineKnot& other) const { return mTime < other.mTime; }
 
   float GetTime() const { return mTime; }
   float GetAmplitude() const { return mAmplitude; }
-  int GetTangentModeA() const { return mFlagA; }
-  int GetTangentModeB() const { return mFlagB; }
-#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
-  // Guessed name
-  void SetTangentModes(int modeA, int modeB) {
-    mFlagA = modeA;
-    mFlagB = modeB;
-    mDirty = true;
-  }
-#endif
+  ETangentType GetInTangentType() const { return static_cast< ETangentType >(mInTangentType); }
+  ETangentType GetOutTangentType() const { return static_cast< ETangentType >(mOutTangentType); }
   void GetTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next, CVector2f& tangentA,
                    CVector2f& tangentB) const;
   void CalculateTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next) const;
@@ -161,6 +167,19 @@ RSTL_DECLARE_DIRECT_CONSTRUCTION(CMayaSplineKnot)
 } // namespace rstl
 
 class CMayaSpline {
+public:
+  // Guessed enumerator names
+  enum EInfinityType {
+    kIT_Invalid = -1,
+    kIT_Constant,
+    kIT_Linear,
+    kIT_Cycle,
+    kIT_CycleRelative,
+    kIT_Oscillate,
+  };
+  enum EClampMode { kCM_None, kCM_Clamp, kCM_Wrap };
+
+private:
   struct SCache {
     SCache() : mKnotIndex(-1), mSegmentIndex(-1), mStepSegment(false), mMinTime(0.f) {}
 
@@ -171,10 +190,10 @@ class CMayaSpline {
     float mHermiteCoefs[4];
   };
 
-  int mPreInfinity;
-  int mPostInfinity;
+  EInfinityType mPreInfinity;
+  EInfinityType mPostInfinity;
   rstl::vector< CMayaSplineKnot > mKnots;
-  int mClampMode;
+  EClampMode mClampMode;
   float mMinAmplitude;
   float mMaxAmplitude;
   mutable SCache mCache;
@@ -216,9 +235,8 @@ public:
 
   void WriteToStream(COutputStream& out) const;
 #if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
-  // Guessed names; stripped from the link.
-  void ReadModes(char* text);
-  void WriteModes(char* text) const;
+  static rstl::string SplineToText(const CMayaSpline& spline);
+  static CMayaSpline TextToSpline(const rstl::string& text);
 #endif
 
   float EvaluateAt(float time) const;

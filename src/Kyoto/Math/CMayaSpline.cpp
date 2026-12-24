@@ -8,6 +8,8 @@
 #include "Kyoto/Streams/CInputStream.hpp"
 #if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
 #include "Kyoto/TTokenSet.hpp"
+
+#include "rstl/StringExtras.hpp"
 #endif
 
 #include "rstl/algorithm.hpp"
@@ -527,18 +529,18 @@ void CMayaSpline::CalculateHermiteCoefficients(
 CMayaSplineKnot::CMayaSplineKnot(CInputStream& in)
 : mTime(in.ReadFloat())
 , mAmplitude(in.ReadFloat())
-, mFlagA(in.ReadInt8())
-, mFlagB(in.ReadInt8())
+, mInTangentType(in.ReadInt8())
+, mOutTangentType(in.ReadInt8())
 , mDirty(true)
 , mCachedTangentA(CVector2f(0.f, 0.f))
 , mCachedTangentB(CVector2f(0.f, 0.f)) {
-  if (mFlagA == 5) {
+  if (mInTangentType == kTT_Fixed) {
     float x = in.ReadFloat();
     float y = in.ReadFloat();
     mCachedTangentA.SetX(x);
     mCachedTangentA.SetY(y);
   }
-  if (mFlagB == 5) {
+  if (mOutTangentType == kTT_Fixed) {
     float x = in.ReadFloat();
     float y = in.ReadFloat();
     mCachedTangentB.SetX(x);
@@ -550,13 +552,13 @@ CMayaSplineKnot::CMayaSplineKnot(CInputStream& in)
 void CMayaSplineKnot::PutTo(COutputStream& out) const {
   out.Put(mTime);
   out.Put(mAmplitude);
-  out.WriteInt8(mFlagA);
-  out.WriteInt8(mFlagB);
-  if (mFlagA == 5) {
+  out.WriteInt8(mInTangentType);
+  out.WriteInt8(mOutTangentType);
+  if (mInTangentType == kTT_Fixed) {
     out.Put(mCachedTangentA.GetX());
     out.Put(mCachedTangentA.GetY());
   }
-  if (mFlagB == 5) {
+  if (mOutTangentType == kTT_Fixed) {
     out.Put(mCachedTangentB.GetX());
     out.Put(mCachedTangentB.GetY());
   }
@@ -564,21 +566,22 @@ void CMayaSplineKnot::PutTo(COutputStream& out) const {
 
 #endif
 
-CMayaSplineKnot::CMayaSplineKnot(float time, float amplitude, int flagA, int flagB,
-                                 const CAbsAngle& inAngle, const CAbsAngle& outAngle)
+CMayaSplineKnot::CMayaSplineKnot(float time, float amplitude, int inTangentType,
+                                 int outTangentType, const CAbsAngle& inAngle,
+                                 const CAbsAngle& outAngle)
 : mTime(time)
 , mAmplitude(amplitude)
-, mFlagA(flagA)
-, mFlagB(flagB)
+, mInTangentType(inTangentType)
+, mOutTangentType(outTangentType)
 , mDirty(true)
 , mCachedTangentA(CVector2f(0.0f, 0.0f))
 , mCachedTangentB(CVector2f(0.0f, 0.0f)) {
-  if (flagA == 5) {
+  if (inTangentType == kTT_Fixed) {
     float s = sin(inAngle.AsRadians());
     float c = cos(inAngle.AsRadians());
     mCachedTangentA = CVector2f(3.0f * c, 3.0f * s);
   }
-  if (flagB == 5) {
+  if (outTangentType == kTT_Fixed) {
     float s = sin(outAngle.AsRadians());
     float c = cos(outAngle.AsRadians());
     mCachedTangentB = CVector2f(3.0f * c, 3.0f * s);
@@ -615,7 +618,7 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
                                         const CMayaSplineKnot* next) const {
   mDirty = false;
   bool calculateTangents = false;
-  if (mFlagA == 4 && prev != nullptr) {
+  if (mInTangentType == kTT_Clamped && prev != nullptr) {
     float prevAmplitude = CMath::AbsF(prev->GetAmplitude() - GetAmplitude());
     float nextAmplitude;
     if (next != nullptr) {
@@ -624,11 +627,11 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
       nextAmplitude = prevAmplitude;
     }
     if (nextAmplitude <= 0.05f || prevAmplitude <= 0.05f) {
-      mFlagA = 1;
+      mInTangentType = kTT_Flat;
     }
   }
 
-  switch (mFlagA) {
+  switch (mInTangentType) {
   case 0:
     if (prev == nullptr) {
       mCachedTangentA = CVector2f(1.f, 0.f);
@@ -647,7 +650,7 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
     mCachedTangentA = CVector2f(1.f, 0.f);
     break;
   case 4:
-    mFlagA = 2;
+    mInTangentType = kTT_Smooth;
   case 2:
     calculateTangents = true;
     break;
@@ -655,7 +658,7 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
     break;
   }
 
-  if (mFlagB == 4 && next != nullptr) {
+  if (mOutTangentType == kTT_Clamped && next != nullptr) {
     float nextAmplitude = CMath::AbsF(next->GetAmplitude() - GetAmplitude());
     float prevAmplitude;
     if (prev != nullptr) {
@@ -664,11 +667,11 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
       prevAmplitude = nextAmplitude;
     }
     if (nextAmplitude <= 0.05f || prevAmplitude <= 0.05f) {
-      mFlagB = 1;
+      mOutTangentType = kTT_Flat;
     }
   }
 
-  switch (mFlagB) {
+  switch (mOutTangentType) {
   case 0:
     if (next == nullptr) {
       mCachedTangentB = CVector2f(1.f, 0.f);
@@ -687,7 +690,7 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
     mCachedTangentB = CVector2f(1.f, 0.f);
     break;
   case 4:
-    mFlagB = 2;
+    mOutTangentType = kTT_Smooth;
   case 2:
     calculateTangents = true;
     break;
@@ -735,10 +738,10 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
       tangentA = CVector2f(1.f, 0.f);
       tangentB = CVector2f(1.f, 0.f);
     }
-    if (mFlagA == 2) {
+    if (mInTangentType == kTT_Smooth) {
       mCachedTangentA = tangentA;
     }
-    if (mFlagB == 2) {
+    if (mOutTangentType == kTT_Smooth) {
       mCachedTangentB = tangentB;
     }
   }
@@ -747,45 +750,15 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
 }
 
 CMayaSpline::CMayaSpline(CInputStream& in)
-: mPreInfinity(in.ReadInt8())
-, mPostInfinity(in.ReadInt8())
+: mPreInfinity(static_cast< EInfinityType >(in.ReadInt8()))
+, mPostInfinity(static_cast< EInfinityType >(in.ReadInt8()))
 , mKnots(in)
-, mClampMode(in.ReadInt8())
+, mClampMode(static_cast< EClampMode >(in.ReadInt8()))
 , mMinAmplitude(in.ReadFloat())
 , mMaxAmplitude(in.ReadFloat())
 , mCache() {}
 
 #if RSTL_CORRUPTION
-#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
-static const TTokenSet< int > skInfinityModes[] = {
-    {"constant", 0},
-    {"linear", 1},
-    {"cycle", 2},
-    {"cyclerelative", 3},
-    {"oscillate", 4},
-    {nullptr, 0},
-};
-
-static const TTokenSet< int > skTangentModes[] = {
-    {"linear", 0}, {"flat", 1},  {"smooth", 2}, {"step", 3},
-    {"clamped", 4}, {"fixed", 5}, {nullptr, 2},
-};
-
-// Guessed name; stripped from the link.
-void CMayaSpline::WriteModes(char* text) const {
-  strcpy(text, "");
-  strcat(text, skInfinityModes->GetNameByToken(mPreInfinity));
-  strcat(text, "; ");
-  strcat(text, skInfinityModes->GetNameByToken(mPostInfinity));
-  for (int i = 0; i < mKnots.size(); ++i) {
-    strcat(text, "; ");
-    strcat(text, skTangentModes->GetNameByToken(mKnots[i].GetTangentModeA()));
-    strcat(text, ", ");
-    strcat(text, skTangentModes->GetNameByToken(mKnots[i].GetTangentModeB()));
-  }
-}
-#endif
-
 void CMayaSpline::WriteToStream(COutputStream& out) const {
   out.WriteInt8(mPreInfinity);
   out.WriteInt8(mPostInfinity);
@@ -817,17 +790,22 @@ static rstl::less< CMayaSplineKnot > sKnotLess;
 CMayaSpline::CMayaSpline(const rstl::vector< CMayaSplineKnot >& knots, int clampMode,
                          int preInfinity, int postInfinity, float minAmplitudeTime,
                          float maxAmplitudeTime)
-: mPreInfinity(preInfinity)
-, mPostInfinity(postInfinity)
+: mPreInfinity(static_cast< EInfinityType >(preInfinity))
+, mPostInfinity(static_cast< EInfinityType >(postInfinity))
 , mKnots(knots)
-, mClampMode(clampMode)
+, mClampMode(static_cast< EClampMode >(clampMode))
 , mMinAmplitude(minAmplitudeTime)
 , mMaxAmplitude(maxAmplitudeTime)
 , mCache() {
   rstl::sort(mKnots.begin(), mKnots.end(), sKnotLess);
 }
 
-CMayaSpline::CMayaSpline() : mPreInfinity(0), mPostInfinity(0), mKnots(), mClampMode(0), mCache() {}
+CMayaSpline::CMayaSpline()
+: mPreInfinity(kIT_Constant)
+, mPostInfinity(kIT_Constant)
+, mKnots()
+, mClampMode(kCM_None)
+, mCache() {}
 
 float CMayaSpline::EvaluateHermite(float time) const {
   const float timeDiff = time - mCache.mMinTime;
@@ -863,16 +841,16 @@ float CMayaSpline::EvaluateInfinities(float time, bool pre) const {
   tmp = 1.f + CMath::AbsF(tmp);
 
   if (pre) {
-    if (mPreInfinity == 4) {
+    if (mPreInfinity == kIT_Oscillate) {
       divTime = CMath::ModF(tmp, 2.f);
       if (!CMath::IsEpsilon(divTime, 0.f, 1.e-5f)) {
         center = startTime + center;
       } else {
         center = endTime - center;
       }
-    } else if (mPreInfinity == 2 || mPreInfinity == 3) {
+    } else if (mPreInfinity == kIT_Cycle || mPreInfinity == kIT_CycleRelative) {
       center = endTime - center;
-    } else if (mPreInfinity == 1) {
+    } else if (mPreInfinity == kIT_Linear) {
       center = (startTime - time);
       CVector2f tangentA(0.0f, 0.0f);
       CVector2f tangentB(0.0f, 0.0f);
@@ -884,16 +862,16 @@ float CMayaSpline::EvaluateInfinities(float time, bool pre) const {
                  : amplitude;
     }
   } else {
-    if (mPostInfinity == 4) {
+    if (mPostInfinity == kIT_Oscillate) {
       divTime = CMath::ModF(tmp, 2.f);
       if (!CMath::IsEpsilon(divTime, 0.f, 1.e-5f)) {
         center = endTime - center;
       } else {
         center = startTime + center;
       }
-    } else if (mPostInfinity == 2 || mPostInfinity == 3) {
+    } else if (mPostInfinity == kIT_Cycle || mPostInfinity == kIT_CycleRelative) {
       center = startTime + center;
-    } else if (mPostInfinity == 1) {
+    } else if (mPostInfinity == kIT_Linear) {
       center = time - endTime;
       CVector2f tangentA(0.0f, 0.0f);
       CVector2f tangentB(0.0f, 0.0f);
@@ -908,11 +886,11 @@ float CMayaSpline::EvaluateInfinities(float time, bool pre) const {
   }
 
   float eval = EvaluateAt(center);
-  if (pre && mPreInfinity == 3) {
+  if (pre && mPreInfinity == kIT_CycleRelative) {
     return eval - (float(tmp) * (mKnots[lastIdx].GetAmplitude() - mKnots[0].GetAmplitude()));
   }
 
-  if (!pre && mPostInfinity == 3) {
+  if (!pre && mPostInfinity == kIT_CycleRelative) {
     return eval + (float(tmp) * (mKnots[lastIdx].GetAmplitude() - mKnots[0].GetAmplitude()));
   }
   return eval;
@@ -986,14 +964,14 @@ float CMayaSpline::EvaluateAtUnclamped(float time) const {
 
   int lastIdx = mKnots.size() - 1;
   if (time < mKnots[0].GetTime()) {
-    if (mPreInfinity == 0) {
+    if (mPreInfinity == kIT_Constant) {
       return mKnots[0].GetAmplitude();
     }
     return EvaluateInfinities(time, true);
   }
 
   if (time > mKnots[lastIdx].GetTime()) {
-    if (mPostInfinity == 0) {
+    if (mPostInfinity == kIT_Constant) {
       return mKnots[lastIdx].GetAmplitude();
     }
     return EvaluateInfinities(time, false);
@@ -1043,7 +1021,7 @@ float CMayaSpline::EvaluateAtUnclamped(float time) const {
   if (mCache.mSegmentIndex != segment) {
     mCache.mKnotIndex = segment;
     mCache.mSegmentIndex = segment;
-    if (mKnots[mCache.mKnotIndex].GetTangentModeB() == 3) {
+    if (mKnots[mCache.mKnotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
       mCache.mStepSegment = true;
     } else {
       mCache.mStepSegment = false;
@@ -1065,9 +1043,11 @@ float CMayaSpline::EvaluateAtUnclamped(float time) const {
 CMayaSpline CMayaSpline::CreateFor(float timeA, float amplitudeA, float timeB, float amplitudeB) {
   rstl::vector< CMayaSplineKnot > knots;
   knots.reserve(2);
-  knots.push_back_unsafe(CMayaSplineKnot(timeA, amplitudeA, 2, 2));
-  knots.push_back_unsafe(CMayaSplineKnot(timeB, amplitudeB, 2, 2));
-  return CMayaSpline(knots, 0, 0, 0, -RSTL_FLT_MAX, RSTL_FLT_MAX);
+  knots.push_back_unsafe(CMayaSplineKnot(timeA, amplitudeA, CMayaSplineKnot::kTT_Smooth,
+                                         CMayaSplineKnot::kTT_Smooth));
+  knots.push_back_unsafe(CMayaSplineKnot(timeB, amplitudeB, CMayaSplineKnot::kTT_Smooth,
+                                         CMayaSplineKnot::kTT_Smooth));
+  return CMayaSpline(knots, kCM_None, kIT_Constant, kIT_Constant, -RSTL_FLT_MAX, RSTL_FLT_MAX);
 }
 
 const rstl::vector< CMayaSplineKnot >& CMayaSpline::GetKnots() const { return mKnots; }
@@ -1082,6 +1062,126 @@ CMayaSpline CMayaSpline::BuildSpline(const CMayaSplineKnot* knots, uint count, i
   }
   return CMayaSpline(knotVector, clampMode, preInfinity, postInfinity, minAmplitude, maxAmplitude);
 }
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+static const TTokenSet< CMayaSpline::EInfinityType > skInfinityTypes[] = {
+    {"constant", CMayaSpline::kIT_Constant},
+    {"linear", CMayaSpline::kIT_Linear},
+    {"cycle", CMayaSpline::kIT_Cycle},
+    {"cyclerelative", CMayaSpline::kIT_CycleRelative},
+    {"oscillate", CMayaSpline::kIT_Oscillate},
+    {nullptr, CMayaSpline::kIT_Invalid},
+};
+
+static const TTokenSet< CMayaSplineKnot::ETangentType > skTangentTypes[] = {
+    {"linear", CMayaSplineKnot::kTT_Linear},   {"flat", CMayaSplineKnot::kTT_Flat},
+    {"smooth", CMayaSplineKnot::kTT_Smooth},   {"step", CMayaSplineKnot::kTT_Step},
+    {"clamped", CMayaSplineKnot::kTT_Clamped}, {"fixed", CMayaSplineKnot::kTT_Fixed},
+    {nullptr, CMayaSplineKnot::kTT_Invalid},
+};
+
+rstl::string CMayaSpline::SplineToText(const CMayaSpline& spline) {
+  rstl::string text("");
+  text.append(rstl::string_l(skInfinityTypes->GetNameByToken(spline.mPreInfinity)) + "; ");
+  for (int i = 0; i < spline.mKnots.size(); ++i) {
+    const CMayaSplineKnot& knot = spline.mKnots[i];
+    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetInTangentType())) + ", ");
+    text.append(CStringExtras::CreateFromReal(knot.GetTime(), 6) + ", ");
+    text.append(CStringExtras::CreateFromReal(knot.GetAmplitude(), 6) + ", ");
+    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetOutTangentType())));
+
+    CVector2f tangentA(0.f, 0.f);
+    CVector2f tangentB(0.f, 0.f);
+    knot.GetTangents(i > 0 ? &spline.mKnots[i - 1] : nullptr,
+                     i + 1 < spline.mKnots.size() ? &spline.mKnots[i + 1] : nullptr, tangentA,
+                     tangentB);
+    if (knot.GetInTangentType() == CMayaSplineKnot::kTT_Fixed) {
+      const CAbsAngle angle = CAbsAngle::FromRadians(atan2(tangentA.GetY(), tangentA.GetX()));
+      text.append(rstl::string_l(", ") + CStringExtras::CreateFromReal(angle.AsDegrees(), 6));
+    }
+    if (knot.GetOutTangentType() == CMayaSplineKnot::kTT_Fixed) {
+      const CAbsAngle angle = CAbsAngle::FromRadians(atan2(tangentB.GetY(), tangentB.GetX()));
+      text.append(rstl::string_l(", ") + CStringExtras::CreateFromReal(angle.AsDegrees(), 6));
+    }
+    text += "; ";
+  }
+  text += skInfinityTypes->GetNameByToken(spline.mPostInfinity);
+  return text;
+}
+
+CMayaSpline CMayaSpline::TextToSpline(const rstl::string& text) {
+  const rstl::vector< rstl::string > tokens = CStringExtras::TokenizeString(text, ";", 0);
+  rstl::vector< CMayaSplineKnot > knots;
+  knots.reserve(tokens.size());
+  EInfinityType preInfinity = kIT_Constant;
+  EInfinityType postInfinity = kIT_Constant;
+
+  rstl::vector< rstl::string >::const_iterator token = tokens.begin();
+  if (token != tokens.end()) {
+    const EInfinityType type =
+        skInfinityTypes->GetTokenNoCase(CStringExtras::TrimString(*token).data());
+    if (type != kIT_Invalid) {
+      preInfinity = type;
+      ++token;
+    }
+  }
+
+  for (; token != tokens.end(); ++token) {
+    const EInfinityType type =
+        skInfinityTypes->GetTokenNoCase(CStringExtras::TrimString(*token).data());
+    if (type != kIT_Invalid) {
+      postInfinity = type;
+      break;
+    }
+
+    const rstl::vector< rstl::string > fields = CStringExtras::TokenizeString(*token, ",", 0);
+    rstl::vector< rstl::string >::const_iterator field = fields.begin();
+    CMayaSplineKnot::ETangentType inType = CMayaSplineKnot::kTT_Invalid;
+    CMayaSplineKnot::ETangentType outType = CMayaSplineKnot::kTT_Invalid;
+    float time = 0.f;
+    float amplitude = 0.f;
+    CAbsAngle inAngle = CAbsAngle::FromRadians(0.f);
+    CAbsAngle outAngle = CAbsAngle::FromRadians(0.f);
+    if (field != fields.end()) {
+      inType = skTangentTypes->GetTokenNoCase(CStringExtras::TrimString(*field).data());
+      if (inType != CMayaSplineKnot::kTT_Invalid) {
+        ++field;
+      }
+    }
+    if (field != fields.end()) {
+      time = CStringExtras::ConvertToReal(CStringExtras::TrimString(*field));
+      ++field;
+    }
+    if (field != fields.end()) {
+      amplitude = CStringExtras::ConvertToReal(CStringExtras::TrimString(*field));
+      ++field;
+    }
+    if (field != fields.end()) {
+      outType = skTangentTypes->GetTokenNoCase(CStringExtras::TrimString(*field).data());
+      if (outType != CMayaSplineKnot::kTT_Invalid) {
+        ++field;
+      }
+    }
+    if (inType == CMayaSplineKnot::kTT_Invalid) {
+      inType = CMayaSplineKnot::kTT_Smooth;
+    }
+    if (outType == CMayaSplineKnot::kTT_Invalid) {
+      outType = CMayaSplineKnot::kTT_Smooth;
+    }
+    if (inType == CMayaSplineKnot::kTT_Fixed && field != fields.end()) {
+      inAngle =
+          CAbsAngle::FromDegrees(CStringExtras::ConvertToReal(CStringExtras::TrimString(*field)));
+      ++field;
+    }
+    if (outType == CMayaSplineKnot::kTT_Fixed && field != fields.end()) {
+      outAngle =
+          CAbsAngle::FromDegrees(CStringExtras::ConvertToReal(CStringExtras::TrimString(*field)));
+    }
+    knots.push_back_unsafe(CMayaSplineKnot(time, amplitude, inType, outType, inAngle, outAngle));
+  }
+  return CMayaSpline(knots, kCM_None, preInfinity, postInfinity, -RSTL_FLT_MAX, RSTL_FLT_MAX);
+}
+#endif
 
 float CMayaSpline::GetMaxTime() const {
   int count = mKnots.size();
@@ -1099,29 +1199,6 @@ float CMayaSpline::GetDuration() const {
 }
 
 size_t CMayaSpline::GetKnotCount() const { return mKnots.size(); }
-
-#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
-// Guessed name
-static const char* NextModeToken(char* text, const char* separator) {
-  const char* token = strtok(text, separator);
-  while (token != nullptr && *token == ' ') {
-    ++token;
-  }
-  return token;
-}
-
-// Guessed name; stripped from the link.
-void CMayaSpline::ReadModes(char* text) {
-  mPreInfinity = skInfinityModes->GetTokenNoCase(NextModeToken(text, ";"));
-  mPostInfinity = skInfinityModes->GetTokenNoCase(NextModeToken(nullptr, ";"));
-  for (int i = 0; i < mKnots.size(); ++i) {
-    const int inMode = skTangentModes->GetTokenNoCase(NextModeToken(nullptr, ","));
-    const int outMode = skTangentModes->GetTokenNoCase(NextModeToken(nullptr, ";"));
-    mKnots[i].SetTangentModes(inMode, outMode);
-  }
-  mCache = SCache();
-}
-#endif
 
 void CMayaSpline::FindControlPoints(int knotIndex,
                                     rstl::reserved_vector< CVector2f, 4 >& controlPoints) const {
@@ -1209,7 +1286,7 @@ static inline float* CompactAdjacentIntersections(
 
 void CMayaSpline::FindSegmentIntersections(float amplitude, int knotIndex,
                                            rstl::reserved_vector< float, 3 >& intersections) const {
-  if (mKnots[knotIndex].GetTangentModeB() == 3) {
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
     if (WithinIntersectionTolerance(mKnots[knotIndex].GetAmplitude(), amplitude)) {
       intersections.push_back(mKnots[knotIndex].GetTime());
       intersections.push_back(mKnots[knotIndex + 1].GetTime());
@@ -1305,7 +1382,7 @@ CMayaSpline::FilterLeftIntersections(const rstl::reserved_vector< float, 8 >& in
             nextTangentA.GetY() < 0.f) {
           nextTangentA.SetY(0.f);
         }
-        if (mKnots[j].GetTangentModeB() == 3 ||
+        if (mKnots[j].GetOutTangentType() == CMayaSplineKnot::kTT_Step ||
             (CMath::IsEpsilon(mKnots[j].GetAmplitude(), mKnots[j + 1].GetAmplitude(), 1.e-5f) &&
              CMath::IsEpsilon(tangentB.GetY(), 0.f, 1.e-5f) &&
              CMath::IsEpsilon(nextTangentA.GetY(), 0.f, 1.e-5f))) {
@@ -1379,7 +1456,7 @@ bool CMayaSpline::IsSegmentConstant(int knotIndex) const {
       nextTangentA.GetY() < 0.f) {
     nextTangentA.SetY(0.f);
   }
-  if (mKnots[knotIndex].GetTangentModeB() == 3 ||
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step ||
       (CMath::IsEpsilon(mKnots[knotIndex].GetAmplitude(), mKnots[knotIndex + 1].GetAmplitude(),
                         1.e-5f) &&
        CMath::IsEpsilon(tangentB.GetY(), 0.f, 1.e-5f) &&
@@ -1392,10 +1469,10 @@ bool CMayaSpline::IsSegmentConstant(int knotIndex) const {
 void CMayaSpline::FindSegmentExtrema(
     int knotIndex, rstl::reserved_vector< rstl::pair< float, float >, 2 >& extrema) const {
   typedef rstl::pair< float, float > Point;
-  if (mKnots[knotIndex].GetTangentModeB() == 3) {
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
     extrema.push_back(Point(mKnots[knotIndex].GetTime(), mKnots[knotIndex].GetAmplitude()));
     extrema.push_back(Point(mKnots[knotIndex + 1].GetTime(), mKnots[knotIndex].GetAmplitude()));
-  } else if (mKnots[knotIndex].GetTangentModeB() == 0) {
+  } else if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Linear) {
     extrema.push_back(Point(mKnots[knotIndex].GetTime(), mKnots[knotIndex].GetAmplitude()));
     const CMayaSplineKnot& next = mKnots[knotIndex + 1];
     extrema.push_back(Point(next.GetTime(), next.GetAmplitude()));
