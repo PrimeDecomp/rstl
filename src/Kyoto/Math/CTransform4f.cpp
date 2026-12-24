@@ -394,52 +394,36 @@ void CTransform4f::TransformPointArray(const CVector3f* in, CVector3f* out, int 
   if (count == 0) {
     return;
   }
+  CVector3f* dst = out;
 #if RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD
-  float xx, xy, xz, tx, yx, yy, yz, ty, zx, zy, zz, tz;
   float x = in->GetX();
   float y = in->GetY();
   float z = in->GetZ();
-  xx = m00;
-  xy = m01;
-  xz = m02;
-  tx = m03;
-  yx = m10;
-  yy = m11;
-  yz = m12;
-  ty = m13;
-  zx = m20;
-  zy = m21;
-  zz = m22;
-  tz = m23;
-  const CVector3f* next = in + 1;
+  ++in;
+#endif
+  const float xx = Get00(), xy = Get01(), xz = Get02(), tx = Get03();
+  const float yx = Get10(), yy = Get11(), yz = Get12(), ty = Get13();
+  const float zx = Get20(), zy = Get21(), zz = Get22(), tz = Get23();
   int i = 0;
   do {
-    const float px = xx * x + xy * y + xz * z;
-    const float py = yx * x + yy * y + yz * z;
-    const float pz = zx * x + zy * y + zz * z;
-    x = next->GetX();
-    y = next->GetY();
-    z = next->GetZ();
-    ++next;
-    *out = CVector3f(tx + px, ty + py, tz + pz);
-    ++out;
-  } while (++i < count);
-#else
-  const float xx = m00, xy = m01, xz = m02, tx = m03;
-  const float yx = m10, yy = m11, yz = m12, ty = m13;
-  const float zx = m20, zy = m21, zz = m22, tz = m23;
-  int i = 0;
-  do {
+#if !RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD
     const float x = in->GetX();
     const float y = in->GetY();
     const float z = in->GetZ();
-    *out = CVector3f(tx + (xx * x + xy * y + xz * z),
-                     ty + (yx * x + yy * y + yz * z),
-                     tz + (zx * x + zy * y + zz * z));
     ++in;
-    ++out;
-  } while (++i < count);
 #endif
+    const float px = xx * x + xy * y + xz * z;
+    const float py = yx * x + yy * y + yz * z;
+    const float pz = zx * x + zy * y + zz * z;
+#if RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD
+    x = in->GetX();
+    y = in->GetY();
+    z = in->GetZ();
+    ++in;
+#endif
+    *dst = CVector3f(tx + px, ty + py, tz + pz);
+    ++dst;
+  } while (++i < count);
 }
 #endif
 

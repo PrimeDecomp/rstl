@@ -619,6 +619,8 @@
 #define RSTL_KYOTO_MAYA_SPLINE_INTERSECTION_REFERENCE (RSTL_VERSION == RSTL_G2MEAB)
 // The prototype's CTransform4f::TransformPointArray loads each point one iteration ahead.
 #define RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD (RSTL_VERSION == RSTL_G2MEAB)
+// The prototype's CFBFullBodyAspectsForStream reads its sample time through a non-const cast.
+#define RSTL_KYOTO_FB_STREAM_MUTABLE_SAMPLE (RSTL_VERSION == RSTL_G2MEAB)
 // The GameCube Echoes and Corruption prototype cubic solvers validate the computed roots.
 #define RSTL_KYOTO_MATH_CUBIC_VALIDATION (RSTL_ECHOES_GC || RSTL_KYOTO_MATH_PROTO_SOLVERS)
 // The tween base owns the blend-root flags in Prime and all GameCube Echoes builds.
@@ -804,12 +806,6 @@
 #define RSTL_KYOTO_TRANSITION_PHASE_CONVERSION (RSTL_VERSION == RSTL_G2MEAB)
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
-// The streamed reader's GetSegStatement is emitted weak.
-#if RSTL_VERSION == RSTL_G2MEAB
-#define RSTL_KYOTO_SEG_STATEMENT_INLINE inline
-#else
-#define RSTL_KYOTO_SEG_STATEMENT_INLINE
-#endif
 //
 #if RSTL_VERSION < RSTL_GM8P_00
 #define RSTL_KYOTO_ANIMATION_INLINE inline

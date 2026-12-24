@@ -197,6 +197,7 @@
 | `RSTL_KYOTO_MATH_PROTO_SOLVERS` | 0 | 0 | 1 |
 | `RSTL_KYOTO_MAYA_SPLINE_INTERSECTION_REFERENCE` | 0 | 0 | 1 |
 | `RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD` | 0 | 0 | 1 |
+| `RSTL_KYOTO_FB_STREAM_MUTABLE_SAMPLE` | 0 | 0 | 1 |
 | `RSTL_KYOTO_MATH_CUBIC_VALIDATION` | 1 | 1 | 1 |
 | `RSTL_KYOTO_BLEND_ROOT_FLAGS_IN_TWEEN_BASE` | 1 | 1 | 0 |
 | `RSTL_KYOTO_TOKEN_SET_PROTO_FORMS` | 0 | 0 | 1 |
@@ -403,7 +404,6 @@
 | `RSTL_KYOTO_PVS_NODE_CAST` | `ToUint8` | `ToUint8` | `ToChar` |
 | `RSTL_KYOTO_SCALAR_PARAM_CONST` | `const` | `const` | (empty) |
 | `RSTL_KYOTO_SEGID_MAP_CTOR_INLINE` | `inline` | `inline` | `inline` |
-| `RSTL_KYOTO_SEG_STATEMENT_INLINE` | (empty) | (empty) | `inline` |
 | `RSTL_KYOTO_TIMESCALE_CONST` | (empty) | (empty) | `const` |
 | `RSTL_KYOTO_TOKEN_SET_CHAR_PARAM` | `char` | `char` | `const char` |
 | `RSTL_LINEAR_ITERATOR_OWNER_CONST` | (empty) | (empty) | `const` |

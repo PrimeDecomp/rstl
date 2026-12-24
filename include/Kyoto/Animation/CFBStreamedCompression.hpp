@@ -406,7 +406,6 @@ private:
 };
 CHECK_SIZEOF(CFBStreamedCompression, RSTL_PRIME1 ? 0x20 : 0x1c)
 
-#if !RSTL_KYOTO_DEBUG_BUILD
 inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
     if (it->GetScaleBitStorage().GetWidth() != 0) {
@@ -419,6 +418,5 @@ inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 inline bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
-#endif
 
 #endif // _CFBSTREAMEDCOMPRESSION

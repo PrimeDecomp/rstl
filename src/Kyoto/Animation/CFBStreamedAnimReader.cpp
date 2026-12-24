@@ -26,12 +26,6 @@ const uchar CFBStreamedAnimReaderTotals::kOffsetValueCount = 4;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 CAssetId gCurrentModelId = kInvalidAssetId;
 #endif
-#if RSTL_KYOTO_DEBUG_BUILD
-
-bool CFBStreamedCompression::HasScaleData() const {
-  return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
-}
-#endif
 
 bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   for (const_iterator it = begin(); it != end(); ++it) {
@@ -41,18 +35,6 @@ bool CFBStreamedPerChannelHeaderList::HasOffsetData() const {
   }
   return false;
 }
-
-#if RSTL_KYOTO_DEBUG_BUILD
-
-bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
-  for (const_iterator it = begin(); it != end(); ++it) {
-    if (it->GetScaleBitStorage().GetWidth() != 0) {
-      return true;
-    }
-  }
-  return false;
-}
-#endif
 #endif
 
 CFBStreamedAnimReaderTotals::CFBStreamedAnimReaderTotals(const CFBStreamedCompression& source)
@@ -358,17 +340,17 @@ CFBStreamedAnimReader::CFBStreamedAnimReader(
 
 #if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
 // Guessed signature; stripped from the link.
-CFBStreamedAnimReader::CFBStreamedAnimReader(
-    const TSubAnimTypeToken< CFBStreamedCompression >& source, CCharAnimTime time)
-: CAnimSourceReaderBase(rs_new_line(501) TAnimSourceInfo< CFBStreamedCompression >(source), nullptr)
-, mSource(source)
-, mSteadyStateInfo(mSource->GetSteadyStateAnimInfo())
-, mTotals(source)
-, mInput(
-      source->GetBytes(source->GetPerChannelHeaderList(source->TimeHeader(source->MainHeader()))))
+CFBStreamedAnimReader::CFBStreamedAnimReader(const CFBStreamedAnimReader& other)
+: CAnimSourceReaderBase(rs_new_line(501) TAnimSourceInfo< CFBStreamedCompression >(other.mSource),
+                        other.mPOIData)
+, mSource(other.mSource)
+, mSteadyStateInfo(other.mSteadyStateInfo)
+, mTotals(other.mSource)
+, mInput(mSource->GetBytes(
+      mSource->GetPerChannelHeaderList(mSource->TimeHeader(mSource->MainHeader()))))
 , mBitLoader(mInput)
 , mSegIdToIndex(mTotals.Prior()) {
-  PostConstruct(time);
+  PostConstruct(other.mCurTime);
 }
 #endif
 
@@ -549,7 +531,13 @@ void CFBStreamedAnimReader::SetReadTime(const CCharAnimTime& time) const {
 CFBFullBodyAspectsForStream::CFBFullBodyAspectsForStream(
     const CFBKeyFrameReductionPerChannel_HeaderForAll& header,
     const CTimeRemainderAndFraction& time, const CCharAnimTime& duration)
-: mHeader(&header), mSampleTime(time.FinestSample()) {
+: mHeader(&header)
+#if RSTL_KYOTO_FB_STREAM_MUTABLE_SAMPLE
+, mSampleTime(const_cast< float& >(time.FinestSample())) // Guessed cast
+#else
+, mSampleTime(time.FinestSample())
+#endif
+{
   mLastFrame = CCast::ToUint32(0.5f + duration.GetSeconds() / time.FinestSample());
   mPriorFrame = 0;
   mNextFrame = mHeader->FrameAfter(0);
@@ -653,8 +641,7 @@ CFBStreamedAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
 }
 
 #if !RSTL_PRIME1
-RSTL_KYOTO_SEG_STATEMENT_INLINE void
-CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
+void CFBStreamedAnimReader::GetSegStatement(CSegStatement& statement, const CSegId& seg) const {
   const unsigned long index = mSegIdToIndex.SegIdToIndex(seg.val());
   if (index == ~0u) {
     statement.Set(CQuaternion::NoRotation());
