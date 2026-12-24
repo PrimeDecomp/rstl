@@ -3296,7 +3296,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   for (int i = 0; i < activeCount; ++i) {
     const CTexturedParticleListItem& item = sortItems[i];
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-    const int map = item.mTexMapIdx;
+    const uint map = item.mTexMapIdx;
 #else
     const ushort map = item.mTexMapIdx;
 #endif
