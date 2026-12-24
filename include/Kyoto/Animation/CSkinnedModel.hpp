@@ -48,19 +48,10 @@ struct SSkinningWorkspace {
   mutable bool mOwned;
   bool mTransient;
   bool mUniformScale;
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  rstl::reserved_vector< uint, 256 > mVisibility;   // Guessed name
-  rstl::reserved_vector< uchar, 256 > mBoneIndices; // Guessed name
-  rstl::reserved_vector< uchar, 256 > mBoneRemap;   // Guessed name
-#endif
-
-private:
-  friend class CSkinnedModelState;
-  SSkinningWorkspace() {}
 };
-CHECK_SIZEOF(SSkinningWorkspace, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
+CHECK_SIZEOF(SSkinningWorkspace, 0x10)
 
-class CSkinnedModelState {
+class CSkinnedModelState : public SSkinningWorkspace {
   friend class CSkinnedModel;
 
 public:
@@ -73,13 +64,22 @@ public:
   CSkinnedModelState(const CSkinnedModelState& other);
   ~CSkinnedModelState();
 
-  const SSkinningWorkspace& GetWorkspace() const { return mWorkspace; }
+  const SSkinningWorkspace& GetWorkspace() const { return *this; }
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
   // Guessed name
-  const CTransform4f* GetTransforms() const { return mWorkspace.mTransforms; }
+  const rstl::reserved_vector< uint, 256 >& GetVisibility() const { return mVisibility; }
+#endif
+  // Guessed name
+  const CTransform4f* GetTransforms() const { return mTransforms; }
 
 private:
   CSkinnedModelState& operator=(const CSkinnedModelState&);
-  SSkinningWorkspace mWorkspace;
+
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+  rstl::reserved_vector< uint, 256 > mVisibility;   // Guessed name
+  rstl::reserved_vector< uchar, 256 > mBoneIndices; // Guessed name
+  rstl::reserved_vector< uchar, 256 > mBoneRemap;   // Guessed name
+#endif
 };
 CHECK_SIZEOF(CSkinnedModelState, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
 class CCharLayoutInfo;

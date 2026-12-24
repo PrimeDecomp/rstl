@@ -752,6 +752,12 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
 #endif
   }
 }
+
+#if !RSTL_SCALAR_FILL_HELPERS
+namespace vector_detail {
+using rstl::uninitialized_fill_n;
+} // namespace vector_detail
+#endif
 } // namespace rstl
 
 #endif // _RSTL_CONSTRUCT

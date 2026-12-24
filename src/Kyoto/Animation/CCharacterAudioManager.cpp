@@ -88,7 +88,6 @@ void CCharacterAudioManager::StopSoundsByIndex(int index) {
       it->Stop();
       it = mActiveSounds.erase(it);
     }
-    // G2MEAB does not advance past entries with a different index here.
   }
 }
 

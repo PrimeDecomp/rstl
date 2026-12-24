@@ -395,9 +395,8 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
   else if (!hasScales && hasOffsets) {
     storage.SetHasOffsets(true);
     if (storage.UsesZeroOffsets()) {
-      const uchar* channel = masks;
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        uchar mask = *channel;
+      for (uint i = 0; i < numJoints; ++i) {
+        uchar mask = masks[i];
         if (mask & CAnimChannelMask::skRotation) {
           *rotations.mRotation =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
@@ -416,10 +415,9 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
         translations.mBytes += stride;
       }
     } else {
-      const uchar* channel = masks;
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        uchar mask = *channel;
+      for (uint i = 0; i < numJoints; ++i, ++referenceOffsets) {
+        uchar mask = masks[i];
         if (mask & CAnimChannelMask::skRotation) {
           *rotations.mRotation =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
@@ -436,7 +434,6 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
           *translations.mVector = *referenceOffsets;
         }
         translations.mBytes += stride;
-        ++referenceOffsets;
       }
     }
   }
@@ -473,10 +470,9 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
         scales.mBytes += stride;
       }
     } else {
-      const uchar* channel = masks;
       const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
-      for (uint i = 0; i < numJoints; ++i, ++channel) {
-        uchar mask = *channel;
+      for (uint i = 0; i < numJoints; ++i) {
+        const uchar mask = masks[i];
         if (mask & CAnimChannelMask::skRotation) {
           *rotations.mRotation =
               InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);

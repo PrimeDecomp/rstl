@@ -346,8 +346,6 @@
 #define RSTL_RESERVED_VECTOR_POLICY_COPY (RSTL_CORRUPTION)
 // `resize` also shrinks.
 #define RSTL_RESERVED_VECTOR_SHRINKING_RESIZE (RSTL_VERSION >= RSTL_P2ME)
-// `reserved_vector_fill_type` exists and `resize` takes it.
-#define RSTL_RESERVED_VECTOR_FILL_TYPE (RSTL_CORRUPTION)
 // `erase` destroys and reconstructs shifted elements instead of assigning them.
 #define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R3ME_00)
 // `destroy_elements` takes a plain `T*` and destroys `&ptr[i]`.
@@ -787,7 +785,7 @@
 // CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
 // SMemoryCardFileInfo is absent.
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
-// Reconstructions of stripped functions whose strings remain in the G2MEAB pools.
+// Reconstructions of functions that are stripped from the G2MEAB link.
 #define RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS (RSTL_VERSION == RSTL_G2MEAB)
 // CCharLayoutInfo builds its linear data from the node map; the Wii builds use the accessor.
 #define RSTL_KYOTO_LAYOUT_NODE_MAP_LOOKUP (RSTL_VERSION < RSTL_R3IJ)
