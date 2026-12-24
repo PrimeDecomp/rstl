@@ -543,6 +543,24 @@ CMayaSplineKnot::CMayaSplineKnot(CInputStream& in)
   }
 }
 
+#if RSTL_CORRUPTION
+void CMayaSplineKnot::PutTo(COutputStream& out) const {
+  out.Put(mTime);
+  out.Put(mAmplitude);
+  out.WriteInt8(mFlagA);
+  out.WriteInt8(mFlagB);
+  if (mFlagA == 5) {
+    out.Put(mCachedTangentA.GetX());
+    out.Put(mCachedTangentA.GetY());
+  }
+  if (mFlagB == 5) {
+    out.Put(mCachedTangentB.GetX());
+    out.Put(mCachedTangentB.GetY());
+  }
+}
+
+#endif
+
 CMayaSplineKnot::CMayaSplineKnot(float time, float amplitude, int flagA, int flagB,
                                  const CAbsAngle& inAngle, const CAbsAngle& outAngle)
 : mTime(time)
@@ -725,22 +743,16 @@ void CMayaSplineKnot::CalculateTangents(const CMayaSplineKnot* prev,
   ValidateTangent(mCachedTangentB);
 }
 
-#if RSTL_CORRUPTION
-void CMayaSplineKnot::PutTo(COutputStream& out) const {
-  out.Put(mTime);
-  out.Put(mAmplitude);
-  out.WriteInt8(mFlagA);
-  out.WriteInt8(mFlagB);
-  if (mFlagA == 5) {
-    out.Put(mCachedTangentA.GetX());
-    out.Put(mCachedTangentA.GetY());
-  }
-  if (mFlagB == 5) {
-    out.Put(mCachedTangentB.GetX());
-    out.Put(mCachedTangentB.GetY());
-  }
-}
+CMayaSpline::CMayaSpline(CInputStream& in)
+: mPreInfinity(in.ReadInt8())
+, mPostInfinity(in.ReadInt8())
+, mKnots(in)
+, mClampMode(in.ReadInt8())
+, mMinAmplitude(in.ReadFloat())
+, mMaxAmplitude(in.ReadFloat())
+, mCache() {}
 
+#if RSTL_CORRUPTION
 void CMayaSpline::WriteToStream(COutputStream& out) const {
   out.WriteInt8(mPreInfinity);
   out.WriteInt8(mPostInfinity);
@@ -750,15 +762,6 @@ void CMayaSpline::WriteToStream(COutputStream& out) const {
   out.Put(mMaxAmplitude);
 }
 #endif
-
-CMayaSpline::CMayaSpline(CInputStream& in)
-: mPreInfinity(in.ReadInt8())
-, mPostInfinity(in.ReadInt8())
-, mKnots(in)
-, mClampMode(in.ReadInt8())
-, mMinAmplitude(in.ReadFloat())
-, mMaxAmplitude(in.ReadFloat())
-, mCache() {}
 
 #if RSTL_VERSION >= RSTL_R32J
 CMayaSpline::CMayaSpline(const CMayaSpline& other)
@@ -1031,8 +1034,10 @@ CMayaSpline CMayaSpline::CreateFor(float timeA, float amplitudeA, float timeB, f
   knots.reserve(2);
   knots.push_back_unsafe(CMayaSplineKnot(timeA, amplitudeA, 2, 2));
   knots.push_back_unsafe(CMayaSplineKnot(timeB, amplitudeB, 2, 2));
-  return CMayaSpline(knots, 0, 0, 0, -RSTL_KYOTO_FLT_MAX, RSTL_KYOTO_FLT_MAX);
+  return CMayaSpline(knots, 0, 0, 0, -RSTL_FLT_MAX, RSTL_FLT_MAX);
 }
+
+const rstl::vector< CMayaSplineKnot >& CMayaSpline::GetKnots() const { return mKnots; }
 
 CMayaSpline CMayaSpline::BuildSpline(const CMayaSplineKnot* knots, uint count, int clampMode,
                                     int preInfinity, int postInfinity, float minAmplitude,
@@ -1044,8 +1049,6 @@ CMayaSpline CMayaSpline::BuildSpline(const CMayaSplineKnot* knots, uint count, i
   }
   return CMayaSpline(knotVector, clampMode, preInfinity, postInfinity, minAmplitude, maxAmplitude);
 }
-
-const rstl::vector< CMayaSplineKnot >& CMayaSpline::GetKnots() const { return mKnots; }
 
 float CMayaSpline::GetMaxTime() const {
   int count = mKnots.size();
@@ -1134,12 +1137,23 @@ static inline bool WithinIntersectionTolerance(float a, float b); // Guessed nam
 // Guessed name
 static inline float* CompactAdjacentIntersections(
     rstl::reserved_vector< float, 8 >& intersections, bool (&equivalent)(float, float)) {
+#if RSTL_KYOTO_MAYA_SPLINE_INTERSECTION_REFERENCE
+  float* next;
+  float* last = intersections.begin();
+  for (next = intersections.begin() + 1; next <= intersections.end() - 1; ++next) {
+    if (!equivalent(*next, *last)) {
+      const float& value = *next;
+      *++last = value;
+    }
+  }
+#else
   float* last = intersections.begin();
   for (float* next = intersections.begin() + 1; next <= intersections.end() - 1; ++next) {
     if (!equivalent(*next, *last)) {
       *++last = *next;
     }
   }
+#endif
   return last;
 }
 

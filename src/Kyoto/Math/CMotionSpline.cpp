@@ -662,7 +662,7 @@ CVector3f CMotionSpline::GetPositionByLength(CMOTIONSPLINE_CONST_PARAM float inp
     distance = 0.f;
   }
   if (close_enough(distance, mLength, 0.001f)) {
-    distance = mLength;
+    distance = const_cast< RSTL_KYOTO_LOCAL_POINTER_CONST CMotionSpline* >(this)->mLength;
   }
   if (count > 0) {
     if (count == 1) {
