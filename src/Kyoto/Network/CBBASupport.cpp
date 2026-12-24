@@ -1,3 +1,5 @@
+#include "rstl/list.hpp"
+
 #include "Kyoto/Network/CBBASupport.hpp"
 
 #include "Kyoto/Alloc/Assert.hpp"
