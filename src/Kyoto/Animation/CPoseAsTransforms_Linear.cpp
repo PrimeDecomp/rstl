@@ -81,12 +81,20 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
                                          const CJointData_LinearStorage& data) {
   mCacheValid = false;
   CJointPoseCursor joint(data);
-  const CVector3f* referenceOffset = layout.GetLinearReferenceStanceOffsets().data();
+  rstl::vector< CVector3f >::const_iterator referenceOffset =
+      layout.GetLinearReferenceStanceOffsets().begin();
 
   if (mScales.size() != 0 && (!RSTL_KYOTO_ANIMATION_ASSET_SETS || data.HasScales())) {
     rstl::vector< CSegId >::const_iterator parent = layout.GetLinearParents().begin();
+#if RSTL_KYOTO_POSE_NAMED_STORAGE
+    CElementType* const elements = mElements.data();
+    rstl::vector< CElementType >::iterator elem(elements);
+    CMatrix3f* const unscaledRotations = mUnscaledRotations.data();
+    rstl::vector< CMatrix3f >::iterator unscaled(unscaledRotations);
+#else
     rstl::vector< CElementType >::iterator elem = mElements.begin();
     rstl::vector< CMatrix3f >::iterator unscaled = mUnscaledRotations.begin();
+#endif
     rstl::vector< CVector3f >::iterator scale = mScales.begin();
 
     elem->mRotation = CMatrix3f::Identity();
@@ -104,7 +112,7 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
 
     const long count = mElements.size();
     for (int i = 1; i < count; ++i) {
-      const int parentId = parent->val();
+      int parentId = parent->val();
       const CElementType& parentElem = mElements[parentId];
       const CMatrix3f& parentRotation = mUnscaledRotations[parentId];
       *scale = joint.GetScale();
@@ -135,11 +143,11 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
     elem->mRotation = CMatrix3f::Identity();
     elem->mOffset = CVector3f::Zero();
 
-    ++referenceOffset;
     joint.NextRotation();
     joint.NextTranslation();
     ++parent;
     ++elem;
+    ++referenceOffset;
 
     const long count = mElements.size();
     for (int i = 1; i < count; ++i) {
@@ -150,12 +158,12 @@ void CPoseAsTransforms_Linear::BuildPose(const CCharLayoutInfo& layout,
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
       elem->mSkinningOffset = elem->mOffset - elem->mRotation * *referenceOffset;
-      ++referenceOffset;
 #endif
       joint.NextRotation();
       joint.NextTranslation();
       ++parent;
       ++elem;
+      ++referenceOffset;
     }
   }
 }

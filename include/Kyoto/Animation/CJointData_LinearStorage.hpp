@@ -9,6 +9,7 @@
 
 class CCharLayoutInfo;
 class CJointPoseCursor;
+class CJointPoseWriteCursor;
 
 // Guessed name. A strided cursor into the joint pose arrays.
 union UJointCursor {
@@ -86,6 +87,7 @@ public:
 
 private:
   friend class CJointPoseCursor;
+  friend class CJointPoseWriteCursor;
 
   // Guessed name; may change the selected allocation policy on pool exhaustion.
   static void* Allocate(int count, EAllocateFrom requested, EAllocateFrom& selected);
@@ -135,6 +137,30 @@ private:
   const uchar* mRotations;
   const uchar* mTranslations;
   const uchar* mScales;
+  int mStride;
+};
+
+// Guessed name
+class CJointPoseWriteCursor {
+public:
+  explicit CJointPoseWriteCursor(CJointData_LinearStorage& data)
+  : mRotations(data.mRotations.mBytes)
+  , mTranslations(data.mTranslations.mBytes)
+  , mScales(data.mScales.mBytes)
+  , mStride(data.mStride) {}
+
+  CQuaternion& Rotation() { return *reinterpret_cast< CQuaternion* >(mRotations); }
+  CVector3f& Translation() { return *reinterpret_cast< CVector3f* >(mTranslations); }
+  CVector3f& Scale() { return *reinterpret_cast< CVector3f* >(mScales); }
+
+  void NextRotation() { mRotations += mStride; }
+  void NextTranslation() { mTranslations += mStride; }
+  void NextScale() { mScales += mStride; }
+
+private:
+  uchar* mRotations;
+  uchar* mTranslations;
+  uchar* mScales;
   int mStride;
 };
 

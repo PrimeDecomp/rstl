@@ -13,6 +13,9 @@ public:
   const uchar GetNumChannels() const { return mNumChannels; } // Guessed name
   const uchar* GetMasks() const { return mMasks; }            // Guessed name
 
+  // Guessed name
+  static uint GetChannels(const uchar* masks, uint index) { return masks[index]; }
+
   static const uchar skRotation;    // Guessed name
   static const uchar skTranslation; // Guessed name
   static const uchar skScale;       // Guessed name
