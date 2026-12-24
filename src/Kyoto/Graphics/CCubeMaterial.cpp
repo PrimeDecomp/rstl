@@ -888,7 +888,8 @@ void CCubeMaterial::AppendRasterOrRegisterColorStage(
   GXColor color = material.mColors.mColor.GetGXColor();
   color.a = opacity;
   bool usesRasterAlpha = false;
-  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), color);
+  const GXColor& konstColor = color;
+  CGX::SetTevKColor(static_cast< GXTevKColorID >(state.mKonstCount), konstColor);
   CGX::SetTevKColorSel(static_cast< GXTevStageID >(state.mTevCount),
                        static_cast< GXTevKColorSel >(GX_TEV_KCSEL_K0 + state.mKonstCount));
   CGX::SetTevColorIn(static_cast< GXTevStageID >(state.mTevCount), GX_CC_ZERO, colorArg,
