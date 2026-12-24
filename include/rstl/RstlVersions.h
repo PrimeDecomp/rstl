@@ -383,6 +383,10 @@
 #define RSTL_LIST_SORT_NODE_CURSOR (RSTL_VERSION >= RSTL_G2MEAB)
 // `listpool` holds an `Alloc mAllocator` member instead of deriving from `Alloc`.
 #define RSTL_LISTPOOL_ALLOCATOR_MEMBER (RSTL_CORRUPTION)
+// listpool destroys its items through a helper that takes a `T* const`.
+#define RSTL_LISTPOOL_DESTROY_ITEM (RSTL_VERSION == RSTL_G2MEAB)
+// `listpool` declares its insert cursors ahead of the item count.
+#define RSTL_LISTPOOL_INSERT_DECLS_FIRST (RSTL_VERSION == RSTL_G2MEAB)
 
 // ============================================================================================
 // rstl: bit_vector
