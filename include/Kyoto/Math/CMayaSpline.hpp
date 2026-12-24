@@ -154,8 +154,6 @@ public:
   float GetAmplitude() const { return mAmplitude; }
   ETangentType GetInTangentType() const { return static_cast< ETangentType >(mInTangentType); }
   ETangentType GetOutTangentType() const { return static_cast< ETangentType >(mOutTangentType); }
-  // Old name, still used by Echoes.
-  ETangentType GetTangentModeA() const { return GetInTangentType(); }
   void GetTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next, CVector2f& tangentA,
                    CVector2f& tangentB) const;
   void CalculateTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next) const;
