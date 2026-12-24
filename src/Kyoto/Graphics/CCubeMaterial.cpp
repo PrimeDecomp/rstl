@@ -82,6 +82,11 @@ static CVector3f sPlayerPosition(CVector3f::Zero());
 #if !RSTL_KYOTO_MATERIAL_RECORDS
 static CTransform4f sTextureProjectionTransform(CTransform4f::Identity());
 #endif
+#if RSTL_KYOTO_MATERIAL_RECORDS
+bool CCubeMaterial::sMaterialCacheEnabled = true;
+int CCubeMaterial::sLastMaterialIndex = -1;
+int CCubeMaterial::sLastParsedMaterialUnique = -1;
+#endif
 int sLastMaterialUnique = -1;
 static float sThrobX = 1.f;
 static float sThrobY = 1.f;
@@ -106,18 +111,15 @@ static float sLastTime = 0.f;
 
 #if RSTL_KYOTO_MATERIAL_RECORDS
 
-bool CCubeMaterial::sMaterialCacheEnabled = true;
-int CCubeMaterial::sLastMaterialIndex = -1;
-int CCubeMaterial::sLastParsedMaterialUnique = -1;
 const CCubeModel* CCubeMaterial::sCachedMaterialModel = nullptr;
 bool CCubeMaterial::sMaterialStateUnknown = false;
 bool CCubeMaterial::sResetAlphaCompare = false;
 // Guessed name
 static CCubeMaterial::SMaterialTevSwapState sMaterialTevSwaps;
 rstl::optional_object< CGraphics::SAlphaContextState > CCubeMaterial::sSavedAlphaContext;
+int CCubeMaterial::sGuiColorKRegister = -1;
 CCubeMaterial::TMaterialPassFinalizer CCubeMaterial::sMaterialPassFinalizer =
     CCubeMaterial::FinalizePassStageCounts;
-int CCubeMaterial::sGuiColorKRegister = -1;
 #endif
 
 static bool sbRenderModelBlack = false;
