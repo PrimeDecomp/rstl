@@ -35,6 +35,9 @@ public:
   }
   const rstl::vector< CAssetPOINode >& GetAssetPOIStream() const { return mAssetNodes; }
 #endif
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  void AddInt32Node(const CInt32POINode& node); // Guessed name
+#endif
 
 private:
   uint mVersion;

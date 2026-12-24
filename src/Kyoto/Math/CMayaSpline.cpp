@@ -6,6 +6,9 @@
 
 #include "Kyoto/Math/CMath.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+#include "Kyoto/TTokenSet.hpp"
+#endif
 
 #include "rstl/algorithm.hpp"
 #include "rstl/functional.hpp"
@@ -753,6 +756,36 @@ CMayaSpline::CMayaSpline(CInputStream& in)
 , mCache() {}
 
 #if RSTL_CORRUPTION
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+static const TTokenSet< int > skInfinityModes[] = {
+    {"constant", 0},
+    {"linear", 1},
+    {"cycle", 2},
+    {"cyclerelative", 3},
+    {"oscillate", 4},
+    {nullptr, 0},
+};
+
+static const TTokenSet< int > skTangentModes[] = {
+    {"linear", 0}, {"flat", 1},  {"smooth", 2}, {"step", 3},
+    {"clamped", 4}, {"fixed", 5}, {nullptr, 2},
+};
+
+// Guessed name; stripped from the link.
+void CMayaSpline::WriteModes(char* text) const {
+  strcpy(text, "");
+  strcat(text, skInfinityModes->GetNameByToken(mPreInfinity));
+  strcat(text, "; ");
+  strcat(text, skInfinityModes->GetNameByToken(mPostInfinity));
+  for (int i = 0; i < mKnots.size(); ++i) {
+    strcat(text, "; ");
+    strcat(text, skTangentModes->GetNameByToken(mKnots[i].GetTangentModeA()));
+    strcat(text, ", ");
+    strcat(text, skTangentModes->GetNameByToken(mKnots[i].GetTangentModeB()));
+  }
+}
+#endif
+
 void CMayaSpline::WriteToStream(COutputStream& out) const {
   out.WriteInt8(mPreInfinity);
   out.WriteInt8(mPostInfinity);
@@ -1067,6 +1100,29 @@ float CMayaSpline::GetDuration() const {
 
 size_t CMayaSpline::GetKnotCount() const { return mKnots.size(); }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name
+static const char* NextModeToken(char* text, const char* separator) {
+  const char* token = strtok(text, separator);
+  while (token != nullptr && *token == ' ') {
+    ++token;
+  }
+  return token;
+}
+
+// Guessed name; stripped from the link.
+void CMayaSpline::ReadModes(char* text) {
+  mPreInfinity = skInfinityModes->GetTokenNoCase(NextModeToken(text, ";"));
+  mPostInfinity = skInfinityModes->GetTokenNoCase(NextModeToken(nullptr, ";"));
+  for (int i = 0; i < mKnots.size(); ++i) {
+    const int inMode = skTangentModes->GetTokenNoCase(NextModeToken(nullptr, ","));
+    const int outMode = skTangentModes->GetTokenNoCase(NextModeToken(nullptr, ";"));
+    mKnots[i].SetTangentModes(inMode, outMode);
+  }
+  mCache = SCache();
+}
+#endif
+
 void CMayaSpline::FindControlPoints(int knotIndex,
                                     rstl::reserved_vector< CVector2f, 4 >& controlPoints) const {
   const CMayaSplineKnot* knot = &mKnots[knotIndex];
@@ -1074,24 +1130,18 @@ void CMayaSpline::FindControlPoints(int knotIndex,
 
   CVector2f tangentA(0.f, 0.f);
   CVector2f tangentB(0.f, 0.f);
-#if RSTL_CORRUPTION
-  const CMayaSplineKnot* next = knotIndex + 1 < mKnots.size() ? &mKnots[knotIndex + 1] : nullptr;
-  const CMayaSplineKnot* prev = knotIndex - 1 >= 0 ? &mKnots[knotIndex - 1] : nullptr;
-  knot->GetTangents(prev, next, tangentA, tangentB);
-#else
   knot->GetTangents(knotIndex - 1 >= 0 ? &mKnots[knotIndex - 1] : nullptr,
                     knotIndex + 1 < mKnots.size() ? &mKnots[knotIndex + 1] : nullptr, tangentA,
                     tangentB);
-#endif
   controlPoints.push_back(controlPoints[0] + tangentB * (1.f / 3.f));
 
 #if RSTL_CORRUPTION
   knot = &mKnots[knotIndex + 1];
   CVector2f nextTangentA(0.f, 0.f);
   CVector2f nextTangentB(0.f, 0.f);
-  next = knotIndex + 2 < mKnots.size() ? &mKnots[knotIndex + 2] : nullptr;
-  prev = knotIndex >= 0 ? &mKnots[knotIndex] : nullptr;
-  knot->GetTangents(prev, next, nextTangentA, nextTangentB);
+  knot->GetTangents(knotIndex >= 0 ? &mKnots[knotIndex] : nullptr,
+                    knotIndex + 2 < mKnots.size() ? &mKnots[knotIndex + 2] : nullptr,
+                    nextTangentA, nextTangentB);
 #else
   const int previousKnotIndex = knotIndex;
   const int nextKnotIndex = knotIndex + 1;

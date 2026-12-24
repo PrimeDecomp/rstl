@@ -5,7 +5,9 @@
 #include "Kyoto/Particles/CElementGen.hpp"
 
 // Wii exports corroborate the member names; GameCube readers establish their roles.
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
 bool CElementGen::sMoveRedToAlphaBuffer;
+#endif
 uint CParticleGen::sDrawFlags;
 uint CParticleGen::sDrawMask;
 #endif

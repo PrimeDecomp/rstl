@@ -1,6 +1,7 @@
 #ifndef _CVECTOR4F
 #define _CVECTOR4F
 
+#include "rstl/RstlVersions.h"
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
@@ -19,6 +20,9 @@ public:
   void SetZ(float z) { mZ = z; }
   void SetW(float w) { mW = w; }
   float Magnitude() const;
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  CVector4f AsNormalized() const; // Guessed name
+#endif
   float& operator[](int index) { return (&mX)[index]; }
   float operator[](int index) const { return (&mX)[index]; }
 

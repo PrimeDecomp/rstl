@@ -2,6 +2,7 @@
 #define _CMOTIONSPLINE
 
 #include "rstl/static_assert.hpp"
+#include "rstl/RstlVersions.h"
 #include "Kyoto/Math/CVector3f.hpp"
 #include "rstl/reserved_vector.hpp"
 #include "rstl/vector.hpp"
@@ -34,6 +35,9 @@ public:
   CVector3f GetPositionByLength(float distance) const; // Guessed name.
   CVector3f GetTangentByTime(float time) const;        // Guessed name.
   CVector3f GetTangentByLength(float distance) const;  // Guessed name.
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  float GetTimeFraction(float time) const; // Guessed name
+#endif
   // Guessed name
   void Render(int segments, const CColor& color, int level) const;
   void CalculateLength();

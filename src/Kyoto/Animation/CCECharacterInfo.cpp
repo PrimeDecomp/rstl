@@ -35,6 +35,15 @@ CCECharacterInfo::CCECharacterInfo(CInputStream& in)
   }
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+static CCECharacterInfo CopyCharacterInfo(const CCECharacterInfo& info) {
+  return info;
+}
+#endif
+
+int CCECharacterInfo::MapAnimationIndex(int index) const { return index; }
+
 void CCECharacterInfo::AppendAnimationIndices(rstl::vector< uint >& out) const {
   const uint count = mAnimations.size();
   out.reserve(out.size() + count);
@@ -98,6 +107,13 @@ CFactoryFnReturn FCECharacterInfoFactory(const SObjectTag& tag, const rstl::auto
 }
 
 CCECharacterInfo::~CCECharacterInfo() {}
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+static rstl::string GetCharacterFileName(const CCECharacterInfo& info) {
+  return info.GetName() + ".char";
+}
+#endif
 #else
 
 CCECharacterInfo::CParticleResData::CParticleResData(CInputStream& in, ushort tableCount)

@@ -776,6 +776,8 @@
 // CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
 // SMemoryCardFileInfo is absent.
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
+// Reconstructions of stripped functions whose strings remain in the G2MEAB pools.
+#define RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS (RSTL_VERSION == RSTL_G2MEAB)
 // Animation sets key animations by asset ID; points of interest can name assets and carry a segment
 // mask, and animations have visibility tracks.
 #define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_CORRUPTION)

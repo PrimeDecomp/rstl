@@ -356,6 +356,22 @@ CFBStreamedAnimReader::CFBStreamedAnimReader(
 #endif
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed signature; stripped from the link.
+CFBStreamedAnimReader::CFBStreamedAnimReader(
+    const TSubAnimTypeToken< CFBStreamedCompression >& source, CCharAnimTime time)
+: CAnimSourceReaderBase(rs_new_line(501) TAnimSourceInfo< CFBStreamedCompression >(source), nullptr)
+, mSource(source)
+, mSteadyStateInfo(mSource->GetSteadyStateAnimInfo())
+, mTotals(source)
+, mInput(
+      source->GetBytes(source->GetPerChannelHeaderList(source->TimeHeader(source->MainHeader()))))
+, mBitLoader(mInput)
+, mSegIdToIndex(mTotals.Prior()) {
+  PostConstruct(time);
+}
+#endif
+
 CFBStreamedAnimReader::~CFBStreamedAnimReader() {
 #if RSTL_PRIME1
   CCharAnimMemoryMetrics::SubtractFromTotalSize(sizeof(CFBStreamedAnimReader),

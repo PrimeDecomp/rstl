@@ -401,7 +401,11 @@ void CCubeModel::DrawSurfaceWireframe(SurfaceArg surface) const {
   const int displayListSize = surface.GetDisplayListSize();
   const uchar* dispList = static_cast< const uchar* >(surface.GetDisplayList());
   for (int bytesRead = 0; bytesRead < displayListSize;) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    const uint pType = *dispList & 0xf8;
+#else
     const uchar pType = *dispList & 0xf8;
+#endif
     if (!pType) {
       break;
     }
