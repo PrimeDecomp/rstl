@@ -113,7 +113,11 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
   }
 
   for (int i = surf.size(); i > 0; i--) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+    const CCubeSurface& surface = reinterpret_cast< const CCubeSurface& >(surf[i - 1]);
+#else
     const SurfaceListType& surface = surf[i - 1];
+#endif
     if (GetMaterial(surface).GetFlags() & kSortedMaterialFlags) {
 #if RSTL_KYOTO_MATERIAL_RECORDS
       CCubeSurface(surf[i - 1]).mData->mNextSurface = mFirstSorted.mData;
