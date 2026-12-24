@@ -712,11 +712,13 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
 ) const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   CSkinnedModelState& workspace = state;
-#else
-  SSkinningWorkspace& workspace = state.mWorkspace;
-#endif
   const int count = WORKSPACE_BONE_COUNT(workspace);
   CTransform4f* transforms = workspace.mTransforms;
+#else
+  SSkinningWorkspace& workspace = state.mWorkspace;
+  CTransform4f* transforms = workspace.mTransforms;
+  const int count = WORKSPACE_BONE_COUNT(workspace);
+#endif
   bool uniformScale = false;
   if (pose == nullptr) {
     for (int i = 0; i < count; ++i) {

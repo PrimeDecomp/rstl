@@ -382,7 +382,9 @@ public:
     if (mCount > count) {
       destroy(begin() + count, end());
     } else {
+#if !RSTL_SCALAR_FILL_HELPERS
       using vector_detail::uninitialized_fill_n;
+#endif
       uninitialized_fill_n(data() + mCount, count - mCount, item);
     }
     mCount = count;
