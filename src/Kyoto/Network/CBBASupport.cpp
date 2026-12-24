@@ -43,8 +43,12 @@ struct SPacketHeader {
 // Guessed name
 static inline void SwapWord(uint& word) {
   uchar* bytes = reinterpret_cast< uchar* >(&word);
-  rstl::swap(bytes[0], bytes[3]);
-  rstl::swap(bytes[1], bytes[2]);
+  uchar a = bytes[0];
+  bytes[0] = bytes[3];
+  bytes[3] = a;
+  uchar b = bytes[1];
+  bytes[1] = bytes[2];
+  bytes[2] = b;
 }
 
 // Guessed names
@@ -208,7 +212,8 @@ int CBBASupport::ReceiveMessagePackets() {
         if (result < 0) {
           return result;
         }
-        if (CalculatePacketCRC(cursor, packetHeader.mLength) != packetHeader.mCrc) {
+        const uint crc = CalculatePacketCRC(cursor, packetHeader.mLength);
+        if (crc != packetHeader.mCrc) {
           rs_debugger_printf("crc failure in msg packet\n");
           return -1;
         }
@@ -391,8 +396,8 @@ int CBBASupport::SendMessagePackets(const SNetworkMessageBody& message) {
   message.Write(body);
   SMessageHeader messageHeader;
   int remaining;
-  const int total = body.GetWrittenBytes();
-  const uchar* cursor = body.GetBuffer().data();
+  const uint total = body.GetWrittenBytes();
+  const uchar* data = body.GetBuffer().data();
   COutputStreamVector wire(kStreamBufferLength);
   messageHeader.mMagic = kMessageHeaderMagic;
   messageHeader.mLength = total;
@@ -401,6 +406,7 @@ int CBBASupport::SendMessagePackets(const SNetworkMessageBody& message) {
   wire.Put(&messageHeader, sizeof(messageHeader));
 
   remaining = total;
+  const uchar* cursor = data;
   uint index = 0;
   int sentBytes = 0;
   for (; remaining > 0; ++index) {

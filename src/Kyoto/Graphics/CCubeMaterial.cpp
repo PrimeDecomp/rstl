@@ -1738,7 +1738,8 @@ int CCubeMaterial::DrawAlphaBlendedMaterialWithAuxiliaryPasses(
   }
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
   ResetTrackedTevSwapModes(sMaterialTevSwaps);
-  state = SMaterialPassState();
+  const SMaterialPassState& secondPass = SMaterialPassState();
+  state = secondPass;
   state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
   CGraphics::DisableDestinationAlpha(0);
   AppendTextureOrConstantAlphaStages(false, state, opacity, material, index, textures);
@@ -1748,7 +1749,8 @@ int CCubeMaterial::DrawAlphaBlendedMaterialWithAuxiliaryPasses(
   CGX::CallDisplayList(surface.GetDisplayList(), surface.GetDisplayListSize());
   int passes = 2;
   ResetTrackedTevSwapModes(sMaterialTevSwaps);
-  state = SMaterialPassState();
+  const SMaterialPassState& thirdPass = SMaterialPassState();
+  state = thirdPass;
   state.mTexCoordCount = textures.SetupTexCoordGenerators(index);
   if (AppendBLOLAndBLODAlphaStages(state, material, index, textures)) {
     AppendTextureOrConstantAlphaStages(true, state, opacity, material, index, textures);
@@ -3006,10 +3008,8 @@ uint CCubeMaterial::GetCompressedBlend() const {
   , mTexturesLoaded(false)
   , mMappingsFinalized(false) {
     rstl::set< CAssetId > textureIds;
-    const CMaterialDataFactory::SMaterial* materialData = materials.data();
-    int materialCount = materials.size();
-    for (int i = 0; i < materialCount; ++i) {
-      const CMaterialDataFactory::SMaterial& material = materialData[i];
+    for (int i = 0; i < materials.size(); ++i) {
+      const CMaterialDataFactory::SMaterial& material = materials[i];
       for (int pass = 0; pass < CMaterialDataFactory::kP_Count; ++pass) {
         CAssetId id = material.mPasses[pass].mTextureId;
         if (id != kInvalidAssetId) {
@@ -3025,10 +3025,8 @@ uint CCubeMaterial::GetCompressedBlend() const {
     }
 
     mMaterials.reserve(materials.size());
-    materialData = materials.data();
-    materialCount = materials.size();
-    for (int i = 0; i < materialCount; ++i) {
-      const CMaterialDataFactory::SMaterial& material = materialData[i];
+    for (int i = 0; i < materials.size(); ++i) {
+      const CMaterialDataFactory::SMaterial& material = materials[i];
       SMaterialTextures textures;
       textures.mUniqueIndex = material.mHeader.mUniqueIndex;
       for (int pass = 0; pass < CMaterialDataFactory::kP_Count; ++pass) {
@@ -3130,19 +3128,18 @@ uint CCubeMaterial::GetCompressedBlend() const {
         rstl::vector< int > uniqueIndices;
         uniqueIndices.reserve(mMaterials.size());
         int lastUniqueIndex = -1;
-        for (uint i = 0; i < mMaterials.size(); ++i) {
+        for (int i = 0; i < mMaterials.size(); ++i) {
           const SMaterialTextures& material = mMaterials[i];
           int maxPreviousIndex = -1;
           int uniqueIndex = -1;
           const int previousCount = i;
           for (int j = 0; j < previousCount; ++j) {
-            const SMaterialTextures& previous = mMaterials[j];
-            if (material.mUniqueIndex == previous.mUniqueIndex) {
+            if (material.mUniqueIndex == mMaterials[j].mUniqueIndex) {
               const int previousIndex = uniqueIndices[j];
               if (previousIndex <= maxPreviousIndex) {
                 continue;
               }
-              if (material.mPassTexCoordIndices == previous.mPassTexCoordIndices) {
+              if (material.mPassTexCoordIndices == mMaterials[j].mPassTexCoordIndices) {
                 uniqueIndex = previousIndex;
                 break;
               }
@@ -3156,17 +3153,17 @@ uint CCubeMaterial::GetCompressedBlend() const {
           uniqueIndices.push_back(uniqueIndex);
         }
         for (int i = 0; i < mMaterials.size(); ++i) {
-          mMaterials[i].mUniqueIndex = uniqueIndices[i];
+          SMaterialTextures& material = mMaterials[i];
+          material.mUniqueIndex = uniqueIndices[i];
         }
       }
     }
   }
 
-  void CMaterialTextureState::BindTextures(int materialIndex) {
-    TCachedToken< CTexture >* textures = mTextures.data();
+  void CMaterialTextureState::BindTextures(int materialIndex) const {
     const SMaterialTextures& material = mMaterials[materialIndex];
     for (int i = 0; i < material.mTextureIndices.size(); ++i) {
-      TCachedToken< CTexture >& texture = textures[material.mTextureIndices[i]];
+      const TCachedToken< CTexture >& texture = mTextures[material.mTextureIndices[i]];
       if (texture.IsLocked() && texture.IsLoaded()) {
         texture.GetObject()->Load(static_cast< GXTexMapID >(i), CTexture::kCM_Repeat);
       }

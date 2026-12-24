@@ -30,7 +30,7 @@ public:
 
   void LockTextures();
   bool TryCacheTextures();
-  void BindTextures(int materialIndex);
+  void BindTextures(int materialIndex) const;
   int SetupTexCoordGenerators(int materialIndex) const;
   int GetUniqueIndex(int materialIndex) const {
     return mMaterials[materialIndex].mUniqueIndex;

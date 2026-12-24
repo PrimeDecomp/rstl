@@ -22,6 +22,11 @@ CGuid CGuid::sDefault(rstl::string_l("{00000000-0000-0000-0000-000000000000}"));
 
 CGuid::CGuid(const rstl::string& text) { ParseString(text); }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed signature; stripped from the link.
+CGuid::CGuid(const char* text) { ParseString(rstl::string(text)); }
+#endif
+
 bool CGuid::operator==(const CGuid& other) const {
   const u64* lhs = reinterpret_cast< const u64* >(mData);
   const u64* rhs = reinterpret_cast< const u64* >(other.mData);
@@ -31,7 +36,16 @@ bool CGuid::operator==(const CGuid& other) const {
 // These vector-stream methods belong to the native CGuid translation unit.
 COutputStreamVector::COutputStreamVector(int bufferLength) : COutputStream(bufferLength) {}
 
-COutputStreamVector::~COutputStreamVector() { DoFlush(); }
+inline COutputStreamVector::~COutputStreamVector() { DoFlush(); }
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CGuid::GetBytes(uchar* bytes) const {
+  COutputStreamVector out(sizeof(mData));
+  PutTo(out);
+  memcpy(bytes, out.GetBuffer().data(), sizeof(mData));
+}
+#endif
 
 const rstl::vector< uchar >& COutputStreamVector::GetBuffer() {
   DoFlush();

@@ -28,6 +28,10 @@ public:
   // Guessed name.
   struct SAssetSoundEntry {
     explicit SAssetSoundEntry(CInputStream& in);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+    // Guessed signature; stripped from the link.
+    SAssetSoundEntry(const rstl::string& prefix, const rstl::string& suffix);
+#endif
 
     rstl::string mName;
     uint mNameHash;

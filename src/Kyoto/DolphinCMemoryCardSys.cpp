@@ -362,12 +362,12 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFileSync() {
     if (statusResult != kCR_READY) {
       return statusResult;
     }
-    result = SetStatusSync(GetPort(), GetFileNo(), stat);
-    if (result != kCR_READY) {
+    const ECardResult setResult = SetStatusSync(GetPort(), GetFileNo(), stat);
+    if (setResult != kCR_READY) {
       RS_DEBUGGER_PRINT("Could not set file status: error code %d.  Possible programmer error?\n",
-                        result);
+                        setResult);
     }
-    return result;
+    return setResult;
   } else {
     return result;
   }
