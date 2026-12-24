@@ -715,8 +715,8 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
 #else
   SSkinningWorkspace& workspace = state.mWorkspace;
 #endif
-  CTransform4f* transforms = workspace.mTransforms;
   const int count = WORKSPACE_BONE_COUNT(workspace);
+  CTransform4f* transforms = workspace.mTransforms;
   bool uniformScale = false;
   if (pose == nullptr) {
     for (int i = 0; i < count; ++i) {
@@ -725,7 +725,8 @@ void CSkinnedModel::StoreCalculation(CSkinnedModelState& state, const CPoseAsTra
     }
   } else {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-    mSkinRules->BuildAccumulatedTransforms(
+    const CSkinRules& skinRules = **mSkinRules;
+    skinRules.BuildAccumulatedTransforms(
         *pose, transforms, count,
         !workspace.mBoneIndices.empty() ? workspace.mBoneIndices.data() : nullptr);
 #else
