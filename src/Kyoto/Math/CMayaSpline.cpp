@@ -1021,7 +1021,7 @@ float CMayaSpline::EvaluateAtUnclamped(float time) const {
   if (mCache.mSegmentIndex != segment) {
     mCache.mKnotIndex = segment;
     mCache.mSegmentIndex = segment;
-    if (mKnots[mCache.mKnotIndex].GetTangentModeB() == CMayaSplineKnot::kTT_Step) {
+    if (mKnots[mCache.mKnotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
       mCache.mStepSegment = true;
     } else {
       mCache.mStepSegment = false;
@@ -1085,21 +1085,21 @@ rstl::string CMayaSpline::SplineToText(const CMayaSpline& spline) {
   text.append(rstl::string_l(skInfinityTypes->GetNameByToken(spline.mPreInfinity)) + "; ");
   for (int i = 0; i < spline.mKnots.size(); ++i) {
     const CMayaSplineKnot& knot = spline.mKnots[i];
-    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetTangentModeA())) + ", ");
+    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetInTangentType())) + ", ");
     text.append(CStringExtras::CreateFromReal(knot.GetTime(), 6) + ", ");
     text.append(CStringExtras::CreateFromReal(knot.GetAmplitude(), 6) + ", ");
-    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetTangentModeB())));
+    text.append(rstl::string_l(skTangentTypes->GetNameByToken(knot.GetOutTangentType())));
 
     CVector2f tangentA(0.f, 0.f);
     CVector2f tangentB(0.f, 0.f);
     knot.GetTangents(i > 0 ? &spline.mKnots[i - 1] : nullptr,
                      i + 1 < spline.mKnots.size() ? &spline.mKnots[i + 1] : nullptr, tangentA,
                      tangentB);
-    if (knot.GetTangentModeA() == CMayaSplineKnot::kTT_Fixed) {
+    if (knot.GetInTangentType() == CMayaSplineKnot::kTT_Fixed) {
       const CAbsAngle angle = CAbsAngle::FromRadians(atan2(tangentA.GetY(), tangentA.GetX()));
       text.append(rstl::string_l(", ") + CStringExtras::CreateFromReal(angle.AsDegrees(), 6));
     }
-    if (knot.GetTangentModeB() == CMayaSplineKnot::kTT_Fixed) {
+    if (knot.GetOutTangentType() == CMayaSplineKnot::kTT_Fixed) {
       const CAbsAngle angle = CAbsAngle::FromRadians(atan2(tangentB.GetY(), tangentB.GetX()));
       text.append(rstl::string_l(", ") + CStringExtras::CreateFromReal(angle.AsDegrees(), 6));
     }
@@ -1286,7 +1286,7 @@ static inline float* CompactAdjacentIntersections(
 
 void CMayaSpline::FindSegmentIntersections(float amplitude, int knotIndex,
                                            rstl::reserved_vector< float, 3 >& intersections) const {
-  if (mKnots[knotIndex].GetTangentModeB() == CMayaSplineKnot::kTT_Step) {
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
     if (WithinIntersectionTolerance(mKnots[knotIndex].GetAmplitude(), amplitude)) {
       intersections.push_back(mKnots[knotIndex].GetTime());
       intersections.push_back(mKnots[knotIndex + 1].GetTime());
@@ -1382,7 +1382,7 @@ CMayaSpline::FilterLeftIntersections(const rstl::reserved_vector< float, 8 >& in
             nextTangentA.GetY() < 0.f) {
           nextTangentA.SetY(0.f);
         }
-        if (mKnots[j].GetTangentModeB() == CMayaSplineKnot::kTT_Step ||
+        if (mKnots[j].GetOutTangentType() == CMayaSplineKnot::kTT_Step ||
             (CMath::IsEpsilon(mKnots[j].GetAmplitude(), mKnots[j + 1].GetAmplitude(), 1.e-5f) &&
              CMath::IsEpsilon(tangentB.GetY(), 0.f, 1.e-5f) &&
              CMath::IsEpsilon(nextTangentA.GetY(), 0.f, 1.e-5f))) {
@@ -1456,7 +1456,7 @@ bool CMayaSpline::IsSegmentConstant(int knotIndex) const {
       nextTangentA.GetY() < 0.f) {
     nextTangentA.SetY(0.f);
   }
-  if (mKnots[knotIndex].GetTangentModeB() == CMayaSplineKnot::kTT_Step ||
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step ||
       (CMath::IsEpsilon(mKnots[knotIndex].GetAmplitude(), mKnots[knotIndex + 1].GetAmplitude(),
                         1.e-5f) &&
        CMath::IsEpsilon(tangentB.GetY(), 0.f, 1.e-5f) &&
@@ -1469,10 +1469,10 @@ bool CMayaSpline::IsSegmentConstant(int knotIndex) const {
 void CMayaSpline::FindSegmentExtrema(
     int knotIndex, rstl::reserved_vector< rstl::pair< float, float >, 2 >& extrema) const {
   typedef rstl::pair< float, float > Point;
-  if (mKnots[knotIndex].GetTangentModeB() == CMayaSplineKnot::kTT_Step) {
+  if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Step) {
     extrema.push_back(Point(mKnots[knotIndex].GetTime(), mKnots[knotIndex].GetAmplitude()));
     extrema.push_back(Point(mKnots[knotIndex + 1].GetTime(), mKnots[knotIndex].GetAmplitude()));
-  } else if (mKnots[knotIndex].GetTangentModeB() == CMayaSplineKnot::kTT_Linear) {
+  } else if (mKnots[knotIndex].GetOutTangentType() == CMayaSplineKnot::kTT_Linear) {
     extrema.push_back(Point(mKnots[knotIndex].GetTime(), mKnots[knotIndex].GetAmplitude()));
     const CMayaSplineKnot& next = mKnots[knotIndex + 1];
     extrema.push_back(Point(next.GetTime(), next.GetAmplitude()));
