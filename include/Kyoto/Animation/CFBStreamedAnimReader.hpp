@@ -13,12 +13,9 @@
 #include "Kyoto/Animation/TSubAnimTypeToken.hpp"
 
 #include "rstl/math.hpp"
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
-#include "Kyoto/Animation/CFBStreamedCompression.hpp"
-#include "Kyoto/Animation/TAnimSourceInfo.hpp"
-#include "Kyoto/CAssetId.hpp"
-#else
 #include "Kyoto/Animation/TLoadedContainer.hpp"
+#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#include "Kyoto/CAssetId.hpp"
 #endif
 
 class CFBStreamedCompression;
@@ -30,35 +27,9 @@ class CFBKeyFrameReductionPerChannel_HeaderForAll;
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 extern CAssetId gCurrentModelId; // Guessed name
-#else
-template < typename T >
-class TAnimSourceInfo : public IAnimSourceInfo {
-public:
-  explicit TAnimSourceInfo(const TSubAnimTypeToken< T >& source) : mSource(source) {}
-#if RSTL_PRIME1
-  bool HasPOIData() const override { return mSource->HasPOIData(); }
-  CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
-  const rstl::vector< CSoundPOINode >& GetSoundPOIStream() const override {
-    return mSource->GetSoundPOIStream();
-  }
-  const rstl::vector< CParticlePOINode >& GetParticlePOIStream() const override {
-    return mSource->GetParticlePOIStream();
-  }
-  const rstl::vector< CInt32POINode >& GetInt32POIStream() const override {
-    return mSource->GetInt32POIStream();
-  }
-  const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const override {
-    return mSource->GetBoolPOIStream();
-  }
-#else
-  CCharAnimTime GetAnimationDuration() const override { return mSource->GetAnimationDuration(); }
-  bool HasScaleData() const override { return mSource->HasScaleData(); }
 #endif
 
-private:
-  TSubAnimTypeToken< T > mSource;
-};
-#endif
+#include "Kyoto/Animation/TAnimSourceInfo.hpp"
 
 class CFBStreamedAnimReaderTotals {
 public:
@@ -343,6 +314,9 @@ public:
   virtual SAdvancementResults VReverseView(const CCharAnimTime& time);
   CFBStreamedAnimReader(const TSubAnimTypeToken< CFBStreamedCompression >& source,
                         CCharAnimTime time);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  CFBStreamedAnimReader(const CFBStreamedAnimReader& other);
+#endif
 
 private:
   void SetReadTime(const CCharAnimTime& time) const;
