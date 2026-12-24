@@ -1,4 +1,7 @@
 #include "Kyoto/Graphics/CCubeMaterial.hpp"
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+#include "Kyoto/TTokenSet.hpp"
+#endif
 #include "rstl/RstlVersions.h"
 
 #include "Kyoto/Basics/CBasics.hpp"
@@ -3516,4 +3519,76 @@ uint CCubeMaterial::GetCompressedBlend() const {
 
   CMaterialDrawStateGuard::~CMaterialDrawStateGuard() { CCubeMaterial::EnsureTevsDirect(); }
 #endif
+#endif
+
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name
+static const TTokenSet< int > skMaterialFlagNames[] = {
+    {"FastTransBloom", 0},
+    {"ConstantBloom", 1},
+    {"World", 2},
+    {"Trans", 3},
+    {"1bit", 4},
+    {"Add", 5},
+    {"Translast", 6},
+    {"Skin", 7},
+    {"Occ", 8},
+    {"NoClr", 9},
+    {"UseRef", 10},
+    {nullptr, 0},
+};
+
+// Guessed name
+static const TTokenSet< int > skMaterialIntegerNames[] = {
+    {"Opa", 0},
+    {"BlDiff", 1},
+    {"BlInca", 2},
+    {"BlNorIn", 3},
+    {nullptr, 0},
+};
+
+// Guessed name
+static const TTokenSet< int > skMaterialPassNames[] = {
+    {"Diff", CMaterialDataFactory::kP_DIFF},
+    {"BlLight", CMaterialDataFactory::kP_BLOL},
+    {"Trans", CMaterialDataFactory::kP_TRAN},
+    {"Color", CMaterialDataFactory::kP_CLR},
+    {"Inca", CMaterialDataFactory::kP_INCA},
+    {"Refivity", CMaterialDataFactory::kP_RFLV},
+    {"Reflected", CMaterialDataFactory::kP_RFLD},
+    {"LitRefivity", CMaterialDataFactory::kP_LRLD},
+    {"LURefivity", CMaterialDataFactory::kP_LURD},
+    {"BlDiff", CMaterialDataFactory::kP_BLOD},
+    {"BlInca", CMaterialDataFactory::kP_BLOI},
+    {nullptr, CMaterialDataFactory::kP_DIFF},
+};
+
+// Guessed name; stripped from the link.
+void CCubeMaterial::DumpMaterial(const CMaterialDataFactory::SMaterial& material) {
+  rs_debugger_printf("Flags: ");
+  for (int i = 0; i < 32; ++i) {
+    if (material.GetFlags() & (1 << i)) {
+      rs_debugger_printf("%s ", skMaterialFlagNames->GetNameByToken(i));
+    }
+  }
+
+  const CMaterialDataFactory::SHeader& header = material.mHeader;
+  rs_debugger_printf("\nUnique: %d  Sort: %d vtx: %8.8x\nUVs: %d, Collision: %8.8x%8.8x\n",
+                     header.mUniqueIndex, header.mSortIndex, header.mVertexDesc, header.mUvCount,
+                     static_cast< uint >(header.mCollisionFlags >> 32),
+                     static_cast< uint >(header.mCollisionFlags));
+  for (int i = 0; i < CMaterialDataFactory::kP_Count; ++i) {
+    if (header.mPassMask & (1 << i)) {
+      const CMaterialDataFactory::SPass& pass = material.mPasses[i];
+      rs_debugger_printf(" P: %s uv:%d ani:%d\n", skMaterialPassNames->GetNameByToken(i),
+                         pass.mUvIndex, pass.mAnimationData != nullptr);
+    }
+  }
+  rs_debugger_printf(" C: clr: %8.8x diffb: %8.8x\n", material.mColors.mColor.GetColor_u32(),
+                     material.mColors.mDiffuseBloom.GetColor_u32());
+  for (int i = 0; i < 4; ++i) {
+    rs_debugger_printf(" I: %s %d\n", skMaterialIntegerNames->GetNameByToken(i),
+                       material.mIntegers[i]);
+  }
+}
 #endif

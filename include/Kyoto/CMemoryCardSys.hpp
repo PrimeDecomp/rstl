@@ -30,6 +30,14 @@ class CTexture;
 // Dolphin SDK result codes, with Retro's CRC mismatch extension.
 enum ECardResult {
   kCR_CRC_MISMATCH = -1003, /* Extension enum for Retro's CRC check */
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  kCR_BAD_READ_SIZE = -1002,     // Guessed name and value
+  kCR_UNALIGNED_ADDRESS = -1001, // Guessed name and value
+  kCR_BAD_SECTOR_SIZE = -1000,   // Guessed name and value
+  kCR_CANCELED = -14,
+  kCR_LIMIT = -11,
+  kCR_NOPERM = -10,
+#endif
   kCR_FATAL_ERROR = -128,
   kCR_ENCODING = -13,
   kCR_NAMETOOLONG = -12,
@@ -207,6 +215,10 @@ public:
   ECardResult Write(CCardFileInfo& info, const void* src, unsigned long len, unsigned long offset);
 #else
   static ECardResult GetResultCode(int);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed name; stripped from the link.
+  static void PrintResult(ECardResult result);
+#endif
   static ECardResult MountCard(EMemoryCardPort port);
   static ECardResult MountCardSync(EMemoryCardPort port);
   static ECardResult CheckCard(EMemoryCardPort port);

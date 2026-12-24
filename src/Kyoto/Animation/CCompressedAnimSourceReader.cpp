@@ -45,7 +45,7 @@ CCompressedAnimSourceReader::~CCompressedAnimSourceReader() {
   }
 }
 
-void CCompressedAnimSourceReader::SeekDecodeTime(const CCharAnimTime& time) const {
+void CCompressedAnimSourceReader::SeekDecodeTime(const CCharAnimTime& time) {
   const float duration = mSource->GetHeader().GetDuration();
   const uint numKeys = mSource->GetHeader().GetNumKeyframes();
   const float clampedTime = rstl::min_val(time.GetSeconds(), duration);
@@ -276,6 +276,7 @@ void CCompressedAnimSourceReader::VSetPhase(float phase) {
 SAdvancementResults
 CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
                                                     const CCharAnimTime& startOffset) const {
+  CCompressedAnimSourceReader* self = const_cast< CCompressedAnimSourceReader* >(this);
   const CCharAnimTime priorTime = mCurTime + startOffset;
   CCharAnimTime nextTime = mCurTime + startOffset;
   const CCharAnimTime& duration = mSource->GetAnimationDuration();
@@ -287,7 +288,7 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     return SAdvancementResults(CCharAnimTime::ZeroFlat(),
                                CAdvancementDeltas(CVector3f::Zero(), CQuaternion::NoRotation()));
   }
-  SeekDecodeTime(priorTime);
+  self->SeekDecodeTime(priorTime);
   CSegStatement prior;
   GetSegStatement(prior, CSegId(0));
   nextTime += time;
@@ -296,7 +297,7 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     remainder = nextTime - duration;
     nextTime = duration;
   }
-  SeekDecodeTime(nextTime);
+  self->SeekDecodeTime(nextTime);
   CSegStatement next;
   GetSegStatement(next, CSegId(0));
   const CQuaternion priorRotation = prior.Orientation();
@@ -308,7 +309,7 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     const CQuaternion nextInverse = nextRotation.BuildInverted();
     offset = nextInverse.Transform(offset);
   }
-  SeekDecodeTime(mCurTime);
+  self->SeekDecodeTime(mCurTime);
   return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
 }
 
@@ -328,7 +329,7 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
                                                        CJointData_LinearStorage& storage,
                                                        const CCharAnimTime& time) const {
   if (time != mCurTime) {
-    SeekDecodeTime(time);
+    const_cast< CCompressedAnimSourceReader* >(this)->SeekDecodeTime(time);
   }
   const bool hasOffsets =
       (mSource->GetHeader().GetFlags() & CCompressedAnimSourceHeader::skHasOffsets) != 0;
@@ -349,7 +350,7 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
                  "CCompressedAnimSourceReader::VGetJointData_Linear -- number of segments "
                  "mismatch between animation and skeleton! (Anim = %i, Skeleton = %i)",
                  numSegmentsInAnimation, layout.GetBodyPartSegIds().size()));
-  const uint numJoints = numSegmentsInAnimation;
+  const int numJoints = numSegmentsInAnimation;
   RS_VERIFY_THROW_DIRECT(
       626, numJoints == CCast::ToUint32( storage.GetNumJoints() ), false,
       CBasics::Stringize(
@@ -365,16 +366,30 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
   register uint quantization = 0x0f070f07;
   __asm__ { mtspr 918, quantization }
   if (!hasScales && !hasOffsets) {
-    const uchar* channel = masks;
-    for (uint i = 0; i < numJoints; ++i, ++channel) {
-      if (*channel & CAnimChannelMask::skRotation) {
-        *rotations.mRotation =
-            InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
-        dataChannel += CQuantizedAnimFrame::skRotationChannels;
-      } else {
-        *rotations.mRotation = CQuaternion::NoRotation();
+    if (storage.UsesZeroOffsets()) {
+      const uchar* channel = masks;
+      for (uint i = 0; i < numJoints; ++i, ++channel) {
+        if (*channel & CAnimChannelMask::skRotation) {
+          *rotations.mRotation =
+              InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
+          dataChannel += CQuantizedAnimFrame::skRotationChannels;
+        } else {
+          *rotations.mRotation = CQuaternion::NoRotation();
+        }
+        rotations.mBytes += stride;
       }
-      rotations.mBytes += stride;
+    } else {
+      const uchar* channel = masks;
+      for (uint i = 0; i < numJoints; ++i, ++channel) {
+        if (*channel & CAnimChannelMask::skRotation) {
+          *rotations.mRotation =
+              InterpolateQuantizedRotation(first + dataChannel, second + dataChannel, t);
+          dataChannel += CQuantizedAnimFrame::skRotationChannels;
+        } else {
+          *rotations.mRotation = CQuaternion::NoRotation();
+        }
+        rotations.mBytes += stride;
+      }
     }
   }
   else if (!hasScales && hasOffsets) {
@@ -401,8 +416,8 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
         translations.mBytes += stride;
       }
     } else {
-      const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       const uchar* channel = masks;
+      const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (uint i = 0; i < numJoints; ++i, ++channel) {
         uchar mask = *channel;
         if (mask & CAnimChannelMask::skRotation) {
@@ -458,8 +473,8 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
         scales.mBytes += stride;
       }
     } else {
-      const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       const uchar* channel = masks;
+      const CVector3f* referenceOffsets = layout.GetLinearParentOffsets().data();
       for (uint i = 0; i < numJoints; ++i, ++channel) {
         uchar mask = *channel;
         if (mask & CAnimChannelMask::skRotation) {
@@ -491,7 +506,7 @@ void CCompressedAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& la
     }
   }
   if (time != mCurTime) {
-    SeekDecodeTime(mCurTime);
+    const_cast< CCompressedAnimSourceReader* >(this)->SeekDecodeTime(mCurTime);
   }
 }
 
@@ -526,7 +541,7 @@ float CCompressedAnimSourceReader::GetFrameInterpolantFromTime(float time) const
   return 0.f;
 }
 
-void CCompressedAnimSourceReader::ResetDecodeState() const {
+void CCompressedAnimSourceReader::ResetDecodeState() {
   CQuantizedAnimFrame base(mSource->GetBaseFrameData(), mBitStream.GetNumChannels());
   base.CopyPackedData(mFirstFrame);
   base.CopyPackedData(mSecondFrame);
