@@ -3295,7 +3295,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 
   for (int i = 0; i < activeCount; ++i) {
     const CTexturedParticleListItem& item = sortItems[i];
+#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
+    const int map = item.mTexMapIdx;
+#else
     const ushort map = item.mTexMapIdx;
+#endif
 
     if (lastMap != map) {
       gen = gens[map];
@@ -4615,9 +4619,9 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
       const int frame = mCurFrame - particle.mStartFrame - 1;
       CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
       CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
+      const int index = &particle - mParticles.data();
       CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
-      CParticleGlobals::SetParticleAccessParameters(
-          ParticleAdditionalData(&particle - mParticles.data()));
+      CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(index));
       mLoadedGenDesc->mTEXR->GetValueUV(frame, uvs);
 #else
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame - 1, uvs);
@@ -4702,9 +4706,9 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
     const int frame = mCurFrame - particle.mStartFrame - 1;
     CParticleGlobals::SetParticleLifetime(particle.mEndFrame - particle.mStartFrame);
     CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
+    const int index = &particle - mParticles.data();
     CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
-    CParticleGlobals::SetParticleAccessParameters(
-        ParticleAdditionalData(&particle - mParticles.data()));
+    CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(index));
     if (!state.mConstantUV) {
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame, uvs);
     }

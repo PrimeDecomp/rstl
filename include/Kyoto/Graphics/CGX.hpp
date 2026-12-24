@@ -258,6 +258,18 @@ public:
   // Guessed name
   static void SetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorChan green,
                                   GXTevColorChan blue, GXTevColorChan alpha);
+#if RSTL_KYOTO_CGX_CORRUPTION
+  // Guessed name
+  static inline void SetDefaultTevSwapModeTable(GXTevSwapSel table, GXTevColorChan alpha) {
+    const uchar flags = GX_CH_RED | (GX_CH_GREEN << 2) | (GX_CH_BLUE << 4) | (alpha << 6);
+    uchar* tables = CGX_STATE.mTevSwapTables;
+    uchar& cached = tables[table];
+    if (flags != cached) {
+      GXSetTevSwapModeTable(table, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, alpha);
+      cached = flags;
+    }
+  }
+#endif
 
   // Pass-through operations. Uncached setters must reach GX even when the tracked state agrees.
   static inline void AbortFrame() { GXAbortFrame(); }

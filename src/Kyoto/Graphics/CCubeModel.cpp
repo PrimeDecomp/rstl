@@ -115,10 +115,18 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
   for (int i = surf.size(); i > 0; i--) {
     const SurfaceListType& surface = surf[i - 1];
     if (GetMaterial(surface).GetFlags() & kSortedMaterialFlags) {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+      CCubeSurface(surf[i - 1]).mData->mNextSurface = mFirstSorted.mData;
+#else
       CCubeSurface(surface).mData->mNextSurface = mFirstSorted.mData;
+#endif
       mFirstSorted = surface;
     } else {
+#if RSTL_KYOTO_MATERIAL_RECORDS
+      CCubeSurface(surf[i - 1]).mData->mNextSurface = mFirstUnsorted.mData;
+#else
       CCubeSurface(surface).mData->mNextSurface = mFirstUnsorted.mData;
+#endif
       mFirstUnsorted = surface;
     }
   }
