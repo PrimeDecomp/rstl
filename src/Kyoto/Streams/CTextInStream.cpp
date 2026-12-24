@@ -14,8 +14,7 @@ rstl::string CTextInStream::GetNextLine() {
       mAtEnd = true;
       continue;
     }
-    const uint position = mStream.GetReadPosition();
-    if (position == mLength) {
+    if (mStream.GetReadPosition() == mLength) {
       mAtEnd = true;
     }
     if (c == '\n') {

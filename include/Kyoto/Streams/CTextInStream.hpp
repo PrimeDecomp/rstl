@@ -14,7 +14,7 @@ public:
   bool AtEnd() const { return mAtEnd; }
 
 private:
-  int mLength;
+  size_t mLength;
   bool mAtEnd;
   CInputStream& mStream;
 };
