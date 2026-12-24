@@ -193,7 +193,7 @@ void CCubeModel::SetStaticArraysCurrent() const {
 #endif
   if (unpacked) {
     for (int i = kFirstUnpackedTexCoord; i <= GX_VA_TEX7 - GX_VA_TEX0; ++i) {
-      CGX_SET_ARRAY(static_cast< GXAttr >(i + GX_VA_TEX0), unpacked,
+      CGX_SET_ARRAY(CGX_ARRAY_ATTR(i + GX_VA_TEX0), unpacked,
                     sizeof(CVector2f), mInstance.GetArrays().texCoords.size(), TARGET_LITTLE_ENDIAN);
     }
   }

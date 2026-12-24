@@ -188,6 +188,15 @@ public:
 #else
 #define CGX_SET_ARRAY(attr, data, stride, size, le) CGX::SetArray(attr, data, stride)
   static void SetArray(GXAttr attr, const void* data, uchar stride);
+#if RSTL_KYOTO_CGX_CORRUPTION
+  // Guessed name
+  static void SetArray(int attr, const void* data, uchar stride);
+#endif
+#endif
+#if RSTL_KYOTO_CGX_CORRUPTION
+#define CGX_ARRAY_ATTR(attr) (attr)
+#else
+#define CGX_ARRAY_ATTR(attr) static_cast< GXAttr >(attr)
 #endif
   static void LoadNrmMtxIndx3x3(int index, int slot);
 

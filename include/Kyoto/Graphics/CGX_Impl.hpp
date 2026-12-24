@@ -366,8 +366,28 @@ CGX_INLINE void CGX::SetNumIndStages(uchar num) {
   }
 }
 
+#if RSTL_KYOTO_CGX_CORRUPTION && !defined(TARGET_PC)
+inline void CGX::SetArray(int attr, const void* data, uchar stride) {
+  if (data == nullptr) {
+    return;
+  }
+  if (static_cast< GXAttr >(attr) >= GX_VA_POS && static_cast< GXAttr >(attr) < GX_VA_MAX_ATTR) {
+    uint idx = static_cast< GXAttr >(attr) - GX_VA_POS;
+    if (CGX_STATE.mArrayPtrs[idx] == data && CGX_STATE.mArrayStrides[idx] == stride) {
+      return;
+    }
+    CGX_STATE.mArrayPtrs[idx] = data;
+    CGX_STATE.mArrayStrides[idx] = stride;
+  }
+  GXSetArray(static_cast< GXAttr >(static_cast< uint >(attr)), const_cast< void* >(data), stride);
+}
+#endif
+
 CGX_INLINE void CGX::SetArray(GXAttr attr, const void* data,
                               uchar stride IF_TARGET_PC(, size_t size, bool le)) {
+#if RSTL_KYOTO_CGX_CORRUPTION && !defined(TARGET_PC)
+  SetArray(static_cast< int >(attr), data, stride);
+#else
 #if RSTL_PRIME1
   uint idx = attr - GX_VA_POS;
   if (data == nullptr || IF_TARGET_PC_OR(false, CGX_STATE.mArrayPtrs[idx] == data)) {
@@ -378,16 +398,6 @@ CGX_INLINE void CGX::SetArray(GXAttr attr, const void* data,
   if (data == nullptr) {
     return;
   }
-#if RSTL_KYOTO_CGX_CORRUPTION
-  if (attr >= GX_VA_POS && attr < GX_VA_MAX_ATTR) {
-    uint idx = attr - GX_VA_POS;
-    if (CGX_STATE.mArrayPtrs[idx] == data && CGX_STATE.mArrayStrides[idx] == stride) {
-      return;
-    }
-    CGX_STATE.mArrayPtrs[idx] = data;
-    CGX_STATE.mArrayStrides[idx] = stride;
-  }
-#else
   if (attr >= GX_VA_POS && attr < GX_POS_MTX_ARRAY) {
     uint idx = attr - GX_VA_POS;
     if (IF_TARGET_PC_OR(false, CGX_STATE.mArrayPtrs[idx] == data)) {
@@ -396,12 +406,12 @@ CGX_INLINE void CGX::SetArray(GXAttr attr, const void* data,
     CGX_STATE.mArrayPtrs[idx] = data;
   }
 #endif
-#endif
 
 #if defined(TARGET_PC)
   GXSetArray(attr, data, size, stride, le);
 #else
   GXSetArray(attr, const_cast< void* >(data), stride);
+#endif
 #endif
 }
 
