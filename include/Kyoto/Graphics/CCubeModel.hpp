@@ -58,7 +58,7 @@ public:
   typedef const CCubeSurface& SurfaceArg;
 #elif RSTL_KYOTO_MATERIAL_RECORDS
   typedef void* SurfaceListType;
-  typedef const CMaterialDataFactory::SMaterial& MaterialRef;
+  typedef CMaterialDataFactory::SMaterial& MaterialRef;
   typedef CCubeSurface MaterialSurfaceArg;
   typedef CCubeSurface SurfaceArg;
 #else
@@ -240,7 +240,7 @@ private:
 
   ModelInstance mInstance;
 #if RSTL_KYOTO_MATERIAL_RECORDS
-  rstl::vector< CMaterialDataFactory::SMaterial > mMaterials;
+  mutable rstl::vector< CMaterialDataFactory::SMaterial > mMaterials;
   mutable CMaterialTextureState mTextureState;
 #else
   rstl::vector< TCachedToken< CTexture > >* mTextures;

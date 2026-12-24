@@ -3224,7 +3224,7 @@ uint CCubeMaterial::GetCompressedBlend() const {
 
   void CCubeMaterial::DrawMaterialSurface(const CModelFlags& flags, const CCubeSurface& surface,
                                           const CCubeModel& model) {
-    const CMaterialDataFactory::SMaterial& material =
+    CMaterialDataFactory::SMaterial& material =
         model.GetMaterialByIndex(surface.GetMaterialIndex());
     const int materialIndex = surface.GetMaterialIndex();
     CMaterialTextureState& textures = model.GetTextureState();
