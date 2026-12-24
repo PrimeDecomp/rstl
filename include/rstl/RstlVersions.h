@@ -255,8 +255,6 @@
 #define RSTL_POINTER_ITERATOR_COMPOUND_INCREMENT (RSTL_VERSION >= RSTL_GM8P_00)
 // `pointer_iterator` `operator+` / `operator-` copy the iterator and use `+=` / `-=`.
 #define RSTL_POINTER_ITERATOR_COPY_ARITHMETIC (RSTL_VERSION >= RSTL_R3ME_00)
-// `const_linear_iterator` builds `+`/`-` results directly, and `operator-` returns `long`.
-#define RSTL_LINEAR_ITERATOR_DIRECT_ARITHMETIC (RSTL_CORRUPTION)
 // `min_val` / `max_val` exist and take their arguments by value.
 #define RSTL_MIN_MAX_VAL (RSTL_VERSION >= RSTL_P2ME)
 // `less` declares its own typedefs instead of deriving `binary_function`; `less< uint >` exists.
@@ -397,6 +395,13 @@
 #define RSTL_BIT_VECTOR_SET_BIT_CONST const
 #else
 #define RSTL_BIT_VECTOR_SET_BIT_CONST
+#endif
+
+// `const_linear_iterator` takes its owner as a `const` pointer.
+#if RSTL_VERSION == RSTL_G2MEAB
+#define RSTL_LINEAR_ITERATOR_OWNER_CONST const
+#else
+#define RSTL_LINEAR_ITERATOR_OWNER_CONST
 #endif
 
 // ============================================================================================
@@ -602,6 +607,10 @@
 #endif
 // The prototype's CMath solver and noise forms.
 #define RSTL_KYOTO_MATH_PROTO_SOLVERS (RSTL_VERSION == RSTL_G2MEAB)
+// The prototype's CMayaSpline intersection filter reads the next value through a reference.
+#define RSTL_KYOTO_MAYA_SPLINE_INTERSECTION_REFERENCE (RSTL_VERSION == RSTL_G2MEAB)
+// The prototype's CTransform4f::TransformPointArray loads each point one iteration ahead.
+#define RSTL_KYOTO_TRANSFORM_POINT_LOOKAHEAD (RSTL_VERSION == RSTL_G2MEAB)
 // The GameCube Echoes and Corruption prototype cubic solvers validate the computed roots.
 #define RSTL_KYOTO_MATH_CUBIC_VALIDATION (RSTL_ECHOES_GC || RSTL_KYOTO_MATH_PROTO_SOLVERS)
 // The tween base owns the blend-root flags in Prime and all GameCube Echoes builds.
@@ -662,8 +671,9 @@
 #define RSTL_KYOTO_PARAM_DATA_REFERENCE (RSTL_PRIME1 || RSTL_CORRUPTION)
 // CSimplePool's resource map orders tags by id, then by type.
 #define RSTL_KYOTO_POOL_TAG_TYPE_TIEBREAK (RSTL_CORRUPTION)
-// `const` on the local pointers that CBlockInstruction::Invoke and CRumbleVoice::GetIntensity test
-// members through.
+// `const` on the pointers that CBlockInstruction::Invoke, CRumbleVoice::GetIntensity,
+// CMotionSpline::GetPositionByLength and CGuiTextSupport::CheckAndRebuildTextBuffer read members
+// through.
 #if RSTL_CORRUPTION
 #define RSTL_KYOTO_LOCAL_POINTER_CONST
 #else
@@ -769,10 +779,20 @@
 // Animation sets key animations by asset ID; points of interest can name assets and carry a segment
 // mask, and animations have visibility tracks.
 #define RSTL_KYOTO_ANIMATION_ASSET_SETS (RSTL_CORRUPTION)
+// The frame-copy loops of CAnimSource also branch on the zero-offset flag for missing rotations.
+#define RSTL_ANIM_SOURCE_ZERO_ROTATION_BRANCH (RSTL_VERSION == RSTL_G2MEAB)
+// CAnimSource's copied frame index has the type of the frame lookup parameters.
+#define RSTL_ANIM_SOURCE_UINT_COPY_FRAME (RSTL_VERSION == RSTL_G2MEAB)
 // CTreeUtils can replace a phase transition by a plain one of the same duration.
 #define RSTL_KYOTO_TRANSITION_PHASE_CONVERSION (RSTL_VERSION == RSTL_G2MEAB)
 // CAdvancementDeltas defines the translation-only and rotation-only blends.
 #define RSTL_KYOTO_ADVANCEMENT_PARTIAL_BLENDS (RSTL_CORRUPTION)
+// The streamed reader's GetSegStatement is emitted weak.
+#if RSTL_VERSION == RSTL_G2MEAB
+#define RSTL_KYOTO_SEG_STATEMENT_INLINE inline
+#else
+#define RSTL_KYOTO_SEG_STATEMENT_INLINE
+#endif
 //
 #if RSTL_VERSION < RSTL_GM8P_00
 #define RSTL_KYOTO_ANIMATION_INLINE inline

@@ -507,7 +507,11 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
     storage.ResetScales();
   }
 
+#if RSTL_ANIM_SOURCE_UINT_COPY_FRAME
+  uint copyFrame = ~0u;
+#else
   u32 copyFrame = ~0u;
+#endif
   const float inverseWeight = 1.f - weight;
   uchar* rotations = storage.GetRotations().mBytes;
   uchar* offsets = storage.GetTranslations().mBytes;
@@ -542,6 +546,10 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
       for (uint i = 0; i < numJoints; ++i) {
         if (*rotationChannels != -1) {
           *reinterpret_cast< CQuaternion* >(rotations) = *sourceRotations++;
+#if RSTL_ANIM_SOURCE_ZERO_ROTATION_BRANCH
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+#endif
         } else {
           *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
         }
@@ -565,6 +573,10 @@ void CAnimSource::GetJointData_Linear(const CCharLayoutInfo& layout,
       for (uint i = 0; i < numJoints; ++i) {
         if (*rotationChannels != -1) {
           *reinterpret_cast< CQuaternion* >(rotations) = *sourceRotations++;
+#if RSTL_ANIM_SOURCE_ZERO_ROTATION_BRANCH
+        } else if (storage.UsesZeroOffsets()) {
+          *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
+#endif
         } else {
           *reinterpret_cast< CQuaternion* >(rotations) = CQuaternion::NoRotation();
         }
