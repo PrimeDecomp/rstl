@@ -28,6 +28,11 @@ CAnimPOIData::CAnimPOIData(CInputStream& in)
 #endif
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CAnimPOIData::AddInt32Node(const CInt32POINode& node) { mInt32Nodes.push_back_unsafe(node); }
+#endif
+
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 // Guessed name
 static CFactoryFnReturn AnimPOIDataFactory(const SObjectTag& tag,

@@ -55,18 +55,19 @@ public:
   // Guessed name
   typedef rstl::pair< CAssetId, CAABox > TAssetBounds;
   typedef rstl::pair< rstl::string, rstl::vector< CJointCollisionDescription > > TCollisionDescList;
+  typedef rstl::vector< TCollisionDescList >::const_iterator TCollisionDescIterator; // Guessed name
   explicit CCECharacterInfo(CInputStream& in);
   // ICECharacterInfo
   ~CCECharacterInfo() override;
+  const CParticleResData& GetParticleResData() const override { return mParticleRes; }
+  const CAssetIdList& GetAssetIdList() const override { return mAssetIdList; }
+  const CPASDatabase& GetPASDatabase() const override { return mPasDatabase; }
+  const rstl::string& GetName() const override { return mName; }
   const rstl::vector< CNamedAnimPOIData >& GetNamedPOIEntries() const override {
     return mNamedPOIEntries;
   }
-  int MapAnimationIndex(int index) const override { return index; }
+  int MapAnimationIndex(int index) const override;
   void AppendAnimationIndices(rstl::vector< uint >& out) const override;
-  const rstl::string& GetName() const override { return mName; }
-  const CPASDatabase& GetPASDatabase() const override { return mPasDatabase; }
-  const CParticleResData& GetParticleResData() const override { return mParticleRes; }
-  const CAssetIdList& GetAssetIdList() const override { return mAssetIdList; }
   CAABox GetBoundsForAssetKey(const CAssetId& id) const override;
   CAABox GetCombinedAssetBounds() const override;
   rstl::string GetAnimationNameByIndex(uint index) const override;
