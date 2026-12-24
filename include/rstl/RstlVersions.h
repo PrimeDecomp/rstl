@@ -787,7 +787,7 @@
 // CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
 // SMemoryCardFileInfo is absent.
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
-// Reconstructions of stripped functions whose strings remain in the G2MEAB pools.
+// Reconstructions of functions that are stripped from the G2MEAB link.
 #define RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS (RSTL_VERSION == RSTL_G2MEAB)
 // CCharLayoutInfo builds its linear data from the node map; the Wii builds use the accessor.
 #define RSTL_KYOTO_LAYOUT_NODE_MAP_LOOKUP (RSTL_VERSION < RSTL_R3IJ)
