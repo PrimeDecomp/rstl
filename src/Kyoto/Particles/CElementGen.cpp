@@ -44,12 +44,6 @@
 #include <string.h>
 #include "dolphin/gx.h"
 
-#if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-#define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (corruption)
-#else
-#define IF_PARTICLE_CORRUPTION_ELSE(corruption, other) (other)
-#endif
-
 #if RSTL_PRIME1
 #ifdef __MWERKS__
 #define frsqrte(x) static_cast< float >(__frsqrte(x))
@@ -3211,7 +3205,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
 #else
     CElementGen* gen = gens[i];
     totalParticles += gen->GetParticleCount();
-    const CGenDescription* desc = gen->mLoadedGenDesc;
+    const CGenDescription* desc = gen->GetDescription();
     if (desc->mXTAD) {
       int scale = 1;
       desc->mXTAD->GetValue(gen->GetEmitterTime(), scale);
@@ -3388,7 +3382,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
       CGX::Color1u32(color);
       CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
       CGX::Position3f32(viewPoint.GetX() + (sinT - cosT), viewPoint.GetY(),
-                     viewPoint.GetZ() + IF_PARTICLE_CORRUPTION_ELSE(sinT + cosT, cosT + sinT));
+                     viewPoint.GetZ() + (cosT + sinT));
       CGX::Color1u32(color);
       CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
       CGX::Position3f32(viewPoint.GetX() - (sinT + cosT), viewPoint.GetY(),
@@ -4618,7 +4612,7 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
 }
 
 void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& color,
-                                      const CParticle& particle) {
+                                      const CParticle& particle) const {
   if (mLoadedGenDesc->mPMUS) {
     SUVElementSet& uvs = state.mUV;
     if (!state.mConstantUV) {
@@ -4628,7 +4622,8 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
       CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
       const int index = &particle - mParticles.data();
       CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
-      CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(index));
+      CParticleGlobals::SetParticleAccessParameters(
+          const_cast< CElementGen* >(this)->ParticleAdditionalData(index));
       mLoadedGenDesc->mTEXR->GetValueUV(frame, uvs);
 #else
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame - 1, uvs);
@@ -4705,7 +4700,7 @@ void CElementGen::RenderModelParticle(SModelRenderState& state, const CColor& co
 }
 
 void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CColor& color,
-                                              const CParticle& particle) {
+                                              const CParticle& particle) const {
   SUVElementSet& uvs = state.mUV;
 #if RSTL_PARTICLE_MODEL_BLEND_MODE
   SUVElementSet& indirectUVs = state.mIndirectUV;
@@ -4715,7 +4710,8 @@ void CElementGen::RenderIndirectModelParticle(SModelRenderState& state, const CC
     CParticleGlobals::UpdateParticleLifetimeTweenValues(frame);
     const int index = &particle - mParticles.data();
     CParticleGlobals::SetCurrentParticle(const_cast< CParticle* >(&particle));
-    CParticleGlobals::SetParticleAccessParameters(ParticleAdditionalData(index));
+    CParticleGlobals::SetParticleAccessParameters(
+        const_cast< CElementGen* >(this)->ParticleAdditionalData(index));
     if (!state.mConstantUV) {
       mLoadedGenDesc->mTEXR->GetValueUV(mCurFrame - particle.mStartFrame, uvs);
     }
