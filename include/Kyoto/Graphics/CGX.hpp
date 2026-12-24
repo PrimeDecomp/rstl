@@ -193,7 +193,7 @@ public:
   static void SetArray(int attr, const void* data, uchar stride);
 #endif
 #endif
-#if RSTL_KYOTO_CGX_CORRUPTION
+#if RSTL_KYOTO_CGX_CORRUPTION && !defined(TARGET_PC)
 #define CGX_ARRAY_ATTR(attr) (attr)
 #else
 #define CGX_ARRAY_ATTR(attr) static_cast< GXAttr >(attr)
