@@ -129,9 +129,9 @@ void rs_halt_cpu() {
 #if !IS_TARGET_PC && (RSTL_KYOTO_FATAL_GRAPHICS || RSTL_KYOTO_DEBUG_BUILD)
 void rs_fatal_printf(const char* format, ...) {
   va_list arg;
-  char buffer[1024];
+  char buffer[1024 + 1];
   va_start(arg, format);
-  vsnprintf(buffer, sizeof(buffer), format, arg);
+  vsnprintf(buffer, sizeof(buffer) - 1, format, arg);
   va_end(arg);
   OSReport("%s", buffer);
 
