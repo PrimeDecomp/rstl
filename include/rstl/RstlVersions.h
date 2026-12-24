@@ -346,8 +346,6 @@
 #define RSTL_RESERVED_VECTOR_POLICY_COPY (RSTL_CORRUPTION)
 // `resize` also shrinks.
 #define RSTL_RESERVED_VECTOR_SHRINKING_RESIZE (RSTL_VERSION >= RSTL_P2ME)
-// `reserved_vector_fill_type` exists and `resize` takes it.
-#define RSTL_RESERVED_VECTOR_FILL_TYPE (RSTL_CORRUPTION)
 // `erase` destroys and reconstructs shifted elements instead of assigning them.
 #define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R3ME_00)
 // `destroy_elements` takes a plain `T*` and destroys `&ptr[i]`.

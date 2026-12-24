@@ -371,7 +371,7 @@ public:
   // Guessed name. For scalar storage that the caller fills before reading.
   void resize_uninitialized(int count) { mCount = count; }
 
-#if RSTL_RESERVED_VECTOR_FILL_TYPE
+#if RSTL_RESERVED_VECTOR_SHRINKING_RESIZE
   void resize(int count, typename type_traits< T >::reserved_vector_fill_type item = T()) {
     RSTL_PRECONDITION(count >= 0);
     RSTL_PRECONDITION(count <= N);
@@ -385,18 +385,6 @@ public:
 #if !RSTL_SCALAR_FILL_HELPERS
       using vector_detail::uninitialized_fill_n;
 #endif
-      uninitialized_fill_n(data() + mCount, count - mCount, item);
-    }
-    mCount = count;
-  }
-#elif RSTL_RESERVED_VECTOR_SHRINKING_RESIZE
-  void resize(int count, typename type_traits< T >::reserved_vector_fill_type item = T()) {
-    if (mCount == count) {
-      return;
-    }
-    if (mCount > count) {
-      destroy(begin() + count, end());
-    } else {
       uninitialized_fill_n(data() + mCount, count - mCount, item);
     }
     mCount = count;
