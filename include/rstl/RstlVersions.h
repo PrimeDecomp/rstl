@@ -787,8 +787,8 @@
 // CCardFileInfo has synchronous reads and writes and reports its progress to the debugger;
 // SMemoryCardFileInfo is absent.
 #define RSTL_KYOTO_CARD_SYNC_IO (RSTL_VERSION == RSTL_G2MEAB)
-// CCardFileInfo::GetStatus passes the icon format as an enum conditional in the argument list.
-#define RSTL_KYOTO_CARD_ICON_FORMAT_ENUM (RSTL_VERSION == RSTL_G2MEAB)
+// CCardFileInfo::GetStatus keeps the icon format in an int instead of its enum.
+#define RSTL_KYOTO_CARD_ICON_FORMAT_INT (RSTL_VERSION == RSTL_G2MEAB)
 // Reconstructions of functions that are stripped from the G2MEAB link.
 #define RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS (RSTL_VERSION == RSTL_G2MEAB)
 // CCharLayoutInfo builds its linear data from the node map; the Wii builds use the accessor.
