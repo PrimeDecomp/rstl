@@ -134,35 +134,14 @@ public:
   , mEmptyCount(0)
   , mCount(0) {}
 
-  ~listpool() {
-    node* cur = mStart;
-    while (cur != mEnd) {
-      node* it = cur;
-      cur = cur->mNext;
-      it->clear();
-      Alloc::deallocate(it);
-    }
-  }
+  ~listpool();
+  void insert(const T& value);
+  iterator erase(const iterator& it);
 
   iterator begin() { return iterator(mStart, 0); }
   iterator end() { return iterator(mEnd, 0); }
   const_iterator begin() const { return const_iterator(mStart, 0); }
   const_iterator end() const { return const_iterator(mEnd, 0); }
-
-  iterator erase(const iterator& it) { return do_erase(it.get_node(), it.get_index()); }
-
-  void insert(const T& value) {
-    node* cur = mStart;
-    while (cur->mCount == N && cur != mEnd) {
-      cur = cur->mNext;
-    }
-    if (cur == mEnd) {
-      push_back(value);
-    } else {
-      // G2MEAB does not update the aggregate count in this branch.
-      cur->insert(cur->mCount, value);
-    }
-  }
 
   void push_back(const T& value) { do_insert(mEnd->mPrev, mEnd->mPrev->mCount, value); }
 
@@ -236,5 +215,43 @@ private:
   int mEmptyCount;
   int mCount;
 };
+
+#if RSTL_LISTPOOL_OUT_OF_LINE
+#define LISTPOOL_INLINE
+#else
+#define LISTPOOL_INLINE inline
+#endif
+
+template < typename T, int N, typename Alloc >
+LISTPOOL_INLINE typename listpool< T, N, Alloc >::iterator
+listpool< T, N, Alloc >::erase(const iterator& it) {
+  return do_erase(it.get_node(), it.get_index());
+}
+
+template < typename T, int N, typename Alloc >
+LISTPOOL_INLINE void listpool< T, N, Alloc >::insert(const T& value) {
+  node* cur = mStart;
+  while (cur->mCount == N && cur != mEnd) {
+    cur = cur->mNext;
+  }
+  if (cur == mEnd) {
+    push_back(value);
+  } else {
+    // G2MEAB does not update the aggregate count in this branch.
+    cur->insert(cur->mCount, value);
+  }
+}
+
+template < typename T, int N, typename Alloc >
+LISTPOOL_INLINE listpool< T, N, Alloc >::~listpool() {
+  node* cur = mStart;
+  while (cur != mEnd) {
+    node* it = cur;
+    cur = cur->mNext;
+    it->clear();
+    Alloc::deallocate(it);
+  }
+}
+#undef LISTPOOL_INLINE
 } // namespace rstl
 #endif // _RSTL_LISTPOOL

@@ -1,6 +1,7 @@
 #ifndef _CCHARACTERAUDIOMANAGER
 #define _CCHARACTERAUDIOMANAGER
 
+#include "rstl/listpool.hpp"
 #include "rstl/static_assert.hpp"
 #include "rstl/types.h"
 
@@ -10,7 +11,6 @@
 #include "Kyoto/CAssetId.hpp"
 #include "Kyoto/TToken.hpp"
 
-#include "rstl/listpool.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/vector.hpp"
 

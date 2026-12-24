@@ -389,6 +389,8 @@
 #define RSTL_LISTPOOL_DESTROY_ITEM (RSTL_VERSION == RSTL_G2MEAB)
 // `listpool` declares its insert cursors ahead of the item count.
 #define RSTL_LISTPOOL_INSERT_DECLS_FIRST (RSTL_VERSION == RSTL_G2MEAB)
+// `listpool`'s destructor, `insert` and `erase` are emitted out of line.
+#define RSTL_LISTPOOL_OUT_OF_LINE (RSTL_VERSION == RSTL_G2MEAB)
 
 // ============================================================================================
 // rstl: bit_vector
