@@ -311,7 +311,8 @@ rstl::string CStringExtras::TrimString(const rstl::string& str, const rstl::stri
     ++first;
   }
   while (last > first) {
-    if (chars.find(str.at(last - 1)) == -1) {
+    const int index = last - 1;
+    if (chars.find(str.at(index)) == -1) {
       break;
     }
     --last;

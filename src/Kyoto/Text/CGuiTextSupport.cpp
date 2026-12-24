@@ -212,7 +212,8 @@ void CGuiTextSupport::CheckAndRebuildTextBuffer() const {
   mExecuteBuffer.AddLineExtraSpace(mExtraLineSpacing);
 #if RSTL_GUI_TEXT_LINE_SPACING
   if (!close_enough(mLineSpacing, 0.f)) {
-    mExecuteBuffer.AddLineSpacing(mLineSpacing);
+    mExecuteBuffer.AddLineSpacing(
+        const_cast< RSTL_KYOTO_LOCAL_POINTER_CONST CGuiTextSupport* >(this)->mLineSpacing);
   }
 #endif
   rstl::wstring text;
