@@ -113,20 +113,16 @@ CCubeModel::CCubeModel(SurfaceList* surfaces, rstl::vector< TCachedToken< CTextu
   }
 
   for (int i = surf.size(); i > 0; i--) {
-    const SurfaceListType& surface = surf[i - 1];
-    if (GetMaterial(surface).GetFlags() & kSortedMaterialFlags) {
 #if RSTL_KYOTO_MATERIAL_RECORDS
-      CCubeSurface(surf[i - 1]).mData->mNextSurface = mFirstSorted.mData;
+    const CCubeSurface& surface = reinterpret_cast< const CCubeSurface& >(surf[i - 1]);
 #else
-      CCubeSurface(surface).mData->mNextSurface = mFirstSorted.mData;
+    const SurfaceListType& surface = surf[i - 1];
 #endif
+    if (GetMaterial(surface).GetFlags() & kSortedMaterialFlags) {
+      CCubeSurface(surface).mData->mNextSurface = mFirstSorted.mData;
       mFirstSorted = surface;
     } else {
-#if RSTL_KYOTO_MATERIAL_RECORDS
-      CCubeSurface(surf[i - 1]).mData->mNextSurface = mFirstUnsorted.mData;
-#else
       CCubeSurface(surface).mData->mNextSurface = mFirstUnsorted.mData;
-#endif
       mFirstUnsorted = surface;
     }
   }
@@ -189,7 +185,7 @@ void CCubeModel::SetStaticArraysCurrent() const {
 #endif
   if (unpacked) {
     for (int i = kFirstUnpackedTexCoord; i <= GX_VA_TEX7 - GX_VA_TEX0; ++i) {
-      CGX_SET_ARRAY(static_cast< GXAttr >(i + GX_VA_TEX0), unpacked,
+      CGX_SET_ARRAY(CGX_ARRAY_ATTR(i + GX_VA_TEX0), unpacked,
                     sizeof(CVector2f), mInstance.GetArrays().texCoords.size(), TARGET_LITTLE_ENDIAN);
     }
   }
