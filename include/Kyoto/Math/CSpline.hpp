@@ -27,6 +27,10 @@ public:
   void Initialise(const rstl::vector< CVector3f >& positions,
                   const rstl::vector< CQuaternion >& orientations,
                   const rstl::vector< CVector3f >& lookAtPoints);
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed name; stripped from the link.
+  void AddKnot(const CVector3f& position, const CQuaternion& orientation);
+#endif
 
   // Guessed accessor names, recovered from the script-camera callers.
   uint GetPositionKnotCount() const;

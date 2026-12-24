@@ -40,6 +40,14 @@ void CSpline::Initialise(const rstl::vector< CVector3f >& positions,
   }
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+void CSpline::AddKnot(const CVector3f& position, const CQuaternion& orientation) {
+  mPositionSpline.AddKnotAndControlPoint(position);
+  mOrientations.push_back_unsafe(orientation);
+}
+#endif
+
 float CSpline::GetLength() const { return mPositionSpline.GetLength(); }
 
 float CSpline::GetDuration() const { return mDuration; }

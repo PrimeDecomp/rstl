@@ -1026,6 +1026,11 @@ int CMath::SolveCubicDouble(double c0, double c1, double c2, double c3, double e
   return 2;
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+static float IntToFloat(int value) { return static_cast< float >(value); }
+#endif
+
 float CMath::PhongBlob(float t, float exponent) {
   t = Clamp(0.f, t, 1.f);
   return pow(0.5f * (1.f + cosf(M_PIF * t)), exponent);

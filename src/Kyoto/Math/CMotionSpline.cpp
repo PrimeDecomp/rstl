@@ -1056,3 +1056,12 @@ CVector3f CMotionSpline::GetTangentByLength(float distance) const {
   return tangent;
 }
 
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+// Guessed name; stripped from the link.
+float CMotionSpline::GetTimeFraction(float time) const {
+  if (close_enough(mDuration, 0.f)) {
+    return 0.f;
+  }
+  return CMath::Clamp(0.f, time / mDuration, 1.f);
+}
+#endif

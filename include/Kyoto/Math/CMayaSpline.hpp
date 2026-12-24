@@ -140,6 +140,14 @@ public:
   float GetAmplitude() const { return mAmplitude; }
   int GetTangentModeA() const { return mFlagA; }
   int GetTangentModeB() const { return mFlagB; }
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed name
+  void SetTangentModes(int modeA, int modeB) {
+    mFlagA = modeA;
+    mFlagB = modeB;
+    mDirty = true;
+  }
+#endif
   void GetTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next, CVector2f& tangentA,
                    CVector2f& tangentB) const;
   void CalculateTangents(const CMayaSplineKnot* prev, const CMayaSplineKnot* next) const;
@@ -207,6 +215,11 @@ public:
                                 rstl::reserved_vector< float, 3 >& intersections) const;
 
   void WriteToStream(COutputStream& out) const;
+#if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
+  // Guessed names; stripped from the link.
+  void ReadModes(char* text);
+  void WriteModes(char* text) const;
+#endif
 
   float EvaluateAt(float time) const;
   float EvaluateAtUnclamped(float time) const;
