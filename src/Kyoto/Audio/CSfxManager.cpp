@@ -685,7 +685,7 @@ CSfxHandle CSfxManager::AddEmitter(CAudioSys::C3DEmitterParmData& params, int ar
   mDoUpdate = true;
   CSfxChannel& channel = mChannels[mCurrentChannel];
   const CSfxHandle handle = LocateHandle(priority);
-  if (handle) {
+  if (CSfxHandle::NullHandle() != handle) {
     CSfxEmitterWrapper* sound = AllocateCSfxEmitterWrapper(
         CSfxEmitterWrapper(looped, priority, emitter, handle, useAcoustics, area));
     if (mMuted) {
@@ -771,7 +771,7 @@ CSfxHandle CSfxManager::SfxStart(ushort id, short volume, short pan, int area, b
   mDoUpdate = true;
   CSfxChannel& channel = mChannels[mCurrentChannel];
   const CSfxHandle handle = LocateHandle(priority);
-  if (handle) {
+  if (CSfxHandle::NullHandle() != handle) {
     id = TranslateSFXID(id);
     if (id == kInternalInvalidSfxId) {
       return CSfxHandle::NullHandle();

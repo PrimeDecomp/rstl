@@ -51,7 +51,7 @@ CSfxHandle CMidiManager::Play(const CMidiData& data, unsigned short fadeTime, bo
   bool foundExisting = false;
   CMidiWrapper::TSysHandle sysHandle = 0;
   CSfxHandle handle = LocateHandle();
-  if (!handle) {
+  if (CSfxHandle::NullHandle() == handle) {
     return CSfxHandle();
   }
   CMidiWrapper& wrapper = mMidiWrappers[handle.GetIndex()];
@@ -99,7 +99,7 @@ CSfxHandle CMidiManager::Play(const CMidiData& data, unsigned short fadeTime, bo
 }
 
 void CMidiManager::Stop(const CSfxHandle& handle, ushort fadeTime) {
-  if (!handle) {
+  if (CSfxHandle::NullHandle() == handle) {
     return;
   }
 
