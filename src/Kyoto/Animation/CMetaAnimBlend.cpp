@@ -32,7 +32,7 @@ void CMetaAnimBlend::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) cons
 void CMetaAnimBlend::WriteAnimData(COutputStream& out) const {
   mAnimA->PutTo(out);
   mAnimB->PutTo(out);
-  out.WriteReal32(mBlend);
+  out.Put(mBlend);
   out.WriteChar(mCharacterSpaceBlend ? 1 : 0);
 }
 
