@@ -52,6 +52,9 @@ public:
 #if !RSTL_PRIME1
     kSC_SoftPaused, // Guessed name: selected by CStateManager while gameplay is soft-paused.
 #endif
+#if RSTL_VERSION >= RSTL_R32J
+    kSC_Muted, // Guessed name
+#endif
 #if RSTL_SFX_EXTRA_CHANNELS
     kSC_Count = RSTL_PRIME1 ? 6 : 5
 #else

@@ -48,6 +48,10 @@ rstl::vector< short >* CSfxManager::mTranslationTable = nullptr;
 #endif
 
 bool CSfxManager::mMuted = false;
+#if RSTL_VERSION >= RSTL_R32J
+static int sMuteCount = 0;
+static CSfxManager::ESfxChannels sUnmutedChannel = CSfxManager::kSC_Invalid; // Guessed name
+#endif
 #if !RSTL_PRIME1
 int CSfxManager::mAreaLowPassFrequency = 16000;
 int CSfxManager::mLowPassFrequency = 16000;
@@ -330,7 +334,11 @@ short CSfxManager::CSfxEmitterWrapper::GetAudible(const CVector3f& position) {
   if (distanceSquared < maxDistanceSquared * 0.5f) {
     return kSA_Medium;
   }
+#if RSTL_VERSION >= RSTL_R32J
+  return distanceSquared < maxDistanceSquared;
+#else
   return static_cast< ESfxAudibility >(distanceSquared < maxDistanceSquared);
+#endif
 #endif
 }
 
@@ -992,6 +1000,24 @@ void CSfxManager::SetDuration(CSfxHandle handle, float duration) {
 #endif
 }
 
+#if RSTL_VERSION >= RSTL_R32J
+void CSfxManager::PushMute() {
+  if (sMuteCount == 0) {
+    CAudioSys::SysSetPauseVolume(0, 0, 0xFF);
+    SetChannel(kSC_Muted);
+  }
+  ++sMuteCount;
+}
+
+void CSfxManager::PopMute() {
+  if (sMuteCount == 1) {
+    CAudioSys::SysSetPauseVolume(0x7F, 0, 0xFF);
+    SetChannel(sUnmutedChannel);
+  }
+  sMuteCount = rstl::max_val(sMuteCount - 1, 0);
+}
+#endif
+
 void CSfxManager::SetChannel(ESfxChannels channel) {
 #if RSTL_PRIME1
   if (channel == mCurrentChannel) {
@@ -1007,6 +1033,9 @@ void CSfxManager::SetChannel(ESfxChannels channel) {
   if (channel == current) {
     return;
   }
+#if RSTL_VERSION >= RSTL_R32J
+  sUnmutedChannel = current;
+#endif
   if (channel == kSC_Default) {
     mAreaLowPassFilters.clear();
     mLowPassFilters.clear();
@@ -1901,11 +1930,18 @@ void CSfxManager::SetMuted(bool muted) {
   if (muted) {
     for (int i = 0; i < channel.mSounds.size(); ++i) {
       if (channel.mSounds[i] != nullptr) {
+#if RSTL_VERSION >= RSTL_R32J
+        channel.mSounds[i]->UpdateEmitterSilent();
+        if (!channel.mSounds[i]->IsLooped()) {
+          channel.mSounds[i]->Stop();
+        }
+#else
         if (channel.mSounds[i]->IsLooped()) {
           channel.mSounds[i]->UpdateEmitterSilent();
         } else {
           channel.mSounds[i]->Stop();
         }
+#endif
       }
     }
     for (int i = 0; i < channel.mSounds.size(); ++i) {

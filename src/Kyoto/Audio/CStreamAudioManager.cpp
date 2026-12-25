@@ -31,6 +31,14 @@ float CStreamAudioManager::mCurrentVolume = 0.f;
 float CStreamAudioManager::mVolumeIncrement = 0.f;
 float CStreamAudioManager::mVolumeIncrement2 = 0.f;
 
+#if RSTL_VERSION >= RSTL_R32J
+static int sMuteCount = 0;
+
+inline bool CStreamAudioManager::CanPlayMusic() { return mEnable && sMuteCount == 0; }
+
+inline bool CStreamAudioManager::CanPlaySfx() { return mForegroundEnable && sMuteCount == 0; }
+#endif
+
 SDSPStreamCacheEntry::SDSPStreamCacheEntry()
 : mFileName(rstl::string_l(""))
 , mPlayState(0)
@@ -64,7 +72,11 @@ SDSPStreamCacheEntry::SDSPStreamCacheEntry(int playState, const rstl::string& fi
 
 int CStreamAudioManager::GetTargetDSPVolume(int fileVol, bool music) {
   if (music) {
+#if RSTL_VERSION >= RSTL_R32J
+    if (!CanPlayMusic()) {
+#else
     if (!mEnable) {
+#endif
       return 0;
     }
     return (fileVol *
@@ -76,7 +88,11 @@ int CStreamAudioManager::GetTargetDSPVolume(int fileVol, bool music) {
 #endif
             ) / 127;
   }
+#if RSTL_VERSION >= RSTL_R32J
+  if (!CanPlaySfx()) {
+#else
   if (!mForegroundEnable) {
+#endif
     return 0;
   }
   return (fileVol * mForegroundVolume) / 127;
@@ -198,8 +214,14 @@ void CStreamAudioManager::StopSoftwareAudio(CStreamAudioManager::ESoftwareChanne
   }
 }
 
+#if RSTL_VERSION >= RSTL_R32J
+void CStreamAudioManager::PlaySoftwareAudio(ESoftwareChannel chan, const rstl::string& fileName,
+                                            float fadeIn, float fadeOut, uchar volume,
+                                            bool music) {
+#else
 void CStreamAudioManager::PlaySoftwareAudio(ESoftwareChannel chan, const rstl::string& fileName,
                                             float fadeIn, float fadeOut, int volume, bool music) {
+#endif
   SDSPStreamCacheEntry& p = s_Players[chan];
   SDSPStreamCacheEntry& qp = s_QueuedPlayers[chan];
 
@@ -257,11 +279,11 @@ void CStreamAudioManager::Update(float dt) {
 #if !RSTL_PRIME1
   if (mGlobalVolume > mCurrentGlobalVolume) {
     int vol = mCurrentGlobalVolume + static_cast< int >(158.75f * dt);
-    mCurrentGlobalVolume = vol < mGlobalVolume ? vol : mGlobalVolume;
+    mCurrentGlobalVolume = rstl::min_val(mGlobalVolume, vol);
     InternalSetVolume(mCurrentVolume);
   } else if (mGlobalVolume < mCurrentGlobalVolume) {
     int vol = mCurrentGlobalVolume - static_cast< int >(158.75f * dt);
-    mCurrentGlobalVolume = mGlobalVolume < vol ? vol : mGlobalVolume;
+    mCurrentGlobalVolume = rstl::max_val(mGlobalVolume, vol);
     InternalSetVolume(mCurrentVolume);
   }
 #endif
@@ -400,6 +422,20 @@ void CStreamAudioManager::SetMusicUnmute(bool unmute) {
     }
   }
 }
+
+#if RSTL_VERSION >= RSTL_R32J
+void CStreamAudioManager::PopMute() {
+  sMuteCount = rstl::max_val(sMuteCount - 1, 0);
+  if (CanPlayMusic()) {
+    HandleMusicUnmute();
+  }
+}
+
+void CStreamAudioManager::PushMute() {
+  StopAudio();
+  ++sMuteCount;
+}
+#endif
 
 void CStreamAudioManager::StopAll() {
   StopAudio();

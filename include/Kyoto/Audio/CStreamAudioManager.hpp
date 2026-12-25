@@ -57,8 +57,13 @@ public:
   static void FadeInSoftwareAudio(ESoftwareChannel chan, float fadeTime);
   static void FadeOutSoftwareAudio(ESoftwareChannel chan, float fadeTime);
 
+#if RSTL_VERSION >= RSTL_R32J
+  static void PlaySoftwareAudio(ESoftwareChannel chan, const rstl::string& fileName, float fadeIn,
+                                float fadeOut, uchar volume, bool music);
+#else
   static void PlaySoftwareAudio(ESoftwareChannel chan, const rstl::string& fileName, float fadeIn,
                                 float fadeOut, int volume, bool music);
+#endif
   static void StopSoftwareAudio(ESoftwareChannel chan, const rstl::string& fileName);
   static rstl::string GetSoftwareAudioFileName(ESoftwareChannel chan);
 
@@ -71,6 +76,10 @@ public:
   static void FadeOutHardwareAudio(float fadeTime);
 
 private:
+#if RSTL_VERSION >= RSTL_R32J
+  static bool CanPlayMusic(); // Guessed name
+  static bool CanPlaySfx();   // Guessed name
+#endif
   static void HandleMusicUnmute();
   static void StopAudio();
   static void StopAllStreams();

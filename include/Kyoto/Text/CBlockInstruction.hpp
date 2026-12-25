@@ -26,7 +26,9 @@ public:
 
   // CInstruction
   void Invoke(CFontRenderState& state, CTextRenderBuffer* buf) const override;
-  void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const override;
+  void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const override {
+    Invoke(state, buf);
+  }
 
   void SetupPositionLTR(CFontRenderState& state) const;
   void TestLargestFont(int monoW, int monoH, int baseline);
