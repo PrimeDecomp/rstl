@@ -1169,7 +1169,7 @@
 // CTextRenderBuffer centers each glyph's cell on its advance width.
 #define RSTL_TEXT_CENTERED_GLYPHS (RSTL_CORRUPTION)
 // CTextExecuteBuffer ranks characters to choose where a word breaks.
-#define RSTL_TEXT_WORD_BREAK_RANKS (!RSTL_STANDALONE_CORRUPTION)
+#define RSTL_TEXT_WORD_BREAK_RANKS (!RSTL_STANDALONE_CORRUPTION && RSTL_VERSION != RSTL_G2MJ)
 // CTextParser looks up 64-bit asset IDs and reports tags whose asset is missing.
 #define RSTL_TEXT_PARSER_OPTIONAL_ASSETS (RSTL_CORRUPTION)
 // CRasterFont only loads version 5 fonts and later.
