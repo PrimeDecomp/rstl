@@ -891,9 +891,12 @@
 // COsContext stores OSGetLanguage() and reserves a graphics arena block.
 #define RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK                                                          \
   (!RSTL_PRIME1 || RSTL_VERSION == RSTL_GM8P_00 || RSTL_KYOTO_WII_OS_CONTEXT)
-// Echoes NTSC-J forces Japanese, shrinks the graphics arena block and FIFO, and keeps silent
-// auxiliary callbacks installed.
+// Echoes NTSC-J forces Japanese, shrinks the graphics arena block and FIFO, and centres inline
+// images.
 #define RSTL_KYOTO_ECHOES_JAPAN (RSTL_VERSION == RSTL_G2MJ)
+// Echoes NTSC-J and Wii keep silent auxiliary callbacks installed.
+#define RSTL_KYOTO_SILENT_AUX_CALLBACKS                                                            \
+  (!RSTL_PRIME1 && !RSTL_CORRUPTION && RSTL_VERSION >= RSTL_G2MJ)
 // COsContext has a virtual destructor.
 #define RSTL_KYOTO_OS_CONTEXT_VIRTUAL (RSTL_CORRUPTION || RSTL_KYOTO_WII_OS_CONTEXT)
 // Non-Prime Wii builds keep the system aspect ratio in a separate word after the language.
@@ -1173,9 +1176,10 @@
 // CTextRenderBuffer declares its copy constructor, which only CGuiTextSupport defines.
 #define RSTL_TEXT_RENDER_BUFFER_COPY_CTOR (RSTL_VERSION == RSTL_G2MEAB)
 // CTextRenderBuffer centers each glyph's cell on its advance width.
-#define RSTL_TEXT_CENTERED_GLYPHS (RSTL_CORRUPTION || RSTL_VERSION == RSTL_G2MJ)
+#define RSTL_TEXT_CENTERED_GLYPHS (RSTL_CORRUPTION || (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_G2MJ))
 // CTextExecuteBuffer ranks characters to choose where a word breaks.
-#define RSTL_TEXT_WORD_BREAK_RANKS (!RSTL_STANDALONE_CORRUPTION && RSTL_VERSION != RSTL_G2MJ)
+#define RSTL_TEXT_WORD_BREAK_RANKS                                                                 \
+  (!RSTL_STANDALONE_CORRUPTION && (RSTL_PRIME1 || RSTL_CORRUPTION || RSTL_VERSION < RSTL_G2MJ))
 // CTextParser looks up 64-bit asset IDs and reports tags whose asset is missing.
 #define RSTL_TEXT_PARSER_OPTIONAL_ASSETS (RSTL_CORRUPTION)
 // CRasterFont only loads version 5 fonts and later.

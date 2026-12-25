@@ -10,7 +10,7 @@ static const int kBufferSamples = 160;
 
 void CAuxEffectManager::NoEffectCallback(uchar reason, SND_AUX_INFO* info, void* user) {}
 
-#if RSTL_KYOTO_ECHOES_JAPAN
+#if RSTL_KYOTO_SILENT_AUX_CALLBACKS
 void CAuxEffectManager::SilenceCallback(uchar reason, SND_AUX_INFO* info, void* user) {
   DCZeroRange(info->data.bufferUpdate.left, kBufferSamples * sizeof(s32));
   DCFlushRange(info->data.bufferUpdate.left, kBufferSamples * sizeof(s32));
@@ -77,7 +77,7 @@ void CAuxEffectManager::Initialize() {
     if (bus == 2)
       sndSetAuxProcessingCallbacks(kStudios[bus], NoEffectCallback, &mContexts[bus], SND_MIDI_NONE,
                                    0, nullptr, nullptr, SND_MIDI_NONE, 0);
-#if RSTL_KYOTO_ECHOES_JAPAN
+#if RSTL_KYOTO_SILENT_AUX_CALLBACKS
     else
       sndSetAuxProcessingCallbacks(kStudios[bus], SilenceCallback, &mContexts[bus], SND_MIDI_NONE,
                                    0, nullptr, nullptr, SND_MIDI_NONE, 0);
@@ -119,7 +119,7 @@ void CAuxEffectManager::Cleanup() {
                                      nullptr, nullptr, SND_MIDI_NONE, 0);
       } else {
         CInterruptGuard callbackInterrupts;
-#if RSTL_KYOTO_ECHOES_JAPAN
+#if RSTL_KYOTO_SILENT_AUX_CALLBACKS
         sndSetAuxProcessingCallbacks(kStudios[bus], SilenceCallback, &mContexts[bus], SND_MIDI_NONE,
                                      0, nullptr, nullptr, SND_MIDI_NONE, 0);
 #else
