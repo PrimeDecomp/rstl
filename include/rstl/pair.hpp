@@ -58,7 +58,7 @@ inline pair< L, R > make_pair(L first, R second) {
   return pair< L, R >(first, second);
 }
 
-#if RSTL_CONSTRUCTION_POLICY || RSTL_TRIVIAL_INT_BOOL_DESTRUCTION || RSTL_RESERVED_VECTOR_TRAITS
+#if RSTL_CONSTRUCTION_POLICY || RSTL_RESERVED_VECTOR_TRAITS
 template < typename L, typename R >
 struct is_trivially_destructible< pair< L, R > > {
   enum {

@@ -57,9 +57,34 @@
   START_ECHOES_NAMESPACE
 
 namespace rstl {
+#if RSTL_TRIVIAL_ENUMS
+// Guessed name. An enum converts to `int` but has no pointers to members.
+template < typename T >
+struct is_enum {
+  typedef char yes;
+  struct no {
+    char size[2];
+  };
+  static T& make();
+  static yes converts(int);
+  static no converts(...);
+  template < typename U >
+  static yes has_members(int U::*);
+  template < typename U >
+  static no has_members(...);
+  enum {
+    value = sizeof(converts(make())) == sizeof(yes) && sizeof(has_members< T >(0)) == sizeof(no)
+  };
+};
+#endif
+
 template < typename T >
 struct is_trivially_destructible {
+#if RSTL_TRIVIAL_ENUMS
+  enum { value = is_enum< T >::value };
+#else
   enum { value = false };
+#endif
 };
 
 #if RSTL_SCALAR_TYPE_TRAITS || RSTL_TRIVIAL_POINTERS
@@ -80,7 +105,11 @@ struct range_destruction_checks { // Guessed name
 // destructor alone does not establish that the type is copyable or assignable.
 template < typename T >
 struct use_assignment_for_construction {
+#if RSTL_TRIVIAL_ENUMS
+  enum { value = is_enum< T >::value };
+#else
   enum { value = false };
+#endif
 };
 
 #if RSTL_SCALAR_TYPE_TRAITS
@@ -93,7 +122,11 @@ struct use_assignment_for_construction< T* > {
 // Builtin value types that use assignment construction.
 template < typename T >
 struct is_scalar_type {
+#if RSTL_TRIVIAL_ENUMS
+  enum { value = is_enum< T >::value };
+#else
   enum { value = false };
+#endif
 };
 
 template < typename T >
@@ -204,13 +237,6 @@ RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(uint)
 RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(float)
 #endif
 
-#if RSTL_TRIVIAL_INT_BOOL_DESTRUCTION
-RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(int)
-RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(bool)
-RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(short)
-RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(ushort)
-#endif
-
 #if RSTL_TRIVIAL_SCALARS
 #if !RSTL_SCALAR_TYPE_TRAITS
 template < typename T >
@@ -279,7 +305,7 @@ RSTL_CONSTRUCT_INLINE void construct(void* dest, T& src) {
 RSTL_DEFINE_DIRECT_CONSTRUCT(int, const int&)
 #endif
 
-#if RSTL_SCALAR_TRAITS
+#if RSTL_SCALAR_TRAITS && RSTL_PRIME1
 RSTL_DEFINE_DIRECT_CONSTRUCT(uint, const uint&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long, const unsigned long&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long long, const unsigned long long&)
@@ -663,7 +689,7 @@ static inline T uninitialized_copy(S* begin, S* end, T out) {
 #endif
 
 // Match the scalar-assignment path already selected by construct(float).
-#if RSTL_TRIVIAL_SCALARS || RSTL_SCALAR_TRAITS
+#if RSTL_TRIVIAL_SCALARS && !RSTL_SCALAR_TRAITS
 inline float* uninitialized_copy_n(float* src, int n, float* dest) {
   float* cur = dest;
   for (int remaining = n; remaining != 0; --remaining, ++src, ++cur) {

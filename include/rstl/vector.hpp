@@ -354,7 +354,7 @@ public:
   const T& front() const { return at(0); }
   T& back() { return at(mCount - 1); }
   const T& back() const { return at(mCount - 1); }
-#if RSTL_INDEX_PRECONDITION
+#if RSTL_VECTOR_INDEX_PRECONDITION
   T& operator[](const int idx) {
     RSTL_PRECONDITION(idx >= 0 && idx < mCount);
     return mItems[idx];

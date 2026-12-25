@@ -91,8 +91,10 @@
 #define RSTL_STREAM_READ_INT32 (!RSTL_PRIME1)
 // Preconditions are the empty `RSTL_PRECONDITION` statements instead of `RS_ASSERT` or no-op stubs.
 #define RSTL_PRECONDITION_MACRO (RSTL_VERSION >= RSTL_P2ME)
-// `vector::operator[]` and non-const `reserved_vector::operator[]` carry the index precondition.
+// Non-const `reserved_vector::operator[]` carries the index precondition.
 #define RSTL_INDEX_PRECONDITION RSTL_ECHOES_GC
+// `vector::operator[]` carries the index precondition.
+#define RSTL_VECTOR_INDEX_PRECONDITION (RSTL_ECHOES_GC || (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J))
 
 // ============================================================================================
 // rstl: allocators (rmemory_allocator, locked_cache_allocator, RstlExtras)
@@ -124,7 +126,7 @@
 // ============================================================================================
 
 // `construct` and `destroy(T*)` go through `construction_policy` / `destruction_policy`.
-#define RSTL_CONSTRUCTION_POLICY (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
+#define RSTL_CONSTRUCTION_POLICY (!RSTL_PRIME1)
 // `construct`, `destroy` and `destroy_impl` are external `inline` instead of `static inline`.
 #define RSTL_EXTERN_CONSTRUCT_FUNCTIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `construct` also takes a mutable `T&`, and the placement-new policy has no null precondition.
@@ -140,7 +142,9 @@
 // `reserved_vector_traits` has scalar fill/push fast paths.
 #define RSTL_SCALAR_TRAITS (RSTL_VERSION >= RSTL_R32J)
 // Arithmetic types and pointers are trivially destructible and copied by assignment.
-#define RSTL_TRIVIAL_SCALARS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
+#define RSTL_TRIVIAL_SCALARS (!RSTL_PRIME1)
+// Enums are trivially destructible and copied by assignment without declaring each one.
+#define RSTL_TRIVIAL_ENUMS (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 // Pointer trivial-destructor traits (the prototype gets them from RSTL_SCALAR_TYPE_TRAITS).
 #define RSTL_TRIVIAL_POINTERS                                                                      \
   (RSTL_ECHOES_GC || RSTL_VERSION >= RSTL_R32J)
@@ -148,8 +152,6 @@
 #define RSTL_TRIVIAL_UINT_DESTRUCTION (RSTL_VERSION >= RSTL_P2ME)
 // `float` destruction is trivial (every build except Prime).
 #define RSTL_TRIVIAL_FLOAT_DESTRUCTION (!RSTL_PRIME1)
-// `int`/`bool`/`ushort` destruction traits for non-Prime builds without RSTL_TRIVIAL_SCALARS.
-#define RSTL_TRIVIAL_INT_BOOL_DESTRUCTION (!RSTL_PRIME1 && !RSTL_TRIVIAL_SCALARS)
 // The pointer specializations follow the primary traits, `is_scalar_type` exists, and `uint`,
 // `u64` and `s64` are trivially constructible.
 #define RSTL_SCALAR_TYPE_TRAITS (RSTL_CORRUPTION)
@@ -345,7 +347,7 @@
 // The copy constructor copies through raw pointers.
 #define RSTL_RESERVED_VECTOR_RAW_COPY (RSTL_VERSION >= RSTL_P2ME)
 // Copies use the fixed-storage element construction policy.
-#define RSTL_RESERVED_VECTOR_POLICY_COPY (RSTL_CORRUPTION)
+#define RSTL_RESERVED_VECTOR_POLICY_COPY (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_G2MEAB)
 // `resize` also shrinks.
 #define RSTL_RESERVED_VECTOR_SHRINKING_RESIZE (RSTL_VERSION >= RSTL_P2ME)
 // `erase` destroys and reconstructs shifted elements instead of assigning them.
@@ -553,6 +555,8 @@
 #define RSTL_UNICODE_EMPTY_EARLY_RETURN (RSTL_VERSION >= RSTL_P2ME)
 // The prototype's API: narrow-char lowercase, integer parsing and formatting.
 #define RSTL_STRING_EXTRAS_PROTO_API (RSTL_CORRUPTION)
+// `string::PutTo` stops after writing the null character instead of counting the length.
+#define RSTL_STRING_PUT_UNTIL_NULL (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
 
 // ============================================================================================
 // Kyoto: across folders
