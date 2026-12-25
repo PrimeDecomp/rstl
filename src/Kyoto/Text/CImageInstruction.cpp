@@ -20,9 +20,17 @@ void CImageInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buf) 
   if (mImage.IsLoaded() && !mImage.GetImages().empty()) {
     if (state.GetBlock()->GetTextDirection() == kTD_Horizontal) {
       if (buf) {
+#if RSTL_KYOTO_ECHOES_JAPAN
+        // NTSC-J centres the image on the line.
+        buf->AddImage(
+            CVector2i(state.GetX(),
+                      state.GetY() - (mImage.GetHeight() - state.GetLine()->GetHeight()) / 2),
+            mImage);
+#else
         buf->AddImage(CVector2i(state.GetX(), state.GetY() + state.GetLine()->GetBaseline() -
                                                   mImage.CalculateBaseline()),
                       mImage);
+#endif
       }
       state.SetX(state.GetX() + mImage.GetWidth());
     } else {

@@ -31,6 +31,9 @@ public:
   void SetHighestPrioritySerialState(int bus, EState state);
   static void AuxCallback(uchar reason, SND_AUX_INFO* info, void* user);
   static void NoEffectCallback(uchar reason, SND_AUX_INFO* info, void* user);
+#if RSTL_KYOTO_SILENT_AUX_CALLBACKS
+  static void SilenceCallback(uchar reason, SND_AUX_INFO* info, void* user); // Guessed name
+#endif
 
 private:
   struct SEffectSlot {

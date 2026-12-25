@@ -510,6 +510,10 @@ bool CGraphics::Startup(const COsContext& osContext IF_NOT_TARGET_PC(, bool prog
 }
 #endif
 
+#if RSTL_KYOTO_ECHOES_JAPAN
+extern const uint kJapanGraphicsReduction; // Guessed name.
+#endif
+
 #if RSTL_KYOTO_GRAPHICS_ARENA
 #if !RSTL_PRIME1 && !RSTL_KYOTO_GRAPHICS_CORRUPTION && RSTL_VERSION != RSTL_G2MP
 // Guessed name.
@@ -629,6 +633,9 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
 #else
   sSpareFrameBufferSize = 0x46000;
   mFifoSize = 0x60000;
+#if RSTL_KYOTO_ECHOES_JAPAN
+  mFifoSize -= kJapanGraphicsReduction;
+#endif
   mpFifo = AllocateGraphicsArena(mFifoSize);
   sSpareFrameBuffer = AllocateGraphicsArena(sSpareFrameBufferSize);
   SetGraphicsBuffer(AllocateGraphicsArena(0x40000), 0x40000);
