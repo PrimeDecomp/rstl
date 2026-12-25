@@ -8,7 +8,7 @@
 #include "rstl/single_ptr.hpp"
 #include "rstl/vector.hpp"
 namespace SkinRules {
-static const int kMaximumBones = 256;
+enum { kMaximumBones = 256 };
 } // namespace SkinRules
 
 class CInputStream;

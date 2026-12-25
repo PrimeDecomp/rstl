@@ -73,7 +73,7 @@ private:
 CHECK_SIZEOF(TLayerId, 0x4)
 
 typedef ushort TSfxId;
-const TSfxId InvalidSfxId = 0xFFFFu;
+enum { InvalidSfxId = 0xFFFF };
 
 #if RSTL_CORRUPTION
 
