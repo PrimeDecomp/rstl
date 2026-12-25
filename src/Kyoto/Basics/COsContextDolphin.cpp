@@ -48,6 +48,11 @@ static COsContext::EAspectRatio GetSystemAspectRatio() {
 #endif
 #endif
 
+#if RSTL_KYOTO_ECHOES_JAPAN
+// Guessed name. NTSC-J takes this much from the graphics arena block and FIFO.
+extern const uint kJapanGraphicsReduction = 0x25800;
+#endif
+
 COsContext::COsContext(bool, bool)
 #if RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
 #if RSTL_KYOTO_WII_OS_CONTEXT
@@ -61,6 +66,8 @@ COsContext::COsContext(bool, bool)
 , mMem1ArenaLo(nullptr)
 , mMem1ArenaHi(nullptr)
 , mMem1ArenaCurrent(nullptr)
+#elif RSTL_KYOTO_ECHOES_JAPAN
+: mLanguage(kLang_Japanese)
 #else
 : mLanguage(OSGetLanguage())
 #endif
@@ -148,6 +155,9 @@ COsContext::COsContext(bool, bool)
   mSpareFrameBuffer = AllocFromArena(mSpareFrameBufferSize);
 #elif RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
   mArenaBlockSize = RSTL_VERSION == RSTL_GM8P_00 ? 0x23e000 : 0x1fe000;
+#if RSTL_KYOTO_ECHOES_JAPAN
+  mArenaBlockSize -= kJapanGraphicsReduction;
+#endif
   mArenaBlock = AllocFromArena(mArenaBlockSize);
 #endif
 }
