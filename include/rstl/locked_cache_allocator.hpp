@@ -76,10 +76,17 @@ public:
 
 private:
   // Guessed names; byte positions are recovered from allocation/free consumers.
+#if RSTL_LOCKED_CACHE_UINT_FLAGS
+  uint mHeapAfterCacheAttempt : 1;
+  uint mPreferHeap : 1;
+  uint mHeapAllocation : 1;
+  uint mPreviousHeapAllocation : 1;
+#else
   bool mHeapAfterCacheAttempt : 1;
   bool mPreferHeap : 1;
   bool mHeapAllocation : 1;
   bool mPreviousHeapAllocation : 1;
+#endif
   uint mAllocationCount : 2;
   uint mUnknownTail : 2;
 };
