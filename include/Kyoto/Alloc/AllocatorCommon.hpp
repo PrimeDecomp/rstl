@@ -4,8 +4,10 @@
 #include <stddef.h> // For size_t
 #include <stdint.h>
 
-static const int kAllocatorPointerSize = sizeof(void*);
-static const int kAllocatorPointerBits = kAllocatorPointerSize * 8;
+enum {
+  kAllocatorPointerSize = sizeof(void*),
+  kAllocatorPointerBits = kAllocatorPointerSize * 8
+};
 
 template < size_t PointerSize >
 struct PatternExpander;
@@ -32,9 +34,10 @@ struct PatternExpander< 8 > {
 // and the prototype also fills the slack after the data with it. The prior guard (0xEA) is the last
 // word of a header, just before the data. The prototype's assert strings and its 0xEF fill check
 // name them this way.
-static const intptr_t kAllocatorPostGuard = EXPAND_PATTERN(0xEF);
-static const intptr_t kAllocatorPriorGuard = EXPAND_PATTERN(0xEA);
-static const intptr_t kAllocatorPointerTopNybbleMask =
-    PatternExpander< sizeof(void*) >::TopNybbleMask;
+enum {
+  kAllocatorPostGuard = EXPAND_PATTERN(0xEF),
+  kAllocatorPriorGuard = EXPAND_PATTERN(0xEA),
+  kAllocatorPointerTopNybbleMask = PatternExpander< sizeof(void*) >::TopNybbleMask
+};
 
 #endif // _ALLOCATORCOMMON
