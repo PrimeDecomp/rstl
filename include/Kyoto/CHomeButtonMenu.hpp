@@ -27,6 +27,8 @@ public:
   void RemoveBlock();
   void SetControllerError(bool active);                // Guessed name.
   bool GetIsMenuActive() const { return mMenuActive; } // Guessed name.
+  bool GetIsLoaded() const { return mState == kS_Loaded; } // Guessed name.
+  bool GetIsBlackout() const { return mBlackout; }         // Guessed name.
 
 private:
   friend class CHomeButtonMenuFirstPass;
