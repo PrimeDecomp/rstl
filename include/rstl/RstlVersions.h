@@ -501,8 +501,6 @@
 #define RSTL_STRING_PREDECLARED_SPECIALIZATIONS (RSTL_VERSION >= RSTL_P2ME)
 // All three mixed string comparisons are defined in string.hpp.
 #define RSTL_STRING_INLINE_CSTR_COMPARISONS 1
-// `operator+(const string&, const string&)` is inline.
-#define RSTL_STRING_INLINE_CONCAT 1
 // Characters are read with `ReadInt8()` instead of `Get< schar >()`.
 #define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
 // The copy-on-write buffer is released with `CMemory::Free`.
