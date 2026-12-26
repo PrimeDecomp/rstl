@@ -14,9 +14,9 @@ void CSfxPitchBend::Update(float dt) {
     short step = CCast::FtoS(pitchRate * dt);
 
     if (mPitch < mTargetPitch) {
-      mPitch = rstl::min_val< int >(mPitch + step, mTargetPitch);
+      mPitch = rstl::min_val< int >(mPitch + step, GetTargetPitch());
     } else if (mPitch > mTargetPitch) {
-      mPitch = rstl::max_val< int >(mPitch + step, mTargetPitch);
+      mPitch = rstl::max_val< int >(mPitch + step, GetTargetPitch());
     }
 
     mTimeRemaining -= dt;

@@ -10,7 +10,7 @@
 namespace {
 const int kMaxPasses = 2;
 }
-#if RSTL_PRIME1
+#if RSTL_PRIME1 || RSTL_VERSION >= RSTL_R32J
 bool CTevCombiners::sValidPasses[kMaxPasses] = {false, false};
 #endif
 
@@ -26,8 +26,7 @@ const CTevCombiners::CTevPass
                                 AlphaPass((AlphaVar(kAS_Zero)), AlphaVar(kAS_Zero),
                                           AlphaVar(kAS_Zero), AlphaVar(kAS_RasterAlpha)));
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && RSTL_VERSION < RSTL_R32J
 bool CTevCombiners::sValidPasses[kMaxPasses] = {false, false};
 #endif
 
@@ -38,8 +37,8 @@ CTevCombiners::ColorVar::ColorVar(EColorSrc src) : mSrc(src) {}
 
 void CTevCombiners::RecomputePasses() {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3ME_00
+#if RSTL_PRIME1 || RSTL_VERSION >= RSTL_R32J
+#if RSTL_VERSION >= RSTL_R32J
   const uchar n = (sValidPasses[kMaxPasses - 1] != 0) + 1;
 #else
   uchar n = sValidPasses[kMaxPasses - 1] != 0;
@@ -52,7 +51,6 @@ void CTevCombiners::RecomputePasses() {
   sNumEnabledPasses = ++count;
   CGX::SetNumTevStages(count);
 #endif
-
 }
 
 void CTevCombiners::Init() {

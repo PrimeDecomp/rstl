@@ -13,6 +13,7 @@ public:
   bool IsFinished() const;
   const CSfxHandle& GetHandle() const { return mHandle; }
   ushort GetPitch() const { return mPitch; }
+  ushort GetTargetPitch() const { return mTargetPitch; }
 
 private:
   CSfxHandle mHandle;

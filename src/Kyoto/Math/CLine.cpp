@@ -2,6 +2,7 @@
 
 CVector3f CLine::GetClosestPoint(const CVector3f& point) const {
   const CVector3f delta = CVector3f(point - GetRefPoint());
-  return GetRefPoint() + CVector3f::Dot(delta, GetNormal()) * GetNormal();
+  const CVector3f offset = CVector3f::Dot(delta, GetNormal()) * GetNormal();
+  return GetRefPoint() + offset;
 }
 
