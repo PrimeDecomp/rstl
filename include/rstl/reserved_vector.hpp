@@ -149,6 +149,17 @@ static inline T* uninitialized_construct_n(const T* src, int n, T* dest) {
   }
   return cur;
 }
+
+// Guessed name.
+template < typename T >
+static inline T* uninitialized_construct(const T* first, const T* last, T* dest) {
+  T* out = dest;
+  const T* cur = first;
+  for (; cur != last; ++cur, ++out) {
+    construction_policy< T, false >::construct(out, *cur);
+  }
+  return out;
+}
 #endif
 
 template < typename T, int N >
@@ -258,7 +269,9 @@ public:
     if (this == &other) {
       return *this;
     }
-#if RSTL_SCALAR_TRAITS
+#if RSTL_RESERVED_VECTOR_POLICY_COPY
+    destroy_elements();
+#elif RSTL_SCALAR_TRAITS
     if (!reserved_vector_traits< T >::trivial_destructor) {
       T* ptr = data();
       for (int i = 0; i < mCount; ++i) {
@@ -268,7 +281,15 @@ public:
 #else
     clear();
 #endif
+#if RSTL_RESERVED_VECTOR_POLICY_COPY
+    if (reserved_vector_copy_policy< T >::placement) {
+      uninitialized_construct(other.data(), other.data() + other.size(), data());
+    } else {
+      uninitialized_copy(other.data(), other.data() + other.size(), data());
+    }
+#else
     uninitialized_copy(other.data(), other.data() + other.size(), data());
+#endif
     mCount = other.mCount;
     return *this;
   }
@@ -289,7 +310,9 @@ public:
   }
 
   ~reserved_vector() {
-#if RSTL_RESERVED_VECTOR_TRAITS
+#if RSTL_RESERVED_VECTOR_POLICY_COPY
+    destroy_elements();
+#elif RSTL_RESERVED_VECTOR_TRAITS
     if (!reserved_vector_traits< T >::trivial_destructor) {
       T* ptr = data();
       for (int i = 0; i < mCount; ++i) {
@@ -399,7 +422,7 @@ public:
 #endif
 
   void PutTo(COutputStream& out) const;
-#if RSTL_RESERVED_VECTOR_OUT_OF_CLASS
+#if RSTL_RESERVED_VECTOR_OUT_OF_CLASS || RSTL_RESERVED_VECTOR_POLICY_COPY
 
 private:
   void destroy_elements() {
@@ -421,8 +444,10 @@ private:
     }
 #endif
   }
+#endif
 };
 
+#if RSTL_RESERVED_VECTOR_OUT_OF_CLASS
 #if RSTL_RESERVED_VECTOR_POLICY_COPY
 template < typename T >
 void construct_reserved_vector_element(void* dest, const T& src); // Guessed name
@@ -467,9 +492,6 @@ inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserve
   }
   return *this;
 }
-#else
-};
-
 #endif
 
 // template < typename T, int N >

@@ -196,9 +196,19 @@ basic_string< char >& basic_string< char >::assign(const char* data, int count) 
 
 template <>
 void basic_string< char >::PutTo(COutputStream& out) const {
+#if RSTL_STRING_PUT_UNTIL_NULL
+  int i = 0;
+  uchar c;
+  do {
+    c = mPtr[i];
+    out.Put(c);
+    ++i;
+  } while (static_cast< char >(c) != 0);
+#else
   for (int i = 0; i < length() + 1; ++i) {
     out.WriteChar(mPtr[i]);
   }
+#endif
 }
 
 template <>
