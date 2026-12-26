@@ -116,8 +116,8 @@
 #define RSTL_ALIGNED_ALLOCATE_INLINE (RSTL_PRIME1 || RSTL_CORRUPTION)
 // `locked_cache_allocator` takes a plain `int` mode instead of `EMode`.
 #define RSTL_LOCKED_CACHE_RAW_MODE (RSTL_CORRUPTION)
-// `locked_cache_allocator` keeps its flags in `uint` bit-fields instead of `bool`.
-#define RSTL_LOCKED_CACHE_UINT_FLAGS (RSTL_VERSION >= RSTL_R32J)
+// The Wii versions keep the `locked_cache_allocator` flags in `uint` bit-fields instead of `bool`.
+#define RSTL_LOCKED_CACHE_UINT_FLAGS (RSTL_VERSION >= RSTL_RM3E)
 
 // ============================================================================================
 // rstl: construct.hpp and type_traits.hpp
