@@ -499,8 +499,8 @@
 #define RSTL_STRING_FREE_WITH_CMEMORY (RSTL_VERSION >= RSTL_P2ME)
 // `char_traits::assign(T*, int, T)` takes its value by value.
 #define RSTL_STRING_TRAITS_VALUE_PARAM (RSTL_CORRUPTION)
-// The single-character constructor accepts an allocator argument.
-#define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_CORRUPTION)
+// The single-character constructor accepts an allocator argument, except in the Wii Echoes builds.
+#define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_VERSION < RSTL_R32J || RSTL_CORRUPTION)
 // The `literal_t` constructor measures with a plain `end` pointer loop.
 #define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
@@ -524,13 +524,14 @@
 // rstl: StringExtras and CStringExtras.cpp
 // ============================================================================================
 
-// CStringExtras has `ConvertToReal` and `TrimString`, and `ConvertToANSI` appends each nonzero character.
+// CStringExtras has `TrimString`, `ConvertToReal` uses it with `sscanf`, and `ConvertToANSI`
+// appends each nonzero character.
 #define RSTL_STRING_EXTRAS_ECHOES_API (RSTL_VERSION >= RSTL_P2ME)
 // The unused string list factory is emitted (in PAL/JP Prime it would change the string pool).
 #define RSTL_STRING_LIST_FACTORY (RSTL_VERSION >= RSTL_P2ME)
 // `ConvertToUNICODE` returns early for an empty string.
 #define RSTL_UNICODE_EMPTY_EARLY_RETURN (RSTL_VERSION >= RSTL_P2ME)
-// The prototype's API: narrow-char lowercase, integer parsing and formatting.
+// The prototype's API: narrow-char lowercase and formatting.
 #define RSTL_STRING_EXTRAS_PROTO_API (RSTL_CORRUPTION)
 // `string::PutTo` stops after writing the null character instead of counting the length.
 #define RSTL_STRING_PUT_UNTIL_NULL (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_RM3E)
