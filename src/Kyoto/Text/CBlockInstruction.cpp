@@ -49,7 +49,3 @@ void CBlockInstruction::TestLargestFont(int monoW, int monoH, int baseline) {
   }
 }
 
-void CBlockInstruction::PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const {
-  Invoke(state, buf);
-}
-

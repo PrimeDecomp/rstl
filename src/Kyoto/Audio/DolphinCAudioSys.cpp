@@ -157,6 +157,12 @@ void CAudioSys::SysSetVolume(const uchar volume, const ushort time, const uchar 
   sndVolume(volume, time, group);
 }
 
+#if RSTL_VERSION >= RSTL_R32J
+void CAudioSys::SysSetPauseVolume(uchar volume, ushort time, uchar group) {
+  sndPauseVolume(volume, time, group);
+}
+#endif
+
 void CAudioSys::SysSetSfxVolume(const uchar volume, const ushort time, const uchar music,
                                 const uchar fx) {
   sndMasterVolume(volume, time, music, fx);

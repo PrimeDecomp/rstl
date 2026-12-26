@@ -107,6 +107,9 @@ public:
   ~CAudioSys();
 
   static void SysSetVolume(uchar volume, ushort time, uchar group);
+#if RSTL_VERSION >= RSTL_R32J
+  static void SysSetPauseVolume(uchar volume, ushort time, uchar group); // Guessed name
+#endif
   static void SysSetSfxVolume(uchar volume, ushort time, uchar music, uchar fx);
 
   static bool SysLoadGroupSet(CSimplePool*, uint);
