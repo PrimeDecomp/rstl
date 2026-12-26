@@ -6,6 +6,7 @@
 #include "rstl/math.hpp"
 #include "rstl/sprintf.hpp"
 
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
 #include "Kyoto/Basics/CCast.hpp"
 #if RSTL_STRING_LIST_FACTORY
@@ -13,7 +14,6 @@
 #endif
 #include "Kyoto/Streams/CInputStream.hpp"
 #if RSTL_STRING_EXTRAS_PROTO_API
-#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 #endif
 
@@ -156,15 +156,45 @@ rstl::string CStringExtras::CreateFromReal(float v, int i) {
   return rstl::string(b);
 }
 
-#if RSTL_STRING_EXTRAS_ECHOES_API
 float CStringExtras::ConvertToReal(const rstl::string& str) {
+#if RSTL_STRING_EXTRAS_ECHOES_API
   float result = 0.f;
   sscanf(TrimString(str).data(), "%f", &result);
   return result;
-}
-#endif
+#else
+  rstl::string::const_iterator begin = str.begin();
+  rstl::string::const_iterator end = str.end();
+  while (begin != end && *begin == ' ') {
+    ++begin;
+  }
+  while (end != begin && *(end - 1) == ' ') {
+    end = end - 1;
+  }
 
-#if RSTL_STRING_EXTRAS_PROTO_API
+  float result = 0.f;
+  int scale = 1;
+  do {
+    end -= 1;
+    const char c = *end;
+    if (c >= '0' && c <= '9') {
+      result += scale * (c - '0');
+      scale *= 10;
+    } else if (c == '.') {
+      result /= scale;
+      scale = 1;
+    } else if (c == '-' || c == '+') {
+      if (c == '-') {
+        result *= -1.f;
+      }
+      if (end == begin) {
+        return result;
+      }
+    }
+  } while (end != begin);
+  return result;
+#endif
+}
+
 int CStringExtras::ConvertToInteger(const rstl::string& str) {
   rstl::string::const_iterator begin = str.begin();
   rstl::string::const_iterator end = str.end();
@@ -200,7 +230,6 @@ int CStringExtras::ConvertToInteger(const rstl::string& str) {
   } while (end != begin);
   return result;
 }
-#endif
 
 rstl::string CStringExtras::ConvertToANSI(const rstl::wstring& str) {
 #if RSTL_STRING_EXTRAS_PROTO_API

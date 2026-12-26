@@ -261,7 +261,7 @@
 // Mutable pointer iterators increment their stored pointer with `+= 1`.
 #define RSTL_POINTER_ITERATOR_COMPOUND_INCREMENT (RSTL_VERSION >= RSTL_GM8P_00)
 // `pointer_iterator` `operator+` / `operator-` copy the iterator and use `+=` / `-=`.
-#define RSTL_POINTER_ITERATOR_COPY_ARITHMETIC (RSTL_VERSION >= RSTL_R3ME_00)
+#define RSTL_POINTER_ITERATOR_COPY_ARITHMETIC (RSTL_VERSION >= RSTL_R3IJ)
 // `min_val` / `max_val` exist and take their arguments by value.
 #define RSTL_MIN_MAX_VAL (RSTL_VERSION >= RSTL_P2ME)
 // `less` declares its own typedefs instead of deriving `binary_function`; `less< uint >` exists.
@@ -495,32 +495,14 @@
 #define RSTL_STRING_INCLASS_NULL (RSTL_VERSION >= RSTL_RM3E)
 // `mNull` is a non-const static.
 #define RSTL_STRING_MUTABLE_NULL (RSTL_VERSION >= RSTL_P2ME && !RSTL_STRING_INCLASS_NULL)
-// `compare(const _CharTp*, int)` and `operator==(const string&, const char*)` are inline.
-#define RSTL_STRING_INLINE_CHAR_COMPARE 1
-// The tail declares the literal factories and uses out-of-line string specializations.
-#define RSTL_STRING_PREDECLARED_SPECIALIZATIONS (RSTL_VERSION >= RSTL_P2ME)
-// All three mixed string comparisons are defined in string.hpp.
-#define RSTL_STRING_INLINE_CSTR_COMPARISONS 1
-// Characters are read with `ReadInt8()` instead of `Get< schar >()`.
-#define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
 // The copy-on-write buffer is released with `CMemory::Free`.
 #define RSTL_STRING_FREE_WITH_CMEMORY (RSTL_VERSION >= RSTL_P2ME)
-// rstl_strings.cpp specializes `basic_string< char >::assign(const char*, int)`.
-#define RSTL_STRING_ASSIGN_SPECIALIZATION (RSTL_VERSION >= RSTL_GM8P_00)
 // `char_traits::assign(T*, int, T)` takes its value by value.
 #define RSTL_STRING_TRAITS_VALUE_PARAM (RSTL_CORRUPTION)
-// The single-character constructor accepts an allocator argument.
-#define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_CORRUPTION)
-// Non-const indexing detaches the buffer; kept separate because it changes existing calls.
-#define RSTL_STRING_WRITABLE_INDEX (RSTL_CORRUPTION)
+// The single-character constructor accepts an allocator argument, except in the Wii Echoes builds.
+#define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_VERSION < RSTL_R32J || RSTL_CORRUPTION)
 // The `literal_t` constructor measures with a plain `end` pointer loop.
 #define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
-// Echoes and later declare substr inline.
-#if RSTL_PRIME1
-#define RSTL_STRING_SUBSTR_INLINE
-#else
-#define RSTL_STRING_SUBSTR_INLINE inline
-#endif
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()
@@ -531,33 +513,28 @@
 #define RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY (RSTL_CORRUPTION)
 // The default constructor carries the (empty) pointer precondition.
 #define RSTL_STRING_DEFAULT_CTOR_PRECONDITION (RSTL_CORRUPTION)
-// `~basic_string` carries the (empty) pointer precondition.
-#define RSTL_STRING_DTOR_PRECONDITION (RSTL_PRECONDITION_MACRO && !RSTL_CORRUPTION)
 // `internal_search` is declared `static inline` in the class.
 #define RSTL_STRING_INLINE_SEARCH_DECL (RSTL_STRING_OUT_OF_CLASS && !RSTL_CORRUPTION)
 // `internal_search` walks `match` and `search` iterators in step (supports `rfind`).
 #define RSTL_STRING_MATCH_LOOP_SEARCH (RSTL_CORRUPTION)
 // Reverse iterators copy from a const reference and decrement the stored iterator.
 #define RSTL_STRING_REVERSE_ITERATOR_REF RSTL_CORRUPTION
-// String factories, specializations and `operator+` overloads use Corruption's layout.
-#define RSTL_STRING_PROTO_TAIL (RSTL_CORRUPTION)
-// rstl_strings.cpp's definitions come in the prototype's order.
-#define RSTL_STRINGS_PROTO_LAYOUT (RSTL_CORRUPTION)
 
 // ============================================================================================
 // rstl: StringExtras and CStringExtras.cpp
 // ============================================================================================
 
-// CStringExtras has `ConvertToReal` and `TrimString`, and `ConvertToANSI` appends each nonzero character.
+// CStringExtras has `TrimString`, `ConvertToReal` uses it with `sscanf`, and `ConvertToANSI`
+// appends each nonzero character.
 #define RSTL_STRING_EXTRAS_ECHOES_API (RSTL_VERSION >= RSTL_P2ME)
 // The unused string list factory is emitted (in PAL/JP Prime it would change the string pool).
 #define RSTL_STRING_LIST_FACTORY (RSTL_VERSION >= RSTL_P2ME)
 // `ConvertToUNICODE` returns early for an empty string.
 #define RSTL_UNICODE_EMPTY_EARLY_RETURN (RSTL_VERSION >= RSTL_P2ME)
-// The prototype's API: narrow-char lowercase, integer parsing and formatting.
+// The prototype's API: narrow-char lowercase and formatting.
 #define RSTL_STRING_EXTRAS_PROTO_API (RSTL_CORRUPTION)
 // `string::PutTo` stops after writing the null character instead of counting the length.
-#define RSTL_STRING_PUT_UNTIL_NULL (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J)
+#define RSTL_STRING_PUT_UNTIL_NULL (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_RM3E)
 
 // ============================================================================================
 // Kyoto: across folders
@@ -1154,7 +1131,7 @@
 // CInputStream is Prime's abstract block-buffered stream, and CZipInputStream inflates per block.
 // The demo discs still use Prime's block-reading input stream.
 #define RSTL_KYOTO_BLOCK_INPUT_STREAM (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
-// The memory-buffer CInputStream reads char through its typed cursor and short through ReadUint16.
+// The memory-buffer CInputStream reads signed char through a char and short through ReadUint16.
 #define RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR (RSTL_CORRUPTION)
 // Prime's COutputStream: the bit shift register (0x7C bytes) and its own pair helper.
 #define RSTL_KYOTO_PRIME_OUTPUT_STREAM RSTL_PRIME1

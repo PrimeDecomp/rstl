@@ -19,11 +19,9 @@ public:
   static rstl::string CreatePrefix(const rstl::string& str, int count);
   static rstl::string CreateFromInteger(int v);
   static rstl::string CreateFromReal(float v, int precision);
-#if RSTL_STRING_EXTRAS_PROTO_API
-  static int ConvertToInteger(const rstl::string& str);  // Guessed name
-#endif
+  static int ConvertToInteger(const rstl::string& str);
+  static float ConvertToReal(const rstl::string& str);
 #if RSTL_STRING_EXTRAS_ECHOES_API
-  static float ConvertToReal(const rstl::string& str);   // Guessed name
   static rstl::string TrimString(const rstl::string& str); // Guessed name
   static rstl::string TrimString(const rstl::string& str, const rstl::string& chars); // Guessed name
 #endif

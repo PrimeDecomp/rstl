@@ -121,6 +121,8 @@ struct rmemory_allocator {
 };
 #endif
 
+inline bool operator==(const rmemory_allocator&, const rmemory_allocator&) { return true; }
+
 struct aligned_allocator {
   aligned_allocator() {}
   aligned_allocator(const aligned_allocator&) {}

@@ -114,7 +114,8 @@ void __insertion_sort(It first, It last) {
   It next = first;
   for (++next; next < last; ++next) {
     typename iterator_traits< It >::value_type value = *next;
-    It t1 = next - 1;
+    It t1 = next;
+    --t1;
     It t2 = next;
     while (first < t2 && value < *t1) {
       *t2 = *t1;

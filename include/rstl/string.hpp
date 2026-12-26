@@ -21,6 +21,12 @@ struct char_traits {
     }
   }
 
+  static void move(_CharTp* out, const _CharTp* in, const int count) {
+    for (int i = count - 1; i >= 0; --i) {
+      out[i] = in[i];
+    }
+  }
+
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
 #if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
   static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
@@ -47,6 +53,12 @@ template <>
 struct char_traits< char > {
   static void copy(char* out, const char* in, int count) {
     for (int i = 0; i < count; ++i) {
+      out[i] = in[i];
+    }
+  }
+
+  static void move(char* out, const char* in, const int count) {
+    for (int i = count - 1; i >= 0; --i) {
       out[i] = in[i];
     }
   }
@@ -80,6 +92,12 @@ template < typename _CharTp >
 struct case_insensitive_char_traits {
   static void copy(_CharTp* out, const _CharTp* in, int count) {
     for (int i = 0; i < count; ++i) {
+      out[i] = in[i];
+    }
+  }
+
+  static void move(_CharTp* out, const _CharTp* in, const int count) {
+    for (int i = count - 1; i >= 0; --i) {
       out[i] = in[i];
     }
   }
@@ -166,16 +184,6 @@ class basic_string
   Alloc mAllocator;
 #endif
 
-  void internal_prepare_to_write(int len, bool);
-  void internal_allocate(int size);
-
-  void internal_dereference();
-  void internal_reference() {
-    if (mCow) {
-      ++mCow->mRefCount;
-    }
-  }
-
   template < typename It >
   static pair< It, int > compute_length(It data, int count) {
     It end = data;
@@ -197,6 +205,7 @@ class basic_string
 
 public:
   typedef const_linear_iterator< _CharTp, basic_string, Alloc > const_iterator;
+  typedef linear_iterator< _CharTp, basic_string, Alloc > iterator;
   friend class const_linear_iterator< _CharTp, basic_string, Alloc >;
 
   struct literal_t {};
@@ -226,18 +235,22 @@ public:
 #endif
   }
 
+  basic_string(CInputStream& in, const Alloc& = rmemory_allocator());
+
+  basic_string(const _CharTp* data, int size = -1, const Alloc& = rmemory_allocator());
+
 #if RSTL_STRING_CHAR_CTOR_ALLOCATOR
   basic_string(_CharTp value, const Alloc& = rmemory_allocator());
 #else
   basic_string(_CharTp value);
 #endif
 
+  basic_string(int count, _CharTp value);
+
   basic_string(const basic_string& str);
 
-  basic_string(CInputStream& in, const Alloc& = rmemory_allocator());
-
   template < typename It >
-  basic_string(It first, It last, const Alloc& = rmemory_allocator()) {
+  basic_string(const It first, It last, const Alloc& = rmemory_allocator()) {
     typename iterator_traits< It >::difference_type len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
@@ -256,41 +269,109 @@ public:
     mSize = len;
   }
 
-  basic_string(const _CharTp* data, int size = -1, const Alloc& = rmemory_allocator());
-
-  ~basic_string() { internal_dereference(); }
-
   size_t size() const { return mSize; }
   int length() const { return mSize; }
+  const _CharTp* data() const { return mPtr; }
   bool empty() const { return length() == 0; }
+  iterator writable_begin() { // Guessed name
+    internal_make_writable();
+    return iterator(this, 0);
+  }
+  iterator writable_end() { // Guessed name
+    internal_make_writable();
+    return iterator(this, length());
+  }
+  const_iterator begin() const { return const_iterator(this, 0); }
+  const_iterator end() const { return const_iterator(this, mSize); }
   int refcount() { return mCow != nullptr ? mCow->mRefCount : -1; }
   void reserve(int len) { internal_prepare_to_write(len, true); }
 
-  basic_string& assign(const basic_string&);
-  basic_string& assign(const _CharTp*, int = -1);
-  basic_string& operator=(const basic_string& other) { return assign(other); }
-  basic_string& operator+=(const _CharTp* other) {
-    append(other, -1);
+  basic_string& operator+=(const _CharTp* other) { return append(other, -1); }
+
+  basic_string& append(const basic_string& other);
+  basic_string& append(const _CharTp* data, int count = -1);
+  basic_string& append(int count, _CharTp value);
+  basic_string& append(const basic_string& other, int pos, int count);
+
+  basic_string& insert(iterator at, const basic_string& other);
+  basic_string& insert(iterator at, const _CharTp* data, int count);
+  basic_string& insert(iterator at, int count, _CharTp value);
+  basic_string& insert(iterator at, _CharTp value);
+  basic_string& insert(int pos, const basic_string& other);
+  basic_string& insert(int pos, const basic_string& other, int otherPos, int count);
+  basic_string& insert(int pos, const _CharTp* data, int count);
+  basic_string& insert(int pos, int count, _CharTp value);
+
+  basic_string& assign(const basic_string& other);
+  basic_string& assign(const _CharTp* data, int count = -1);
+  basic_string& assign(int count, _CharTp value);
+  basic_string& assign(_CharTp value);
+  basic_string& assign(const basic_string& other, int pos, int count);
+
+  basic_string& replace(iterator first, iterator last, const basic_string& other);
+  basic_string& replace(iterator first, iterator last, const _CharTp* data, int count);
+  basic_string& replace(iterator first, iterator last, int count, _CharTp value);
+  basic_string& replace(int pos, int count, const basic_string& other);
+  basic_string& replace(int pos, int count, const basic_string& other, int otherPos,
+                        int otherCount);
+  basic_string& replace(int pos, int count, const _CharTp* data, int dataCount);
+  basic_string& replace(int pos, int count, int valueCount, _CharTp value);
+
+  void PutTo(COutputStream& out) const;
+  void resize(int count, _CharTp value);
+  void clear();
+  basic_string& erase(iterator at);
+  basic_string& erase(const iterator first, const iterator last);
+  basic_string& erase(int pos, int count);
+  int copy(_CharTp* out, int count, int pos) const;
+  void swap(basic_string& other);
+
+  int compare(const _CharTp* rhs, int count = -1) const;
+  friend inline bool operator==(const basic_string& lhs, const _CharTp* rhs) {
+    return lhs.compare(rhs) == 0;
+  }
+  friend inline bool operator==(const _CharTp* lhs, const basic_string& rhs) {
+    return rhs.compare(lhs, -1) == 0;
+  }
+  friend inline bool operator!=(const basic_string& lhs, const _CharTp* rhs) {
+    return lhs.compare(rhs) != 0;
+  }
+  friend inline bool operator<(const basic_string& lhs, const basic_string& rhs) {
+    return lhs.compare(rhs) < 0;
+  }
+
+  template < typename It >
+  basic_string& internal_replace(iterator first, iterator last, It otherFirst, It otherLast) {
+    iterator it = first;
+    It other = otherFirst;
+    while (it != last && other != otherLast) {
+      *it++ = *other++;
+    }
+    if (it != last) {
+      erase(it, last);
+    }
+    if (other != otherLast) {
+      insert(it, other, otherLast);
+    }
     return *this;
   }
 
-  basic_string& append(const basic_string& other);
-  basic_string& append(int, _CharTp);
-  basic_string& append(const _CharTp*, int = -1);
-  basic_string& erase(int pos, int count);
-  void clear();
-
-  int compare(const _CharTp* rhs, int count = -1) const;
-  const _CharTp& operator[](int idx) const { return mPtr[idx]; }
-#if RSTL_STRING_WRITABLE_INDEX
-  _CharTp& operator[](int idx) {
-    // Unshares the buffer before handing out a writable character.
-    internal_prepare_to_write(mSize, true);
-    return const_cast< _CharTp& >(mPtr[idx]);
+  template < typename It >
+  basic_string& replace(iterator first, iterator last, It other, It otherLast) {
+    return internal_replace(first, last, other, otherLast);
   }
-#endif
-  const_iterator begin() const { return const_iterator(this, 0); }
-  const_iterator end() const { return const_iterator(this, size()); }
+
+  template < typename It >
+  basic_string& insert(iterator at, It first, It last) {
+    int pos = at.index();
+    internal_make_space(pos, rstl::distance(first, last));
+    // The buffer is already unshared, so index it through the const operator.
+    const basic_string& self = *this;
+    for (It it = first; it != last; ++it) {
+      Traits::assign(const_cast< _CharTp* >(&self[0])[pos++], *it);
+    }
+    return *this;
+  }
 
   template < typename It >
   static inline int internal_compare(const_iterator first, const_iterator last, It otherFirst,
@@ -305,7 +386,7 @@ public:
   static int internal_search_not_of(It first, It last, OtherIt otherFirst, OtherIt otherLast);
   template < typename It, typename OtherIt >
   static int internal_search_of(It first, It last, OtherIt otherFirst, OtherIt otherLast);
-  int compare(const basic_string& other) const;
+  inline int compare(const basic_string& other) const;
   bool operator==(const basic_string& other) const;
   bool operator!=(const basic_string& other) const;
 
@@ -313,16 +394,21 @@ public:
   inline int find(const _CharTp* other, int pos = 0, int count = -1) const;
   inline int find(_CharTp ch, int pos = 0) const;
 #if RSTL_STRING_MATCH_LOOP_SEARCH
-  int rfind(const _CharTp* other, int pos = -1, int count = -1) const;
-  int rfind(_CharTp ch, int pos = -1) const;
+  inline int rfind(const _CharTp* other, int pos = -1, int count = -1) const;
+  inline int rfind(_CharTp ch, int pos = -1) const;
 #endif
-  int find_first_of(const basic_string& other, int pos = 0) const;
-  int find_first_of(const _CharTp* other, int pos = 0, int count = -1) const;
-  int find_first_not_of(const basic_string& other, int pos = 0) const;
-  int find_last_not_of(const basic_string& other, int pos = -1) const;
+  inline int find_first_of(const basic_string& other, int pos = 0) const;
+  inline int find_first_of(const _CharTp* other, int pos = 0, int count = -1) const;
+  inline int find_first_not_of(const basic_string& other, int pos = 0) const;
+  inline int find_last_not_of(const basic_string& other, int pos = -1) const;
+  iterator position_iterator(int pos);
   const_iterator position_iterator(int pos) const;
+  pair< iterator, iterator > range_iterator(int pos, int count);
   pair< const_iterator, const_iterator > range_iterator(int pos, int count) const;
-  RSTL_STRING_SUBSTR_INLINE basic_string substr(int pos = 0, int count = -1) const;
+  basic_string substr(int pos = 0, int count = -1) const {
+    pair< const_iterator, const_iterator > range = range_iterator(pos, count);
+    return basic_string(range.first, range.second);
+  }
   int get_real_pos_for_begin(int pos) const {
     if (pos == -1 || pos >= static_cast< int >(size())) {
       return size();
@@ -336,10 +422,31 @@ public:
     return pos;
   }
   const _CharTp* c_str() const { return mPtr; }
-  const _CharTp* data() const { return mPtr; }
-  void PutTo(COutputStream& out) const;
   const _CharTp at(int idx) const { return data()[idx]; }
+
+private:
+  void internal_allocate(int size);
+  void internal_dereference();
+  void internal_prepare_to_write(int len, bool);
+  void internal_make_writable();
+  void internal_make_space(int pos, int count);
+  void internal_reference();
+  static int internal_min(int a, int b);
+
+public:
+  ~basic_string() { internal_dereference(); }
+  basic_string& operator=(const basic_string& other) { return assign(other); }
+  const _CharTp& operator[](int idx) const { return mPtr[idx]; }
+  _CharTp& operator[](int idx) {
+    // Unshares the buffer before handing out a writable character.
+    internal_make_writable();
+    return const_cast< _CharTp& >(mPtr[idx]);
+  }
 };
+
+typedef basic_string< wchar_t > wstring;
+typedef basic_string< char > string;
+typedef basic_string< char, case_insensitive_char_traits< char > > istring;
 
 #if RSTL_STRING_INCLASS_NULL
 template < typename _CharTp, typename Traits, typename Alloc >
@@ -368,103 +475,12 @@ const wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::
 
 #endif
 
-// Keep modern compilers from implicitly instantiating members whose explicit
-// specializations are defined in rstl_strings.cpp or the game.
-// basic_string<char>
-template <>
-basic_string< char >::basic_string(CInputStream& in, const rmemory_allocator& alloc);
-template <>
-basic_string< char >::basic_string(const char* data, int count, const rmemory_allocator& alloc);
-template <>
-basic_string< char >::basic_string(const basic_string& other);
-template <>
-#if RSTL_STRING_CHAR_CTOR_ALLOCATOR
-basic_string< char >::basic_string(char value, const rmemory_allocator& alloc);
-#else
-basic_string< char >::basic_string(char value);
-#endif
-template <>
-void basic_string< char >::clear();
-template <>
-basic_string< char >& basic_string< char >::erase(int pos, int count);
-
-template <>
-basic_string< char >& basic_string< char >::append(const basic_string& other);
-template <>
-basic_string< char >& basic_string< char >::append(const char* data, int count);
-template <>
-basic_string< char >& basic_string< char >::append(int count, char value);
-template <>
-basic_string< char >& basic_string< char >::assign(const basic_string& other);
-
-template <>
-void basic_string< char >::PutTo(COutputStream& out) const;
-template <>
-basic_string< char >::const_iterator basic_string< char >::position_iterator(int pos) const;
-template <>
-pair< basic_string< char >::const_iterator, basic_string< char >::const_iterator >
-basic_string< char >::range_iterator(int pos, int count) const;
-
-template <>
-void basic_string< char >::internal_allocate(int size);
-template <>
-void basic_string< char >::internal_dereference();
-template <>
-void basic_string< char >::internal_prepare_to_write(int len, bool preserve);
-
-// basic_string<wchar_t>
-template <>
-basic_string< wchar_t >::basic_string(const wchar_t* data, int count,
-                                      const rmemory_allocator& alloc);
-template <>
-basic_string< wchar_t >::basic_string(const basic_string& other);
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const basic_string& other);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const wchar_t* data, int count);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(int count, wchar_t value);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::assign(const basic_string& other);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::assign(const wchar_t* data, int count);
-
-template <>
-void basic_string< wchar_t >::internal_allocate(int size);
-template <>
-void basic_string< wchar_t >::internal_dereference();
-template <>
-void basic_string< wchar_t >::internal_prepare_to_write(int len, bool preserve);
-
-template <>
-basic_string< wchar_t >::const_iterator basic_string< wchar_t >::position_iterator(int pos) const;
-template <>
-pair< basic_string< wchar_t >::const_iterator, basic_string< wchar_t >::const_iterator >
-basic_string< wchar_t >::range_iterator(int pos, int count) const;
-
-#if RSTL_STRING_ASSIGN_SPECIALIZATION
-template <>
-basic_string< char >& basic_string< char >::assign(const char* data, int count);
-#if !RSTL_STRINGS_PROTO_LAYOUT
-template <>
-basic_string< char, case_insensitive_char_traits< char > >&
-basic_string< char, case_insensitive_char_traits< char > >::assign(const char* data, int count);
-#endif
 #endif
 
-// Case-insensitive basic_string<char>
-template <>
-basic_string< char, case_insensitive_char_traits< char > >::basic_string(
-    const char* data, int count, const rmemory_allocator& alloc);
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size);
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference();
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_prepare_to_write(int len, bool preserve);
-
-#endif
+template < typename _CharTp, typename Traits, typename Alloc >
+inline void basic_string< _CharTp, Traits, Alloc >::internal_make_writable() {
+  internal_prepare_to_write(length(), true);
+}
 
 template < typename _CharTp, typename Traits, typename Alloc >
 template < typename It, typename OtherIt >
@@ -755,6 +771,8 @@ inline int basic_string< _CharTp, Traits, Alloc >::internal_compare(const_iterat
   return 1;
 }
 
+inline bool operator==(const istring& a, const istring& b) { return a.compare(b) == 0; }
+
 template < typename _CharTp, typename Traits, typename Alloc >
 inline int basic_string< _CharTp, Traits, Alloc >::compare(const basic_string& other) const {
   return internal_compare(begin(), end(), other.begin(), other.end());
@@ -770,56 +788,8 @@ inline bool basic_string< _CharTp, Traits, Alloc >::operator!=(const basic_strin
   return compare(other) != 0;
 }
 
-#ifndef __MWERKS__
-// Modern compilers require these specializations before the inline operators or
-// out-of-line string methods can implicitly instantiate them.
-template <>
-basic_string< char >::basic_string(const basic_string& other);
-template <>
-basic_string< char >& basic_string< char >::append(const char* data, int count);
-template <>
-basic_string< char >& basic_string< char >::append(int count, char value);
-template <>
-void basic_string< char >::internal_allocate(int size);
-template <>
-void basic_string< char >::internal_dereference();
-template <>
-void basic_string< char >::internal_prepare_to_write(int len, bool preserve);
-
-template <>
-basic_string< wchar_t >::basic_string(const basic_string& other);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const basic_string& other);
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const wchar_t* data, int count);
-template <>
-void basic_string< wchar_t >::internal_allocate(int size);
-template <>
-void basic_string< wchar_t >::internal_dereference();
-template <>
-void basic_string< wchar_t >::internal_prepare_to_write(int len, bool preserve);
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size);
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference();
-#endif
-
-typedef basic_string< wchar_t > wstring;
-typedef basic_string< char > string;
-typedef basic_string< char, case_insensitive_char_traits< char > > istring;
-
-inline bool operator<(const string& lhs, const string& rhs) { return lhs.compare(rhs) < 0; }
-inline bool operator==(const istring& a, const istring& b) { return a.compare(b) == 0; }
-inline bool operator==(const string& lhs, const char* rhs) { return lhs.compare(rhs) == 0; }
-
-inline bool operator==(const char* lhs, const string& rhs) { return rhs.compare(lhs, -1) == 0; }
-inline bool operator!=(const string& lhs, const char* rhs) { return lhs.compare(rhs) != 0; }
-
-#if RSTL_STRING_PROTO_TAIL
+#if RSTL_CORRUPTION
 typedef istring case_insensitive_string;
-
-istring istring_l(const char* data);
 
 template <>
 inline wstring::basic_string(wstring::literal_t, const wchar_t* data) {
@@ -831,81 +801,25 @@ inline wstring::basic_string(wstring::literal_t, const wchar_t* data) {
   }
   mSize = end - data;
 }
+#endif
 
-wstring wstring_l(const wchar_t* data);
-
-string string_l(const char* data);
-
-inline string operator+(const string& a, const string& b) {
-  string result(a);
-  result.append(b);
-  return result;
-}
-inline wstring operator+(const wstring& a, const wstring& b) {
-  wstring result(a);
-  result.append(b);
-  return result;
-}
-
-inline string operator+(const string& a, char c) {
-  string result(a);
-  result.append(1, c);
-  return result;
-}
-
-inline string operator+(const string& a, const char* c) {
-  string result(a);
-  result.append(c, -1);
-  return result;
-}
-
-static inline wstring operator+(const wstring& a, const wchar_t* c) {
-  wstring result(a);
-  result.append(c, -1);
-  return result;
-}
-
-inline wstring operator+(const wchar_t* a, const wstring& b) {
-  wstring result(a);
-  result.append(b);
-  return result;
-}
-
-inline string operator+(const char* a, const string& b) {
-  string result(a);
-  result.append(b);
-  return result;
-}
-
-CHECK_SIZEOF(string, 0x10)
-template < typename _CharTp, typename Traits, typename Alloc >
-basic_string< _CharTp, Traits, Alloc >
-basic_string< _CharTp, Traits, Alloc >::substr(int pos, int count) const {
-  const pair< const_iterator, const_iterator > range = range_iterator(pos, count);
-  return basic_string(range.first, range.second);
-}
-
-#elif RSTL_STRING_PREDECLARED_SPECIALIZATIONS
-// Declare the out-of-line specializations (defined in rstl_strings.cpp and
-// CScriptStreamedMusic.cpp) before first use.
+#if RSTL_STRING_OUT_OF_CLASS
 istring istring_l(const char* data);
-
 wstring wstring_l(const wchar_t* data);
-
 string string_l(const char* data);
+#else
+inline istring istring_l(const char* data) { return istring(istring::literal_t(), data); }
+inline wstring wstring_l(const wchar_t* data) { return wstring(wstring::literal_t(), data); }
+inline string string_l(const char* data) { return string(string::literal_t(), data); }
+#endif
 
 inline string operator+(const string& a, const string& b) {
   string result(a);
   result.append(b);
   return result;
 }
-inline wstring operator+(const wstring& a, const wstring& b) {
-  wstring result(a);
-  result.append(b);
-  return result;
-}
 
-inline wstring operator+(const wchar_t* a, const wstring& b) {
+inline wstring operator+(const wstring& a, const wstring& b) {
   wstring result(a);
   result.append(b);
   return result;
@@ -914,12 +828,6 @@ inline wstring operator+(const wchar_t* a, const wstring& b) {
 inline string operator+(const string& a, char c) {
   string result(a);
   result.append(1, c);
-  return result;
-}
-
-inline string operator+(const char* a, const string& b) {
-  string result(a);
-  result.append(b);
   return result;
 }
 
@@ -935,106 +843,19 @@ inline wstring operator+(const wstring& a, const wchar_t* c) {
   return result;
 }
 
-CHECK_SIZEOF(string, (RSTL_ALLOCATOR_BASE_CLASS ? 0xc : 0x10))
-
-template < typename _CharTp, typename Traits, typename Alloc >
-basic_string< _CharTp, Traits, Alloc >
-basic_string< _CharTp, Traits, Alloc >::substr(int pos, int count) const {
-  const pair< const_iterator, const_iterator > range = range_iterator(pos, count);
-  return basic_string(range.first, range.second);
-}
-
-#else
-inline istring istring_l(const char* data) { return istring(istring::literal_t(), data); }
-
-inline wstring wstring_l(const wchar_t* data) {
-  return wstring(wstring::literal_t(), data);
-}
-template <>
-basic_string< char >::basic_string(const basic_string& other);
-
-template <>
-basic_string< char >& basic_string< char >::append(const basic_string& other);
-
-template <>
-basic_string< char >& basic_string< char >::append(const char* data, int count);
-
-template <>
-basic_string< char >& basic_string< char >::append(int count, char value);
-
-template <>
-void basic_string< char >::internal_allocate(int size);
-
-template <>
-void basic_string< char >::internal_dereference();
-
-template <>
-void basic_string< char >::internal_prepare_to_write(int len, bool preserve);
-
-template <>
-basic_string< wchar_t >::basic_string(const basic_string& other);
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const basic_string& other);
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const wchar_t* data, int count);
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(int count, wchar_t value);
-
-template <>
-void basic_string< wchar_t >::internal_allocate(int size);
-
-template <>
-void basic_string< wchar_t >::internal_dereference();
-
-template <>
-void basic_string< wchar_t >::internal_prepare_to_write(int len, bool preserve);
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size);
-
-inline string string_l(const char* data) { return string(string::literal_t(), data); }
-
-inline string operator+(const string& a, const string& b) {
-  string result(a);
-  result.append(b);
-  return result;
-}
-inline wstring operator+(const wstring& a, const wstring& b) {
+inline wstring operator+(const wchar_t* a, const wstring& b) {
   wstring result(a);
   result.append(b);
   return result;
 }
 
-inline string operator+(const string& a, char c) {
+inline string operator+(const char* a, const string& b) {
   string result(a);
-  result.append(1, c);
-  return result;
-}
-
-inline string operator+(const string& a, const char* c) {
-  string result(a);
-  result.append(c, -1);
-  return result;
-}
-
-static inline wstring operator+(const wstring& a, const wchar_t* c) {
-  wstring result(a);
-  result.append(c, -1);
+  result.append(b);
   return result;
 }
 
 CHECK_SIZEOF(string, (RSTL_ALLOCATOR_BASE_CLASS ? 0xc : 0x10))
-
-template < typename _CharTp, typename Traits, typename Alloc >
-basic_string< _CharTp, Traits, Alloc >
-basic_string< _CharTp, Traits, Alloc >::substr(int pos, int count) const {
-  const pair< const_iterator, const_iterator > range = range_iterator(pos, count);
-  return basic_string(range.first, range.second);
-}
-#endif
 
 } // namespace rstl
 
