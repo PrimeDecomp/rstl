@@ -894,15 +894,11 @@ wstring wstring_l(const wchar_t* data);
 
 string string_l(const char* data);
 
-#if RSTL_STRING_INLINE_CONCAT
 inline string operator+(const string& a, const string& b) {
   string result(a);
   result.append(b);
   return result;
 }
-#else
-string operator+(const string& a, const string& b);
-#endif
 inline wstring operator+(const wstring& a, const wstring& b) {
   wstring result(a);
   result.append(b);
