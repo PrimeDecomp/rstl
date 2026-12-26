@@ -40,13 +40,16 @@ void CMetaAnimRandom::WriteAnimData(COutputStream& out) const {
   CMetaAnimRandom::RandomData::const_iterator it = mRandomData.begin();
   CMetaAnimRandom::RandomData::const_iterator end = mRandomData.end();
   out.WriteInt32(mRandomData.size());
-  while (it != end) {
-    rstl::rc_ptr< IMetaAnim > anim = it->first;
-    int weight = it->second;
-    anim->PutTo(out);
-    out.WriteLong(weight);
-    ++it;
-  }
+#if RSTL_ECHOES && RSTL_VERSION >= RSTL_R32J
+  if (it != end)
+#endif
+    while (it != end) {
+      rstl::rc_ptr< IMetaAnim > anim = it->first;
+      int weight = it->second;
+      anim->PutTo(out);
+      out.WriteLong(weight);
+      ++it;
+    }
 }
 
 CMetaAnimRandom::RandomData CMetaAnimRandom::CreateRandomData(CInputStream& in) {

@@ -10,7 +10,7 @@ CMetaTransTrans::CMetaTransTrans(CInputStream& in
                                  int type
 #endif
                                  )
-: mTransDur(CCharAnimTime(in))
+: mTransDur(in.Get< CCharAnimTime >())
 , mCharacterSpaceBlend(in.ReadBool())
 , mRunA(in.ReadBool())
 , mFlags(in.ReadLong())
@@ -34,8 +34,8 @@ CMetaTransTrans::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& a,
 
 void CMetaTransTrans::WriteTransData(COutputStream& out) const {
   mTransDur.PutTo(out);
-  out.WriteChar(bool(mCharacterSpaceBlend));
-  out.WriteChar(bool(mRunA));
+  out.WriteChar(mCharacterSpaceBlend ? 1 : 0);
+  out.WriteChar(mRunA ? 1 : 0);
   out.WriteLong(mFlags);
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   out.WriteChar(mBlendCurve);

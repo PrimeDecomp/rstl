@@ -418,7 +418,7 @@ public:
   static int mParticleAliveCount;
   static int mParticleSystemAliveCount;
   static bool sMoveRedToAlphaBuffer;
-  static bool sEnableAlphaModulation; // Guessed name; distinct from sMoveRedToAlphaBuffer.
+  static bool sDisableAlphaUpdate;    // Guessed name
   static bool sDisableRendering;      // Guessed name
   static bool sLogSlowWarmup;         // Guessed name
 };

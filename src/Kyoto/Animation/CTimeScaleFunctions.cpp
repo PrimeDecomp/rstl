@@ -53,9 +53,10 @@ float CLinearAnimationTimeScale::FindUpperLimitFromRoot(const CFunctionDescripti
   float upperLimit = lowerLimit;
   float lowerIntegral = halfSlope * lowerLimit * lowerLimit + yIntercept * lowerLimit;
   for (int i = 0; i < 20; ++i) {
-    float step =
-        (halfSlope * upperLimit * upperLimit + yIntercept * upperLimit - lowerIntegral - root) /
-        (2.f * halfSlope * upperLimit + yIntercept);
+    const float value =
+        halfSlope * upperLimit * upperLimit + yIntercept * upperLimit - lowerIntegral - root;
+    const float slope = 2.f * halfSlope * upperLimit + yIntercept;
+    const float step = value / slope;
     upperLimit -= step;
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1

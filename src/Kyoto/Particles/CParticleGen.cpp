@@ -6,7 +6,7 @@
 
 // Wii exports corroborate the member names; GameCube readers establish their roles.
 #if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-bool CElementGen::sMoveRedToAlphaBuffer;
+bool CElementGen::sDisableAlphaUpdate;
 #endif
 uint CParticleGen::sDrawFlags;
 uint CParticleGen::sDrawMask;

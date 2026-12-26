@@ -553,7 +553,7 @@ void CParticleElectric::RenderLines() {
   CGraphics::SetDepthWriteMode(true, kE_LEqual, false);
 #else
 #if !RSTL_PRIME1
-  if (CElementGen::sMoveRedToAlphaBuffer) {
+  if (CElementGen::sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
@@ -615,7 +615,7 @@ void CParticleElectric::RenderLines() {
 #if RSTL_PARTICLE_ALPHA_CONTEXTS
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
 #elif !RSTL_PRIME1
-  if (CElementGen::sMoveRedToAlphaBuffer) {
+  if (CElementGen::sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif

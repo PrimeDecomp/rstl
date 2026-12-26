@@ -6,12 +6,10 @@
 #include "Kyoto/Streams/COutputStream.hpp"
 
 CMetaTransPhaseTrans::CMetaTransPhaseTrans(CInputStream& in)
-: mTransDur(CCharAnimTime(in))
+: mTransDur(in.Get< CCharAnimTime >())
 , mCharacterSpaceBlend(in.ReadBool())
 , mRunA(in.ReadBool())
-, mFlags(
-      in.ReadLong()
-      ) {}
+, mFlags(in.ReadLong()) {}
 
 #if !RSTL_KYOTO_INLINE_TIMESCALE_CTOR
 CAnimTreeTimeScale::CAnimTreeTimeScale(
@@ -57,8 +55,8 @@ CMetaTransPhaseTrans::VGetTransitionTree(const rstl::ncrc_ptr< CAnimTreeNode >& 
 
 void CMetaTransPhaseTrans::WriteTransData(COutputStream& out) const {
   mTransDur.PutTo(out);
-  out.WriteChar(bool(mCharacterSpaceBlend));
-  out.WriteChar(bool(mRunA));
+  out.WriteChar(mCharacterSpaceBlend ? 1 : 0);
+  out.WriteChar(mRunA ? 1 : 0);
   out.WriteLong(mFlags);
 }
 
