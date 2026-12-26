@@ -91,7 +91,7 @@ public:
 #if RSTL_KYOTO_YELLOW_DEFAULT_COLOR
     , mColor(0xffff00ff){}
 #else
-    , mColor(static_cast< uchar >(255), 0, 255, 255) {}
+    , mColor(255, 0, 255, 255) {}
 #endif
 
   };

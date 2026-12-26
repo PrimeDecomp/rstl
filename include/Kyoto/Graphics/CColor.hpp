@@ -31,6 +31,13 @@ public:
 
   CColor(CInputStream& in);
   CColor(const float r, const float g, const float b, const float a = 1.f);
+  // Guessed overload
+  CColor(const int r, const int g, const int b, const int a = 255) {
+    mR = r;
+    mG = g;
+    mB = b;
+    mA = a;
+  }
   CColor(const uchar r, const uchar g, const uchar b, const uchar a = 255) {
     mR = r;
     mG = g;
