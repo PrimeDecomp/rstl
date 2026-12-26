@@ -47,8 +47,6 @@ public:
 
   // IAnimReader
   ~CAnimSourceReader() override;
-#else
-  ~CAnimSourceReader() override {}
 #endif
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 

@@ -197,7 +197,6 @@ public:
 
 class CIEGetActiveParticleCount : public CIntElement {
 public:
-  ~CIEGetActiveParticleCount() override {}
   bool GetValue(int frame, int& valOut) const override;
 };
 
@@ -205,8 +204,6 @@ class CIEGetEmitterTime : public CIntElement {
 public:
 #if RSTL_PRIME1
   ~CIEGetEmitterTime() override;
-#else
-  ~CIEGetEmitterTime() override {}
 #endif
 
   bool GetValue(int frame, int& valOut) const override;
