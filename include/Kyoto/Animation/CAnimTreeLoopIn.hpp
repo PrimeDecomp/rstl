@@ -33,7 +33,7 @@ public:
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   virtual bool VSupportsReverseView() const;
 
   CAnimTreeLoopIn(const rstl::ncrc_ptr< CAnimTreeNode >& a,

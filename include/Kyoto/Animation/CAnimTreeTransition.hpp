@@ -46,7 +46,7 @@ public:
   rstl::ownership_transfer< IAnimReader > VClone() const override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified() override;
   // CAnimTreeNode
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   // CAnimTreeTweenBase
   void SetBlendingWeight(float weight) override;
   rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VReverseSimplified() override;

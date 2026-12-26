@@ -93,7 +93,7 @@ void CAnimTreeTweenBase::BlendSegStatementSet(const CSegIdList& list, CSegStatem
 #endif
   } else if (sStack > 3) {
     const rstl::ncrc_ptr< CAnimTreeNode >& child = weight > 0.5f ? mB : mA;
-    rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
+    rstl::ncrc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
     if (!best)
       best = child;
 #if RSTL_PRIME1
@@ -187,7 +187,7 @@ void CAnimTreeTweenBase::BlendSegData(const CCharLayoutInfo& layout, CJointData_
 #endif
   } else if (sStack > 3) {
     const rstl::ncrc_ptr< CAnimTreeNode >& child = weight > 0.5f ? mB : mA;
-    rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
+    rstl::ncrc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
     if (!best)
       best = child;
 #if RSTL_PRIME1
@@ -258,7 +258,7 @@ rstl::optional_object< rstl::ownership_transfer< IAnimReader > > CAnimTreeTweenB
     return rstl::ownership_transfer< IAnimReader >(clone);
   } else {
     const rstl::ncrc_ptr< CAnimTreeNode >& child = mCullSelector == 1 ? mB : mA;
-    rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
+    rstl::ncrc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
     if (!best)
       return child->Clone();
     else

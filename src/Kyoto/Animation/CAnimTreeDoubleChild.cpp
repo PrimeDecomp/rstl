@@ -230,13 +230,13 @@ CAnimTreeDoubleChild::VGetAdvancementResults(const CCharAnimTime& time,
   return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
 }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetBestUnblendedChild() const {
+rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetBestUnblendedChild() const {
   rstl::rc_ptr< CAnimTreeNode > child = GetRightChildWeight() > 0.5f ? mB : mA;
   if (!child) {
     return child;
   }
 
-  rstl::rc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
+  rstl::ncrc_ptr< CAnimTreeNode > best = child->GetBestUnblendedChild();
   if (!best) {
     return child;
   }

@@ -43,7 +43,7 @@ public:
 
   // CAnimTreeNode
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
 
   virtual bool VSupportsReverseView() const;
   static rstl::string CreatePrimitiveName(const rstl::vector< rstl::string >& names);

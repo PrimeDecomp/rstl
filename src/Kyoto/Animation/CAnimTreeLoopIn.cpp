@@ -141,8 +141,8 @@ rstl::ownership_transfer< IAnimReader > CAnimTreeLoopIn::VClone() const {
                                           mDidLoopIn, mAnimCtx, mName, mFundamentals, mCurTime);
 }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeLoopIn::VGetBestUnblendedChild() const {
-  rstl::rc_ptr< CAnimTreeNode > child = mChild->GetBestUnblendedChild();
+rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeLoopIn::VGetBestUnblendedChild() const {
+  rstl::ncrc_ptr< CAnimTreeNode > child = mChild->GetBestUnblendedChild();
   if (child)
     return rs_new_line(272) CAnimTreeLoopIn(Cast(child->Clone()), mNextAnim, mDidLoopIn, mAnimCtx,
                                             mName, mFundamentals, mCurTime);

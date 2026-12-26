@@ -151,8 +151,8 @@ CAnimTreeAnimReaderContainer::VGetAdvancementResults(const CCharAnimTime& time,
   return mReader->VGetAdvancementResults(time, startOffset);
 }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeAnimReaderContainer::VGetBestUnblendedChild() const {
-  return rstl::rc_ptr< CAnimTreeNode >();
+rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeAnimReaderContainer::VGetBestUnblendedChild() const {
+  return rstl::ncrc_ptr< CAnimTreeNode >();
 }
 
 void CAnimTreeAnimReaderContainer::VGetWeightedReaders(

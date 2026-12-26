@@ -374,13 +374,13 @@
 // The sentinel `mEmpty_prev` is a plain, unaligned pointer.
 #define RSTL_LIST_PLAIN_SENTINEL (RSTL_VERSION >= RSTL_P2ME)
 // `node` is a plain `uchar` item array, and `do_insert_before` reads `n->mPrev` directly.
-#define RSTL_LIST_NODE_PLAIN (RSTL_CORRUPTION)
+#define RSTL_LIST_NODE_PLAIN (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_G2MEAB)
 // Node construction sets the links through their setters.
 #define RSTL_LIST_CREATE_NODE_SETTERS (RSTL_VERSION == RSTL_G2MEAB)
 // GameCube Echoes directly assigns the links instead of constructing the node in place.
 #define RSTL_LIST_CREATE_NODE_DIRECT RSTL_ECHOES_GC
 // Insertion helpers take pointer elements by value.
-#define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_CORRUPTION)
+#define RSTL_LIST_POINTER_VALUE_PARAM (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_G2MEAB)
 // `exchange` links nodes through `mPrev` / `mNext`.
 #define RSTL_LIST_EXCHANGE_DIRECT (RSTL_CORRUPTION)
 // `sort` uses node cursors for both loops.
