@@ -235,9 +235,9 @@ void CAnimTreeTransition::SetBlendingWeight(float weight) {
   static_cast< CAnimTreeTweenBase* >(right.GetPtr())->SetBlendingWeight(weight);
 }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeTransition::VGetBestUnblendedChild() const {
+rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeTransition::VGetBestUnblendedChild() const {
   rstl::rc_ptr< CAnimTreeNode > right = GetRightChild();
-  rstl::rc_ptr< CAnimTreeNode > best = right->GetBestUnblendedChild();
+  rstl::ncrc_ptr< CAnimTreeNode > best = right->GetBestUnblendedChild();
   if (!best) {
     return right;
   }

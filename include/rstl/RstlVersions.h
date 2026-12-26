@@ -190,8 +190,9 @@
 #define RSTL_POINTER_FILL_OVERLOAD (RSTL_VERSION >= RSTL_R3IJ)
 // `uninitialized_fill_n` takes builtin values by value and assigns them.
 #define RSTL_SCALAR_FILL_HELPERS (RSTL_VERSION >= RSTL_R3IJ)
-// Corruption passes `char` and `signed char` fill values and constructs `unsigned char` by value.
-#define RSTL_BYTE_FILL_VALUE (RSTL_CORRUPTION)
+// `char` and `signed char` fill values are passed by value, and `unsigned char` is constructed by
+// value.
+#define RSTL_BYTE_FILL_VALUE (RSTL_VERSION >= RSTL_G2MEAB)
 // PAL and Japanese GameCube Prime place each fill value directly at the iterator.
 #define RSTL_FILL_DIRECT_PLACEMENT (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
 // `uninitialized_fill_n` advances `dest` itself.
@@ -225,9 +226,9 @@
 // ...through a `mutable` pointer (Prime and the prototype).
 #define RSTL_SINGLE_PTR_MUTABLE ((RSTL_PRIME1 || RSTL_CORRUPTION) && RSTL_SINGLE_PTR_TRANSFER)
 // `~single_ptr` deletes through `get()` instead of `mPtr`.
-#define RSTL_SINGLE_PTR_DELETE_VIA_GET (RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_SINGLE_PTR_DELETE_VIA_GET (RSTL_TRILOGY_CORRUPTION)
 // The pointer constructor has a default argument (also used by array constructor thunks).
-#define RSTL_SINGLE_PTR_DEFAULT_ARGUMENT (RSTL_CORRUPTION)
+#define RSTL_SINGLE_PTR_DEFAULT_ARGUMENT (RSTL_VERSION >= RSTL_G2MEAB)
 // `single_ptr::operator->` returns a plain `T*` and const `operator*` returns `const T&`.
 #define RSTL_SINGLE_PTR_PLAIN_ACCESS (RSTL_CORRUPTION)
 // `rc_ptr` is the standalone implementation counting through `rc_ptr_private::sNull`.
@@ -338,6 +339,8 @@
 #define RSTL_RESERVED_VECTOR_COUNT_CTOR (RSTL_RESERVED_VECTOR_TRAITS || RSTL_CORRUPTION)
 // `reserved_vector_traits< int >` and `< u32 >` fill by value.
 #define RSTL_RESERVED_VECTOR_INT_FILLS (RSTL_VERSION >= RSTL_R3ME_00)
+// Echoes on Wii destroys the elements in `~reserved_vector` through `destroy_elements`.
+#define RSTL_RESERVED_VECTOR_DTOR_HELPER (RSTL_VERSION >= RSTL_R32J && RSTL_ECHOES)
 // Destroys through `destroy_elements` and defines `operator=` out of class.
 #define RSTL_RESERVED_VECTOR_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // The out-of-line `operator=` is `inline` unless `RSTL_DONT_INLINE_RESERVED_VECTOR` is defined.
@@ -374,13 +377,13 @@
 // The sentinel `mEmpty_prev` is a plain, unaligned pointer.
 #define RSTL_LIST_PLAIN_SENTINEL (RSTL_VERSION >= RSTL_P2ME)
 // `node` is a plain `uchar` item array, and `do_insert_before` reads `n->mPrev` directly.
-#define RSTL_LIST_NODE_PLAIN (RSTL_CORRUPTION)
+#define RSTL_LIST_NODE_PLAIN (RSTL_VERSION >= RSTL_G2MEAB)
 // Node construction sets the links through their setters.
 #define RSTL_LIST_CREATE_NODE_SETTERS (RSTL_VERSION == RSTL_G2MEAB)
 // GameCube Echoes directly assigns the links instead of constructing the node in place.
 #define RSTL_LIST_CREATE_NODE_DIRECT RSTL_ECHOES_GC
 // Insertion helpers take pointer elements by value.
-#define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_CORRUPTION)
+#define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_VERSION >= RSTL_G2MEAB)
 // `exchange` links nodes through `mPrev` / `mNext`.
 #define RSTL_LIST_EXCHANGE_DIRECT (RSTL_CORRUPTION)
 // `sort` uses node cursors for both loops.
@@ -498,8 +501,6 @@
 #define RSTL_STRING_PREDECLARED_SPECIALIZATIONS (RSTL_VERSION >= RSTL_P2ME)
 // All three mixed string comparisons are defined in string.hpp.
 #define RSTL_STRING_INLINE_CSTR_COMPARISONS 1
-// `operator+(const string&, const string&)` is inline.
-#define RSTL_STRING_INLINE_CONCAT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // Characters are read with `ReadInt8()` instead of `Get< schar >()`.
 #define RSTL_STRING_READ_INT8 (RSTL_VERSION >= RSTL_P2ME)
 // The copy-on-write buffer is released with `CMemory::Free`.

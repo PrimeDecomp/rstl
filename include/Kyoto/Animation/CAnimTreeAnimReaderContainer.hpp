@@ -81,7 +81,7 @@ public:
   uint VGetNumDirectChildren() const override { return 0; }
 #endif
   uint VGetNumChildren() const override { return 0; }
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;

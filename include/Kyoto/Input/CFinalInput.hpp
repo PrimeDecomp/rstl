@@ -21,8 +21,11 @@ class CControllerData;
 class CFinalInput {
   // Guessed names for Wii device queries, corroborated by GUI direction/button consumers.
   enum EWiiInput {
+    kWI_Minus = 2,
     kWI_A = 3,
     kWI_B = 4,
+    kWI_Two = 5,
+    kWI_Plus = 7,
     kWI_DPadUp = 8,
     kWI_DPadDown = 9,
     kWI_DPadRight = 10,
@@ -30,7 +33,8 @@ class CFinalInput {
     kWI_LeftStickUp = 13,
     kWI_LeftStickDown = 16,
     kWI_LeftStickRight = 19,
-    kWI_LeftStickLeft = 20
+    kWI_LeftStickLeft = 20,
+    kWI_NunchukZ = 21
   };
 
 public:
@@ -404,6 +408,10 @@ CHECK_SIZEOF(CFinalInput, CFinalInput_FULL_SIZE)
 #if RSTL_FINAL_INPUT_CONTROLLER_DATA && !RSTL_PRIME1
 // Recovered Wii bindings use the native input-query interface. Other legacy
 // entry points remain declared while their Wii callers are being recovered.
+inline float CFinalInput::ALALeft() const { return GetAnalog(kWI_LeftStickLeft); }
+
+inline float CFinalInput::ALARight() const { return GetAnalog(kWI_LeftStickRight); }
+
 inline bool CFinalInput::DLAUp() const {
     return GetDigital(kWI_LeftStickUp);
   }
@@ -451,6 +459,14 @@ inline bool CFinalInput::PA() const {
 inline bool CFinalInput::PB() const {
     return GetPressed(kWI_B);
   }
+
+inline bool CFinalInput::PX() const { return GetPressed(kWI_Minus); }
+
+inline bool CFinalInput::PY() const { return GetPressed(kWI_Two); }
+
+inline bool CFinalInput::PZ() const { return GetPressed(kWI_NunchukZ); }
+
+inline bool CFinalInput::PStart() const { return GetPressed(kWI_Plus); }
 #endif
 
 #if !RSTL_FINAL_INPUT_CONTROLLER_DATA && !RSTL_FINAL_INPUT_PAD_SNAPSHOT

@@ -58,7 +58,7 @@ public:
   uint Depth() const override { return rstl::max_val(mA->Depth(), mB->Depth()) + 1; }
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
   uint VGetNumChildren() const override;
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
   void VGetWeightedReaders(
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;

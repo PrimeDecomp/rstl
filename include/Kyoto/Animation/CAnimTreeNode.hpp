@@ -32,7 +32,7 @@ public:
 #endif
 
   virtual uint VGetNumChildren() const = 0;
-  virtual rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const = 0;
+  virtual rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const = 0;
   virtual void VGetWeightedReaders(
       float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const = 0;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
@@ -43,7 +43,7 @@ public:
     return VGetContributionOfHighestInfluence();
   }
 
-  rstl::rc_ptr< CAnimTreeNode > GetBestUnblendedChild() const { return VGetBestUnblendedChild(); }
+  rstl::ncrc_ptr< CAnimTreeNode > GetBestUnblendedChild() const { return VGetBestUnblendedChild(); }
 
   const rstl::string& GetPrimitiveName() const { return mName; }
 

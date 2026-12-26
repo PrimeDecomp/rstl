@@ -27,6 +27,9 @@ public:
   // Guessed names, from the inline option accessors in CGameOptions.
   const CTrilogyOptions& GetOptions() const { return mOptions; }
   CTrilogyOptions& Options() { return mOptions; }
+  void SetReturningFromMultiplayer(bool returning) {
+    mReturningFromMultiplayer = returning;
+  } // Guessed name
   void SetSavingEnabled(bool enabled) { mSavingEnabled = enabled; }     // Guessed name
   uint GetSaveIdx() const { return mSaveIdx; }                          // Guessed name
   bool IsSavingEnabled() const { return mSavingEnabled; }               // Guessed name
@@ -79,7 +82,7 @@ public:
 
 private:
   CTrilogyOptions mOptions;
-  bool x28_;
+  bool mReturningFromMultiplayer; // Guessed name
   bool mSavingEnabled;
   uint mSaveIdx;
   uint x30_;

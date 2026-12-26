@@ -33,7 +33,7 @@ CTrilogyState* gpTrilogyState;
 
 CTrilogyState::CTrilogyState()
 : mOptions()
-, x28_(false)
+, mReturningFromMultiplayer(false)
 , mSavingEnabled(true)
 , mSaveIdx(0)
 , x30_(0)
@@ -66,7 +66,7 @@ CTrilogyState::CTrilogyState()
 
 CTrilogyState::CTrilogyState(CInputStream& in)
 : mOptions(in)
-, x28_(in.ReadBool())
+, mReturningFromMultiplayer(in.ReadBool())
 , mSavingEnabled(in.ReadBool())
 , mSaveIdx(in.ReadUint32())
 , x30_(in.ReadUint32())
@@ -84,7 +84,7 @@ CTrilogyState::CTrilogyState(CInputStream& in)
 
 void CTrilogyState::PutTo(COutputStream& out) const {
   mOptions.PutTo(out);
-  out.Put(x28_);
+  out.Put(mReturningFromMultiplayer);
   out.Put(mSavingEnabled);
   out.Put(mSaveIdx);
   out.Put(x30_);

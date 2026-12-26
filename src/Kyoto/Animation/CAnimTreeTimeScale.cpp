@@ -75,8 +75,8 @@ rstl::ownership_transfer< IAnimReader > CAnimTreeTimeScale::VClone() const {
                                              mCurAccelTime, mTargetAccelTime, mInitialTime, mName);
 }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeTimeScale::VGetBestUnblendedChild() const {
-  rstl::rc_ptr< CAnimTreeNode > child = mChild->GetBestUnblendedChild();
+rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeTimeScale::VGetBestUnblendedChild() const {
+  rstl::ncrc_ptr< CAnimTreeNode > child = mChild->GetBestUnblendedChild();
   if (child) {
     return rs_new_line(154)
         CAnimTreeTimeScale(Cast(child->Clone()), mTimeScale->Clone(), mCurAccelTime,

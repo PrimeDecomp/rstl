@@ -53,7 +53,7 @@ public:
   void VSetPhase(float phase) override;
   // CAnimTreeNode
   CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const override;
-  rstl::rc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
+  rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const override;
 
   CCharAnimTime GetRealLifeTime(const CCharAnimTime& time) const;
 

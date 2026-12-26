@@ -177,7 +177,7 @@ public:
     new (n) node(prev, next);
 #endif
 
-#if RSTL_ALLOCATOR_INSTANCE
+#if RSTL_CONSTRUCTION_POLICY
     construct(n->get_value(), val);
 #else
     new (n->get_value()) T(val);
