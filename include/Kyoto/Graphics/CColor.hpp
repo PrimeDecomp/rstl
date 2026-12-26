@@ -163,17 +163,6 @@ public:
   // Fake?
   CVector3f ToVector3f() const { return CVector3f(GetRed(), GetGreen(), GetBlue()); }
 
-#if RSTL_CCOLOR_INLINE_CONSTANTS
-  static const CColor& Black() { return reinterpret_cast< const CColor& >(sBlackColor); }
-  static const CColor& White() { return reinterpret_cast< const CColor& >(sWhiteColor); }
-  static const CColor& Grey() { return reinterpret_cast< const CColor& >(sGreyColor); }
-  static const CColor& Red() { return reinterpret_cast< const CColor& >(sRedColor); }
-  static const CColor& Green() { return reinterpret_cast< const CColor& >(sGreenColor); }
-  static const CColor& Blue() { return reinterpret_cast< const CColor& >(sBlueColor); }
-  static const CColor& Yellow() { return reinterpret_cast< const CColor& >(sYellowColor); }
-  static const CColor& Purple() { return reinterpret_cast< const CColor& >(sPurpleColor); }
-  static const CColor& Orange() { return reinterpret_cast< const CColor& >(sOrangeColor); }
-#else
   static const CColor& Black();
   static const CColor& White();
   static const CColor& Grey();
@@ -183,7 +172,6 @@ public:
   static const CColor& Yellow();
   static const CColor& Purple();
   static const CColor& Orange();
-#endif
 
 private:
 #ifdef __MWERKS__
@@ -205,6 +193,10 @@ private:
 
 #if RSTL_CCOLOR_INLINE_CONSTANTS
   typedef uint Constant; // Guessed name
+  // Guessed name
+  static const CColor& FromConstant(const Constant& color) {
+    return reinterpret_cast< const CColor& >(color);
+  }
 #else
   typedef CColor Constant; // Guessed name
 #endif
@@ -223,6 +215,17 @@ private:
 #pragma cpp_extensions reset
 #endif
 
+#if RSTL_CCOLOR_INLINE_CONSTANTS
+inline const CColor& CColor::Black() { return FromConstant(sBlackColor); }
+inline const CColor& CColor::White() { return FromConstant(sWhiteColor); }
+inline const CColor& CColor::Grey() { return FromConstant(sGreyColor); }
+inline const CColor& CColor::Red() { return FromConstant(sRedColor); }
+inline const CColor& CColor::Green() { return FromConstant(sGreenColor); }
+inline const CColor& CColor::Blue() { return FromConstant(sBlueColor); }
+inline const CColor& CColor::Yellow() { return FromConstant(sYellowColor); }
+inline const CColor& CColor::Purple() { return FromConstant(sPurpleColor); }
+inline const CColor& CColor::Orange() { return FromConstant(sOrangeColor); }
+#endif
 
 CHECK_SIZEOF(CColor, 0x4)
 
