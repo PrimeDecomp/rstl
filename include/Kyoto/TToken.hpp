@@ -85,11 +85,7 @@ public:
       return false;
     }
   }
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   void Lock() { TToken< T >::Lock(); }
-
-#endif
 
   void Unlock() {
     mItem = nullptr;

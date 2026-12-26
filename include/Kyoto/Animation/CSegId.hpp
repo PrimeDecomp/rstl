@@ -25,6 +25,9 @@ public:
   static CSegId Null() { return CSegId(RSTL_PRIME1 ? 0 : (RSTL_KYOTO_SEGMENT_COUNT - 1)); }
   static CSegId Invalid() { return CSegId(RSTL_PRIME1 ? -1 : 255); }
   static CSegId Root() { return CSegId(RSTL_PRIME1 ? 3 : 0); }
+#if !RSTL_PRIME1
+  static CSegId SkeletonRoot() { return CSegId(1); } // Guessed name
+#endif
   static CSegId Character() { return CSegId(RSTL_PRIME1 ? 2 : 97); }
 
 #if !RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J

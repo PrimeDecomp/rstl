@@ -8,7 +8,9 @@
 #include "rstl/construct.hpp"
 
 namespace rstl {
-struct optional_object_null {};
+struct optional_object_null {
+  optional_object_null() {}
+};
 
 template < typename T >
 class optional_object {
