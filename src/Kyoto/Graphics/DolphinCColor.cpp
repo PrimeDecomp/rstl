@@ -104,9 +104,9 @@ uint CColor::Lerp(uint a, uint b, float t) {
 
 CColor CColor::Modulate(const CColor& a, const CColor& b) {
   return CColor((uchar)((a.GetRedu8() * b.GetRedu8()) / (uchar)255),
-                (a.GetGreenu8() * b.GetGreenu8()) / (uchar)255,
-                (a.GetBlueu8() * b.GetBlueu8()) / (uchar)255,
-                (a.GetAlphau8() * b.GetAlphau8()) / (uchar)255);
+                (uchar)((a.GetGreenu8() * b.GetGreenu8()) / (uchar)255),
+                (uchar)((a.GetBlueu8() * b.GetBlueu8()) / (uchar)255),
+                (uchar)((a.GetAlphau8() * b.GetAlphau8()) / (uchar)255));
 }
 
 CColor CColor::Add(const CColor& a, const CColor& b) {
