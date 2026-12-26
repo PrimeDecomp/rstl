@@ -261,7 +261,7 @@
 // Mutable pointer iterators increment their stored pointer with `+= 1`.
 #define RSTL_POINTER_ITERATOR_COMPOUND_INCREMENT (RSTL_VERSION >= RSTL_GM8P_00)
 // `pointer_iterator` `operator+` / `operator-` copy the iterator and use `+=` / `-=`.
-#define RSTL_POINTER_ITERATOR_COPY_ARITHMETIC (RSTL_VERSION >= RSTL_R3ME_00)
+#define RSTL_POINTER_ITERATOR_COPY_ARITHMETIC (RSTL_VERSION >= RSTL_R3IJ)
 // `min_val` / `max_val` exist and take their arguments by value.
 #define RSTL_MIN_MAX_VAL (RSTL_VERSION >= RSTL_P2ME)
 // `less` declares its own typedefs instead of deriving `binary_function`; `less< uint >` exists.
@@ -503,12 +503,6 @@
 #define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_CORRUPTION)
 // The `literal_t` constructor measures with a plain `end` pointer loop.
 #define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
-// Echoes and later declare substr inline.
-#if RSTL_PRIME1
-#define RSTL_STRING_SUBSTR_INLINE
-#else
-#define RSTL_STRING_SUBSTR_INLINE inline
-#endif
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()

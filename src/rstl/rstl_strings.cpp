@@ -371,7 +371,7 @@ void basic_string< _CharTp, Traits, Alloc >::PutTo(COutputStream& out) const {
 #if RSTL_STRING_PUT_UNTIL_NULL
   int i = 0;
   while (true) {
-    const _CharTp c = (*this)[i];
+    const _CharTp c = data()[i];
     out.Put(c);
     ++i;
     if (c == Traits::eos()) {
@@ -380,7 +380,7 @@ void basic_string< _CharTp, Traits, Alloc >::PutTo(COutputStream& out) const {
   }
 #else
   for (int i = 0; i < length() + 1; ++i) {
-    out.Put((*this)[i]);
+    out.Put(data()[i]);
   }
 #endif
 }

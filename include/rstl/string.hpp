@@ -250,7 +250,7 @@ public:
   basic_string(const basic_string& str);
 
   template < typename It >
-  basic_string(It first, It last, const Alloc& = rmemory_allocator()) {
+  basic_string(const It first, It last, const Alloc& = rmemory_allocator()) {
     typename iterator_traits< It >::difference_type len = rstl::distance(first, last);
     internal_allocate(len + 1);
     int i = 0;
@@ -268,7 +268,6 @@ public:
 #endif
     mSize = len;
   }
-
 
   size_t size() const { return mSize; }
   int length() const { return mSize; }
@@ -366,8 +365,10 @@ public:
   basic_string& insert(iterator at, It first, It last) {
     int pos = at.index();
     internal_make_space(pos, rstl::distance(first, last));
+    // The buffer is already unshared, so index it through the const operator.
+    const basic_string& self = *this;
     for (It it = first; it != last; ++it) {
-      Traits::assign(const_cast< _CharTp& >(mPtr[pos++]), *it);
+      Traits::assign(const_cast< _CharTp* >(&self[0])[pos++], *it);
     }
     return *this;
   }
@@ -404,7 +405,10 @@ public:
   const_iterator position_iterator(int pos) const;
   pair< iterator, iterator > range_iterator(int pos, int count);
   pair< const_iterator, const_iterator > range_iterator(int pos, int count) const;
-  RSTL_STRING_SUBSTR_INLINE basic_string substr(int pos = 0, int count = -1) const;
+  basic_string substr(int pos = 0, int count = -1) const {
+    pair< const_iterator, const_iterator > range = range_iterator(pos, count);
+    return basic_string(range.first, range.second);
+  }
   int get_real_pos_for_begin(int pos) const {
     if (pos == -1 || pos >= static_cast< int >(size())) {
       return size();

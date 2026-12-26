@@ -5,15 +5,6 @@
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
 
-namespace rstl {
-template < typename _CharTp, typename Traits, typename Alloc >
-basic_string< _CharTp, Traits, Alloc >
-basic_string< _CharTp, Traits, Alloc >::substr(int pos, int count) const {
-  const pair< const_iterator, const_iterator > range = range_iterator(pos, count);
-  return basic_string(range.first, range.second);
-}
-} // namespace rstl
-
 class CStringExtras {
 public:
   static int IndexOfSubstring(const rstl::string&, const rstl::string&);
