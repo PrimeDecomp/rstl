@@ -62,7 +62,7 @@ public:
     float z = a.mZ * inv + b.mZ * v;
     return CVector3f(x, y, z);
   }
-  inline float MagSquared() const { return GetX() * GetX() + GetY() * GetY() + GetZ() * GetZ(); }
+  inline float MagSquared() const { return mX * mX + mY * mY + mZ * mZ; }
   static CVector3f Cross(const CVector3f& lhs, const CVector3f& rhs);
 
   float& operator[](EDimX dim) { return mX; }

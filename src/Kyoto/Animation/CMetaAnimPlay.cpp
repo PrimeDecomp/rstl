@@ -31,9 +31,17 @@ CMetaAnimPlay::VGetAnimationTree(const CAnimSysContext& animSys,
   return rs_new_line(68) CAnimTreeAnimReaderContainer(reader, mPrimitive);
 #else
 
+#if RSTL_PRIME1 && RSTL_VERSION < RSTL_R3IJ
   IObjectStore& pool = animSys.GetSimplePool();
+#endif
   const SObjectTag tag('ANIM', mPrimitive.GetResourceId());
-  TLockedToken< CAllFormatsAnimSource > anim = pool.GetObj(tag);
+  TLockedToken< CAllFormatsAnimSource > anim =
+#if RSTL_PRIME1 && RSTL_VERSION < RSTL_R3IJ
+      pool
+#else
+      animSys.GetSimplePool()
+#endif
+          .GetObj(tag);
   const int animIdx = mPrimitive.GetAnimDatabaseIndex();
   rstl::ownership_transfer< IAnimReader > reader = CAllFormatsAnimSource::GetNewReader(
       anim, mStartTime IF_NOT_RSTL_PRIME1(, animSys.GetEventData(animIdx)));

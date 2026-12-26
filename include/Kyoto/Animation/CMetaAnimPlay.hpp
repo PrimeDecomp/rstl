@@ -12,7 +12,6 @@ public:
   explicit CMetaAnimPlay(CInputStream& in) : mPrimitive(in), mStartTime(in) {}
 
   // IMetaAnim
-  ~CMetaAnimPlay() override {}
   void GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const override;
   EMetaAnimType GetType() const override { return kMAT_Play; }
   void WriteAnimData(COutputStream& out) const override;
