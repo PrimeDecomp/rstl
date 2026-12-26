@@ -16,9 +16,20 @@ class COutputStream;
 namespace rstl {
 #if RSTL_RESERVED_VECTOR_TRAITS
 // Scalar fill and destruction behavior recovered from Trilogy's input filters.
+template < typename T, bool IsEnum >
+struct reserved_vector_fill_param {
+  typedef const T& type;
+};
+
+// Enumerations are passed by value, like the other scalars.
+template < typename T >
+struct reserved_vector_fill_param< T, true > {
+  typedef T type;
+};
+
 template < typename T >
 struct reserved_vector_traits {
-  typedef const T& fill_type;
+  typedef typename reserved_vector_fill_param< T, is_enum< T >::value >::type fill_type;
   typedef const T& push_type;
   enum { trivial_destructor = false };
   static void fill(T* dest, int count, const T& value) { uninitialized_fill_n(dest, count, value); }
@@ -310,7 +321,7 @@ public:
   }
 
   ~reserved_vector() {
-#if RSTL_RESERVED_VECTOR_POLICY_COPY
+#if RSTL_RESERVED_VECTOR_DTOR_HELPER
     destroy_elements();
 #elif RSTL_RESERVED_VECTOR_TRAITS
     if (!reserved_vector_traits< T >::trivial_destructor) {

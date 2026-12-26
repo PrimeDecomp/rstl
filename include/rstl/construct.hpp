@@ -57,7 +57,7 @@
   START_ECHOES_NAMESPACE
 
 namespace rstl {
-#if RSTL_TRIVIAL_ENUMS
+#if RSTL_RESERVED_VECTOR_TRAITS
 // Guessed name. An enum converts to `int` but has no pointers to members.
 template < typename T >
 struct is_enum {
