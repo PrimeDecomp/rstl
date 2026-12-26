@@ -52,7 +52,7 @@ void CMetaAnimPhaseBlend::GetUniquePrimitives(rstl::set< CPrimitive >& primsOut)
 void CMetaAnimPhaseBlend::WriteAnimData(COutputStream& out) const {
   mAnimA->PutTo(out);
   mAnimB->PutTo(out);
-  out.WriteReal32(mBlend);
+  out.Put(mBlend);
 #if !RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J
   out.WriteChar(mCharacterSpaceBlend);
 #else

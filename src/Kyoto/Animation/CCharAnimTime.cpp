@@ -186,6 +186,6 @@ bool CCharAnimTime::EqualsZero() const {
 }
 
 void CCharAnimTime::PutTo(COutputStream& out) const {
-  out.WriteReal32(mTime);
+  out.Put(mTime);
   out.WriteUint32(mType);
 }

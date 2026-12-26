@@ -148,24 +148,18 @@ ushort CRumbleVoice::GetFreeChannel() const {
 
 float CRumbleVoice::GetIntensity() const {
   float ret = mDeltas[0].mCurIntensity;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_VERSION == RSTL_G2MEAB
+  SAdsrDelta* deltas = const_cast< SAdsrDelta* >(mDeltas.data());
   for (int i = 1; i < 4; ++i) {
-    if (ret < mDeltas[i].mCurIntensity) {
+    if (ret < deltas[i].mCurIntensity) {
       ret = mDeltas[i].mCurIntensity;
     }
   }
 #else
-  RSTL_KYOTO_LOCAL_POINTER_CONST SAdsrDelta* deltas = const_cast< SAdsrDelta* >(mDeltas.data());
-  if (ret < deltas[1].mCurIntensity) {
-    ret = mDeltas[1].mCurIntensity;
-  }
-  if (ret < deltas[2].mCurIntensity) {
-    ret = mDeltas[2].mCurIntensity;
-  }
-
-  if (ret < deltas[3].mCurIntensity) {
-    ret = mDeltas[3].mCurIntensity;
+  for (int i = 1; i < 4; ++i) {
+    if (ret < mDeltas[i].mCurIntensity) {
+      ret = mDeltas[i].mCurIntensity;
+    }
   }
 #endif
 

@@ -35,9 +35,9 @@ CVector3f::CVector3f(CInputStream& in) {
 }
 
 void CVector3f::PutTo(COutputStream& out) const {
-  out.WriteReal32(mX);
-  out.WriteReal32(mY);
-  out.WriteReal32(mZ);
+  out.Put(mX);
+  out.Put(mY);
+  out.Put(mZ);
 }
 
 CVector3f CVector3f::Slerp(const CVector3f& a, const CVector3f& b, const CRelAngle& angle) {
