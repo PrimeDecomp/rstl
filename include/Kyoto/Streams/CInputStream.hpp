@@ -209,7 +209,12 @@ inline T cinput_stream_helper(const TType< T >& type, CInputStream& in) {
     return in.read();                                                                              \
   }
 CINPUTSTREAM_HELPER(bool, ReadBool)
-CINPUTSTREAM_HELPER(char, ReadChar)
+
+template <>
+inline char cinput_stream_helper(const TType< char >& type, CInputStream& in) {
+  return static_cast< char >(in.ReadChar());
+}
+
 CINPUTSTREAM_HELPER(unsigned char, ReadChar)
 CINPUTSTREAM_HELPER(signed char, ReadChar)
 CINPUTSTREAM_HELPER(int, ReadLong)
@@ -218,6 +223,7 @@ CINPUTSTREAM_HELPER(u64, ReadLongLong)
 CINPUTSTREAM_HELPER(float, ReadFloat)
 CINPUTSTREAM_HELPER(short, ReadShort)
 CINPUTSTREAM_HELPER(ushort, ReadShort)
+CINPUTSTREAM_HELPER(wchar_t, ReadShort)
 #undef CINPUTSTREAM_HELPER
 
 inline bool CInputStream::ReadPackedBool() { return ReadBits(1) != 0; }
@@ -301,28 +307,25 @@ inline T CInputStream::Get(const TType< T >& type) {
     return read;                                                                                   \
   }
 CINPUTSTREAM_GET(bool, ReadBool())
-#if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
-CINPUTSTREAM_GET(char, *mpBufferAt.pc8++)
-#else
-CINPUTSTREAM_GET(char, ReadInt8())
-#endif
+CINPUTSTREAM_GET(char, ReadChar())
 CINPUTSTREAM_GET(unsigned char, *mpBufferAt.p8++)
-#if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
-// Read as a char through a local tag: a temporary tag would emit a 1-byte .sbss object.
 template <>
 inline signed char CInputStream::Get< signed char >(const TType< signed char >& type) {
-  TType< char > charType;
-  return Get(charType);
-}
+#if RSTL_KYOTO_INPUT_STREAM_TYPED_CURSOR
+  char value =
 #else
-CINPUTSTREAM_GET(signed char, ReadInt8())
+  uchar value =
 #endif
+      *mpBufferAt.pc8++;
+  return value;
+}
 CINPUTSTREAM_GET(int, ReadInt32())
 CINPUTSTREAM_GET(uint, ReadUint32())
 CINPUTSTREAM_GET(u64, ReadInt64())
 CINPUTSTREAM_GET(float, ReadFloat())
 CINPUTSTREAM_GET(short, ReadInt16())
 CINPUTSTREAM_GET(ushort, ReadUint16())
+CINPUTSTREAM_GET(wchar_t, ReadUint16())
 #undef CINPUTSTREAM_GET
 
 #include "rstl/vector.hpp"

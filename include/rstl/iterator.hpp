@@ -52,7 +52,7 @@ template < typename It >
 #if RSTL_INLINE_ITERATOR_HELPERS
 inline
 #endif
-typename iterator_traits< It >::difference_type distance(It first, It last) {
+    typename iterator_traits< It >::difference_type distance(const It first, It last) {
   return __distance(first, last, typename iterator_traits< It >::iterator_category());
 }
 

@@ -1,4 +1,6 @@
 #include "rstl/RstlVersions.h"
+#include "rstl/algorithm.hpp"
+#include "rstl/construct.hpp"
 #include "rstl/string.hpp"
 
 #if RSTL_CORRUPTION
@@ -8,13 +10,11 @@
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Streams/COutputStream.hpp"
 
-
 #if RSTL_STRING_MUTABLE_NULL
 #define MUTABLE_NULL_PREFIX
 #else
 #define MUTABLE_NULL_PREFIX const
 #endif
-
 
 namespace rstl {
 
@@ -26,10 +26,13 @@ template <>
 MUTABLE_NULL_PREFIX wchar_t basic_string< wchar_t >::mNull = char_traits< wchar_t >::eos();
 
 template <>
-MUTABLE_NULL_PREFIX char basic_string< char, case_insensitive_char_traits< char > >::mNull = case_insensitive_char_traits< char >::eos();
+MUTABLE_NULL_PREFIX char basic_string< char, case_insensitive_char_traits< char > >::mNull =
+    case_insensitive_char_traits< char >::eos();
 
 template <>
-MUTABLE_NULL_PREFIX wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull = case_insensitive_char_traits< wchar_t >::eos();
+MUTABLE_NULL_PREFIX wchar_t
+    basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull =
+        case_insensitive_char_traits< wchar_t >::eos();
 #endif
 
 // Prime owns its literal helpers in game translation units; later games define them here.
@@ -50,48 +53,39 @@ istring istring_l(const char* data) {
 }
 #endif
 
-template <>
-basic_string< char >::basic_string(CInputStream& in, const rmemory_allocator& alloc)
 #if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(alloc), mPtr(&mNull), mCow(nullptr), mSize(0)
+#define INIT_ALLOCATOR(alloc) Alloc(alloc)
+#define GET_ALLOCATOR(str) static_cast< const Alloc& >(str)
 #else
-: mPtr(&mNull), mCow(nullptr), mSize(0), mAllocator(alloc)
+#define INIT_ALLOCATOR(alloc) mAllocator(alloc)
+#define GET_ALLOCATOR(str) (str).mAllocator
 #endif
-{
-  char buffer[1025];
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >::basic_string(CInputStream& in, const Alloc& alloc)
+: INIT_ALLOCATOR(alloc), mPtr(&mNull), mCow(nullptr), mSize(0) {
+  _CharTp buffer[1025];
   int count = 0;
-#if RSTL_STRING_READ_INT8
-  char ch = in.ReadInt8();
-#else
-  char ch = in.Get< schar >();
-#endif
-  while (ch != '\0') {
+  _CharTp ch = in.Get< _CharTp >();
+  while (ch != Traits::eos()) {
     buffer[count++] = ch;
     if (count == 1024) {
-      buffer[1024] = '\0';
-      append(buffer, -1);
+      buffer[1024] = Traits::eos();
+      *this += buffer;
       count = 0;
     }
-#if RSTL_STRING_READ_INT8
-    ch = in.ReadInt8();
-#else
-    ch = in.Get< schar >();
-#endif
+    ch = in.Get< _CharTp >();
   }
   if (count != 0) {
-    buffer[count] = '\0';
-    append(buffer, -1);
+    buffer[count] = Traits::eos();
+    *this += buffer;
   }
 }
 
-template <>
-basic_string< char >::basic_string(const char* data, int count, const rmemory_allocator& alloc)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(alloc)
-#else
-: mAllocator(alloc)
-#endif
-{
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >::basic_string(const _CharTp* data, int count,
+                                                     const Alloc& alloc)
+: INIT_ALLOCATOR(alloc) {
   if (count <= 0 && !*data) {
     mPtr = &mNull;
     mSize = 0;
@@ -99,76 +93,168 @@ basic_string< char >::basic_string(const char* data, int count, const rmemory_al
     return;
   }
 
-  const pair< const char*, int > range = compute_length(data, count);
+  const pair< const _CharTp*, int > range = compute_length(data, count);
   const int len = range.second;
   internal_allocate(len + 1);
   mSize = len;
-  char_traits< char >::copy(const_cast< char* >(mPtr), data, len);
-  char_traits< char >::assign(const_cast< char& >(mPtr[len]), char_traits< char >::eos());
+  Traits::copy(const_cast< _CharTp* >(mPtr), data, len);
+  Traits::assign(const_cast< _CharTp& >(mPtr[len]), Traits::eos());
 }
 
-template <>
+template < typename _CharTp, typename Traits, typename Alloc >
 #if RSTL_STRING_CHAR_CTOR_ALLOCATOR
-basic_string< char >::basic_string(char value, const rmemory_allocator& alloc)
-: mAllocator(alloc)
+basic_string< _CharTp, Traits, Alloc >::basic_string(_CharTp value, const Alloc& alloc)
+: INIT_ALLOCATOR(alloc)
 #else
-basic_string< char >::basic_string(char value)
+basic_string< _CharTp, Traits, Alloc >::basic_string(_CharTp value)
 #endif
 {
   internal_allocate(2);
-  const_cast< char& >(mPtr[0]) = value;
-  const_cast< char& >(mPtr[1]) = 0;
+  const_cast< _CharTp& >(mPtr[0]) = value;
+  const_cast< _CharTp& >(mPtr[1]) = 0;
   mSize = 1;
 }
 
-template <>
-basic_string< char >::basic_string(const basic_string& other)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(other),
-#else
-:
-#endif
-mPtr(other.mPtr)
-, mCow(other.mCow)
-, mSize(other.mSize)
-#if !RSTL_ALLOCATOR_BASE_CLASS
-, mAllocator(other.mAllocator)
-#endif
-{
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >::basic_string(int count, _CharTp value) {
+  internal_allocate(count + 1);
+  Traits::assign(const_cast< _CharTp* >(mPtr), count, value);
+  Traits::assign(const_cast< _CharTp& >(mPtr[count]), Traits::eos());
+  mSize = count;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >::basic_string(const basic_string& other)
+: INIT_ALLOCATOR(GET_ALLOCATOR(other)), mPtr(other.mPtr), mCow(other.mCow), mSize(other.mSize) {
   internal_reference();
 }
 
-template <>
-basic_string< char >& basic_string< char >::append(const basic_string& other) {
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::append(const basic_string& other) {
   internal_prepare_to_write(length() + other.length(), true);
-  char_traits< char >::copy(const_cast< char* >(mPtr) + length(), other.data(), other.length());
+  Traits::copy(const_cast< _CharTp* >(mPtr) + length(), other.data(), other.length());
   mSize += other.length();
-  char_traits< char >::assign(const_cast< char& >(mPtr[length()]), char_traits< char >::eos());
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
   return *this;
 }
 
-template <>
-basic_string< char >& basic_string< char >::append(const char* data, int count) {
-  const pair< const char*, int > range = compute_length(data, count);
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::append(const _CharTp* data, int count) {
+  const pair< const _CharTp*, int > range = compute_length(data, count);
   const int len = range.second;
   internal_prepare_to_write(mSize + len, true);
-  char_traits< char >::copy(const_cast< char* >(mPtr) + length(), data, len);
+  Traits::copy(const_cast< _CharTp* >(mPtr) + length(), data, len);
   mSize += len;
-  char_traits< char >::assign(const_cast< char& >(mPtr[length()]), char_traits< char >::eos());
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
   return *this;
 }
 
-template <>
-basic_string< char >& basic_string< char >::append(int count, char value) {
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::append(int count, _CharTp value) {
   internal_prepare_to_write(mSize + count, true);
-  char_traits< char >::assign(const_cast< char* >(mPtr) + length(), count, value);
+  Traits::assign(const_cast< _CharTp* >(mPtr) + length(), count, value);
   mSize += count;
-  char_traits< char >::assign(const_cast< char& >(mPtr[length()]), char_traits< char >::eos());
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
   return *this;
 }
 
-template <>
-basic_string< char >& basic_string< char >::assign(const basic_string& other) {
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::append(const basic_string& other, int pos, int count) {
+  const int start = internal_min(pos, other.length());
+  const int len = internal_min(count == -1 ? other.length() : count, other.length() - start);
+  internal_prepare_to_write(mSize + len, true);
+  Traits::copy(const_cast< _CharTp* >(mPtr) + length(), other.data() + start, len);
+  mSize += len;
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(iterator at, const basic_string& other) {
+  const int pos = at.index();
+  internal_make_space(pos, other.length());
+  Traits::copy(const_cast< _CharTp* >(mPtr) + pos, other.data(), other.length());
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(iterator at, const _CharTp* data, int count) {
+  const pair< const _CharTp*, int > range = compute_length(data, count);
+  const int len = range.second;
+  const int pos = at.index();
+  internal_make_space(pos, len);
+  Traits::copy(const_cast< _CharTp* >(mPtr) + pos, data, len);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(iterator at, int count, _CharTp value) {
+  const int pos = at.index();
+  internal_make_space(pos, count);
+  Traits::assign(const_cast< _CharTp* >(mPtr) + pos, count, value);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(iterator at, _CharTp value) {
+  const int pos = at.index();
+  internal_make_space(pos, 1);
+  Traits::assign(const_cast< _CharTp& >(mPtr[pos]), value);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(int pos, const basic_string& other) {
+  const int start = internal_min(pos, length());
+  internal_make_space(start, other.length());
+  Traits::copy(const_cast< _CharTp* >(mPtr) + start, other.data(), other.length());
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(int pos, const basic_string& other, int otherPos,
+                                               int count) {
+  const int start = internal_min(pos, length());
+  const int otherStart = internal_min(otherPos, other.length());
+  const int len = internal_min(count == -1 ? other.length() : count, other.length() - otherStart);
+  internal_make_space(start, len);
+  Traits::copy(const_cast< _CharTp* >(mPtr) + start, other.data() + otherStart, len);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(int pos, const _CharTp* data, int count) {
+  const int start = internal_min(pos, length());
+  const pair< const _CharTp*, int > range = compute_length(data, count);
+  const int len = range.second;
+  internal_make_space(start, len);
+  Traits::copy(const_cast< _CharTp* >(mPtr) + start, data, len);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::insert(int pos, int count, _CharTp value) {
+  const int start = internal_min(pos, length());
+  internal_make_space(start, count);
+  Traits::assign(const_cast< _CharTp* >(mPtr) + start, count, value);
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::assign(const basic_string& other) {
   if (mCow && mCow == other.mCow) {
     return *this;
   }
@@ -181,60 +267,230 @@ basic_string< char >& basic_string< char >::assign(const basic_string& other) {
   return *this;
 }
 
-#if RSTL_STRING_ASSIGN_SPECIALIZATION
-template <>
-basic_string< char >& basic_string< char >::assign(const char* data, int count) {
-  const pair< const char*, int > range = compute_length(data, count);
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::assign(const _CharTp* data, int count) {
+  const pair< const _CharTp*, int > range = compute_length(data, count);
   const int len = range.second;
   internal_prepare_to_write(len, false);
-  char_traits< char >::copy(const_cast< char* >(mPtr), data, len);
+  Traits::copy(const_cast< _CharTp* >(mPtr), data, len);
   mSize = len;
-  char_traits< char >::assign(const_cast< char& >(mPtr[length()]), char_traits< char >::eos());
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
   return *this;
 }
-#endif
 
-template <>
-void basic_string< char >::PutTo(COutputStream& out) const {
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::assign(int count, _CharTp value) {
+  internal_prepare_to_write(count, false);
+  Traits::assign(const_cast< _CharTp* >(mPtr), count, value);
+  mSize = count;
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::assign(_CharTp value) {
+  internal_prepare_to_write(1, false);
+  Traits::assign(const_cast< _CharTp& >(mPtr[0]), value);
+  Traits::assign(const_cast< _CharTp& >(mPtr[1]), Traits::eos());
+  mSize = 1;
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::assign(const basic_string& other, int pos, int count) {
+  const int start = internal_min(pos, length());
+  const int len = internal_min(count == -1 ? other.length() : count, other.length() - start);
+  internal_prepare_to_write(mSize + len, true);
+  Traits::copy(const_cast< _CharTp* >(mPtr), other.data() + start, len);
+  mSize = len;
+  Traits::assign(const_cast< _CharTp& >(mPtr[length()]), Traits::eos());
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(iterator first, iterator last,
+                                                const basic_string& other) {
+  return internal_replace(first, last, other.begin(), other.end());
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(iterator first, iterator last, const _CharTp* data,
+                                                int count) {
+  const pair< const _CharTp*, int > range = compute_length(data, count);
+  return internal_replace(first, last, data, range.first);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(iterator first, iterator last, int count,
+                                                _CharTp value) {
+  return internal_replace(first, last, const_fill_iterator< _CharTp >(&value, 0),
+                          const_fill_iterator< _CharTp >(&value, count));
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(int pos, int count, const basic_string& other) {
+  const pair< iterator, iterator > range = range_iterator(pos, count);
+  return replace(range.first, range.second, other);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(int pos, int count, const basic_string& other,
+                                                int otherPos, int otherCount) {
+  const pair< iterator, iterator > range = range_iterator(pos, count);
+  const pair< const_iterator, const_iterator > otherRange =
+      other.range_iterator(otherPos, otherCount);
+  return replace(range.first, range.second, otherRange.first, otherRange.second);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(int pos, int count, const _CharTp* data,
+                                                int dataCount) {
+  const pair< iterator, iterator > range = range_iterator(pos, count);
+  return replace(range.first, range.second, data, dataCount);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::replace(int pos, int count, int valueCount, _CharTp value) {
+  const pair< iterator, iterator > range = range_iterator(pos, count);
+  return replace(range.first, range.second, valueCount, value);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::PutTo(COutputStream& out) const {
 #if RSTL_STRING_PUT_UNTIL_NULL
   int i = 0;
-  uchar c;
-  do {
-    c = mPtr[i];
+  while (true) {
+    const _CharTp c = (*this)[i];
     out.Put(c);
     ++i;
-  } while (static_cast< char >(c) != 0);
+    if (c == Traits::eos()) {
+      break;
+    }
+  }
 #else
   for (int i = 0; i < length() + 1; ++i) {
-    out.WriteChar(mPtr[i]);
+    out.Put((*this)[i]);
   }
 #endif
 }
 
-template <>
-void basic_string< char >::clear() {
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::resize(int count, _CharTp value) {
+  const int len = length();
+  if (len != count) {
+    internal_prepare_to_write(count, true);
+    if (count > length()) {
+      Traits::assign(const_cast< _CharTp* >(mPtr) + length(), count - length(), value);
+    }
+    mSize = count;
+    Traits::assign(const_cast< _CharTp& >(mPtr[count]), Traits::eos());
+  }
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::clear() {
   internal_dereference();
   mSize = 0;
   mPtr = &mNull;
   mCow = 0;
 }
 
-static inline int clamp_string_length(int value, int limit) { return value > limit ? limit : value; }
-
-template <>
-basic_string< char >& basic_string< char >::erase(int pos, int count) {
-  const int start = clamp_string_length(pos, length());
-  const int removed = clamp_string_length(count == -1 ? length() : count, length() - start);
-
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >& basic_string< _CharTp, Traits, Alloc >::erase(iterator at) {
+  const int pos = at.index();
   internal_prepare_to_write(length(), true);
-  char_traits< char >::copy(const_cast< char* >(mPtr + start), mPtr + start + removed,
-                            length() - start + 1 - removed);
+  Traits::copy(const_cast< _CharTp* >(mPtr + pos), mPtr + pos + 1, length() - pos);
+  mSize -= 1;
+  return *this;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >&
+basic_string< _CharTp, Traits, Alloc >::erase(const iterator first, const iterator last) {
+  const int start = first.index();
+  const int removed = rstl::distance(first, last);
+  internal_prepare_to_write(length(), true);
+  Traits::copy(const_cast< _CharTp* >(mPtr + start), mPtr + start + removed,
+               length() - start + 1 - removed);
   mSize -= removed;
   return *this;
 }
 
-template <>
-basic_string< char >::const_iterator basic_string< char >::position_iterator(int pos) const {
+template < typename _CharTp, typename Traits, typename Alloc >
+basic_string< _CharTp, Traits, Alloc >& basic_string< _CharTp, Traits, Alloc >::erase(int pos,
+                                                                                      int count) {
+  const int start = internal_min(pos, length());
+  const int removed = internal_min(count == -1 ? mSize : count, mSize - start);
+
+  internal_prepare_to_write(length(), true);
+  Traits::copy(const_cast< _CharTp* >(mPtr + start), mPtr + start + removed,
+               length() - start + 1 - removed);
+  mSize -= removed;
+  return *this;
+}
+
+template < typename S, typename D >
+D copy_n(S src, int count, D dest) {
+  for (int i = 0; i < count; ++i, ++src, ++dest) {
+    *dest = *src;
+  }
+  return dest;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+int basic_string< _CharTp, Traits, Alloc >::copy(_CharTp* out, int count, int pos) const {
+  if (count == 0) {
+    return 0;
+  }
+
+  int len = length() - pos;
+  if (len > count) {
+    len = count;
+  }
+  if (len < 0) {
+    len = 0;
+  }
+  copy_n(mPtr + pos, len, out);
+  return len;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::swap(basic_string& other) {
+  if (GET_ALLOCATOR(*this) == GET_ALLOCATOR(other)) {
+    rstl::swap(mPtr, other.mPtr);
+    rstl::swap(mCow, other.mCow);
+    rstl::swap(mSize, other.mSize);
+  } else {
+    basic_string tmp(*this);
+    *this = other;
+    other = tmp;
+  }
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+typename basic_string< _CharTp, Traits, Alloc >::iterator
+basic_string< _CharTp, Traits, Alloc >::position_iterator(int pos) {
+  if (pos == -1 || pos >= length()) {
+    return writable_end();
+  }
+
+  return writable_begin() + pos;
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+typename basic_string< _CharTp, Traits, Alloc >::const_iterator
+basic_string< _CharTp, Traits, Alloc >::position_iterator(int pos) const {
   if (pos == -1 || pos >= length()) {
     return end();
   }
@@ -242,36 +498,46 @@ basic_string< char >::const_iterator basic_string< char >::position_iterator(int
   return begin() + pos;
 }
 
-template <>
-pair< basic_string< char >::const_iterator, basic_string< char >::const_iterator >
-basic_string< char >::range_iterator(int pos, int count) const {
+template < typename _CharTp, typename Traits, typename Alloc >
+pair< typename basic_string< _CharTp, Traits, Alloc >::iterator,
+      typename basic_string< _CharTp, Traits, Alloc >::iterator >
+basic_string< _CharTp, Traits, Alloc >::range_iterator(int pos, int count) {
+  iterator first = position_iterator(pos);
+  iterator last =
+      count != -1 && pos + count < static_cast< int >(size()) ? first + count : writable_end();
+  return pair< iterator, iterator >(first, last);
+}
+
+template < typename _CharTp, typename Traits, typename Alloc >
+pair< typename basic_string< _CharTp, Traits, Alloc >::const_iterator,
+      typename basic_string< _CharTp, Traits, Alloc >::const_iterator >
+basic_string< _CharTp, Traits, Alloc >::range_iterator(int pos, int count) const {
   const_iterator first = position_iterator(pos);
   const_iterator last = count != -1 && pos + count < length() ? first + count : end();
   return pair< const_iterator, const_iterator >(first, last);
 }
 
-template <>
-void basic_string< char >::internal_allocate(int size) {
-  rmemory_allocator::allocate(reinterpret_cast< uchar*& >(mCow),
-                              sizeof(control) + sizeof(char) * size);
-  mPtr = reinterpret_cast< char* >(mCow + 1);
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::internal_allocate(int size) {
+  Alloc::allocate(reinterpret_cast< uchar*& >(mCow), sizeof(control) + sizeof(_CharTp) * size);
+  mPtr = reinterpret_cast< _CharTp* >(mCow + 1);
   mCow->mCapacity = size;
   mCow->mRefCount = 1;
 }
 
-template <>
-void basic_string< char >::internal_dereference() {
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::internal_dereference() {
   if (mCow && --mCow->mRefCount == 0) {
 #if RSTL_STRING_FREE_WITH_CMEMORY
     CMemory::Free(mCow);
 #else
-    rmemory_allocator::deallocate(mCow);
+    Alloc::deallocate(mCow);
 #endif
   }
 }
 
-template <>
-void basic_string< char >::internal_prepare_to_write(int len, bool preserve) {
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::internal_prepare_to_write(int len, bool preserve) {
   const int required = len + 1;
   if (mCow == nullptr || mCow->mRefCount != 1 || mCow->mCapacity < required) {
     int capacity;
@@ -285,14 +551,14 @@ void basic_string< char >::internal_prepare_to_write(int len, bool preserve) {
     }
 
     uchar* allocation;
-    rmemory_allocator::allocate(allocation, sizeof(control) + sizeof(char) * capacity);
+    Alloc::allocate(allocation, sizeof(control) + sizeof(_CharTp) * capacity);
     control* newControl = reinterpret_cast< control* >(allocation);
     newControl->mCapacity = capacity;
     newControl->mRefCount = 1;
-    char* const newData = reinterpret_cast< char* >(newControl + 1);
+    _CharTp* const newData = reinterpret_cast< _CharTp* >(newControl + 1);
     if (preserve) {
-      char_traits< char >::copy(newData, mPtr, length());
-      char_traits< char >::assign(newData[length()], char_traits< char >::eos());
+      Traits::copy(newData, mPtr, length());
+      Traits::assign(newData[length()], Traits::eos());
     }
     internal_dereference();
     mCow = newControl;
@@ -300,316 +566,32 @@ void basic_string< char >::internal_prepare_to_write(int len, bool preserve) {
   }
 }
 
-template <>
-basic_string< wchar_t >::basic_string(const wchar_t* data, int count,
-                                      const rmemory_allocator& alloc)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(alloc)
-#else
-: mAllocator(alloc)
-#endif
-{
-  if (count <= 0 && !*data) {
-    mPtr = &mNull;
-    mSize = 0;
-    mCow = nullptr;
+template < typename _CharTp, typename Traits, typename Alloc >
+void basic_string< _CharTp, Traits, Alloc >::internal_make_space(int pos, int count) {
+  if (count == 0) {
     return;
   }
 
-  const pair< const wchar_t*, int > range = compute_length(data, count);
-  const int len = range.second;
-  internal_allocate(len + 1);
-  mSize = len;
-  char_traits< wchar_t >::copy(const_cast< wchar_t* >(mPtr), data, len);
-  char_traits< wchar_t >::assign(const_cast< wchar_t& >(mPtr[len]),
-                                 char_traits< wchar_t >::eos());
-}
-
-template <>
-basic_string< wchar_t >::basic_string(const basic_string& other)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(other)
-, mPtr(other.mPtr)
-#else
-: mPtr(other.mPtr)
-#endif
-, mCow(other.mCow)
-, mSize(other.mSize)
-#if !RSTL_ALLOCATOR_BASE_CLASS
-, mAllocator(other.mAllocator)
-#endif
-{
-  internal_reference();
-}
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const basic_string& other) {
-  internal_prepare_to_write(length() + other.length(), true);
-  char_traits< wchar_t >::copy(const_cast< wchar_t* >(mPtr) + length(), other.data(),
-                               other.length());
-  mSize += other.length();
-  char_traits< wchar_t >::assign(const_cast< wchar_t& >(mPtr[length()]),
-                                 char_traits< wchar_t >::eos());
-  return *this;
-}
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(const wchar_t* data, int count) {
-  const pair< const wchar_t*, int > range = compute_length(data, count);
-  const int len = range.second;
-  internal_prepare_to_write(mSize + len, true);
-  char_traits< wchar_t >::copy(const_cast< wchar_t* >(mPtr) + length(), data, len);
-  mSize += len;
-  char_traits< wchar_t >::assign(const_cast< wchar_t& >(mPtr[length()]),
-                                 char_traits< wchar_t >::eos());
-  return *this;
-}
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::append(int count, wchar_t value) {
-  internal_prepare_to_write(mSize + count, true);
-  char_traits< wchar_t >::assign(const_cast< wchar_t* >(mPtr) + length(), count, value);
+  internal_prepare_to_write(length() + count, true);
+  Traits::move(const_cast< _CharTp* >(mPtr + pos + count), mPtr + pos, length() + 1 - pos);
   mSize += count;
-  char_traits< wchar_t >::assign(const_cast< wchar_t& >(mPtr[length()]),
-                                 char_traits< wchar_t >::eos());
-  return *this;
 }
 
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::assign(const basic_string& other) {
-  if (mCow && mCow == other.mCow) {
-    return *this;
-  }
-
-  internal_dereference();
-  mCow = other.mCow;
-  mPtr = other.mPtr;
-  mSize = other.mSize;
-  internal_reference();
-  return *this;
-}
-
-template <>
-basic_string< wchar_t >& basic_string< wchar_t >::assign(const wchar_t* data, int count) {
-  const pair< const wchar_t*, int > range = compute_length(data, count);
-  const int len = range.second;
-  internal_prepare_to_write(len, false);
-  char_traits< wchar_t >::copy(const_cast< wchar_t* >(mPtr), data, len);
-  mSize = len;
-  char_traits< wchar_t >::assign(const_cast< wchar_t& >(mPtr[length()]),
-                                 char_traits< wchar_t >::eos());
-  return *this;
-}
-
-template <>
-basic_string< wchar_t >::const_iterator basic_string< wchar_t >::position_iterator(int pos) const {
-  if (pos == -1 || pos >= length()) {
-    return end();
-  }
-
-  return begin() + pos;
-}
-
-template <>
-pair< basic_string< wchar_t >::const_iterator, basic_string< wchar_t >::const_iterator >
-basic_string< wchar_t >::range_iterator(int pos, int count) const {
-  const_iterator first = position_iterator(pos);
-  const_iterator last = count != -1 && pos + count < length() ? first + count : end();
-  return pair< const_iterator, const_iterator >(first, last);
-}
-
-template <>
-void basic_string< wchar_t >::internal_allocate(int size) {
-  rmemory_allocator::allocate(reinterpret_cast< uchar*& >(mCow),
-                              sizeof(control) + sizeof(wchar_t) * size);
-  mPtr = reinterpret_cast< wchar_t* >(mCow + 1);
-  mCow->mCapacity = size;
-  mCow->mRefCount = 1;
-}
-
-template <>
-void basic_string< wchar_t >::internal_dereference() {
-  if (mCow && --mCow->mRefCount == 0) {
-#if RSTL_STRING_FREE_WITH_CMEMORY
-    CMemory::Free(mCow);
-#else
-    rmemory_allocator::deallocate(mCow);
-#endif
+template < typename _CharTp, typename Traits, typename Alloc >
+inline void basic_string< _CharTp, Traits, Alloc >::internal_reference() {
+  if (mCow) {
+    ++mCow->mRefCount;
   }
 }
 
-template <>
-void basic_string< wchar_t >::internal_prepare_to_write(int len, bool preserve) {
-  const int required = len + 1;
-  if (mCow == nullptr || mCow->mRefCount != 1 || mCow->mCapacity < required) {
-    int capacity;
-    if (mCow) {
-      capacity = mCow->mCapacity < 4 ? 4 : mCow->mCapacity;
-      while (capacity < required) {
-        capacity *= 2;
-      }
-    } else {
-      capacity = required;
-    }
-
-    uchar* allocation;
-    rmemory_allocator::allocate(allocation, sizeof(control) + sizeof(wchar_t) * capacity);
-    control* newControl = reinterpret_cast< control* >(allocation);
-    newControl->mCapacity = capacity;
-    newControl->mRefCount = 1;
-    wchar_t* const newData = reinterpret_cast< wchar_t* >(newControl + 1);
-    if (preserve) {
-      char_traits< wchar_t >::copy(newData, mPtr, length());
-      char_traits< wchar_t >::assign(newData[length()], char_traits< wchar_t >::eos());
-    }
-    internal_dereference();
-    mCow = newControl;
-    mPtr = newData;
-  }
+template < typename _CharTp, typename Traits, typename Alloc >
+inline int basic_string< _CharTp, Traits, Alloc >::internal_min(int a, int b) {
+  return a > b ? b : a;
 }
 
-#if RSTL_STRINGS_PROTO_LAYOUT
-template <>
-template <>
-pair< const char*, int > istring::compute_length< const char* >(const char* data, int count);
-
-template <>
-basic_string< char, case_insensitive_char_traits< char > >::basic_string(
-    const char* data, int count, const rmemory_allocator& alloc)
-: mAllocator(alloc) {
-  if (count <= 0 && !*data) {
-    mPtr = &mNull;
-    mSize = 0;
-    mCow = 0;
-    return;
-  }
-  const pair< const char*, int > range = compute_length(data, count);
-  const int length = range.second;
-  internal_allocate(length + 1);
-  mSize = length;
-  char_traits< char >::copy(const_cast< char* >(mPtr), data, length);
-  const_cast< char& >(mPtr[length]) = 0;
-}
-
-template <>
-template <>
-pair< const char*, int > istring::compute_length< const char* >(const char* data, int count) {
-  typedef case_insensitive_char_traits< char > Traits;
-  const char* end = data;
-  int len = 0;
-  while ((count == -1 || len < count) && !Traits::eq(*end, Traits::eos())) {
-    ++end;
-    ++len;
-  }
-  return pair< const char*, int >(end, len);
-}
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size) {
-  mCow = reinterpret_cast< control* >(rmemory_allocator::allocate(sizeof(control) + size));
-  mPtr = reinterpret_cast< char* >(mCow + 1);
-  mCow->mCapacity = size;
-  mCow->mRefCount = 1;
-}
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference() {
-  if (mCow && --mCow->mRefCount == 0) {
-    CMemory::Free(mCow);
-  }
-}
-#else
-template <>
-basic_string< char, case_insensitive_char_traits< char > >::basic_string(
-    const char* data, int count, const rmemory_allocator& alloc)
-#if RSTL_ALLOCATOR_BASE_CLASS
-: rmemory_allocator(alloc) {
-#else
-: mAllocator(alloc) {
-#endif
-  if (count <= 0 && !*data) {
-    mPtr = &mNull;
-    mSize = 0;
-    mCow = nullptr;
-    return;
-  }
-
-  const pair< const char*, int > range = compute_length(data, count);
-  const int len = range.second;
-  internal_allocate(len + 1);
-  mSize = len;
-  case_insensitive_char_traits< char >::copy(const_cast< char* >(mPtr), data, len);
-  case_insensitive_char_traits< char >::assign(const_cast< char& >(mPtr[len]),
-                                               case_insensitive_char_traits< char >::eos());
-}
-
-#if RSTL_STRING_ASSIGN_SPECIALIZATION
-// This specialization also places compute_length ahead of the constructor under
-// deferred inlining, preserving Prime's PAL/Japanese layout.
-template <>
-basic_string< char, case_insensitive_char_traits< char > >&
-basic_string< char, case_insensitive_char_traits< char > >::assign(const char* data, int count) {
-  const pair< const char*, int > range = compute_length(data, count);
-  const int len = range.second;
-  internal_prepare_to_write(len, false);
-  case_insensitive_char_traits< char >::copy(const_cast< char* >(mPtr), data, len);
-  mSize = len;
-  case_insensitive_char_traits< char >::assign(const_cast< char& >(mPtr[length()]),
-                                               case_insensitive_char_traits< char >::eos());
-  return *this;
-}
-#endif
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_allocate(int size) {
-  rmemory_allocator::allocate(reinterpret_cast< uchar*& >(mCow),
-                              sizeof(control) + sizeof(char) * size);
-  mPtr = reinterpret_cast< char* >(mCow + 1);
-  mCow->mCapacity = size;
-  mCow->mRefCount = 1;
-}
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_dereference() {
-  if (mCow && --mCow->mRefCount == 0) {
-#if RSTL_STRING_FREE_WITH_CMEMORY
-    CMemory::Free(mCow);
-#else
-    rmemory_allocator::deallocate(mCow);
-#endif
-  }
-}
-
-template <>
-void basic_string< char, case_insensitive_char_traits< char > >::internal_prepare_to_write(int len, bool preserve) {
-  const int required = len + 1;
-  if (mCow == nullptr || mCow->mRefCount != 1 || mCow->mCapacity < required) {
-    int capacity;
-    if (mCow) {
-      capacity = mCow->mCapacity < 4 ? 4 : mCow->mCapacity;
-      while (capacity < required) {
-        capacity *= 2;
-      }
-    } else {
-      capacity = required;
-    }
-
-    uchar* allocation;
-    rmemory_allocator::allocate(allocation, sizeof(control) + sizeof(char) * capacity);
-    control* newControl = reinterpret_cast< control* >(allocation);
-    newControl->mCapacity = capacity;
-    newControl->mRefCount = 1;
-    char* const newData = reinterpret_cast< char* >(newControl + 1);
-    if (preserve) {
-      case_insensitive_char_traits< char >::copy(newData, mPtr, length());
-      case_insensitive_char_traits< char >::assign(newData[length()], case_insensitive_char_traits< char >::eos());
-    }
-    internal_dereference();
-    mCow = newControl;
-    mPtr = newData;
-  }
-}
-
-#endif
+template class basic_string< char >;
+template class basic_string< wchar_t >;
+template class basic_string< char, case_insensitive_char_traits< char > >;
+template class basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >;
 
 } // namespace rstl

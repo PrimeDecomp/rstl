@@ -139,6 +139,16 @@ inline void coutput_stream_helper(const double& t, COutputStream& out) {
 }
 
 template <>
+inline void coutput_stream_helper(const char& t, COutputStream& out) {
+  out.WriteChar(t);
+}
+
+template <>
+inline void coutput_stream_helper(const wchar_t& t, COutputStream& out) {
+  out.WriteShort(t);
+}
+
+template <>
 inline void coutput_stream_helper(const signed char& t, COutputStream& out) {
   out.WriteChar(t);
 }
