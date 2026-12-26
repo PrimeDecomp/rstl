@@ -407,7 +407,7 @@ void CParticleSwoosh::Render() {
     CGraphics::CAlphaContextsGuard alphaGuard;
     CGraphics::DisableAlphaUpdate(0);
 #elif !RSTL_PRIME1
-    if (CElementGen::sMoveRedToAlphaBuffer) {
+    if (CElementGen::sDisableAlphaUpdate) {
       CGX::SetAlphaUpdate(GX_FALSE);
     }
 #endif
@@ -490,7 +490,7 @@ void CParticleSwoosh::Render() {
     mRenderTime = timer.GetElapsedTime();
     CGraphics::SetCullMode(kCM_Front);
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ALPHA_CONTEXTS
-    if (CElementGen::sMoveRedToAlphaBuffer) {
+    if (CElementGen::sDisableAlphaUpdate) {
       CGX::SetAlphaUpdate(GX_TRUE);
     }
 #endif

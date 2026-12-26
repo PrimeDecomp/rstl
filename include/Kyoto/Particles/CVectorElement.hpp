@@ -29,37 +29,31 @@ public:
 
 class CVEParticlePreviousLocation : public CVectorElement {
 public:
-  ~CVEParticlePreviousLocation() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleVelocity : public CVectorElement {
 public:
-  ~CVEParticleVelocity() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleSystemOrientationFront : public CVectorElement {
 public:
-  ~CVEParticleSystemOrientationFront() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleSystemOrientationUp : public CVectorElement {
 public:
-  ~CVEParticleSystemOrientationUp() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleSystemOrientationRight : public CVectorElement {
 public:
-  ~CVEParticleSystemOrientationRight() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleSystemTranslation : public CVectorElement {
 public:
-  ~CVEParticleSystemTranslation() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
@@ -302,49 +296,41 @@ public:
 
 class CVEParticleEndVelocity : public CVectorElement {
 public:
-  ~CVEParticleEndVelocity() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleInitialNormalizedVelocity : public CVectorElement {
 public:
-  ~CVEParticleInitialNormalizedVelocity() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleInitialTranslation : public CVectorElement {
 public:
-  ~CVEParticleInitialTranslation() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleInitialVelocity : public CVectorElement {
 public:
-  ~CVEParticleInitialVelocity() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVENormalizedCompensatedVelocity : public CVectorElement {
 public:
-  ~CVENormalizedCompensatedVelocity() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleAccessParameter1 : public CVectorElement {
 public:
-  ~CVEParticleAccessParameter1() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleAccessParameter2 : public CVectorElement {
 public:
-  ~CVEParticleAccessParameter2() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 
 class CVEParticleAccessParameter3 : public CVectorElement {
 public:
-  ~CVEParticleAccessParameter3() override {}
   bool GetValue(int frame, CVector3f& valOut) const override;
 };
 

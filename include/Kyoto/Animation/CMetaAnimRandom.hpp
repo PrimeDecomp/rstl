@@ -8,7 +8,6 @@
 
 class CMetaAnimRandom : public IMetaAnim {
 public:
-  ~CMetaAnimRandom() override {}
   EMetaAnimType GetType() const override { return kMAT_Random; }
   void GetUniquePrimitives(rstl::set< CPrimitive >& primsOut) const override;
   rstl::ncrc_ptr< CAnimTreeNode >

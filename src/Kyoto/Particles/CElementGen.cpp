@@ -70,11 +70,8 @@ ushort CElementGen::sSeed = 99;
 #endif
 int CElementGen::mParticleAliveCount;
 int CElementGen::mParticleSystemAliveCount;
-#if RSTL_PRIME1
-
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
 bool CElementGen::sMoveRedToAlphaBuffer;
-#elif !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-bool CElementGen::sEnableAlphaModulation;
 #endif
 
 bool CElementGen::sSubtractBlend;
@@ -88,7 +85,7 @@ bool CElementGen::sLogSlowWarmup = true;
 
 static bool sStaticListInitialized;
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-bool CElementGen::sMoveRedToAlphaBuffer;
+bool CElementGen::sDisableAlphaUpdate;
 #endif
 
 // Guessed name, correlated with Prime's back-to-front particle ordering.
@@ -2509,11 +2506,12 @@ void CElementGen::RenderParticles() {
     CGX::SetNumChans(1);
     nextStage = GX_TEVSTAGE1;
   }
-  bool modulateAlpha = sMoveRedToAlphaBuffer;
 #else
   GXTevStageID nextStage = GX_TEVSTAGE1;
-  bool modulateAlpha = sEnableAlphaModulation;
-  if (sMoveRedToAlphaBuffer) {
+#endif
+  bool modulateAlpha = sMoveRedToAlphaBuffer;
+#if !RSTL_PRIME1
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
@@ -3078,7 +3076,7 @@ void CElementGen::RenderParticles() {
   }
 #endif
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
@@ -3122,12 +3120,11 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   CGraphics::SetTevOp(kTS_Stage0, CGraphics::kEnvModulate);
   CGraphics::SetTevOp(kTS_Stage1, CGraphics::kEnvPassthru);
 
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   const bool modulateAlpha = sMoveRedToAlphaBuffer;
+#endif
+#if RSTL_PRIME1
   SUVElementSet uvs;
-#elif !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-      const bool modulateAlpha = sEnableAlphaModulation;
 #endif
 
   for (int i = 0; i < count; ++i) {
@@ -3175,7 +3172,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
     nStages = 2;
   }
 #if !RSTL_PRIME1
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
@@ -3548,7 +3545,7 @@ void CElementGen::RenderParticlesFlameThrower(CElementGen* const* gens, int coun
   }
 #endif
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
@@ -3565,7 +3562,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
   CGraphics::DisableAlphaUpdate(0);
 #else
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
@@ -3993,7 +3990,7 @@ void CElementGen::RenderParticlesIndirectTexture() {
   CGX::SetNumIndStages(0);
   CGX::SetTevDirect(GX_TEVSTAGE1);
 #if !RSTL_PRIME1 && !RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
@@ -4429,7 +4426,7 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
 #if RSTL_PARTICLE_MODEL_BLEND_MODE
   CGraphics::DisableAlphaUpdate(0);
 #else
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 
@@ -4451,7 +4448,7 @@ void CElementGen::BeginModelRender(SModelRenderState& state) {
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
 
   state.mModulateAlpha =
-      sEnableAlphaModulation && mLoadedGenDesc->mPMAB && mLoadedGenDesc->mTEXR != nullptr;
+      sMoveRedToAlphaBuffer && mLoadedGenDesc->mPMAB && mLoadedGenDesc->mTEXR != nullptr;
 #endif
 
   if (mLoadedGenDesc->mPMAB) {
@@ -4527,7 +4524,7 @@ void CElementGen::BeginIndirectModelRender(SModelRenderState& state) {
 #if RSTL_PARTICLE_MODEL_BLEND_MODE
   CGraphics::DisableAlphaUpdate(0);
 #else
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_FALSE);
   }
 #endif
@@ -4806,7 +4803,7 @@ void CElementGen::EndModelRender(const SModelRenderState& state) const {
 #endif
   CGraphics::SetAlphaCompare(kAF_Always, 0, kAO_And, kAF_Always, 0);
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif
@@ -4817,7 +4814,7 @@ void CElementGen::EndIndirectModelRender(const SModelRenderState& state) {
   CGX::SetNumIndStages(0);
   CGX::SetTevDirect(GX_TEVSTAGE1);
 #if !RSTL_PARTICLE_MODEL_BLEND_MODE
-  if (sMoveRedToAlphaBuffer) {
+  if (sDisableAlphaUpdate) {
     CGX::SetAlphaUpdate(GX_TRUE);
   }
 #endif

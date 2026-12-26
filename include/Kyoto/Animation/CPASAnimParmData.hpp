@@ -29,7 +29,6 @@ public:
     mParms.push_back(parm7);
     mParms.push_back(parm8);
   }
-  ~CPASAnimParmData() {}
 
   pas::EAnimationState GetStateId() const { return mStateId; }
   const rstl::reserved_vector< CPASAnimParm, 8 >& GetAnimParmData() const { return mParms; }

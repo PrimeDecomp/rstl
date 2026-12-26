@@ -58,7 +58,7 @@ public:
   VGetFunctionMirrored(const float& value) const override;
 
 CLinearAnimationTimeScale(const CCharAnimTime& t1, float y1, const CCharAnimTime& t2, float y2)
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_R32J
 : mDesc(y1, y2, (t2 - t1).GetSeconds(), t1.GetSeconds(), (t2 - t1).GetSeconds(), t1.GetSeconds(),
         t2.GetSeconds()){}
 #else

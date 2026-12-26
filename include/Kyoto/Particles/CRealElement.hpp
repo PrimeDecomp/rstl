@@ -160,61 +160,51 @@ public:
 
 class CREParticleAccessParameter1 : public CRealElement {
 public:
-  ~CREParticleAccessParameter1() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter2 : public CRealElement {
 public:
-  ~CREParticleAccessParameter2() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter3 : public CRealElement {
 public:
-  ~CREParticleAccessParameter3() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter4 : public CRealElement {
 public:
-  ~CREParticleAccessParameter4() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter5 : public CRealElement {
 public:
-  ~CREParticleAccessParameter5() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter6 : public CRealElement {
 public:
-  ~CREParticleAccessParameter6() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter7 : public CRealElement {
 public:
-  ~CREParticleAccessParameter7() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleAccessParameter8 : public CRealElement {
 public:
-  ~CREParticleAccessParameter8() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleSizeOrLineLength : public CRealElement {
 public:
-  ~CREParticleSizeOrLineLength() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
 class CREParticleRotationOrLineWidth : public CRealElement {
 public:
-  ~CREParticleRotationOrLineWidth() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
@@ -372,7 +362,6 @@ public:
 
 class CREGetCumulativeParticleCount : public CRealElement {
 public:
-  ~CREGetCumulativeParticleCount() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
@@ -506,7 +495,6 @@ public:
 
 class CREParticleAccessParameter9 : public CRealElement {
 public:
-  ~CREParticleAccessParameter9() override {}
   bool GetValue(int frame, float& valOut) const override;
 };
 
