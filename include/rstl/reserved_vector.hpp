@@ -358,7 +358,7 @@ public:
   inline T* data() { return reinterpret_cast< T* >(mData); }
   inline const T* data() const { return reinterpret_cast< const T* >(mData); }
   inline bool empty() const { return size() == 0; }
-  inline int size() const { return mCount; }
+  inline const int size() const { return mCount; }
   inline int capacity() const { return N; }
   // Guessed name. Sets the count without constructing elements; the caller writes them
   // through data().
@@ -385,7 +385,7 @@ public:
 #endif
   inline T& at(int idx) { return data()[idx]; }
   inline const T& at(int idx) const { return data()[idx]; }
-  iterator erase(iterator it) {
+  iterator erase(const iterator it) {
     if (it >= begin() && it < end()) {
       for (iterator j = it; j < end() - 1; ++j) {
 #if RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT

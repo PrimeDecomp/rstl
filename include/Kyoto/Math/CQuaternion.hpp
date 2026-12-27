@@ -6,9 +6,9 @@
 #include "rstl/types.h"
 
 #include "Kyoto/Math/CMatrix3f.hpp"
+#include "Kyoto/Math/CRelAngle.hpp"
 #include "Kyoto/Math/CTransform4f.hpp"
 
-class CRelAngle;
 class CUnitVector3f;
 class CNUQuaternion;
 
@@ -29,7 +29,8 @@ public:
   }
   static CQuaternion ShortestRotationArc(const CVector3f&, const CVector3f&);
 
-  static CQuaternion LookAt(const CUnitVector3f&, const CUnitVector3f&, const CRelAngle&);
+  static CQuaternion LookAt(const CUnitVector3f&, const CUnitVector3f&,
+                            const CRelAngle& maxAngle = CRelAngle::FromRadians(M_2PIF));
   static CQuaternion ShortestRotationArcClamped(const CVector3f&, const CVector3f&,
                                                 const CRelAngle&);
 
@@ -56,11 +57,7 @@ public:
   CTransform4f BuildTransform4f() const;
   CTransform4f BuildTransform4f(const CVector3f&) const;
   CQuaternion BuildInverted() const {
-#if RSTL_PRIME1
     return ScalarVector(GetScalar(), -GetVector());
-#else
-    return CQuaternion(GetScalar(), CVector3f(-AxisX(), -AxisY(), -AxisZ()));
-#endif
   }
 
   static CQuaternion FromMatrixRows(const CVector3f&, const CVector3f&, const CVector3f&);

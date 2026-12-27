@@ -28,7 +28,7 @@ public:
   ~object_owner() { delete mPtr; }
 
   T& operator*() { return *mPtr; }
-  const T& operator*() const { return *mPtr; }
+  const T& operator*() const { return static_cast< const T& >(*mPtr); }
   T* operator->() { return mPtr; }
   const T* operator->() const { return mPtr; }
 };
