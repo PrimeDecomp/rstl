@@ -265,9 +265,15 @@ inline CVector3f operator*(const CVector3f& vec, RSTL_KYOTO_SCALAR_PARAM_CONST f
 }
 
 inline CVector3f operator*(RSTL_KYOTO_SCALAR_PARAM_CONST float f, const CVector3f& vec) {
+#if !RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
   float x = f * vec.GetX();
   float y = f * vec.GetY();
   float z = f * vec.GetZ();
+#else
+  float x = f * vec.mX;
+  float y = f * vec.mY;
+  float z = f * vec.mZ;
+#endif
   return CVector3f(x, y, z);
 }
 
