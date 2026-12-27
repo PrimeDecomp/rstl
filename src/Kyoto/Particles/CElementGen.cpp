@@ -1958,9 +1958,9 @@ void CElementGen::RenderBasicParticlesRotTS(const CTransform4f& xf) const {
   for (int i = 0; i < mParticles.size(); ++i) {
     const CParticle& particle = mParticles[i];
     const CVector3f viewPos = xf * particle.mPos;
-    const float x = viewPos.GetX();
-    const float y = viewPos.GetY();
-    const float z = viewPos.GetZ();
+    const float x = viewPos[kDX];
+    const float y = viewPos[kDY];
+    const float z = viewPos[kDZ];
     const uint color = particle.mColor.GetColor_u32();
     const float halfSize = 0.5f * particle.mLineLengthOrSize;
     const float theta = particle.mLineWidthOrRota * (M_PIF / 180.f);
@@ -2024,9 +2024,9 @@ void CElementGen::RenderBasicParticlesRotNoTS(const CTransform4f& xf) const {
     const CParticle& particle = mParticles[i];
     const CVector3f viewPos =
         xf * ((particle.mPos - particle.mPrevPos) * mTimeDeltaScale + particle.mPrevPos);
-    const float x = viewPos.GetX();
-    const float y = viewPos.GetY();
-    const float z = viewPos.GetZ();
+    const float x = viewPos[kDX];
+    const float y = viewPos[kDY];
+    const float z = viewPos[kDZ];
     const uint color = particle.mColor.GetColor_u32();
     const float halfSize = particle.mLineLengthOrSize * 0.5f;
     const float theta = particle.mLineWidthOrRota * (M_PIF / 180.f);
@@ -3716,24 +3716,9 @@ void CElementGen::RenderParticlesIndirectTexture() {
 #else
     CParticle* particle = SORT ? &mParticles[sortItems[i].mPartIdx] : &mParticles[i];
 #endif
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
     const CVector3f viewPoint =
         systemCameraCopy *
         ((particle->mPos - particle->mPrevPos) * mTimeDeltaScale + particle->mPrevPos);
-#else
-#if RSTL_PRIME1
-    const CVector3f& viewPoint =
-#else
-    const CVector3f viewPoint =
-#endif
-        systemCameraCopy *
-        ((particle->mPos - particle->mPrevPos) * mTimeDeltaScale + particle->mPrevPos);
-
-    float vpX = viewPoint.GetX();
-    float vpY = viewPoint.GetY();
-    float vpZ = viewPoint.GetZ();
-#endif
 
     if (!constTexr) {
       TToken< CTexture > tex =
@@ -3793,10 +3778,10 @@ void CElementGen::RenderParticlesIndirectTexture() {
     const float negSinPlusCos = -sinT + cosT;
     const float negCosMinusSin = -cosT - sinT;
     CGraphics::CClippedScreenQuad clipRect = CGraphics::ClipScreenQuadFromMS(
-        CVector3f(sinPlusCos + vpX, vpY, cosMinusSin + vpZ),
-        CVector3f(sinMinusCos + vpX, vpY, sinPlusCos + vpZ),
-        CVector3f(vpX - sinPlusCos, vpY, vpZ - cosMinusSin),
-        CVector3f(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ), kTexelFormat_RGB565);
+        CVector3f(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(), cosMinusSin + viewPoint.GetZ()),
+        CVector3f(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(), sinPlusCos + viewPoint.GetZ()),
+        CVector3f(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(), viewPoint.GetZ() - cosMinusSin),
+        CVector3f(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(), negCosMinusSin + viewPoint.GetZ()), kTexelFormat_RGB565);
     if (!clipRect.IsValid()) {
       continue;
     }
@@ -3811,7 +3796,6 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R3IJ
     CGraphics::CClippedScreenRect clipRect = CGraphics::ClipScreenRectFromMS(
         CVector3f(viewPoint.GetX() - size, viewPoint.GetY(), viewPoint.GetZ() - size),
         CVector3f(size + viewPoint.GetX(), viewPoint.GetY(), size + viewPoint.GetZ()),
@@ -3867,66 +3851,6 @@ void CElementGen::RenderParticlesIndirectTexture() {
 
         CGX::End();
 #else
-    CGraphics::CClippedScreenRect clipRect = CGraphics::ClipScreenRectFromMS(
-        CVector3f(vpX - size, vpY, vpZ - size), CVector3f(size + vpX, vpY, size + vpZ),
-        kTexelFormat_RGB565);
-    const int x = clipRect.GetX();
-    const int y = clipRect.GetY();
-    const int width = clipRect.GetWidth();
-    const int height = clipRect.GetHeight();
-    const int texWidth = clipRect.GetTexWidth();
-    float minU = clipRect.GetMinU();
-    float maxU = clipRect.GetMaxU();
-    float minV = clipRect.GetMinV();
-    float maxV = clipRect.GetMaxV();
-
-    if (clipRect.IsValid()) {
-      void* const dest = CGraphics::GetDolphinSpareBuffer();
-      CGX::SetTexCopySrc(x, y, width, height);
-      CGX::SetTexCopyDst(texWidth, height, GX_TF_RGB565, GX_FALSE);
-
-      int bufSize = CGraphics::GetSpareBufferSize();
-      size_t texBufSize = CGX::GetTexBufferSize(texWidth, height, GX_TF_RGB565, GX_FALSE, 0);
-      if (texBufSize <= bufSize) {
-        const bool useVideoFilter = CGraphics::GetUseVideoFilter();
-        CGraphics::SetUseVideoFilter(false);
-        CGX::CopyTex(dest, GX_FALSE);
-        CGraphics::SetUseVideoFilter(useVideoFilter);
-        CGX::PixModeSync();
-
-        CGraphics::LoadDolphinSpareTexture(texWidth, height, GX_TF_RGB565, NULL,
-                                           CGraphics::kSpareBufferTexMapID);
-
-        uint color = particle->mColor.GetColor_u32();
-        CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
-
-        CGX::Position3f32(size + vpX, vpY, size + vpZ);
-        CGX::Color1u32(color);
-        CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
-        CGX::TexCoord2f32(maxU, minV);
-        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMax);
-
-        CGX::Position3f32(vpX - size, vpY, size + vpZ);
-        CGX::Color1u32(color);
-        CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
-        CGX::TexCoord2f32(minU, minV);
-        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMax);
-
-        CGX::Position3f32(vpX - size, vpY, vpZ - size);
-        CGX::Color1u32(color);
-        CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
-        CGX::TexCoord2f32(minU, maxV);
-        CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMin);
-
-        CGX::Position3f32(size + vpX, vpY, vpZ - size);
-        CGX::Color1u32(color);
-        CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
-        CGX::TexCoord2f32(maxU, maxV);
-        CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMin);
-
-        CGX::End();
-#endif
-#else
     int bufSize = CGraphics::GetSpareBufferSize();
 #if RSTL_PARTICLE_ELEMENT_GEN_CORRUPTION
     size_t texBufSize =
@@ -3959,25 +3883,25 @@ void CElementGen::RenderParticlesIndirectTexture() {
     uint color = particle->mColor.GetColor_u32();
     CGX::Begin(GX_QUADS, GX_VTXFMT0, 4);
 
-    CGX::Position3f32(sinPlusCos + vpX, vpY, cosMinusSin + vpZ);
+    CGX::Position3f32(sinPlusCos + viewPoint.GetX(), viewPoint.GetY(), cosMinusSin + viewPoint.GetZ());
     CGX::Color1u32(color);
     CGX::TexCoord2f32(uvs.xMax, uvs.yMax);
     CGX::TexCoord2f32(clipRect.GetTexCoord(0).GetX(), clipRect.GetTexCoord(0).GetY());
     CGX::TexCoord2f32(uvsInd.xMax, uvsInd.yMax);
 
-    CGX::Position3f32(sinMinusCos + vpX, vpY, sinPlusCos + vpZ);
+    CGX::Position3f32(sinMinusCos + viewPoint.GetX(), viewPoint.GetY(), sinPlusCos + viewPoint.GetZ());
     CGX::Color1u32(color);
     CGX::TexCoord2f32(uvs.xMin, uvs.yMax);
     CGX::TexCoord2f32(clipRect.GetTexCoord(1).GetX(), clipRect.GetTexCoord(1).GetY());
     CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMax);
 
-    CGX::Position3f32(vpX - sinPlusCos, vpY, vpZ - cosMinusSin);
+    CGX::Position3f32(viewPoint.GetX() - sinPlusCos, viewPoint.GetY(), viewPoint.GetZ() - cosMinusSin);
     CGX::Color1u32(color);
     CGX::TexCoord2f32(uvs.xMin, uvs.yMin);
     CGX::TexCoord2f32(clipRect.GetTexCoord(2).GetX(), clipRect.GetTexCoord(2).GetY());
     CGX::TexCoord2f32(uvsInd.xMin, uvsInd.yMin);
 
-    CGX::Position3f32(negSinPlusCos + vpX, vpY, negCosMinusSin + vpZ);
+    CGX::Position3f32(negSinPlusCos + viewPoint.GetX(), viewPoint.GetY(), negCosMinusSin + viewPoint.GetZ());
     CGX::Color1u32(color);
     CGX::TexCoord2f32(uvs.xMax, uvs.yMin);
     CGX::TexCoord2f32(clipRect.GetTexCoord(3).GetX(), clipRect.GetTexCoord(3).GetY());
