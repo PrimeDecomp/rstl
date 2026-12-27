@@ -29,9 +29,9 @@ public:
   CVector3f(CInputStream& in);
   void PutTo(COutputStream& out) const;
 
-  RSTL_PRIME1_CONST float GetX() const { return mX; }
-  RSTL_PRIME1_CONST float GetY() const { return mY; }
-  RSTL_PRIME1_CONST float GetZ() const { return mZ; }
+  const float GetX() const { return mX; }
+  const float GetY() const { return mY; }
+  const float GetZ() const { return mZ; }
 
   void SetX(float x) { mX = x; }
   void SetY(float y) { mY = y; }
@@ -143,7 +143,7 @@ public:
   static const CVector3f& Forward();
   static const CVector3f& Back();
 
-#if RSTL_PRIME1 || RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
+#if RSTL_PRIME1
   friend CVector3f operator-(const CVector3f& lhs, const CVector3f& rhs);
   friend CVector3f operator+(const CVector3f& lhs, const CVector3f& rhs);
   friend CVector3f operator*(const CVector3f& lhs, const CVector3f& rhs);
@@ -218,28 +218,16 @@ inline bool operator!=(const CVector3f& lhs, const CVector3f& rhs) {
 }
 
 inline CVector3f operator-(const CVector3f& lhs, const CVector3f& rhs) {
-#if !RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
   float x = lhs.GetX() - rhs.GetX();
   float y = lhs.GetY() - rhs.GetY();
   float z = lhs.GetZ() - rhs.GetZ();
-#else
-  float x = lhs.mX - rhs.mX;
-  float y = lhs.mY - rhs.mY;
-  float z = lhs.mZ - rhs.mZ;
-#endif
   return CVector3f(x, y, z);
 }
 
 inline CVector3f operator+(const CVector3f& lhs, const CVector3f& rhs) {
-#if !RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
   float x = lhs.GetX() + rhs.GetX();
   float y = lhs.GetY() + rhs.GetY();
   float z = lhs.GetZ() + rhs.GetZ();
-#else
-  float x = lhs.mX + rhs.mX;
-  float y = lhs.mY + rhs.mY;
-  float z = lhs.mZ + rhs.mZ;
-#endif
   return CVector3f(x, y, z);
 }
 
@@ -265,15 +253,9 @@ inline CVector3f operator*(const CVector3f& vec, RSTL_KYOTO_SCALAR_PARAM_CONST f
 }
 
 inline CVector3f operator*(RSTL_KYOTO_SCALAR_PARAM_CONST float f, const CVector3f& vec) {
-#if !RSTL_KYOTO_VECTOR3F_MEMBER_ARITHMETIC
   float x = f * vec.GetX();
   float y = f * vec.GetY();
   float z = f * vec.GetZ();
-#else
-  float x = f * vec.mX;
-  float y = f * vec.mY;
-  float z = f * vec.mZ;
-#endif
   return CVector3f(x, y, z);
 }
 
@@ -286,14 +268,7 @@ inline CVector3f operator/(const CVector3f& vec, const float f) {
 }
 
 inline CVector3f operator-(const CVector3f& vec) {
-#if !RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J
-  const float x = -vec.GetX();
-  const float y = -vec.GetY();
-  const float z = -vec.GetZ();
-  return CVector3f(x, y, z);
-#else
   return CVector3f(-vec.GetX(), -vec.GetY(), -vec.GetZ());
-#endif
 }
 
 #include "Kyoto/Math/CUnitVector3f.hpp"
