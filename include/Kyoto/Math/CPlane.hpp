@@ -17,6 +17,8 @@ public:
 
   CPlane(const CVector3f& vec, const CUnitVector3f& normal)
   : mNormal(normal), mConstant(CVector3f::Dot(vec, normal)) {}
+  CPlane(const CVector3f& point, const CVector3f& normal)
+  : mNormal(normal, CUnitVector3f::kN_No), mConstant(CVector3f::Dot(point, mNormal)) {}
   CPlane(const float constant, const CUnitVector3f& normal);
 
   CPlane(const CVector3f&, const CVector3f&, const CVector3f&);

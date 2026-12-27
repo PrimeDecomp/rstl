@@ -46,7 +46,8 @@ inline void TReservedAverage< T, N >::AddValue(const T& value) {
 #endif
     this->push_back(value);
   }
-  for (int i = this->size() - 1; i > 0; --i) {
+  const int last = this->size() - 1;
+  for (int i = last; i > 0; --i) {
     this->operator[](i) = this->operator[](i - 1u);
   }
   this->operator[](0) = value;
