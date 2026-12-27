@@ -94,23 +94,19 @@ private:
 };
 CHECK_SIZEOF(CHierarchyPoseBuilder, RSTL_PRIME1 ? 0x110 : 0x118)
 
-#if (RSTL_PRIME1 && RSTL_VERSION < RSTL_GM8P_00) || (!RSTL_PRIME1 && NONMATCHING)
 inline void CHierarchyPoseBuilder::Insert(const CSegId& id, const CQuaternion& rot) {
-  mTreeMap[id].SetRotation(rot);
+  const CSegId seg = id;
+  mTreeMap[seg].SetRotation(rot);
 }
-#endif
 
-#if !RSTL_PRIME1 || RSTL_VERSION < RSTL_GM8P_00
 inline void CHierarchyPoseBuilder::Insert(const CSegId& id, const CVector3f& offset) {
-  mTreeMap[id].SetOffset(offset);
+  const CSegId seg = id;
+  mTreeMap[seg].SetOffset(offset);
 }
-#endif
 
-#if RSTL_PRIME1 || NONMATCHING
 inline CQuaternion CHierarchyPoseBuilder::GetSegRotation(const CSegId& id) const {
   return mTreeMap[id].GetRotation();
 }
-#endif
 
 NESTED_CHECK_SIZEOF(CHierarchyPoseBuilder, CTreeNode, 0x20)
 

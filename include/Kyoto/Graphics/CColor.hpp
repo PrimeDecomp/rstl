@@ -62,7 +62,7 @@ public:
   void Set(RSTL_PRIME1_CONST float r, RSTL_PRIME1_CONST float g, RSTL_PRIME1_CONST float b,
            RSTL_PRIME1_CONST float a);
 
-  void Set(uchar r, uchar g, uchar b, uchar a = 255) {
+  void Set(const uchar r, const uchar g, const uchar b, const uchar a = 255) {
     mR = r;
     mG = g;
     mB = b;
