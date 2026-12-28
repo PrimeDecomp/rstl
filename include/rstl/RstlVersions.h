@@ -337,8 +337,6 @@
 #define RSTL_RESERVED_VECTOR_TRAITS (RSTL_VERSION >= RSTL_R3IJ)
 // The count constructor exists.
 #define RSTL_RESERVED_VECTOR_COUNT_CTOR (RSTL_RESERVED_VECTOR_TRAITS || RSTL_CORRUPTION)
-// `reserved_vector_traits< int >` and `< u32 >` fill by value.
-#define RSTL_RESERVED_VECTOR_INT_FILLS (RSTL_VERSION >= RSTL_R3ME_00)
 // Echoes on Wii destroys the elements in `~reserved_vector` through `destroy_elements`.
 #define RSTL_RESERVED_VECTOR_DTOR_HELPER (RSTL_VERSION >= RSTL_R32J && RSTL_ECHOES)
 // Destroys through `destroy_elements` and defines `operator=` out of class.

@@ -85,7 +85,7 @@ public:
 #if RSTL_PRIME1
     return fabs(v) > h ? h * Sign(v) : v;
 #elif RSTL_VERSION >= RSTL_R32J
-    return FastMin(FastMax(-h, v), h);
+    return FastLimit(v, h);
 #else
     return AbsF(v) > h ? h * Sign(v) : v;
 #endif
@@ -246,7 +246,10 @@ public:
   static double SqrtD(double x);
   static bool IsEpsilon(float x, float y, float epsilon) { return AbsF(x - y) < epsilon; }
 
-  static float FastMin(float a, float b) { return FastFSel(a - b, b, a); }
+  static float FastMin(float a, float b) {
+    a = FastFSel(a - b, b, a);
+    return a;
+  }
   static bool IsWithinTolerance(float x, float y, float epsilon); // Guessed name
   static bool IsInfinite(float x) { return isinf(x); }
   static bool IsNaN(float x) { return isnan(x); }

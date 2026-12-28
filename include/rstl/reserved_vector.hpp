@@ -35,106 +35,36 @@ struct reserved_vector_traits {
   static void fill(T* dest, int count, const T& value) { uninitialized_fill_n(dest, count, value); }
 };
 
-template <>
-struct reserved_vector_traits< bool > {
-  typedef bool fill_type;
-  typedef bool push_type;
+// Guessed name.
+template < typename T >
+struct scalar_reserved_vector_traits {
+  typedef T fill_type;
+  typedef T push_type;
   enum { trivial_destructor = true };
-  static void fill(bool* dest, int count, bool value) {
-    for (int i = 0; i < count; ++i, ++dest) {
-      *dest = value;
-    }
-  }
+  static void fill(T* dest, int count, T value) { uninitialized_fill_n(dest, count, value); }
 };
 
 template <>
-struct reserved_vector_traits< uchar > {
-  typedef uchar fill_type;
+struct reserved_vector_traits< bool > : scalar_reserved_vector_traits< bool > {};
+template <>
+struct reserved_vector_traits< uchar > : scalar_reserved_vector_traits< uchar > {
   typedef const uchar& push_type;
-  enum { trivial_destructor = true };
-  static void fill(uchar* dest, int count, uchar value) {
-    for (int i = 0; i < count; ++i, ++dest) {
-      *dest = value;
-    }
-  }
 };
-
-#if RSTL_RESERVED_VECTOR_INT_FILLS
 template <>
-struct reserved_vector_traits< int > {
-  typedef int fill_type;
-  typedef int push_type;
-  enum { trivial_destructor = true };
-  static void fill(int* dest, int count, int value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
-
-// The PC SDK defines u32 as uint32_t, covered by the uint specialization below.
+struct reserved_vector_traits< short > : scalar_reserved_vector_traits< short > {};
+template <>
+struct reserved_vector_traits< ushort > : scalar_reserved_vector_traits< ushort > {};
+template <>
+struct reserved_vector_traits< int > : scalar_reserved_vector_traits< int > {};
+template <>
+struct reserved_vector_traits< uint > : scalar_reserved_vector_traits< uint > {};
+// The PC SDK defines u32 as uint32_t, covered by the uint specialization.
 #if !defined(TARGET_PC)
 template <>
-struct reserved_vector_traits< u32 > {
-  typedef u32 fill_type;
-  typedef u32 push_type;
-  enum { trivial_destructor = true };
-  static void fill(u32* dest, int count, u32 value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
+struct reserved_vector_traits< u32 > : scalar_reserved_vector_traits< u32 > {};
 #endif
-
 template <>
-struct reserved_vector_traits< ushort > {
-  typedef ushort fill_type;
-  typedef ushort push_type;
-  enum { trivial_destructor = true };
-  static void fill(ushort* dest, int count, ushort value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
-
-template <>
-struct reserved_vector_traits< short > {
-  typedef short fill_type;
-  typedef short push_type;
-  enum { trivial_destructor = true };
-  static void fill(short* dest, int count, short value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
-
-template <>
-struct reserved_vector_traits< uint > {
-  typedef uint fill_type;
-  typedef uint push_type;
-  enum { trivial_destructor = true };
-  static void fill(uint* dest, int count, uint value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
-#endif
-
-template <>
-struct reserved_vector_traits< float > {
-  typedef float fill_type;
-  typedef float push_type;
-  enum { trivial_destructor = true };
-  static void fill(float* dest, int count, float value) {
-    for (int i = 0; i < count; ++i) {
-      dest[i] = value;
-    }
-  }
-};
+struct reserved_vector_traits< float > : scalar_reserved_vector_traits< float > {};
 #endif
 
 #if RSTL_RESERVED_VECTOR_POLICY_COPY
