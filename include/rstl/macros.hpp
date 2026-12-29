@@ -41,8 +41,9 @@
 
 #ifndef ALIGNAS
 // MWCC 1.3.2 rejects template-dependent alignment attributes. Keep its original
-// layouts, and enforce the stored type's alignment on modern compilers.
-#if defined(__MWERKS__) || defined(CLANGD)
+// layouts, and enforce the stored type's alignment on modern compilers. Clang targeting
+// GameCube (CodeWarrior ABI) must match the original layouts as well.
+#if defined(__MWERKS__) || defined(CLANGD) || defined(__powerpc__)
 #define ALIGNAS(N)
 #else
 #define ALIGNAS(N) alignas(N)

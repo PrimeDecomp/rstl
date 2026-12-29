@@ -7,10 +7,8 @@
 
 #include "Kyoto/Alloc/CMemory.hpp"
 
-#if !defined(__MWERKS__) && !defined(CLANGD)
-#include <new>
-#endif
 #if defined(TARGET_PC)
+#include <new>
 #include <type_traits>
 #endif
 
@@ -75,7 +73,7 @@ struct rmemory_allocator {
 
   template < typename T >
   static void allocate(T*& out, int count) {
-#if defined(__MWERKS__) || defined(CLANGD)
+#if !defined(TARGET_PC)
     int size = count * sizeof(T);
 #else
     if (count < 0 || static_cast< size_t >(count) > static_cast< size_t >(-1) / sizeof(T)) {
@@ -104,7 +102,7 @@ struct rmemory_allocator {
 
   template < typename T >
   static void deallocate(T* ptr) {
-#if !defined(__MWERKS__) && defined(__cpp_aligned_new)
+#if defined(TARGET_PC) && defined(__cpp_aligned_new)
     if (alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__) {
       ::operator delete[](ptr, std::align_val_t(alignof(T)));
       return;
@@ -127,7 +125,7 @@ struct aligned_allocator {
   }
 #endif
 
-#if !defined(__MWERKS__) && !defined(CLANGD)
+#if defined(TARGET_PC)
   template < typename T >
   static void allocate(T*& out, int count) {
     if (count < 0 || static_cast< size_t >(count) > (static_cast< size_t >(-1) - 31) / sizeof(T)) {
@@ -161,7 +159,7 @@ struct aligned_allocator {
 
   template < typename T >
   static void deallocate(T* ptr) {
-#if defined(__MWERKS__) || defined(CLANGD)
+#if !defined(TARGET_PC)
     delete[] reinterpret_cast< uchar* >(ptr);
 #else
     constexpr size_t alignment = alignof(T) > 32 ? alignof(T) : 32;

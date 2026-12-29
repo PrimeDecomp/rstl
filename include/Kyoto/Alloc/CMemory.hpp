@@ -36,7 +36,7 @@ public:
   static int EnumAllocations(IAllocator::FEnumAllocationsCb callback, const void* context, bool b);
 };
 
-#if defined(__MWERKS__) || defined(CLANGD)
+#if !defined(TARGET_PC)
 void* operator new(size_t sz, const char*, const char*);
 void* operator new[](size_t sz, const char*, const char*);
 
@@ -54,7 +54,7 @@ inline void* operator new(size_t n, void* ptr) { return ptr; };
 
 #endif
 
-#ifdef __MWERKS__
+#if !defined(TARGET_PC)
 #ifdef WEAK_DELETE_HACK
 __declspec(weak)
 #else
@@ -74,7 +74,7 @@ void operator delete[](void* ptr) {
 #endif
 
 // Allocations without a source position ("??(??)", escaped so it is not read as trigraphs).
-#ifdef __MWERKS__
+#if !defined(TARGET_PC)
 #define rs_new new ("\?\?(\?\?)", nullptr)
 #else
 #define rs_new new

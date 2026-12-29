@@ -330,7 +330,7 @@ inline CGX::STexState::STexState() : mCoordGen(0) {}
 #define RSPosition3f32(x, y, z) GXPosition3f32(x, y, z)
 #define RSTexCoord2f32(s, t) GXTexCoord2f32(s, t)
 #else
-#if RSTL_VERSION >= RSTL_R3IJ
+#if RSTL_VERSION >= RSTL_R3IJ || NONMATCHING
 #define RSWrite(T, n) (*(volatile T*)GXFIFO_ADDR) = n
 #else
 #define RSWrite(T, n) (*(T*)GXFIFO_ADDR) = n

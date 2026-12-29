@@ -1554,7 +1554,11 @@ void CGraphics::VideoPostCallback(u32 retraceCount) {
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
 // Guessed name
 static void DrawEndSceneTriangles(const CViewport& viewport) {
+#ifdef __MWERKS__
   Mtx projection;
+#else
+  Mtx44 projection;
+#endif
   MTXOrtho(projection, viewport.mHeight / 2, -viewport.mHeight / 2, -viewport.mWidth / 2,
            viewport.mWidth / 2, -1.f, -10.f);
   GXSetProjection(projection, GX_ORTHOGRAPHIC);
@@ -1642,7 +1646,12 @@ void CGraphics::EndScene() {
   DrawEndSceneTriangles(mViewport);
 #else
   // The original declares a 3x4 matrix here; MTXOrtho writes all four rows past its end.
+  // Only CodeWarrior's stack layout makes that harmless.
+#ifdef __MWERKS__
   Mtx projection;
+#else
+  Mtx44 projection;
+#endif
   MTXOrtho(projection, mViewport.mHeight / 2, -mViewport.mHeight / 2, -mViewport.mWidth / 2,
            mViewport.mWidth / 2, -1.f, -10.f);
   GXSetProjection(projection, GX_ORTHOGRAPHIC);
