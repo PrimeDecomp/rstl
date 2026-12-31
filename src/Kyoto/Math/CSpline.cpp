@@ -109,7 +109,8 @@ CQuaternion CSpline::GetOrientationByLength(float distance) const {
 CVector3f CSpline::GetPositionByTime(float time) const {
   CVector3f position = CVector3f::Zero();
   if (mPositionSpline.GetControlPointCount() != 0) {
-    position = mPositionSpline.GetPositionByTime(mDuration * mPositionTimeSpline.EvaluateAt(time));
+    position = mPositionSpline.GetInterpolatedSplinePointByTime(
+        mDuration * mPositionTimeSpline.EvaluateAt(time));
   }
   return position;
 }
@@ -129,9 +130,9 @@ CVector3f CSpline::GetLookAtByTime(float time) const {
     splineTime = mDuration * mPositionTimeSpline.EvaluateAt(time);
   }
   if ((mFlags & kF_UsePositionForLookAt) && mPositionSpline.GetKnotCount() >= 1) {
-    position = mPositionSpline.GetPositionByTime(splineTime);
+    position = mPositionSpline.GetInterpolatedSplinePointByTime(splineTime);
   } else if (mLookAtSpline.GetKnotCount() >= 1) {
-    position = mLookAtSpline.GetPositionByTime(splineTime);
+    position = mLookAtSpline.GetInterpolatedSplinePointByTime(splineTime);
   }
   return position;
 }

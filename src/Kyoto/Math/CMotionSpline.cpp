@@ -520,7 +520,7 @@ float CMotionSpline::ValidateLength(CMOTIONSPLINE_CONST_PARAM float distance) co
   return result;
 }
 
-CVector3f CMotionSpline::GetPositionByTime(float time) const {
+CVector3f CMotionSpline::GetInterpolatedSplinePointByTime(float time) const {
   float distance = 0.f;
   if (!close_enough(mDuration, 0.f)) {
     distance = mLength * CMath::Limit(time / mDuration, 1.f);

@@ -30,8 +30,6 @@ public:
   CVector3f GetInterpolatedSplinePointByTime(float time) const;
   float FindClosestLengthOnSpline(float start, const CVector3f& position) const;
   float ValidateLength(float distance) const;
-  // Guessed names; time is mapped through arc length rather than segment parameterization.
-  CVector3f GetPositionByTime(float time) const;
   CVector3f GetPositionByLength(float distance) const; // Guessed name.
   CVector3f GetTangentByTime(float time) const;        // Guessed name.
   CVector3f GetTangentByLength(float distance) const;  // Guessed name.
