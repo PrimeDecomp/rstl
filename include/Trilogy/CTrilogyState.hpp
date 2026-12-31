@@ -54,7 +54,7 @@ public:
   // Guessed type and enumerator names; the game records are ordered Prime, Echoes, Corruption.
   enum EGame { kG_Prime, kG_Echoes, kG_Corruption };
 
-  // Guessed record and member names, based on construction, serialization and difficulty queries.
+  // Guessed record and member names from the three game writers and the frontend slot display.
   struct SGameRecord {
     SGameRecord();
     explicit SGameRecord(CInputStream& in);
@@ -64,14 +64,14 @@ public:
     void SetCompleted(bool completed) { mCompleted = completed; } // Guessed name
 
     int mDifficulty;
-    uint x4_;
-    uint x8_;
+    uint mSuitIndex;
+    uint x8_; // Prime writes a percentage. Echoes and Corruption write item counts.
     double mPlayTime;
-    uint x18_;
+    uint mEnergyTanks;
     rstl::reserved_vector< bool, 3 > mCompletedDifficulties;
-    u64 x28_;
+    u64 mWorldId;
     bool mCompleted;
-    bool x31_;
+    bool mIsEchoesDarkWorld;
   };
 
   SGameRecord& EchoesRecord() { return mEchoesRecord; } // Guessed name
