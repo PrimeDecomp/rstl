@@ -46,7 +46,9 @@ public:
         mPreviousHeapAllocation = true;
       else
         mHeapAllocation = true;
-      out = static_cast< T* >(rs_aligned_new_line_in("lc_allocator.h", 71, size));
+      out = static_cast< T* >(CMemory::Alloc(
+          size, IAllocator::kHI_RoundUpLen, IAllocator::kSC_Unk1, IAllocator::kTP_Heap,
+          rs_callstack_line_in("lc_allocator.h", 71)));
     } else {
       out = static_cast< T* >(AllocateLockedCache32(size));
       if (mHeapAfterCacheAttempt)
