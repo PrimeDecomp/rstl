@@ -13,15 +13,6 @@ typedef rstl::vector< ushort, rstl::locked_cache_allocator > TCacheWords;
 // How many words a pointer occupies in the halfword stream.
 const int kPointerWords = sizeof(void*) / sizeof(ushort);
 
-// Guessed names for the shared stream helpers.
-// Packed halfwords have no destructors; do not zero-fill the retained payload.
-inline void Truncate(TCacheWords& data, int size) {
-  if (size > data.size()) {
-    data.reserve(size);
-  }
-  data.mCount = size;
-}
-
 #ifdef TARGET_PC
 // Geometry commands contain packed values that can start on any halfword.
 template < typename T >
@@ -275,7 +266,7 @@ void CCollisionCache::RemoveGeometry(CCollisionCacheIterator& iterator) {
     memcpy(&mData[iterator.mEnd], &mData[iterator.mOffset], remaining);
 #endif
   }
-  Truncate(mData, mData.size() - removed);
+  mData.resize_uninitialized(mData.size() - removed);
   mMetadataWords -=
       removed - iterator.mGeometryTriangleCount * (sizeof(SCachedCollisionSlot) / sizeof(ushort));
   iterator.mOffset = iterator.mEnd;
@@ -424,11 +415,11 @@ void CCollisionCacheWriter::FinishLeaf() {
     mLeafBounds = 0;
     --*mLeafCount;
     mCache.mMetadataWords -= mCache.mData.size() - mLeafStart;
-    Truncate(mCache.mData, mLeafStart);
+    mCache.mData.resize_uninitialized(mLeafStart);
     if (*mLeafCount == 0) {
       mLeafCount = 0;
       mCache.mMetadataWords -= mCache.mData.size() - mGeometryStart;
-      Truncate(mCache.mData, mGeometryStart);
+      mCache.mData.resize_uninitialized(mGeometryStart);
     }
   }
 }
