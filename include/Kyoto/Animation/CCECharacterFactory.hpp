@@ -31,7 +31,11 @@ public:
 
   class CDummyFactory : public IFactory {
   public:
+#if RSTL_RETAIL_CORRUPTION
+    CDummyFactory(CCECharacterFactory& owner, IObjectStore& store);
+#else
     explicit CDummyFactory(IObjectStore& store);
+#endif
     ~CDummyFactory() override {}
     rstl::auto_ptr< IObj > Build(const SObjectTag& tag, const CVParamTransfer& params) override;
     void BuildAsync(const SObjectTag& tag, const CVParamTransfer& params, IObj** out) override;
@@ -40,6 +44,9 @@ public:
     const SObjectTag* GetResourceIdByName(const char*) const override { return nullptr; }
 
   private:
+#if RSTL_RETAIL_CORRUPTION
+    CCECharacterFactory& mOwner; // Guessed name
+#endif
     IObjectStore* mStore; // Guessed name
   };
 
@@ -57,11 +64,17 @@ private:
   rstl::ncrc_ptr< CAnimSysContext > mSysContext;  // Guessed name
   rstl::ncrc_ptr< CAnimationManager > mAnimMgr;   // Guessed name
   rstl::ncrc_ptr< CTransitionManager > mTransMgr; // Guessed name
-  CDummyFactory mDummyFactory;                    // Guessed name
-  CSimplePool mCacheResPool;                      // Guessed name
+#if RSTL_RETAIL_CORRUPTION
   TLockedToken< CCECharacterInfo > mCharInfo;     // Guessed name
   TLockedToken< CCEAnimationSet > mAnimSet;       // Guessed name
+#endif
+  CDummyFactory mDummyFactory;                    // Guessed name
+  CSimplePool mCacheResPool;                      // Guessed name
+#if !RSTL_RETAIL_CORRUPTION
+  TLockedToken< CCECharacterInfo > mCharInfo;     // Guessed name
+  TLockedToken< CCEAnimationSet > mAnimSet;       // Guessed name
+#endif
 };
-CHECK_SIZEOF(CCECharacterFactory, 0x70)
+CHECK_SIZEOF(CCECharacterFactory, RSTL_RETAIL_CORRUPTION ? 0x74 : 0x70)
 
 #endif // _CCECHARACTERFACTORY

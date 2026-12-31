@@ -8,9 +8,17 @@
 static const unsigned int kAssetTypes[] = {
     'CLSN', 'CSPP', 'CMDL', 'CSKR', 'ANIM', 'CINF', 'TXTR', 'PLTT', 'FONT', 'MADF', 'MLVL',
     'MREA', 'MAPW', 'MAPA', 'SAVW', 'SAVA', 'PART', 'WPSC', 'SWHC', 'DPSC', 'ELSC', 'CRSC',
-    'SPSC', 'SRSC', 'USRC', 'BFRC', 'AFSM', 'DCLN', 'AGSC', 'ATBL', 'CSNG', 'STRG', 'SCAN',
-    'PATH', 'DGRP', 'HMAP', 'PTLA', 'STLC', 'EGMC', 'RULE', 'FSM2', 'SAND', 'CHAR', 'RSMP',
-    'CSMP', 'APRJ', 'RAUD', 'CAUD', 'CTWK', 'FRME', 'HINT', 'MAPU', 'DUMB', 'CSMP',
+    'SPSC', 'SRSC', 'USRC', 'BFRC', 'AFSM', 'DCLN', 'AGSC', 'ATBL',
+#if !RSTL_RETAIL_CORRUPTION
+    'CSNG',
+#endif
+    'STRG', 'SCAN', 'PATH', 'DGRP', 'HMAP', 'PTLA', 'STLC', 'EGMC', 'RULE', 'FSM2', 'SAND',
+    'CHAR', 'RSMP', 'CSMP', 'APRJ', 'RAUD', 'CAUD', 'CTWK', 'FRME', 'HINT', 'MAPU', 'DUMB',
+#if RSTL_RETAIL_CORRUPTION
+    'CAAD', 'STRM',
+#else
+    'CSMP',
+#endif
 };
 
 struct STypeDescriptor {

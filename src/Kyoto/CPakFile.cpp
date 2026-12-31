@@ -43,6 +43,15 @@ CPakFile::CResInfo::CResInfo(CAssetId id, uint type, uint offset, uint size,
       56, typeIndex != CAssetTypesList::kInvalid, false,
       CBasics::Stringize("Unknown asset type %s in CPakFile::CResInfo::CResInfo.",
                          SObjectTag::Type2Text(type)));
+#if RSTL_RETAIL_CORRUPTION
+  mData[0] = static_cast< uchar >(typeIndex | (flags != 0 ? 0x40 : 0) | ((offset << 1) & 0x80));
+  mData[1] = static_cast< uchar >(offset >> 7);
+  mData[2] = static_cast< uchar >(offset >> 15);
+  mData[3] = static_cast< uchar >((offset >> 23) | ((size << 1) & 0x80));
+  mData[4] = static_cast< uchar >(size >> 7);
+  mData[5] = static_cast< uchar >(size >> 15);
+  mData[6] = static_cast< uchar >(lookaheadAfterResourceSize >> 6);
+#else
   mData[0] = static_cast< uchar >(typeIndex | (flags != 0 ? 0x80 : 0));
   mData[1] = static_cast< uchar >(offset >> 5);
   mData[2] = static_cast< uchar >(offset >> 13);
@@ -51,6 +60,7 @@ CPakFile::CResInfo::CResInfo(CAssetId id, uint type, uint offset, uint size,
   mData[5] = static_cast< uchar >(size >> 14);
 #if !RSTL_PRIME1
   mData[6] = static_cast< uchar >(lookaheadAfterResourceSize >> 5);
+#endif
 #endif
   RS_VERIFY_THROW(79, type == GetType(), false,
                   "Asset type out of range in CPakFile::CResInfo::CResInfo.");
@@ -79,7 +89,9 @@ void CPakFile::CResInfo::operator=(const CResInfo& other) {
 #endif
 
 uint CPakFile::CResInfo::GetType() const {
-#if RSTL_KYOTO_PAK_FILE_CORRUPTION
+#if RSTL_RETAIL_CORRUPTION
+  return CAssetTypesList::GetFourCCForIndex(mData[0] & 0x3f);
+#elif RSTL_KYOTO_PAK_FILE_CORRUPTION
   return CAssetTypesList::GetFourCCForIndex(mData[0] & 0x7f);
 #else
   return CFactoryMgr::TypeIdxToFourCC(mData[0] & 0x7f);
@@ -87,20 +99,45 @@ uint CPakFile::CResInfo::GetType() const {
 }
 
 uint CPakFile::CResInfo::GetOffset() const {
+#if RSTL_RETAIL_CORRUPTION
+  return (((mData[0] >> 7) | (mData[1] << 1) | (mData[2] << 9) | (mData[3] << 17)) & 0xffffff)
+         << 6;
+#else
   return ((mData[1] | (mData[2] << 8) | (mData[3] << 16)) & 0x7fffff) << 5;
+#endif
 }
 
 uint CPakFile::CResInfo::GetSize() const {
+#if RSTL_RETAIL_CORRUPTION
+  return ((mData[3] >> 7) | (mData[4] << 1) | (mData[5] << 9)) << 6;
+#else
   return ((mData[3] >> 7) | (mData[4] << 1) | (mData[5] << 9)) << 5;
+#endif
 }
 
-bool CPakFile::CResInfo::IsCompressed() const { return (mData[0] & ~0x7f) != 0; }
+bool CPakFile::CResInfo::IsCompressed() const {
+#if RSTL_RETAIL_CORRUPTION
+  return (mData[0] & 0x40) != 0;
+#else
+  return (mData[0] & ~0x7f) != 0;
+#endif
+}
 
 #if !RSTL_PRIME1
-uint CPakFile::CResInfo::GetLookaheadAfterResourceSize() const { return mData[6] << 5; }
+uint CPakFile::CResInfo::GetLookaheadAfterResourceSize() const {
+#if RSTL_RETAIL_CORRUPTION
+  return mData[6] << 6;
+#else
+  return mData[6] << 5;
+#endif
+}
 
 void CPakFile::CResInfo::SetLookaheadAfterResourceSize(uint size) {
+#if RSTL_RETAIL_CORRUPTION
+  mData[6] = static_cast< uchar >(size >> 6);
+#else
   mData[6] = static_cast< uchar >(size >> 5);
+#endif
   RS_VERIFY_THROW(153, size == GetLookaheadAfterResourceSize(), false,
                   "Lookahead size too large or not 32 byte aligned in "
                   "CPakFile::CResInfo::SetLookaheadAfterResourceSize.");
@@ -215,6 +252,12 @@ void CPakFile::InitialHeaderLoad() {
   const int nameCount = in.ReadInt32();
   mNameList.reserve(nameCount);
 
+#if RSTL_RETAIL_CORRUPTION
+  for (int i = 0; i < nameCount; ++i) {
+    mNameList.push_back_unsafe(in.Get< TNameList::value_type >());
+  }
+  rstl::sort_by_key(mNameList);
+#else
   for (int i = 0; i < nameCount; ++i) {
     const FourCC type = in.Get< FourCC >();
     const CAssetId id = in.Get< CAssetId >();
@@ -222,6 +265,7 @@ void CPakFile::InitialHeaderLoad() {
     IF_PRIME1(mNameList.push_back, mNameList.push_back_unsafe)(
         rstl::pair< rstl::string, SObjectTag >(name, SObjectTag(type, id)));
   }
+#endif
 
   mResTableCount = in.ReadInt32();
   mResTableOffset = in.GetReadPosition();
@@ -445,15 +489,35 @@ CPakFile::GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST {
 
 const SObjectTag* CPakFile::GetResIdByName(const char* name) const {
   if (!mStashedInARAM) {
+#if RSTL_RETAIL_CORRUPTION
+    TNameList::const_iterator it = rstl::find_by_key(mNameList, rstl::istring_l(name));
+    if (it != mNameList.end()) {
+      return &it->second;
+    }
+#else
     for (AUTO(it, mNameList.begin()); it != mNameList.end(); ++it) {
       const int cmp = CStringExtras::CompareCaseInsensitive(it->first, rstl::string_l(name));
       if (cmp == 0) {
         return &it->second;
       }
     }
+#endif
   }
   return nullptr;
 }
+
+#if RSTL_RETAIL_CORRUPTION && RSTL_VERSION != RSTL_RM3E
+const char* CPakFile::GetResNameById(CAssetId id) const {
+  if (!mStashedInARAM) {
+    for (TNameList::const_iterator it = mNameList.begin(); it != mNameList.end(); ++it) {
+      if (it->second.GetId() == id) {
+        return it->first.data();
+      }
+    }
+  }
+  return nullptr;
+}
+#endif
 
 const rstl::vector< CAssetId >* CPakFile::GetDepList() const {
   if (mDepList.size() != 0)

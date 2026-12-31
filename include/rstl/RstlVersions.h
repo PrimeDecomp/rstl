@@ -677,6 +677,8 @@
 #define RSTL_KYOTO_LOCAL_POINTER_CONST const
 #endif
 // CResLoader looks for network assets before the paks.
+#define RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP (RSTL_VERSION == RSTL_G2MEAB)
+// CResLoader has network file reading support.
 #define RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS (RSTL_CORRUPTION)
 // CResFactory::GetResourceIdToNameList is defined in its header.
 #define RSTL_KYOTO_RES_FACTORY_INLINE_NAME_LIST (RSTL_CORRUPTION)

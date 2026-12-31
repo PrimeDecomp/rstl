@@ -43,7 +43,7 @@ public:
   CPakFile* FindResourceForLoad(const SObjectTag& tag);
   CPakFile* FindResourceForLoad(RSTL_PRIME1_CONST CAssetId asset);
 
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   void FindResource(const SObjectTag& tag);
 #else
   CPakFile* FindResource(const SObjectTag& tag);
@@ -54,6 +54,9 @@ public:
   void AsyncIdlePakLoading();
   bool AreAllPaksLoaded() const;
   const SObjectTag* GetResourceIdByName(const char* name) const;
+#if RSTL_RETAIL_CORRUPTION && RSTL_VERSION != RSTL_RM3E
+  const char* GetResourceNameById(CAssetId id) const;
+#endif
   FourCC GetResourceTypeById(CAssetId asset) const;
   bool ResourceExists(const SObjectTag& tag) const;
 
@@ -80,10 +83,9 @@ public:
   void AddPakFileAsync(const rstl::string&, bool, bool);
   void RemovePakFile(const rstl::string&);
 
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > > GetResourceIdToNameList() const;
+  CPakFile::TNameList GetResourceIdToNameList() const;
   // Guessed name
-  const rstl::vector< rstl::pair< rstl::string, SObjectTag > >*
-  GetNameListForFile(const rstl::string& filePath) const;
+  const CPakFile::TNameList* GetNameListForFile(const rstl::string& filePath) const;
   bool ContainsResourceInAramPaks(const SObjectTag& tag) const; // Guessed name
 
   int GetPakCount() const;

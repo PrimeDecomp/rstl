@@ -13,12 +13,14 @@
 
 inline CCECharacterFactoryBuilder::CDummyFactory::~CDummyFactory() {}
 
+#if !RSTL_RETAIL_CORRUPTION
 const SObjectTag*
 CCECharacterFactoryBuilder::CDummyFactory::GetResourceIdByName(const char*) const {
   return nullptr;
 }
 
 bool CCECharacterFactoryBuilder::CDummyFactory::CanBuild(const SObjectTag&) { return true; }
+#endif
 
 CCECharacterFactoryBuilder::CDummyFactory::CDummyFactory(IObjectStore& store) : mStore(&store) {}
 
@@ -48,6 +50,10 @@ CCECharacterFactoryBuilder::CCECharacterFactoryBuilder(IObjectStore& store)
 CCECharacterFactoryBuilder::~CCECharacterFactoryBuilder() {}
 
 TToken< CCECharacterFactory > CCECharacterFactoryBuilder::GetFactory(const CAnimRes& res) {
+#if RSTL_RETAIL_CORRUPTION
+  return mDummyStore.GetObj(SObjectTag('CHAR', res.GetId()));
+#else
   return mDummyStore.GetObj(SObjectTag('CHAR', res.GetId()), CVParamTransfer::Null());
+#endif
 }
 #endif
