@@ -328,12 +328,21 @@ CSkinnedModelState::CSkinnedModelState(int boneCount, bool transient
                                        ,
                                        const rstl::vector< uchar >* boneIndices
 #endif
+#if RSTL_RETAIL_CORRUPTION
+                                       ,
+                                       uint drawFlags
+#endif
                                        )
 : SSkinningWorkspace(transient ? nullptr
                                : static_cast< CTransform4f* >(
                                      rs_alloc_line_in("DolphinCSkinnedModel.cpp", 56,
                                                       boneCount * sizeof(CTransform4f))),
-                     boneCount, transient) {
+                     boneCount, transient
+#if RSTL_RETAIL_CORRUPTION
+                     ,
+                     drawFlags
+#endif
+                     ) {
   if (mTransient) {
     const uint transformSize = (boneCount * sizeof(CTransform4f) + 31) & ~31;
     const uint matrixSize = (boneCount * sizeof(SSkinningMatrices) + 31) & ~31;
@@ -663,7 +672,12 @@ CSkinnedModelState CSkinnedModel::MakeStorage(bool transient
     boneIndices = &mSkinRules->GetSortedBoneIndices();
   }
   return CSkinnedModelState(boneIndices ? boneIndices->size() : mSkinRules->GetNumVirtualBones(),
-                            transient, boneIndices);
+                            transient, boneIndices
+#if RSTL_RETAIL_CORRUPTION
+                            ,
+                            drawFlags
+#endif
+  );
 #else
   return CSkinnedModelState(mSkinRules->GetNumVirtualBones(), transient);
 #endif
