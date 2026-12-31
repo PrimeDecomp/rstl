@@ -71,11 +71,6 @@ private:
     bool mExclusive;
 #endif
   };
-#if RSTL_RETAIL_CORRUPTION
-  typedef char SActiveSoundSizeCheck[sizeof(SActiveSound) == 0x40 ? 1 : -1];
-#else
-  typedef char SActiveSoundSizeCheck[sizeof(SActiveSound) == 0x30 ? 1 : -1];
-#endif
 
   typedef rstl::listpool< SActiveSound, 8 > CActiveSounds;
   typedef rstl::pair< CAssetId, TLockedToken< CAudioSoundEffect > > CPreloadedSound;
@@ -86,6 +81,7 @@ private:
   CAssetId mExclusiveSound;                  // Guessed name
   rstl::vector< CPreloadedSound > mPreloads; // Guessed name
 };
+NESTED_CHECK_SIZEOF(CCharacterAudioManager, SActiveSound, RSTL_RETAIL_CORRUPTION ? 0x40 : 0x30)
 CHECK_SIZEOF(CCharacterAudioManager, 0x40)
 
 #endif // _CCHARACTERAUDIOMANAGER

@@ -75,10 +75,6 @@ private:
 #endif
   static uint mRefCount;
 };
-#if RSTL_RETAIL_CORRUPTION
-CHECK_SIZEOF(CAudioHandle, 0x8)
-#else
-CHECK_SIZEOF(CAudioHandle, 0x4)
-#endif
+CHECK_SIZEOF(CAudioHandle, RSTL_RETAIL_CORRUPTION ? 0x8 : 0x4)
 
 #endif // _CAUDIOHANDLE
