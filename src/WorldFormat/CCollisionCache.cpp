@@ -46,6 +46,11 @@ inline void PushWord(TCacheWords& data, const void* const& word) {
 }
 #endif
 
+// Guessed name
+inline CVector3f GetTransformColumn(ConstMtxPtr matrix, int column) {
+  return CVector3f(matrix[0][column], matrix[1][column], matrix[2][column]);
+}
+
 // Reconstructed command names for the native halfword stream.
 enum ECacheCommand {
   kCC_Padding = 0xfff0,
@@ -86,8 +91,7 @@ bool CCollisionCacheCursor::MatchesGeometry(ushort id, const CCollisionPrimitive
   ConstMtxPtr current = transform.GetCStyleMatrix();
   for (int i = 0; i < 4; ++i) {
     ConstMtxPtr cached = mTransform->GetCStyleMatrix();
-    if (!close_enough(CVector3f(current[0][i], current[1][i], current[2][i]),
-                      CVector3f(cached[0][i], cached[1][i], cached[2][i]), 0.0001f)) {
+    if (!close_enough(GetTransformColumn(current, i), GetTransformColumn(cached, i))) {
       return false;
     }
   }
@@ -296,8 +300,8 @@ inline void CCollisionCacheWriter::ReserveWords(int count) {
   count += mCache.mData.size();
   if (mCache.mData.capacity() < count) {
     uintptr_t oldAddress = reinterpret_cast< uintptr_t >(mCache.mData.data());
-    int capacity = mCache.mData.capacity() * 2;
-    mCache.mData.reserve(capacity > count ? capacity : count * 2);
+    mCache.mData.reserve(mCache.mData.capacity() * 2 > count ? mCache.mData.capacity() * 2
+                                                             : count * 2);
     // Translate packed cursors as addresses, including the initial null cursors.
     // Integer subtraction avoids subtracting pointers to different allocations.
     intptr_t delta = intptr_t(reinterpret_cast< uintptr_t >(mCache.mData.data()) - oldAddress) /
