@@ -270,6 +270,26 @@ void CTextRenderBuffer::AddImage(const CVector2i& offset, const CFontImageDef& i
 #endif
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CTextRenderBuffer::AddImage(const CVector2i& offset, int imageIdx) {
+  if (mMode == kM_BufferFill) {
+    CMemoryStreamOut out(GetOutStream(), GetCurLen(), CMemoryStreamOut::kOS_NotOwned, 64);
+    const int tmp = mCurBytecodeOffset;
+    mPrimOffsets.reserve(mPrimOffsets.size() + 1);
+    mPrimOffsets.push_back_unsafe(tmp);
+    out.WriteUint8(kC_ImageRender);
+    out.WriteInt16(offset.GetX());
+    out.WriteInt16(offset.GetY());
+    out.WriteInt8(imageIdx);
+    out.WriteUint32(CColor::White().GetColor_u32());
+    mCurBytecodeOffset += out.GetWrittenBytes();
+  } else {
+    mBlobSize += sizeof(char) + sizeof(short) + sizeof(short) + sizeof(char) + sizeof(uint);
+  }
+  mBoundsDirty = true;
+}
+#endif
+
 void CTextRenderBuffer::Render(const CColor& color, float time) const {
   mActiveFont = -1;
   mActivePalette = -1;

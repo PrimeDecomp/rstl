@@ -114,7 +114,7 @@ void CTextExecuteBuffer::AddFont(const TToken< CRasterFont >& font) {
   }
 }
 
-#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_R32J
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_R32J && !RSTL_RETAIL_CORRUPTION
 int CFontImageDef::GetWidth() const { return GetMonoWidth(); }
 
 int CFontImageDef::GetHeight() const { return GetMonoHeight(); }

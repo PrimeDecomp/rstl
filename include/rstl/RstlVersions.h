@@ -646,8 +646,8 @@
 #define RSTL_KYOTO_OBJECT_STORE_VIRTUAL_DTOR (RSTL_CORRUPTION)
 // CObjectReference::AddReference is defined out of line.
 #define RSTL_KYOTO_OBJECT_REFERENCE_ADD_OUT_OF_LINE (RSTL_CORRUPTION)
-// The demo discs' CObjectReference packs its counts into one word, as Prime's does.
-#define RSTL_KYOTO_OBJECT_REFERENCE_PACKED_COUNTS (RSTL_PRIME1 || RSTL_ECHOES_DEMO)
+// CObjectReference packs both counts and the loading flag into one word.
+#define RSTL_KYOTO_OBJECT_REFERENCE_PACKED_COUNTS (RSTL_PRIME1 || RSTL_ECHOES_DEMO || RSTL_RETAIL_CORRUPTION)
 // The demo discs' CModelFlags::DepthBackwards only sets the greater-depth flag, as Prime's does.
 #define RSTL_KYOTO_MODEL_FLAGS_DEPTH_BACKWARDS_SET_ONLY (RSTL_ECHOES_DEMO)
 // Corruption's CModelFlags: renumbered blend modes, depth bits that disable instead of enable,
