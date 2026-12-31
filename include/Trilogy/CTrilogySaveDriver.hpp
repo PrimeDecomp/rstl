@@ -13,8 +13,7 @@ class CInputStream;
 class CNandFile;
 class CNandFileRequest;
 
-// Guessed class and interface names for the NAND save driver. Its native methods
-// retain their original implementations; this is distinct from the GC card driver.
+// Guessed class and interface names for the NAND save driver.
 class CTrilogySaveDriver {
 public:
   enum EState {
@@ -56,6 +55,8 @@ private:
   void CompleteFileWrite(int result, EState nextState, EState failedState); // Guessed name
   void FinishSave();                                                        // Guessed name
   void BuildSaveFile();                                                     // Guessed name
+  bool ReadSaveFile();                                                      // Guessed name
+  bool LoadFileSlot(int slot);                                              // Guessed name
   void StartFileReadRequest();                                              // Guessed name
   void LoadSaveFile();                                                      // Guessed name
   bool IsSaveFileInvalid(const void* data) const;                           // Guessed name
