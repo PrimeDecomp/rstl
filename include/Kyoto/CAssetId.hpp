@@ -11,14 +11,30 @@
 class CInputStream;
 class COutputStream;
 
-class CAssetId {
+#if RSTL_RETAIL_CORRUPTION
+class CAssetID;
+typedef CAssetID CAssetId;
+class CAssetID
+#else
+class CAssetId
+#endif
+{
 public:
+#if RSTL_RETAIL_CORRUPTION
+  CAssetID() {}
+  explicit CAssetID(unsigned long long id) : mId(id) {}
+  explicit CAssetID(CInputStream& in);
+  explicit CAssetID(const char* str);
+  rstl::string GetString() const;
+  rstl::string ToHexString() const { return GetString(); }
+#else
   CAssetId() {}
   explicit CAssetId(unsigned long long id) : mId(id) {}
   explicit CAssetId(CInputStream& in);
   explicit CAssetId(const char* str);
 
   rstl::string ToHexString() const; // Guessed name
+#endif
   void PutTo(COutputStream& out) const;
   unsigned long long Value() const { return mId; } // Guessed name
 
@@ -38,6 +54,11 @@ namespace rstl {
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CAssetId)
 } // namespace rstl
 
+#if RSTL_RETAIL_CORRUPTION
+extern const CAssetID gkInvalidAssetId;
+#define kInvalidAssetId gkInvalidAssetId
+#else
 extern const CAssetId kInvalidAssetId; // Guessed name
+#endif
 
 #endif // _CASSETID

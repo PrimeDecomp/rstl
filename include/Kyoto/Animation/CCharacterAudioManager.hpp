@@ -57,11 +57,25 @@ private:
     rstl::rc_ptr< CSoundEvaluator > mPitchEvaluator;
     CSegId mLocator;
     CAudioHandle mHandle;
+#if RSTL_RETAIL_CORRUPTION
+    int x28_;
+#endif
     int mAreaId;
     float mPriority;
+#if RSTL_RETAIL_CORRUPTION
+    float x34_;
+    bool mExclusive : 1;
+    bool x38_1 : 1;
+    bool x38_2 : 1;
+#else
     bool mExclusive;
+#endif
   };
+#if RSTL_RETAIL_CORRUPTION
+  typedef char SActiveSoundSizeCheck[sizeof(SActiveSound) == 0x40 ? 1 : -1];
+#else
   typedef char SActiveSoundSizeCheck[sizeof(SActiveSound) == 0x30 ? 1 : -1];
+#endif
 
   typedef rstl::listpool< SActiveSound, 8 > CActiveSounds;
   typedef rstl::pair< CAssetId, TLockedToken< CAudioSoundEffect > > CPreloadedSound;

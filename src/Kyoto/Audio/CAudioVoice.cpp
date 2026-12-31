@@ -14,23 +14,53 @@ CAudioVoice::CAudioVoice()
 , mSurroundPan(-1.f)
 , mMinimumDistance(-1.f)
 , mMaximumDistance(-1.f)
+#if RSTL_RETAIL_CORRUPTION
+, x34_(1.f)
+#endif
 , mPosition(CVector3f::Zero())
 , mVelocity(CVector3f::Zero())
 , mAreaId(-1)
+#if RSTL_RETAIL_CORRUPTION
+, x54_(32000)
+, x58_(32000)
+#endif
 , mContext(-1)
+#if RSTL_RETAIL_CORRUPTION
+, x60_(0)
+, x50_(0.f)
+#endif
 , mChildren()
+#if RSTL_RETAIL_CORRUPTION
+, mSpatial(false)
+, mPaused(false)
+, mMuted(false)
+, x7C_3(false)
+#endif
 , mStopping(false) {}
 
 void CAudioVoice::SetHandle(const CAudioHandle& handle) { mHandle = handle; }
 
 void CAudioVoice::PlaySpatial(const CToken& sound, const CVector3f& position, float volume,
-                              int areaId) {
+#if RSTL_RETAIL_CORRUPTION
+                              int areaId, int context)
+#else
+                              int areaId)
+#endif
+{
   mPosition = position;
   mVelocity = CVector3f::Zero();
+#if RSTL_RETAIL_CORRUPTION
+  Play(sound, volume, 0.f, areaId, context, true);
+#else
   Play(sound, volume, 0.f, areaId, true);
+#endif
 }
 
-void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId, bool spatial) {
+void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
+#if RSTL_RETAIL_CORRUPTION
+                       int context,
+#endif
+                       bool spatial) {
   if (mSound) {
     mSound.clear();
   }
@@ -41,8 +71,17 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
   mVolume = volume;
   mPan = pan;
   mAreaId = areaId;
+#if RSTL_RETAIL_CORRUPTION
+  mContext = context == -1 ? CAudioManager::GetVoiceContext() : context;
+  x60_ = 0;
+#else
   mContext = CAudioManager::GetVoiceContext();
+#endif
   mPaused = false;
+#if RSTL_RETAIL_CORRUPTION
+  mMuted = false;
+  x7C_3 = false;
+#endif
   mStopping = false;
   mElapsed = 0.f;
   mPitchBend = 0.f;
@@ -102,10 +141,19 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
 
 void CAudioVoice::ReleaseSound() {
   mSound.clear();
+#if RSTL_RETAIL_CORRUPTION
+  mHandle.SetNull();
+#else
   mHandle.Clear();
+#endif
 }
 
-CAudioHandle CAudioVoice::GetHandle() const { return mHandle; }
+#if RSTL_RETAIL_CORRUPTION
+const CAudioHandle&
+#else
+CAudioHandle
+#endif
+CAudioVoice::GetHandle() const { return mHandle; }
 
 bool CAudioVoice::HasAllocatedHandle() const { return mSound && mHandle; }
 
@@ -187,7 +235,11 @@ void CAudioVoice::StopWithFade() {
 void CAudioVoice::SetVolume(float volume) {
   mVolume = volume;
   for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+#if RSTL_RETAIL_CORRUPTION
+    it->SetVolume(volume * x34_);
+#else
     it->SetVolume(volume);
+#endif
   }
 }
 

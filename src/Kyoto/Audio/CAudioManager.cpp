@@ -150,7 +150,11 @@ CAudioHandle CAudioManager::AllocateVoice() {
       return handle;
     }
   }
+#if RSTL_RETAIL_CORRUPTION
+  return CAudioHandle::NullHandle();
+#else
   return CAudioHandle();
+#endif
 }
 
 CAudioVoice* CAudioManager::LookupVoice(const CAudioHandle& handle) {

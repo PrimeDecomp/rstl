@@ -6,9 +6,16 @@
 
 uint CAudioHandle::mRefCount = 1;
 
-CAudioHandle::CAudioHandle() : mID(0) {}
+CAudioHandle::CAudioHandle() : mID(0) {
+#if RSTL_RETAIL_CORRUPTION
+  mStopOnDestruction = false;
+#endif
+}
 
 CAudioHandle::CAudioHandle(int voiceIndex) {
+#if RSTL_RETAIL_CORRUPTION
+  mStopOnDestruction = false;
+#endif
   ++mRefCount;
   if ((mRefCount & 0x7f) == 0) {
     mRefCount = 1;
@@ -16,16 +23,59 @@ CAudioHandle::CAudioHandle(int voiceIndex) {
   mID = (mRefCount << 8) | (voiceIndex & 0x7f);
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CAudioHandle::CAudioHandle(const CAudioHandle& other)
+: mID(other.GetId()), mStopOnDestruction(other.mStopOnDestruction) {
+  other.mStopOnDestruction = false;
+}
+
+CAudioHandle& CAudioHandle::operator=(const CAudioHandle& other) {
+  if (mStopOnDestruction && mID != 0) {
+    Stop();
+  }
+  mID = other.GetId();
+  mStopOnDestruction = other.mStopOnDestruction;
+  other.mStopOnDestruction = false;
+  return *this;
+}
+
+CAudioHandle::~CAudioHandle() {
+  if (mStopOnDestruction && mID != 0) {
+    Stop();
+  }
+}
+
+void CAudioHandle::SetNull() {
+  if (mStopOnDestruction && mID != 0) {
+    Stop();
+  }
+  mID = 0;
+  mStopOnDestruction = false;
+}
+#endif
+
 int CAudioHandle::GetVoiceIndex() const { return mID & 0x7f; }
 
-void CAudioHandle::StopWithFade() {
+#if RSTL_RETAIL_CORRUPTION
+uint CAudioHandle::GetId() const { return mID; }
+
+void CAudioHandle::Stop()
+#else
+void CAudioHandle::StopWithFade()
+#endif
+{
   CAudioVoice* voice = CAudioManager::LookupVoice(*this);
   if (voice != nullptr) {
     voice->StopWithFade();
   }
 }
 
-bool CAudioHandle::IsActiveAndNotStopping() const {
+#if RSTL_RETAIL_CORRUPTION
+bool CAudioHandle::IsPlaying() const
+#else
+bool CAudioHandle::IsActiveAndNotStopping() const
+#endif
+{
   CAudioVoice* voice = CAudioManager::FindVoiceForHandle(*this);
   if (voice != nullptr) {
     return voice->HasAllocatedHandle() && !voice->IsStopping();
@@ -33,6 +83,26 @@ bool CAudioHandle::IsActiveAndNotStopping() const {
   return false;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CAudioHandle::SetTranslation(const CVector3f& position) {
+  SetTranslationAndVelocity(position, CVector3f::Zero());
+}
+
+void CAudioHandle::SetTranslationAndVelocity(const CVector3f& position, const CVector3f& velocity) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetPositionAndVelocity(position, velocity);
+  }
+}
+
+void CAudioHandle::SetTranslationAndFrameDelta(const CVector3f& position, const CVector3f& delta,
+                                               float dt) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetPositionAndVelocity(position, (1.f / dt) * delta);
+  }
+}
+#else
 void CAudioHandle::SetPosition(const CVector3f& position) {
   SetPositionAndVelocity(position, CVector3f::Zero());
 }
@@ -51,6 +121,7 @@ void CAudioHandle::SetPositionAndVelocity(const CVector3f& position, const CVect
     voice->SetPositionAndVelocity(position, velocity);
   }
 }
+#endif
 
 void CAudioHandle::SetPan(float pan) {
   CAudioVoice* voice = CAudioManager::LookupVoice(*this);

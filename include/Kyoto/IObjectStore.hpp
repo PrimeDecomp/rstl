@@ -17,9 +17,14 @@ public:
   virtual ~IObjectStore() = 0;
 #endif
   virtual CToken GetObj(const SObjectTag& tag, const CVParamTransfer& xfer) = 0;
+#if RSTL_RETAIL_CORRUPTION
+  virtual CToken GetObj(const char* name, const CVParamTransfer& xfer) = 0;
+#endif
   virtual CToken GetObj(const SObjectTag& tag) = 0;
   virtual CToken GetObj(const char* name) = 0;
+#if !RSTL_RETAIL_CORRUPTION
   virtual CToken GetObj(const char* name, const CVParamTransfer& xfer) = 0;
+#endif
   virtual bool HasObject(const SObjectTag& tag) const = 0;
   virtual bool ObjectIsLive(const SObjectTag& tag) const = 0;
   virtual IFactory& GetFactory() RSTL_PRIME1_CONST = 0;
