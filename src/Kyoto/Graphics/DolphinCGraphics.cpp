@@ -249,7 +249,11 @@ uint* CGraphics::clrBuffer;
 static SVtxDescr vtxDescr;
 static rstl::optional_object< CGraphics::SDrawSyncState > sDrawSyncState;
 static TSignal0 sDrawDoneSignal;
+#if RSTL_RETAIL_CORRUPTION
+static CGraphics::SAlphaContextState sAlphaContexts[NGraphics::kABT_Count];
+#else
 static CGraphics::SAlphaContextState sAlphaContexts[3];
+#endif
 CGraphics::CRenderState CGraphics::sRenderState;
 #endif
 
@@ -483,7 +487,9 @@ bool CGraphics::Startup(const COsContext& osContext IF_NOT_TARGET_PC(, bool prog
   CGX::ResetGXStates();
   InitGraphicsVariables();
   ConfigureFrameBuffer();
-#if RSTL_KYOTO_GRAPHICS_CORRUPTION
+#if RSTL_RETAIL_CORRUPTION
+  AlphaSetCurrentAlphaBufferType(NGraphics::kABT_1);
+#elif RSTL_KYOTO_GRAPHICS_CORRUPTION
   SelectAlphaContext(1);
 #endif
   for (int i = 0; i < ARRAY_SIZE(mTexRegions); ++i) {
@@ -3085,12 +3091,21 @@ rstl::auto_ptr< IConnection > CGraphics::ConnectDrawDoneCallback(TFunctor0 callb
   return sDrawDoneSignal.Connect(callback);
 }
 
-void CGraphics::SelectAlphaContext(int context) {
+#if RSTL_RETAIL_CORRUPTION
+void CGraphics::AlphaSetCurrentAlphaBufferType(NGraphics::EAlphaBufferType context)
+#else
+void CGraphics::SelectAlphaContext(int context)
+#endif
+{
   if (sAlphaContexts[context].mAlphaUpdate != sAlphaContexts[mCurrentAlphaContext].mAlphaUpdate) {
     CGX::SetAlphaUpdate(sAlphaContexts[context].mAlphaUpdate);
   }
+#if RSTL_RETAIL_CORRUPTION
+  CGX::SetDstAlpha(sAlphaContexts[context].mDstAlphaEnable, sAlphaContexts[context].mDstAlpha);
+#else
   CGX::SetDstAlpha(sAlphaContexts[context].mDstAlphaEnable,
                    sAlphaContexts[context].mDstAlphaEnable);
+#endif
   mCurrentAlphaContext = context;
 }
 
@@ -3137,11 +3152,16 @@ void CGraphics::RestoreAlphaContextState(int context, const SAlphaContextState& 
     if (state.mAlphaUpdate != sAlphaContexts[context].mAlphaUpdate) {
       CGX::SetAlphaUpdate(state.mAlphaUpdate);
     }
+#if RSTL_RETAIL_CORRUPTION
+    CGX::SetDstAlpha(state.mDstAlphaEnable, state.mDstAlpha);
+#else
     CGX::SetDstAlpha(state.mDstAlphaEnable, state.mDstAlphaEnable);
+#endif
   }
   sAlphaContexts[context] = state;
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 CGraphics::CAlphaContextGuard::CAlphaContextGuard(int context)
 : mState(GetAlphaContextState(context)), mContext(context) {}
 
@@ -3162,6 +3182,7 @@ CGraphics::CAlphaContextsGuard::~CAlphaContextsGuard() {
     SelectAlphaContext(previousContext);
   }
 }
+#endif
 #endif
 
 CGraphics::CRenderState::CRenderState() {
