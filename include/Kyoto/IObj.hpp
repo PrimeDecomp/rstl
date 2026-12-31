@@ -45,40 +45,4 @@ protected:
 inline CObjOwnerDerivedFromIObjUntyped::~CObjOwnerDerivedFromIObjUntyped() {}
 #endif
 
-// The source file name its allocation tags report; a unit built from a source that spells it
-// differently defines this before including the header.
-#ifndef RS_TTOKEN_FILE
-#define RS_TTOKEN_FILE "TToken.h"
-#endif
-
-template < typename T >
-class TObjOwnerDerivedFromIObj : public CObjOwnerDerivedFromIObjUntyped {
-public:
-  TObjOwnerDerivedFromIObj(T* obj) : CObjOwnerDerivedFromIObjUntyped(obj) {}
-  ~TObjOwnerDerivedFromIObj() {
-    if (Owned()) {
-      delete Owned();
-    }
-  }
-
-  T* Owned() { return static_cast< T* >(m_objPtr); }
-
-#if RSTL_VERSION >= RSTL_R3IJ
-  typedef rstl::auto_ptr< IObj > TOwnerPtr;
-#else
-  typedef rstl::auto_ptr< TObjOwnerDerivedFromIObj< T > > TOwnerPtr;
-#endif
-
-  static TOwnerPtr GetNewDerivedObject(T* obj) {
-    return rs_new_line_in(RS_TTOKEN_FILE, 76) TObjOwnerDerivedFromIObj< T >(obj);
-  }
-
-  static TOwnerPtr GetNewDerivedObject(const rstl::auto_ptr< T >& obj) {
-    return rs_new_line_in(RS_TTOKEN_FILE, 70) TObjOwnerDerivedFromIObj< T >(obj);
-  }
-
-private:
-  TObjOwnerDerivedFromIObj(const rstl::auto_ptr< T >& obj) : CObjOwnerDerivedFromIObjUntyped(obj) {}
-};
-
 #endif // _IOBJ
