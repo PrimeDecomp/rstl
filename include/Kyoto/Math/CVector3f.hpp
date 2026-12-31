@@ -60,6 +60,12 @@ public:
   bool IsNormalizable() const;
   bool CanBeNormalized() const;
   static float GetAngleDiff(const CVector3f& a, const CVector3f& b);
+#if RSTL_RETAIL_CORRUPTION
+  static bool IsAngleBetweenLessThan(const CVector3f& a, const CVector3f& b,
+                                     const CRelAngle& angle);
+  static bool IsAngleBetweenLessThanUsingCos(const CVector3f& a, const CVector3f& b,
+                                             float cosAngle);
+#endif
   bool IsEqu(const CVector3f& other, float epsilon = FLT_EPSILON) const;
   static CVector3f Lerp(const CVector3f& a, const CVector3f& b, float v) {
     float inv = 1.f - v;
