@@ -99,35 +99,35 @@ void CTrilogyState::PutTo(COutputStream& out) const {
 CTrilogyState::SGameRecord::SGameRecord()
 : mDifficulty(1)
 , mSuitIndex(-1)
-, mItemCollectionRate(0)
+, mItemPercentage(0)
 , mPlayTime(0.0)
 , mEnergyTanks(0)
 , mCompletedDifficulties(3, false)
-, mWorldAssetId(0)
+, mWorldId(0)
 , mCompleted(false)
-, mIsDarkWorld(false) {}
+, mIsEchoesDarkWorld(false) {}
 
 CTrilogyState::SGameRecord::SGameRecord(CInputStream& in)
 : mDifficulty(in.ReadInt32())
 , mSuitIndex(in.ReadUint32())
-, mItemCollectionRate(in.ReadUint32())
+, mItemPercentage(in.ReadUint32())
 , mPlayTime(in.ReadDouble())
 , mEnergyTanks(in.ReadUint32())
 , mCompletedDifficulties(in)
-, mWorldAssetId(in.ReadInt64())
+, mWorldId(in.ReadInt64())
 , mCompleted(in.ReadBool())
-, mIsDarkWorld(in.ReadBool()) {}
+, mIsEchoesDarkWorld(in.ReadBool()) {}
 
 void CTrilogyState::SGameRecord::PutTo(COutputStream& out) const {
   out.Put(mDifficulty);
   out.Put(mSuitIndex);
-  out.Put(mItemCollectionRate);
+  out.Put(mItemPercentage);
   out.Put(mPlayTime);
   out.Put(mEnergyTanks);
   mCompletedDifficulties.PutTo(out);
-  out.Put(mWorldAssetId);
+  out.Put(mWorldId);
   out.Put(mCompleted);
-  out.Put(mIsDarkWorld);
+  out.Put(mIsEchoesDarkWorld);
 }
 
 uint GetTrilogySaveSignature() {

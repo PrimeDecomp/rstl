@@ -57,7 +57,7 @@ private:
   void FinishSave();                                                        // Guessed name
   void SavePersistentOptions();                                             // Guessed name
   void LoadPersistentOptions();                                             // Guessed name
-  void UpdateGameRecord();                                                 // Guessed name
+  void UpdateGameRecord();                                                  // Guessed name
   void BuildSystemData();                                                   // Guessed name
   void LoadSystemData();                                                    // Guessed name
   void BuildSaveFile();                                                     // Guessed name
@@ -122,8 +122,8 @@ private:
   bool mImportPersistent;
   bool mUseMinimumWriteTime;
   float mWriteTime;
-  bool x1828_; // Enables the minimum write delay in the Japanese release.
-  bool x1829_; // Independently initialized by the Japanese driver; meaning unresolved.
+  bool x1828_; // Minimum write delay in Japan, system header flag elsewhere.
+  bool x1829_; // System header flag in Japan.
 };
 #if RSTL_WII_LAYOUT_CHECKS
 CHECK_SIZEOF(CTrilogySaveDriver, 0x182c)
