@@ -1,6 +1,7 @@
 #ifndef _REVOLUTIONNANDFILE
 #define _REVOLUTIONNANDFILE
 
+#include "Kyoto/CDvdRequest.hpp"
 #include "rstl/single_ptr.hpp"
 #include "rstl/static_assert.hpp"
 #include "rstl/string.hpp"
@@ -27,16 +28,16 @@ enum ENandFileOperation {
 class CNandFile;
 
 // Guessed class and method names.
-class CNandFileRequest {
+class CNandFileRequest : public CDvdRequest {
 public:
   CNandFileRequest(ENandFileOperation operation, CNandFile* file, void* buffer, uint length,
                    int seekMode, int offset);
-  virtual ~CNandFileRequest();
-  virtual void WaitUntilComplete();
-  virtual bool IsReady();
-  virtual bool IsComplete();
-  virtual void PostCancelRequest();
-  virtual int GetMediaType() const;
+  ~CNandFileRequest() override;
+  void WaitUntilComplete() override;
+  bool IsReady() override;
+  bool IsComplete() override;
+  void PostCancelRequest() override;
+  int GetMediaType() const override;
 
   void SetNext(CNandFileRequest* next);
   void SetPositioned(bool positioned);
@@ -76,7 +77,10 @@ public:
 
   CNandFile(const char* path, EMode mode);
   virtual ~CNandFile();
+  void Read(void* data, uint length);
   void Read(void* data, uint length, int seekMode, int offset);
+  CNandFileRequest* ReadAsync(void* data, uint length); // Guessed name
+  CNandFileRequest* WriteAsync(const void* data, uint length); // Guessed name
   CNandFileRequest* ReadAsync(void* data, uint length, int seekMode, int offset);
   void Write(const void* data, uint length, int seekMode, int offset);
   CNandFileRequest* WriteAsync(const void* data, uint length, int seekMode, int offset);
@@ -89,7 +93,6 @@ public:
 private:
   enum { kScratchSize = 0x1000 };
 
-  void Read(void* data, uint length);
   void Write(const void* data, uint length);
   void Seek(int seekMode, int offset);
   const rstl::string& GetPath() const;

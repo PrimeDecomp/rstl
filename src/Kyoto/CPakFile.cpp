@@ -10,6 +10,9 @@
 #include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/CARAMManager.hpp"
 #include "Kyoto/CAssetTypesList.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/CCrc32.hpp"
+#endif
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/Math/CMath.hpp"
 #include "Kyoto/Platform.h"
@@ -30,6 +33,14 @@
 #endif
 
 static inline int round_up_32(int val) { return (val + 31) & ~31; }
+
+#if RSTL_RETAIL_CORRUPTION
+static const char skTempDirectory[] = "/tmp/"; // Guessed name
+
+static const char* GetPakHeaderPath(const char* filename) { // Guessed name
+  return CBasics::Stringize("%s%08X.pkh", skTempDirectory, CCRC32::CalculateString(filename, -1));
+}
+#endif
 
 CPakFile::CResInfo::CResInfo(CAssetId id, uint type, uint offset, uint size,
                              uint flags IF_NOT_RSTL_PRIME1(, uint lookaheadAfterResourceSize))
@@ -151,6 +162,11 @@ CPakFile::CPakFile(const rstl::string& filename, bool buildDepList, bool worldPa
 , mWorldPak(worldPak)
 , mStashedInARAM(false)
 , mAsyncLoadPhase(kAP_Warmup)
+#if RSTL_RETAIL_CORRUPTION
+, mSectionIndex(0)
+, mDataOffset(0)
+, mResTableCount(0)
+#else
 , mResTableOffset(0)
 , mResTableCount(0)
 #if !RSTL_PRIME1
@@ -159,6 +175,7 @@ CPakFile::CPakFile(const rstl::string& filename, bool buildDepList, bool worldPa
 #if !defined(TARGET_PC)
 , mpARAMHeader(CARAMManager::GetInvalidAlloc())
 #endif
+#endif
 , mCurrentSeek(-1) {
 }
 
@@ -166,9 +183,11 @@ CPakFile::~CPakFile() {
   while (mAsyncLoadPhase != kAP_Loaded) {
     AsyncIdle();
   }
+#if !RSTL_RETAIL_CORRUPTION
   CMemory::OffsetFakeStatics(-IF_PRIME1(GetFakeStaticSize(), mFakeStaticSize));
 #if !defined(TARGET_PC)
   CARAMManager::Free(mpARAMHeader);
+#endif
 #endif
 }
 
@@ -207,9 +226,19 @@ void CPakFile::AsyncIdle() {
     case kAP_InitialHeaderLoad:
       InitialHeaderLoad();
       break;
+#if RSTL_RETAIL_CORRUPTION
+    case kAP_SectionTableLoad:
+      SectionTableLoad();
+      break;
+#endif
     case kAP_DataLoad:
       DataLoad();
       break;
+#if RSTL_RETAIL_CORRUPTION
+    case kAP_WriteHeader:
+      WriteHeader();
+      break;
+#endif
     default:
       RS_VERIFY_THROW_DIRECT(228, false, false, "Unknown loading state!");
       break;
@@ -219,6 +248,10 @@ void CPakFile::AsyncIdle() {
 }
 
 void CPakFile::Warmup() {
+#if RSTL_RETAIL_CORRUPTION
+  mHeaderData.resize(64);
+  mDvdReq = rstl::auto_ptr< CDvdRequest >(mFile.AsyncRead(mHeaderData.data(), mHeaderData.size(), 2));
+#else
 #if RSTL_KYOTO_PAK_FILE_CORRUPTION
   const int length = rstl::min_val< int >(mFile.Length(), 16384);
 #else
@@ -226,6 +259,7 @@ void CPakFile::Warmup() {
 #endif
   mHeaderData.resize(length);
   mDvdReq = rstl::auto_ptr< CDvdRequest >(mFile.SyncRead(&mHeaderData[0], length));
+#endif
   mAsyncLoadPhase = kAP_InitialHeaderLoad;
 }
 
@@ -234,6 +268,18 @@ void CPakFile::InitialHeaderLoad() {
   mDvdReq = rstl::auto_ptr< CDvdRequest >();
 
   const int version = in.ReadInt32();
+#if RSTL_RETAIL_CORRUPTION
+  if (version != 2) {
+    return;
+  }
+  const int size = in.ReadInt32();
+  for (int i = 0; i < 16; ++i) {
+    mDigest.push_back(in.Get< uchar >());
+  }
+  mHeaderData.resize_uninitialized(size);
+  mDvdReq = rstl::auto_ptr< CDvdRequest >(mFile.AsyncRead(mHeaderData.data(), size, 2));
+  mAsyncLoadPhase = kAP_SectionTableLoad;
+#else
   if (version != 0x30005) {
     char buf[248];
 #if NONMATCHING
@@ -252,12 +298,6 @@ void CPakFile::InitialHeaderLoad() {
   const int nameCount = in.ReadInt32();
   mNameList.reserve(nameCount);
 
-#if RSTL_RETAIL_CORRUPTION
-  for (int i = 0; i < nameCount; ++i) {
-    mNameList.push_back_unsafe(in.Get< TNameList::value_type >());
-  }
-  rstl::sort_by_key(mNameList);
-#else
   for (int i = 0; i < nameCount; ++i) {
     const FourCC type = in.Get< FourCC >();
     const CAssetId id = in.Get< CAssetId >();
@@ -265,7 +305,6 @@ void CPakFile::InitialHeaderLoad() {
     IF_PRIME1(mNameList.push_back, mNameList.push_back_unsafe)(
         rstl::pair< rstl::string, SObjectTag >(name, SObjectTag(type, id)));
   }
-#endif
 
   mResTableCount = in.ReadInt32();
   mResTableOffset = in.GetReadPosition();
@@ -281,9 +320,65 @@ void CPakFile::InitialHeaderLoad() {
   } else {
     DataLoad();
   }
+#endif
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CPakFile::SectionTableLoad() {
+  CMemoryInStream in(mHeaderData.data(), mHeaderData.size());
+  mDvdReq = rstl::auto_ptr< CDvdRequest >();
+  mSections = rstl::vector< TSection >(in);
+  mSectionIndex = 0;
+  if (!mSections.empty()) {
+    const int size = mSections[0].second;
+    mHeaderData.resize_uninitialized(size);
+    mDvdReq = rstl::auto_ptr< CDvdRequest >(mFile.AsyncRead(mHeaderData.data(), size, 2));
+  }
+  mAsyncLoadPhase = kAP_DataLoad;
+}
+#endif
+
 void CPakFile::DataLoad() {
+#if RSTL_RETAIL_CORRUPTION
+  const TSection& section = mSections[mSectionIndex];
+  CMemoryInStream in(mHeaderData.data(), mHeaderData.size());
+  mDvdReq = rstl::auto_ptr< CDvdRequest >();
+  switch (section.first) {
+  case 'STRG': {
+    mNameList.clear();
+    const int nameCount = in.ReadInt32();
+    mNameList.reserve(nameCount);
+    for (int i = 0; i < nameCount; ++i) {
+      mNameList.push_back_unsafe(in.Get< TNameList::value_type >());
+    }
+    rstl::sort_by_key(mNameList);
+    break;
+  }
+  case 'RSHD':
+    LoadResourceTable(in);
+    break;
+  }
+  ++mSectionIndex;
+  if (mSectionIndex < mSections.size() && mSections[mSectionIndex].first == 'DATA') {
+    mDataOffset = mFile.GetPosition();
+    ++mSectionIndex;
+  }
+  if (mSectionIndex < mSections.size()) {
+    const int size = mSections[mSectionIndex].second;
+    mHeaderData.resize_uninitialized(size);
+    mDvdReq = rstl::auto_ptr< CDvdRequest >(mFile.AsyncRead(mHeaderData.data(), size, 2));
+    return;
+  }
+
+  mHeaderData = rstl::vector< uchar, rstl::aligned_allocator >();
+  mDvdReq = rstl::auto_ptr< CDvdRequest >();
+  for (int i = 0; i < mResInfoBuckets.size(); ++i) {
+    CResInfo& info = mResInfoBuckets[i];
+    info = CResInfo(info.GetId(), info.GetType(), info.GetOffset() + mDataOffset, info.GetSize(),
+                    info.IsCompressed(), info.GetLookaheadAfterResourceSize());
+  }
+  mAsyncLoadPhase = kAP_WriteHeader;
+#else
   mDvdReq = rstl::auto_ptr< CDvdRequest >();
   CMemoryInStream in(&mHeaderData[mResTableOffset], mHeaderData.size() - mResTableOffset);
   RS_DEBUGGER_PRINT("%s: Loading %d resources (%d bytes)\n", mFile.GetFilename().data(),
@@ -307,9 +402,41 @@ void CPakFile::DataLoad() {
 #else
   UpdateFakeStaticSize();
 #endif
+#endif
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CPakFile::WriteHeader() {
+  if (mWorldPak) {
+    if (mHeaderFile.null()) {
+      mHeaderFile = rs_new CNandFile(GetPakHeaderPath(mFile.GetDecodedFilename().data()),
+                                    CNandFile::kM_Replace);
+    }
+    if (mDvdReq.null()) {
+      mDvdReq = rstl::auto_ptr< CDvdRequest >(mHeaderFile->WriteAsync(
+          mResInfoBuckets.data(), round_up_32(mResTableCount * sizeof(CResInfo))));
+    }
+    if (mDvdReq->IsComplete()) {
+      mDvdReq = rstl::auto_ptr< CDvdRequest >();
+      mHeaderFile = nullptr;
+      FinishLoad();
+    }
+  } else {
+    FinishLoad();
+  }
+}
+
+void CPakFile::FinishLoad() {
+  mHeaderData = rstl::vector< uchar, rstl::aligned_allocator >();
+  mDvdReq = rstl::auto_ptr< CDvdRequest >();
+  mAsyncLoadPhase = kAP_Loaded;
+}
+#endif
+
 void CPakFile::LoadResourceTable(CMemoryInStream& in) {
+#if RSTL_RETAIL_CORRUPTION
+  mResTableCount = in.ReadInt32();
+#endif
 #if RSTL_PRIME1
   int reserveBytes = round_up_32(mResTableCount * static_cast< int >(sizeof(CResInfo))) +
                      static_cast< int >(sizeof(CResInfo)) - 1;
@@ -365,6 +492,7 @@ void CPakFile::LoadResourceTable(CMemoryInStream& in) {
 #endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 int CPakFile::GetFakeStaticSize() const {
   return
 #if !RSTL_PRIME1
@@ -376,6 +504,7 @@ int CPakFile::GetFakeStaticSize() const {
 #endif
       ;
 }
+#endif
 
 const CPakFile::CResInfo* CPakFile::GetResInfo(CAssetId id) RSTL_PRIME1_CONST {
   if (!IsCompletelyLoaded())
@@ -536,7 +665,9 @@ void CPakFile::StashWorldPak() {
     mResInfoBuckets = ResListType();
 #if !RSTL_PRIME1
     mBucketOffsets = rstl::vector< int >();
+#if !RSTL_RETAIL_CORRUPTION
     UpdateFakeStaticSize();
+#endif
 #endif
   }
 }
@@ -622,7 +753,10 @@ void CPakFile::EnsureWorldPakReady() {
     const uint size = (mResTableCount * sizeof(CResInfo) + 31) & ~31;
 #endif
 
-#if !defined(TARGET_PC)
+#if RSTL_RETAIL_CORRUPTION
+    CNandFile file(GetPakHeaderPath(mFile.GetDecodedFilename().data()), CNandFile::kM_Read);
+    file.Read(resources.data(), size);
+#elif !defined(TARGET_PC)
     CARAMManager::WaitForDMACompletion(CARAMManager::DMAToMRAM(
         const_cast< void* >(mpARAMHeader), IF_PRIME1(mResInfoBuckets.data(), resources.data()), size,
         CARAMManager::kDMAPrio_One));
@@ -642,13 +776,13 @@ void CPakFile::EnsureWorldPakReady() {
       }
     }
     mStashedInARAM = false;
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_RETAIL_CORRUPTION
     UpdateFakeStaticSize();
 #endif
   }
 }
 
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_RETAIL_CORRUPTION
 void CPakFile::UpdateFakeStaticSize() {
   const int newSize = GetFakeStaticSize();
   CMemory::OffsetFakeStatics(newSize - mFakeStaticSize);

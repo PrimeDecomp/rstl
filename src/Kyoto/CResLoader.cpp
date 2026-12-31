@@ -21,11 +21,27 @@
 
 static inline int align_size(const int size) { return (size + 31) & ~31; }
 
+#if RSTL_RETAIL_CORRUPTION
+namespace {
+class CLoaderLock { // Guessed name
+  OSMutex& mMutex;
+
+public:
+  explicit CLoaderLock(OSMutex& mutex) : mMutex(mutex) { OSLockMutex(&mMutex); }
+  ~CLoaderLock() { OSUnlockMutex(&mMutex); }
+};
+}
+#endif
+
 CResLoader::CResLoader()
 : mCurPak(mPakLoadedList.end())
 , mCachedResId(kInvalidAssetId)
 , mCachedResInfo(nullptr)
-, mForwardSeek(false) {}
+, mForwardSeek(false) {
+#if RSTL_RETAIL_CORRUPTION
+  OSInitMutex(&mMutex);
+#endif
+}
 
 CResLoader::~CResLoader() {
   for (
@@ -194,19 +210,29 @@ void CResLoader::AsyncIdlePakLoading() {
 #endif
       it != mPakLoadingList.end();) {
     CPakFile* pak = it->get();
+#if RSTL_RETAIL_CORRUPTION
+    if (!skipIdle) {
+      pak->AsyncIdle();
+    }
+#else
     const bool aramPak = pak->IsARAMPak();
     if (aramPak || !skipIdle) {
       pak->AsyncIdle();
     }
+#endif
 
     if (pak->IsCompletelyLoaded()) {
       MoveToCorrectLoadedList(*it);
 
       it = mPakLoadingList.erase(it);
     } else {
+#if RSTL_RETAIL_CORRUPTION
+      skipIdle = true;
+#else
       if (!aramPak) {
         skipIdle = true;
       }
+#endif
       ++it;
     }
   }
@@ -451,7 +477,15 @@ CDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag, char* extBuf) 
   }
 
 #endif
+#if RSTL_RETAIL_CORRUPTION
+  CLoaderLock lock(mMutex);
+#endif
   CPakFile* curPak = FindResourceForLoad(tag);
+#if RSTL_RETAIL_CORRUPTION
+  if (curPak == nullptr) {
+    return nullptr;
+  }
+#endif
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
   if (curPak == nullptr) {
     const SFilenameResult& result = CBBASupport::GetFilenameForAssetId(tag.GetId());
@@ -471,7 +505,12 @@ CDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag, char* extBuf) 
 
 // TODO: verify that this Prime/Echoes difference is real
 #if !RSTL_PRIME1
-CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag) {
+#if RSTL_RETAIL_CORRUPTION
+CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag, IAllocator::EHint hint)
+#else
+CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag)
+#endif
+{
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
@@ -482,7 +521,15 @@ CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag) {
   }
 
 #endif
+#if RSTL_RETAIL_CORRUPTION
+  CLoaderLock lock(mMutex);
+#endif
   CPakFile* curPak = FindResourceForLoad(tag);
+#if RSTL_RETAIL_CORRUPTION
+  if (curPak == nullptr) {
+    return nullptr;
+  }
+#endif
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
   if (curPak == nullptr) {
     const SFilenameResult& result = CBBASupport::GetFilenameForAssetId(tag.GetId());
@@ -502,14 +549,25 @@ CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag) {
       FindGroupCache(&curPak->DvdFile(), info->GetOffset(), info->GetSize());
   if (it == mGroupCaches.end()) {
     const uint groupedSize = info->GetLookaheadAfterResourceSize();
+#if RSTL_RETAIL_CORRUPTION
+    const IAllocator::EHint allocHint = IAllocator::EHint(hint | IAllocator::kHI_RoundUpLen);
+#endif
     if (groupedSize == 0) {
       const int size = align_size(info->GetSize());
+#if RSTL_RETAIL_CORRUPTION
+      rstl::auto_ptr< uchar > buffer(static_cast< uchar* >(CMemory::Alloc(size, allocHint)));
+#else
       rstl::auto_ptr< uchar > buffer(static_cast< uchar* >(rs_aligned_new_line(size, 691)));
+#endif
       CDvdRequest* request =
           curPak->DvdFile().AsyncSeekRead(buffer.get(), size, kSO_Begin, info->GetOffset());
       return rs_new_line(696) CBufferedDvdRequest(nullptr, request, buffer.release());
     }
+#if RSTL_RETAIL_CORRUPTION
+    it = AddGroupCache(&curPak->DvdFile(), info->GetOffset(), groupedSize + info->GetSize(), allocHint);
+#else
     it = AddGroupCache(&curPak->DvdFile(), info->GetOffset(), groupedSize + info->GetSize());
+#endif
   }
   return it->MakeRequest(info->GetOffset()).release();
 }
@@ -517,6 +575,9 @@ CBufferedDvdRequest* CResLoader::LoadResourceAsync(const SObjectTag& tag) {
 
 CDvdRequest* CResLoader::LoadResourcePartAsync(const SObjectTag& tag, const int offset,
                                                const int length, char* extBuf) {
+#if RSTL_RETAIL_CORRUPTION
+  return LoadResourcePartAsync(tag, offset, length, extBuf, 2);
+#else
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
@@ -541,7 +602,21 @@ CDvdRequest* CResLoader::LoadResourcePartAsync(const SObjectTag& tag, const int 
   const ResInfo* info = mCachedResInfo;
 
   return curPak->DvdFile().AsyncSeekRead(extBuf, length, kSO_Begin, info->GetOffset() + offset);
+#endif
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CDvdRequest* CResLoader::LoadResourcePartAsync(const SObjectTag& tag, int offset, int length,
+                                               char* extBuf, int priority) {
+  CLoaderLock lock(mMutex);
+  CPakFile* curPak = FindResourceForLoad(tag);
+  if (curPak == nullptr) {
+    return nullptr;
+  }
+  return curPak->DvdFile().AsyncSeekRead(extBuf, length, kSO_Begin,
+                                         mCachedResInfo->GetOffset() + offset, priority);
+}
+#endif
 
 CInputStream* CResLoader::LoadNewResourceSync(const SObjectTag& tag, char* extBuf) {
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
@@ -716,7 +791,26 @@ CInputStream* CResLoader::LoadResourceFromMemorySync(const SObjectTag& tag, cons
 #endif
 }
 
-#if !RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_RETAIL_CORRUPTION
+CResLoader::ECompressionType CResLoader::LoadMemResourceSync(const SObjectTag& tag, char** bufOut,
+                                                             int* lenOut, IAllocator::EHint hint) {
+  CLoaderLock lock(mMutex);
+  *bufOut = nullptr;
+  *lenOut = 0;
+  const IAllocator::EHint allocHint = IAllocator::EHint(hint | IAllocator::kHI_RoundUpLen);
+  CPakFile* curPak = FindResourceForLoad(tag);
+  if (curPak == nullptr) {
+    return kCompressionType_Uncompressed;
+  }
+  const ResInfo* info = mCachedResInfo;
+  const int len = align_size(info->GetSize());
+  char* buf = static_cast< char* >(CMemory::Alloc(len, allocHint));
+  curPak->DvdFile().SyncSeekRead(buf, len, kSO_Begin, info->GetOffset());
+  *lenOut = info->GetSize();
+  *bufOut = buf;
+  return info->IsCompressed() ? kCompressionType_Compressed : kCompressionType_Uncompressed;
+}
+#elif !RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
 void CResLoader::LoadMemResourceSync(const SObjectTag& tag, char** bufOut, int* lenOut) {
   CPakFile* curPak = FindResourceForLoad(tag);
   const ResInfo* info = mCachedResInfo;
@@ -758,6 +852,9 @@ void CResLoader::AddPakFileAsync(const rstl::string& filePath, RSTL_PRIME1_CONST
 }
 
 void CResLoader::RemovePakFile(const rstl::string& filePath) {
+#if RSTL_RETAIL_CORRUPTION
+  CLoaderLock lock(mMutex);
+#endif
   rstl::string pathWithExt(filePath + ".pak");
   ClearCache();
   PakList* lists[] = {&mAramList, &mPakLoadedList};
@@ -820,7 +917,32 @@ const rstl::vector< CAssetId >* CResLoader::GetTagListForFile(const rstl::string
 }
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+bool CResLoader::HasPakFile(const rstl::string& filePath) const {
+  CLoaderLock lock(mMutex);
+  rstl::string pathWithExt(filePath + ".pak");
+  const PakList* lists[] = {&mAramList, &mPakLoadedList};
+  for (int i = 0; i < ARRAY_SIZE(lists); ++i) {
+    const PakList& list = *lists[i];
+    for (PakList::const_iterator it = list.begin(); it != list.end(); ++it) {
+      if (CStringExtras::CompareCaseInsensitive((*it)->GetDvdFile().GetFilename(), pathWithExt) == 0) {
+        return true;
+      }
+    }
+  }
+  for (PakList::const_iterator it = mPakLoadingList.begin(); it != mPakLoadingList.end(); ++it) {
+    if (CStringExtras::CompareCaseInsensitive((*it)->GetDvdFile().GetFilename(), pathWithExt) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+#endif
+
 CPakFile::TNameList CResLoader::GetResourceIdToNameList() const {
+#if RSTL_RETAIL_CORRUPTION
+  CLoaderLock lock(mMutex);
+#endif
   const PakList* lists[] = {&mAramList, &mPakLoadedList};
 
   int nameCount = 0;
@@ -939,7 +1061,7 @@ void CResLoader::KillLookahead(const CLookaheadRes* cache) {
                     "CResLoader::KillLookahead couldn't find a lookahead entry to kill.");
 }
 
-CResLoader::GroupCacheList::iterator CResLoader::FindGroupCache(const CDvdFile* file, uint offset,
+CResLoader::GroupCacheList::iterator CResLoader::FindGroupCache(const TLookaheadFile* file, uint offset,
                                                                 uint size) {
   GroupCacheList::iterator it = mGroupCaches.end();
   while (it != mGroupCaches.begin()) {
@@ -952,9 +1074,19 @@ CResLoader::GroupCacheList::iterator CResLoader::FindGroupCache(const CDvdFile* 
   return mGroupCaches.end();
 }
 
-CResLoader::GroupCacheList::iterator CResLoader::AddGroupCache(CDvdFile* file, uint offset,
-                                                               uint size) {
+#if RSTL_RETAIL_CORRUPTION
+CResLoader::GroupCacheList::iterator
+CResLoader::AddGroupCache(TLookaheadFile* file, uint offset, uint size, IAllocator::EHint hint)
+#else
+CResLoader::GroupCacheList::iterator
+CResLoader::AddGroupCache(TLookaheadFile* file, uint offset, uint size)
+#endif
+{
+#if RSTL_RETAIL_CORRUPTION
+  rstl::auto_ptr< uchar > buffer(static_cast< uchar* >(CMemory::Alloc(size, hint)));
+#else
   rstl::auto_ptr< uchar > buffer(static_cast< uchar* >(rs_aligned_new_line(size, 1252)));
+#endif
   rstl::auto_ptr< CDvdRequest > request(file->AsyncSeekRead(buffer.get(), size, kSO_Begin, offset));
   return mGroupCaches.insert(mGroupCaches.end(),
                              CLookaheadRes(buffer.release(), file, offset, size, request, this));

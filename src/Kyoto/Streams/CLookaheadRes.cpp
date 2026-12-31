@@ -8,7 +8,7 @@
 
 // CLookaheadRes is named by a Corruption diagnostic; CBufferedDvdRequest is still a guess.
 
-CLookaheadRes::CLookaheadRes(uchar* buffer, CDvdFile* file, uint offset, uint size,
+CLookaheadRes::CLookaheadRes(uchar* buffer, TLookaheadFile* file, uint offset, uint size,
                              const rstl::auto_ptr< CDvdRequest >& request, CResLoader* owner)
 : mBuffer(buffer)
 , mFile(file)
@@ -38,7 +38,7 @@ rstl::auto_ptr< CBufferedDvdRequest > CLookaheadRes::MakeRequest(uint offset) {
       this, mRequest.get(), mBuffer.get() + (offset - mOffset)));
 }
 
-bool CLookaheadRes::Contains(const CDvdFile* file, uint offset, uint size) const {
+bool CLookaheadRes::Contains(const TLookaheadFile* file, uint offset, uint size) const {
   if (file != mFile) {
     return false;
   }
@@ -84,29 +84,43 @@ rstl::auto_ptr< uchar >& CBufferedDvdRequest::GetBuffer() {
 }
 
 void CBufferedDvdRequest::WaitUntilComplete() {
-  if (mRequest.get() != nullptr) {
-    mRequest->WaitUntilComplete();
+  CDvdRequest* request = mRequest.get();
+  if (request != nullptr) {
+    request->WaitUntilComplete();
   }
 }
 
-#if RSTL_KYOTO_DVD_REQUEST_READY
+#if RSTL_KYOTO_DVD_REQUEST_READY && !RSTL_RETAIL_CORRUPTION
 bool CBufferedDvdRequest::IsReady() {
-  if (mRequest.get() == nullptr) {
+  CDvdRequest* request = mRequest.get();
+  if (request == nullptr) {
     return true;
   }
-  return mRequest->IsReady();
+  return request->IsReady();
 }
 #endif
 
 bool CBufferedDvdRequest::IsComplete() {
-  if (mRequest.get() == nullptr) {
+  CDvdRequest* request = mRequest.get();
+  if (request == nullptr) {
     return true;
   }
-  return mRequest->IsComplete();
+  return request->IsComplete();
 }
 
+#if RSTL_RETAIL_CORRUPTION
+bool CBufferedDvdRequest::IsReady() {
+  CDvdRequest* request = mRequest.get();
+  if (request == nullptr) {
+    return true;
+  }
+  return request->IsReady();
+}
+#endif
+
 void CBufferedDvdRequest::PostCancelRequest() {
-  if (mRequest.get() == nullptr) {
+  CDvdRequest* request = mRequest.get();
+  if (request == nullptr) {
     return;
   }
   if (mCache != nullptr) {
@@ -116,7 +130,7 @@ void CBufferedDvdRequest::PostCancelRequest() {
       mRequest = rstl::auto_ptr< CDvdRequest >();
     }
   } else {
-    mRequest->PostCancelRequest();
+    request->PostCancelRequest();
   }
 }
 
