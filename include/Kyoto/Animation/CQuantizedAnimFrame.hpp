@@ -16,6 +16,12 @@ public:
 
   uint GetPackedDataByteSize() const; // Guessed name
   void GetPackedData(const CAnimChannelMask& channelMask, CAnimBitStream& bitPacker);
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  void GetPackedFrame(const CAnimChannelMask& channelMask, CAnimBitStream& bitPacker);
+  void GetRootPackedData(const CAnimChannelMask& channelMask, CAnimBitStream& bitPacker);
+  void CopyRootPackedData(CQuantizedAnimFrame& out) const;
+#endif
   void CopyPackedData(CQuantizedAnimFrame& out) const; // Guessed name
   const short* GetData() const { return mData; }       // Guessed name
 

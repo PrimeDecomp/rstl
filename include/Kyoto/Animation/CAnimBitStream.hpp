@@ -14,7 +14,18 @@ public:
   int ReadNextChannelValue(); // Guessed name
   void ResetReadPosition();   // Guessed name
 
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  void ReadChannelDeltas(uint count, short* values);
+  void ResetChannel();
+  int GetNextFramePosition();
+  void SetReadPosition(int position);
+#endif
+
 private:
+#if RSTL_RETAIL_CORRUPTION
+  void CalculateFrameSize(); // Guessed name
+#endif
   uint GetChannelBitCountsByteSize() const; // Guessed name
   uint ReadBits(uchar bits);                // Guessed name
   int ReadSignedBits(uchar bits);           // Guessed name
@@ -26,9 +37,17 @@ private:
   const uchar* mChannelBitCounts; // Guessed name
   const uint* mWords;             // Guessed name
   uint mCurrentChannel;           // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  uint mWordOffset; // Guessed name
+  uint mFrameBits;  // Guessed name
+  uchar mBitOffset; // Guessed name
+  bool mOwnsData : 1;
+  bool mFrameSizeKnown : 1; // Guessed name
+#else
   uchar mBitOffset;               // Guessed name
   uint mWordOffset;               // Guessed name
   bool mOwnsData;                 // Guessed name
+#endif
 };
 CHECK_SIZEOF(CAnimBitStream, 0x24)
 

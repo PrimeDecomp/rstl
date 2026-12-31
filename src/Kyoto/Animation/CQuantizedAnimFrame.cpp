@@ -11,6 +11,11 @@ const uchar CQuantizedAnimFrame::skRotationChannels = 4;
 const uchar CQuantizedAnimFrame::skTranslationChannels = 3;
 const uchar CQuantizedAnimFrame::skScaleChannels = 3;
 
+#if RSTL_RETAIL_CORRUPTION
+// Guessed name
+static const uint skDataChannels[] = {0, 4, 3, 7, 3, 7, 6, 10};
+#endif
+
 CQuantizedAnimFrame::CQuantizedAnimFrame(uint numDataChannels)
 : mOwnsData(true)
 , mNumDataChannels(numDataChannels)
@@ -39,6 +44,27 @@ inline void CQuantizedAnimFrame::ReadChannelDelta(uint index, CAnimBitStream& bi
   const short previous = mData[index];
   mData[index] = previous + static_cast< short >(delta);
 }
+
+#if RSTL_RETAIL_CORRUPTION
+void CQuantizedAnimFrame::GetPackedFrame(const CAnimChannelMask& channelMask,
+                                         CAnimBitStream& bitPacker) {
+  const uchar* masks = channelMask.GetMasks();
+  uint count = 0;
+  for (uint i = 0; i < channelMask.GetNumChannels(); ++i) {
+    count += skDataChannels[masks[i] & 7];
+  }
+  bitPacker.ReadChannelDeltas(count, mData);
+}
+
+void CQuantizedAnimFrame::GetRootPackedData(const CAnimChannelMask& channelMask,
+                                            CAnimBitStream& bitPacker) {
+  const uint count = skDataChannels[channelMask.GetMasks()[0] & 7];
+  bitPacker.ResetChannel();
+  const int nextFrame = bitPacker.GetNextFramePosition();
+  bitPacker.ReadChannelDeltas(count, mData);
+  bitPacker.SetReadPosition(nextFrame);
+}
+#endif
 
 void CQuantizedAnimFrame::GetPackedData(const CAnimChannelMask& channelMask,
                                         CAnimBitStream& bitPacker) {
@@ -77,3 +103,9 @@ void CQuantizedAnimFrame::GetPackedData(const CAnimChannelMask& channelMask,
 void CQuantizedAnimFrame::CopyPackedData(CQuantizedAnimFrame& out) const {
   memcpy(out.mData, mData, GetPackedDataByteSize());
 }
+
+#if RSTL_RETAIL_CORRUPTION
+void CQuantizedAnimFrame::CopyRootPackedData(CQuantizedAnimFrame& out) const {
+  memcpy(out.mData, mData, 10 * sizeof(short));
+}
+#endif

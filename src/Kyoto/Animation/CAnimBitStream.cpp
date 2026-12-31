@@ -12,9 +12,18 @@ CAnimBitStream::CAnimBitStream(const void* data, uint size)
 , mChannelBitCounts(nullptr)
 , mWords(nullptr)
 , mCurrentChannel(0)
+#if RSTL_RETAIL_CORRUPTION
+, mWordOffset(0)
+, mFrameBits(0)
+, mBitOffset(0)
+, mOwnsData(false)
+, mFrameSizeKnown(false)
+#else
 , mBitOffset(0)
 , mWordOffset(0)
-, mOwnsData(false) {
+, mOwnsData(false)
+#endif
+{
   CMemoryInStream in(data, size, CMemoryInStream::kOS_NotOwned);
   mNumChannels = in.ReadInt32();
   mWordCount = in.ReadInt32();
@@ -48,11 +57,83 @@ int CAnimBitStream::ReadNextChannelValue() {
   return 0;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CAnimBitStream::ReadChannelDeltas(uint count, short* values) {
+  if (count == 0) {
+    return;
+  }
+
+  uint word = mWords[mWordOffset] >> mBitOffset;
+  int remaining = 32 - mBitOffset;
+  if (mCurrentChannel == 0) {
+    word >>= 1;
+    if (--remaining == 0) {
+      word = mWords[++mWordOffset];
+      remaining = 32;
+    }
+  }
+
+  do {
+    const uint bits = mChannelBitCounts[mCurrentChannel++];
+    if (bits != 0) {
+      const uint mask = (1u << bits) - 1;
+      uint value = word & mask;
+      word >>= bits;
+      remaining -= bits;
+      if (remaining < 0) {
+        word = mWords[++mWordOffset];
+        value |= (word << (bits + remaining)) & mask;
+        word >>= -remaining;
+        remaining += 32;
+      }
+      if (value & (1u << (bits - 1))) {
+        value |= ~mask;
+      }
+      *values += static_cast< short >(value);
+    }
+    ++values;
+  } while (--count);
+
+  mBitOffset = 32 - remaining;
+  if (mBitOffset == 32) {
+    mBitOffset = 0;
+    ++mWordOffset;
+  }
+  if (mCurrentChannel >= mNumChannels) {
+    mCurrentChannel = 0;
+  }
+}
+#endif
+
 void CAnimBitStream::ResetReadPosition() {
   mCurrentChannel = 0;
   mWordOffset = 0;
   mBitOffset = 0;
 }
+
+#if RSTL_RETAIL_CORRUPTION
+void CAnimBitStream::ResetChannel() { mCurrentChannel = 0; }
+
+void CAnimBitStream::CalculateFrameSize() {
+  mFrameBits = 1;
+  for (uint i = 0; i < mNumChannels; ++i) {
+    mFrameBits += mChannelBitCounts[i];
+  }
+  mFrameSizeKnown = true;
+}
+
+int CAnimBitStream::GetNextFramePosition() {
+  if (!mFrameSizeKnown) {
+    CalculateFrameSize();
+  }
+  return mFrameBits + (mWordOffset * 32 + mBitOffset);
+}
+
+void CAnimBitStream::SetReadPosition(int position) {
+  mBitOffset = position & 31;
+  mWordOffset = position >> 5;
+}
+#endif
 
 uint CAnimBitStream::ReadBits(uchar bits) {
   uint count;
