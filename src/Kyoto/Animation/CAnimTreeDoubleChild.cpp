@@ -185,11 +185,11 @@ uint CAnimTreeDoubleChild::VGetNumChildren() const {
 
 uint CAnimTreeDoubleChild::VGetNumDirectChildren() const { return 2; }
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetDirectChild(uint index) const {
+CAnimTreeNode::TDirectChild CAnimTreeDoubleChild::VGetDirectChild(uint index) const {
   if (index < 2) {
     return index == 0 ? GetLeftChild() : GetRightChild();
   }
-  return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+  return TDirectChild(nullptr);
 }
 #endif
 
@@ -270,7 +270,7 @@ SAdvancementResults CAnimTreeDoubleChild::VGetRootAdvancementResults(
 #endif
 
 rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetBestUnblendedChild() const {
-  rstl::rc_ptr< CAnimTreeNode > child = GetRightChildWeight() > 0.5f ? mB : mA;
+  TDirectChild child = GetRightChildWeight() > 0.5f ? mB : mA;
   if (!child) {
     return child;
   }

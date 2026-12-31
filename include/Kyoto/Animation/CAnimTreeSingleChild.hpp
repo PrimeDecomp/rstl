@@ -37,7 +37,7 @@ public:
   const CVisibilityAnimationDataReader*
   VGetVisibilityDataAtTime(const CCharAnimTime& time) const override;
   uint VGetNumDirectChildren() const override;
-  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override;
+  TDirectChild VGetDirectChild(uint index) const override;
 #else
   uint VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;

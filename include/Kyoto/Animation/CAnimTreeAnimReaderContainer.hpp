@@ -98,8 +98,8 @@ public:
       float weight,
       rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const override;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const override {
-    return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+  TDirectChild VGetDirectChild(uint index) const override {
+    return TDirectChild(nullptr);
   }
 #endif
 
