@@ -276,10 +276,7 @@ public:
   }
 #endif
   static float FastLimit(float v, float h) {
-    float low = -h;
-    float diff = low - v;
-    float limited = FastFSel(diff, low, v);
-    return FastFSel(limited - h, h, limited);
+    return FastMin(FastMax(-h, v), h);
   }
 
   // PowF__5CMathFff global
