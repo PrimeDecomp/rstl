@@ -37,8 +37,21 @@ struct SCachedCollisionSlot {
   CPlane mPlane;
 };
 
-// Guessed name. The iterator's position, which assigning an iterator copies.
-struct SCollisionCacheIteratorState {
+// Guessed name. Shared decoding state for the packed geometry and leaf stream.
+class CCollisionCacheCursor {
+  friend class CCollisionCache;
+
+public:
+  void Reset(); // Guessed names
+  ushort GetObjectId() const { return mObjectId; }
+  u64 GetMaterialFlags() const { return mMaterialFlags; }
+  const CCollisionPrimitiveData& GetGeometry() const { return *mGeometry; }
+  bool AtLeafStart() const { return mLeafExhausted; }
+  const CTransform4f* GetTransform() const { return mTransform; } // Guessed name
+  bool MatchesGeometry(ushort id, const CCollisionPrimitiveData* geometry, CTransform4f transform,
+                       u64 flags);
+
+protected:
   ushort mObjectId; // Guessed names
   const CTransform4f* mTransform;
   const CCollisionPrimitiveData* mGeometry;
@@ -52,38 +65,35 @@ struct SCollisionCacheIteratorState {
   uint mLeafTriangleCount;
   ushort* mLeafStatus;
 };
-CHECK_SIZEOF(SCollisionCacheIteratorState, 0x38)
+CHECK_SIZEOF(CCollisionCacheCursor, 0x38)
 
 // Guessed name
-class CCollisionCacheIterator : public SCollisionCacheIteratorState {
-  // Inherits with `public` because matching code needs direct access to mGeometry
+class CCollisionCacheIterator : public CCollisionCacheCursor {
   friend class CCollisionCache;
 
 public:
-  CCollisionCacheIterator();
   explicit CCollisionCacheIterator(CCollisionCache& cache);
-  void Reset(); // Guessed names
-  ushort GetObjectId() const { return mObjectId; }
-  u64 GetMaterialFlags() const { return mMaterialFlags; }
-  const CCollisionPrimitiveData& GetGeometry() const { return *mGeometry; }
   bool AtEnd() const { return mOffset >= mEnd; }
-  bool AtLeafStart() const { return mLeafExhausted; }
-  const CTransform4f* GetTransform() const { return mTransform; } // Guessed name
-  bool MatchesGeometry(ushort id, const CCollisionPrimitiveData* geometry, CTransform4f transform,
-                       u64 flags);
-
-  // The triangle count of the geometry being read is not copied.
-  CCollisionCacheIterator& operator=(const CCollisionCacheIterator& other) {
-    SCollisionCacheIteratorState::operator=(other);
-    mEnd = other.mEnd;
-    return *this;
-  }
 
 private:
-  uint mEnd; // Guessed names
+  uint mEnd;
+};
+CHECK_SIZEOF(CCollisionCacheIterator, RSTL_WII_LAYOUT_CHECKS ? 0x38 : 0x40)
+
+// Guessed name
+class CCollisionCacheGeometryIterator : public CCollisionCacheCursor {
+  friend class CCollisionCache;
+
+public:
+  using CCollisionCacheCursor::mGeometry;
+
+  CCollisionCacheGeometryIterator();
+
+private:
+  uint mGeometryStart;
   int mGeometryTriangleCount;
 };
-CHECK_SIZEOF(CCollisionCacheIterator, 0x40)
+CHECK_SIZEOF(CCollisionCacheGeometryIterator, 0x40)
 
 // Guessed name
 class CCollisionCache {
@@ -125,10 +135,10 @@ public:
   }
   EGeometryMode GetGeometryMode() const { return mGeometryMode; }
   TUniqueId GetOwnerId() const { return TUniqueId(mOwnerId); }
-  void RemoveGeometry(CCollisionCacheIterator& iterator);
-  uint SkipGeometry(CCollisionCacheIterator& iterator);
-  uint ReadGeometry(CCollisionCacheIterator& iterator);
-  void ReadLeaf(CCollisionCacheIterator& iterator);
+  void RemoveGeometry(CCollisionCacheGeometryIterator& iterator);
+  uint SkipGeometry(CCollisionCacheGeometryIterator& iterator);
+  uint ReadGeometry(CCollisionCacheCursor& iterator);
+  void ReadLeaf(CCollisionCacheCursor& iterator);
   // Guessed names. Weak copies are emitted in CTerrainAlignment.
   const CCachedCollisionSurface* NextTriangle(CCollisionCacheIterator& iterator) const {
     if (iterator.mTrianglesRemaining != 0) {

@@ -2,6 +2,7 @@
 
 #include "rstl/RstlVersions.h"
 
+#include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/Math/CTransform4f.hpp"
 #include "Kyoto/Math/CloseEnough.hpp"
 #include "WorldFormat/CCollisionPrimitiveData.hpp"
@@ -59,7 +60,7 @@ enum ECacheCommand {
 };
 } // namespace
 
-void CCollisionCacheIterator::Reset() {
+void CCollisionCacheCursor::Reset() {
   mObjectId = -1;
   mTransform = 0;
   mGeometry = 0;
@@ -74,8 +75,8 @@ void CCollisionCacheIterator::Reset() {
   mLeafStatus = 0;
 }
 
-bool CCollisionCacheIterator::MatchesGeometry(ushort id, const CCollisionPrimitiveData* geometry,
-                                              CTransform4f transform, u64 flags) {
+bool CCollisionCacheCursor::MatchesGeometry(ushort id, const CCollisionPrimitiveData* geometry,
+                                            CTransform4f transform, u64 flags) {
   if (mObjectId != id)
     return false;
   if (geometry != mGeometry)
@@ -98,7 +99,7 @@ CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
   mEnd = cache.mData.size();
 #if !RSTL_ECHOES_DEMO
   if (cache.mGeometryRevision != CollisionPrimitiveDataCache::gGeometryRevision) {
-    CCollisionCacheIterator iterator;
+    CCollisionCacheGeometryIterator iterator;
     uint id;
     while ((id = cache.SkipGeometry(iterator)) != uint(-1)) {
       if (ushort(id >> 16) != CollisionPrimitiveDataCache::GetGeneration(ushort(id))) {
@@ -116,9 +117,9 @@ CCollisionCacheIterator::CCollisionCacheIterator(CCollisionCache& cache) {
   }
 }
 
-CCollisionCacheIterator::CCollisionCacheIterator() {
+CCollisionCacheGeometryIterator::CCollisionCacheGeometryIterator() {
   Reset();
-  mEnd = 0;
+  mGeometryStart = 0;
   mGeometryTriangleCount = 0;
 }
 
@@ -157,7 +158,7 @@ void CCollisionCache::Reset() {
 #endif
 }
 
-void CCollisionCache::ReadLeaf(CCollisionCacheIterator& iterator) {
+void CCollisionCache::ReadLeaf(CCollisionCacheCursor& iterator) {
   iterator.mTrianglesRemaining = mData[iterator.mOffset];
   iterator.mLeafTriangleCount = iterator.mTrianglesRemaining;
   ++iterator.mOffset;
@@ -172,7 +173,7 @@ void CCollisionCache::ReadLeaf(CCollisionCacheIterator& iterator) {
   iterator.mLeafExhausted = true;
 }
 
-uint CCollisionCache::ReadGeometry(CCollisionCacheIterator& iterator) {
+uint CCollisionCache::ReadGeometry(CCollisionCacheCursor& iterator) {
   #define SIZEOF(T) (sizeof(T) / sizeof(*words))
 
   int commands = 4;
@@ -238,12 +239,12 @@ uint CCollisionCache::ReadGeometry(CCollisionCacheIterator& iterator) {
   #undef SIZEOF
 }
 
-uint CCollisionCache::SkipGeometry(CCollisionCacheIterator& iterator) {
+uint CCollisionCache::SkipGeometry(CCollisionCacheGeometryIterator& iterator) {
   if (iterator.mOffset == mData.size()) {
     return uint(-1);
   }
   iterator.mGeometryTriangleCount = 0;
-  iterator.mEnd = iterator.mOffset;
+  iterator.mGeometryStart = iterator.mOffset;
   uint id = ReadGeometry(iterator);
   while (iterator.mLeavesRemaining != 0) {
     ReadLeaf(iterator);
@@ -256,20 +257,22 @@ uint CCollisionCache::SkipGeometry(CCollisionCacheIterator& iterator) {
   return id;
 }
 
-void CCollisionCache::RemoveGeometry(CCollisionCacheIterator& iterator) {
-  uint removed = iterator.mOffset - iterator.mEnd;
+void CCollisionCache::RemoveGeometry(CCollisionCacheGeometryIterator& iterator) {
+  uint removed = iterator.mOffset - iterator.mGeometryStart;
   uint remaining = (mData.size() - iterator.mOffset) * sizeof(ushort);
   if (remaining != 0) {
 #ifdef TARGET_PC
-    memmove(&mData[iterator.mEnd], &mData[iterator.mOffset], remaining);
+    memmove(&mData[iterator.mGeometryStart], &mData[iterator.mOffset], remaining);
+#elif RSTL_ECHOES && !RSTL_ECHOES_GC
+    CBasics::CopyMemory(&mData[iterator.mGeometryStart], &mData[iterator.mOffset], remaining);
 #else
-    memcpy(&mData[iterator.mEnd], &mData[iterator.mOffset], remaining);
+    memcpy(&mData[iterator.mGeometryStart], &mData[iterator.mOffset], remaining);
 #endif
   }
   mData.resize_uninitialized(mData.size() - removed);
   mMetadataWords -=
       removed - iterator.mGeometryTriangleCount * (sizeof(SCachedCollisionSlot) / sizeof(ushort));
-  iterator.mOffset = iterator.mEnd;
+  iterator.mOffset = iterator.mGeometryStart;
   iterator.mObjectId = -1;
   iterator.mTransform = nullptr;
   iterator.mGeometry = nullptr;
