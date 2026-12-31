@@ -241,20 +241,32 @@ void CRevolutionMotionProcessor::UpdateAverage() {
     count += 1.f;
   } while (index != mWriteIndex);
 
+#if RSTL_RETAIL_CORRUPTION
+  const float scale = 1.0 / count;
+#else
   const float scale = 1.f / count;
+#endif
   mAverageSample.mWiimote *= scale;
   wiimoteY.Normalize();
   CVector3f z = CVector3f::Cross(wiimoteX, wiimoteY);
   z.Normalize();
   wiimoteX = CVector3f::Cross(wiimoteY, z);
+#if RSTL_RETAIL_CORRUPTION
+  const CMatrix3f wiimoteBasis = CMatrix3f::FromColumns(wiimoteX, wiimoteY, z);
+#else
   const CMatrix3f wiimoteBasis(wiimoteX, wiimoteY, z);
+#endif
   mAverageSample.mWiimote.mBasis = wiimoteBasis;
   mAverageSample.mNunchuk *= scale;
   nunchukY.Normalize();
   z = CVector3f::Cross(nunchukX, nunchukY);
   z.Normalize();
   nunchukX = CVector3f::Cross(nunchukY, z);
+#if RSTL_RETAIL_CORRUPTION
+  const CMatrix3f nunchukBasis = CMatrix3f::FromColumns(nunchukX, nunchukY, z);
+#else
   const CMatrix3f nunchukBasis(nunchukX, nunchukY, z);
+#endif
   mAverageSample.mNunchuk.mBasis = nunchukBasis;
 }
 
