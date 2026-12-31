@@ -86,11 +86,10 @@ CMatrix3f CMatrix3f::RotateZ(const CRelAngle& angle) {
 }
 
 CMatrix3f CMatrix3f::Orthonormalized() const {
-// TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-  CVector3f local_20(m00, m10, m20);
+  CVector3f local_20 = GetColumn(kDX);
   local_20.Normalize();
-  CVector3f local_2c(m01, m11, m21);
+  CVector3f local_2c = GetColumn(kDY);
   local_2c.Normalize();
   CVector3f local_38 = CVector3f::Cross(local_20, local_2c);
   local_38.Normalize();
@@ -98,13 +97,8 @@ CMatrix3f CMatrix3f::Orthonormalized() const {
   local_2c.Normalize();
   return CMatrix3f(local_20, local_2c, local_38);
 #else
-#if RSTL_RETAIL_CORRUPTION
   CVector3f col0 = GetColumn(kDX);
   CVector3f col1 = GetColumn(kDY);
-#else
-  CVector3f col0(m00, m10, m20);
-  CVector3f col1(m01, m11, m21);
-#endif
   CVector3f up = col1.AsNormalized();
   CVector3f forward = CVector3f::Cross(col0, up).AsNormalized();
   CVector3f right = CVector3f::Cross(up, forward);
@@ -113,18 +107,12 @@ CMatrix3f CMatrix3f::Orthonormalized() const {
 }
 
 const CVector3f CMatrix3f::operator*(const CVector3f& vec) const {
-#if RSTL_RETAIL_CORRUPTION
   const float vx = vec.GetX();
   const float vy = vec.GetY();
   const float vz = vec.GetZ();
   const float x = vx * m00 + vy * m01 + vz * m02;
   const float y = vx * m10 + vy * m11 + vz * m12;
   const float z = vx * m20 + vy * m21 + vz * m22;
-#else
-  const float x = vec.GetX() * Get00() + vec.GetY() * Get01() + vec.GetZ() * Get02();
-  const float y = vec.GetX() * Get10() + vec.GetY() * Get11() + vec.GetZ() * Get12();
-  const float z = vec.GetX() * Get20() + vec.GetY() * Get21() + vec.GetZ() * Get22();
-#endif
   return CVector3f(x, y, z);
 }
 
@@ -139,7 +127,6 @@ const CMatrix3f CMatrix3f::operator*(const CMatrix3f& other) const {
                    m20 * b02 + m21 * b12 + m22 * b22);
 }
 
-#if RSTL_RETAIL_CORRUPTION
 CVector3f CMatrix3f::TransposeMultiply(const CVector3f& vec) const {
   const float vx = vec.GetX();
   const float vy = vec.GetY();
@@ -149,7 +136,6 @@ CVector3f CMatrix3f::TransposeMultiply(const CVector3f& vec) const {
   const float z = m02 * vx + m12 * vy + m22 * vz;
   return CVector3f(x, y, z);
 }
-#endif
 
 float CMatrix3f::Determinant() const {
   return m00 * (m11 * m22 - m12 * m21) + m01 * (m12 * m20 - m10 * m22) +
