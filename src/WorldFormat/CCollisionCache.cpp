@@ -180,10 +180,9 @@ uint CCollisionCache::ReadGeometry(CCollisionCacheCursor& iterator) {
   const ushort* words = mData.data() + iterator.mOffset;
   ushort id = 0;
   ushort generation = 0;
-  do {
-    const ushort command = *words;
+  while (commands != 0) {
     --commands;
-    ++words;
+    const int command = *words++;
     ++iterator.mOffset;
     switch (command) {
     case kCC_Padding:
@@ -228,7 +227,7 @@ uint CCollisionCache::ReadGeometry(CCollisionCacheCursor& iterator) {
       iterator.mMaterialFlags = 0;
       break;
     }
-  } while (commands != 0);
+  }
   iterator.mLeavesRemaining = mData[iterator.mOffset];
   ++iterator.mOffset;
   if ((iterator.mOffset & 1) != 0) {
