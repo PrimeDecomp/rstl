@@ -16,15 +16,15 @@
 #define __HI(x) (*(int*)&x)
 #endif
 
-CVector3f CVector3f::sZeroVector(0.f, 0.f, 0.f);
-CUnitVector3f CVector3f::sUpVector(0.f, 0.f, 1.f);
-CUnitVector3f CVector3f::sDownVector(0.f, 0.f, -1.f);
-CUnitVector3f CVector3f::sLeftVector(-1.f, 0.f, 0.f);
-CUnitVector3f CVector3f::sRightVector(1.f, 0.f, 0.f);
-CUnitVector3f CVector3f::sForwardVector(0.f, 1.f, 0.f);
-CUnitVector3f CVector3f::sBackVector(0.f, -1.f, 0.f);
-#if !RSTL_PRIME1
-CVector3f CVector3f::sOneVector(1.f, 1.f, 1.f);
+const CVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(ZeroVector)(0.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(UpVector)(0.f, 0.f, 1.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(DownVector)(0.f, 0.f, -1.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(LeftVector)(-1.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(RightVector)(1.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(ForwardVector)(0.f, 1.f, 0.f);
+const CUnitVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(BackVector)(0.f, -1.f, 0.f);
+#if RSTL_VERSION >= RSTL_P2ME
+const CVector3f CVector3f::RSTL_VECTOR3F_CONSTANT(OneVector)(1.f, 1.f, 1.f);
 #endif
 
 CVector3f::CVector3f(CInputStream& in) {

@@ -10,6 +10,12 @@
 
 #include "float.h"
 
+#if RSTL_RETAIL_CORRUPTION
+#define RSTL_VECTOR3F_CONSTANT(name) sk##name
+#else
+#define RSTL_VECTOR3F_CONSTANT(name) s##name
+#endif
+
 class CInputStream;
 class COutputStream;
 
@@ -134,8 +140,8 @@ public:
 #endif
   }
 
-  static const CVector3f& Zero() { return sZeroVector; }
-  static const CVector3f& One() { return sOneVector; }
+  static const CVector3f& Zero() { return RSTL_VECTOR3F_CONSTANT(ZeroVector); }
+  static const CVector3f& One() { return RSTL_VECTOR3F_CONSTANT(OneVector); }
   static const CVector3f& Up();
   static const CVector3f& Down();
   static const CVector3f& Left();
@@ -160,14 +166,14 @@ protected:
   float mY;
   float mZ;
 
-  static CVector3f sZeroVector;
-  static CVector3f sOneVector;
-  static CUnitVector3f sUpVector;
-  static CUnitVector3f sDownVector;
-  static CUnitVector3f sLeftVector;
-  static CUnitVector3f sRightVector;
-  static CUnitVector3f sForwardVector;
-  static CUnitVector3f sBackVector;
+  static const CVector3f RSTL_VECTOR3F_CONSTANT(ZeroVector);
+  static const CVector3f RSTL_VECTOR3F_CONSTANT(OneVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(UpVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(DownVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(LeftVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(RightVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(ForwardVector);
+  static const CUnitVector3f RSTL_VECTOR3F_CONSTANT(BackVector);
 };
 DECLARE_FULL_SIZE_FOR(CVector3f, 0xc)
 CHECK_SIZEOF(CVector3f, CVector3f_FULL_SIZE)

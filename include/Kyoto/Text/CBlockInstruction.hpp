@@ -50,9 +50,7 @@ public:
   int GetLines() const { return mLineCount; }
   void IncLines() { ++mLineCount; }
   void AddHeight(int height) { mLineY += height; }
-#if RSTL_TRILOGY_CORRUPTION
   void SetHeight(int height) { mLineY = height; }
-#endif
   void SetWidth(int width) { mLineX = width; }
 
 private:
