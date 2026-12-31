@@ -3,7 +3,6 @@
 
 #include "Kyoto/CToken.hpp"
 #include "Kyoto/Graphics/CModel.hpp"
-#include "Kyoto/Particles/CSpawnSystemKeyframeData.hpp"
 #include "Kyoto/Particles/CSwooshDescription.hpp"
 #include "Kyoto/Particles/IElement.hpp"
 #include "Kyoto/TToken.hpp"

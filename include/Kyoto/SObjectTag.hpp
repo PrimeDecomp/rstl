@@ -59,10 +59,10 @@ struct SObjectTag {
     return type < other.type;
   }
 
-#if RSTL_CORRUPTION
-  const FourCC& GetType() const { return type; }
+#if RSTL_PRIME1
+  const FourCC GetType() const { return type; }
 #else
-  RSTL_PRIME1_CONST FourCC GetType() const { return type; }
+  const FourCC& GetType() const { return type; }
 #endif
   const CAssetId& GetId() const { return id; }
 
