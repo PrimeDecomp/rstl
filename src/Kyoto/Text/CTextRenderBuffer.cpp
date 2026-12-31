@@ -20,6 +20,9 @@ CTextRenderBuffer::CTextRenderBuffer(EMode mode)
 : mMode(mode)
 , mBlobSize(0)
 , mCurBytecodeOffset(0)
+#if RSTL_RETAIL_CORRUPTION
+, x3c_(0.f, 0.f)
+#endif
 , mActiveFont(-1)
 , mActivePalette(-1)
 , mQueuedFont(-1)
@@ -43,6 +46,9 @@ void CTextRenderBuffer::GetNextAvailablePalette() const {
                      rs_new_line(52) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
                      rs_new_line(53) CGraphicsPalette(kPaletteFormat_RGB5A3, 16));
   } else {
+#if RSTL_RETAIL_CORRUPTION
+    mPalettes.reserve_for_append(1, 4);
+#endif
     mPalettes.push_back(SFontPalette(kFM_None,
                                      rs_new_line(58) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
                                      rs_new_line(59) CGraphicsPalette(kPaletteFormat_RGB5A3, 16),
@@ -590,3 +596,8 @@ const rstl::pair< CVector2i, CVector2i >& CTextRenderBuffer::GetTextBounds() {
 }
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+void CTextRenderBuffer::SetRegions(const rstl::vector< CTextRegion >& regions) {
+  mRegions = regions;
+}
+#endif

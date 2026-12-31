@@ -2,6 +2,10 @@
 #define _CTEXTRENDERBUFFER
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Math/CVector2f.hpp"
+#include "Kyoto/Text/CTextRegion.hpp"
+#endif
 
 #include "Kyoto/Graphics/CColor.hpp"
 
@@ -89,6 +93,9 @@ public:
   void* GetOutStream();
   size_t GetCurLen();
   void SetMode(EMode mode);
+#if RSTL_RETAIL_CORRUPTION
+  void SetRegions(const rstl::vector< CTextRegion >& regions); // Guessed name
+#endif
   void Render(const CColor& color, float time) const;
   int GetNumPrimitives() const { return mPrimOffsets.size(); }
 
@@ -122,11 +129,16 @@ private:
   uint mBlobSize;
   uint mCurBytecodeOffset;
 
+#if RSTL_RETAIL_CORRUPTION
+  CVector2f x3c_;
+#endif
   mutable char mActiveFont;
   mutable char mActivePalette;
   mutable char mQueuedFont;
   mutable char mQueuedPalette;
-#if RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_RETAIL_CORRUPTION
+  mutable rstl::vector< SFontPalette > mPalettes;
+#elif RSTL_VERSION >= RSTL_GM8P_00
   mutable rstl::reserved_vector< SFontPalette, 64 > mPalettes;
 #else
   mutable rstl::reserved_vector< rstl::auto_ptr< CGraphicsPalette >, 64 > mPalettes;
@@ -137,9 +149,13 @@ private:
   mutable rstl::pair< CVector2i, CVector2i > mBounds;
   mutable bool mBoundsDirty;
 #endif
+#if RSTL_RETAIL_CORRUPTION
+  rstl::vector< CTextRegion > mRegions;
+#endif
 };
 
-CHECK_SIZEOF(CTextRenderBuffer, (RSTL_VERSION >= RSTL_GM8P_00 ? 0xb6c : 0x258))
+CHECK_SIZEOF(CTextRenderBuffer, RSTL_RETAIL_CORRUPTION ? 0x78 :
+                                (RSTL_VERSION >= RSTL_GM8P_00 ? 0xb6c : 0x258))
 
 NESTED_CHECK_SIZEOF(CTextRenderBuffer, Primitive, 0x10)
 #if RSTL_VERSION >= RSTL_GM8P_00

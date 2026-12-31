@@ -29,6 +29,9 @@ public:
   void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const override {
     Invoke(state, buf);
   }
+#if RSTL_TRILOGY_CORRUPTION
+  bool IsBlockInstruction() const override { return true; }
+#endif
 
   void SetupPositionLTR(CFontRenderState& state) const;
   void TestLargestFont(int monoW, int monoH, int baseline);
@@ -47,6 +50,9 @@ public:
   int GetLines() const { return mLineCount; }
   void IncLines() { ++mLineCount; }
   void AddHeight(int height) { mLineY += height; }
+#if RSTL_TRILOGY_CORRUPTION
+  void SetHeight(int height) { mLineY = height; }
+#endif
   void SetWidth(int width) { mLineX = width; }
 
 private:

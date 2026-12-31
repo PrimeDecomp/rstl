@@ -17,6 +17,13 @@ private:
   int mSpacing;
 };
 
+#if RSTL_TRILOGY_CORRUPTION
+inline void CCharacterExtraSpaceInstruction::PageInvoke(CFontRenderState& state,
+                                                        CTextRenderBuffer* buffer) const {
+  Invoke(state, buffer);
+}
+#endif
+
 CHECK_SIZEOF(CCharacterExtraSpaceInstruction, 0x8)
 
 #endif // _CCHARACTEREXTRASPACEINSTRUCTION

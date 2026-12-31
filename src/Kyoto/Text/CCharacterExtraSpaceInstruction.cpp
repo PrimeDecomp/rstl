@@ -7,8 +7,9 @@ void CCharacterExtraSpaceInstruction::Invoke(CFontRenderState& state,
   state.GetOptions().SetCharacterExtraSpace(mSpacing);
 }
 
+#if !RSTL_TRILOGY_CORRUPTION
 void CCharacterExtraSpaceInstruction::PageInvoke(CFontRenderState& state,
                                                  CTextRenderBuffer* buffer) const {
   Invoke(state, buffer);
 }
-
+#endif
