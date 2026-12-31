@@ -98,6 +98,21 @@ float CCharAnimTime::operator/(const CCharAnimTime& other) const {
   return mTime / other.mTime;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CCharAnimTime::operator/(float other) const {
+  if (other == 0.f) {
+    // A nonnegative numerator produces negative infinity for either sign of zero.
+    return !IsNonNegative() ? Infinity() : NegativeInfinity();
+  }
+
+  if (EqualsZero()) {
+    return ZeroSignScale(other);
+  }
+
+  return CCharAnimTime(mTime / other);
+}
+#endif
+
 CCharAnimTime CCharAnimTime::operator*(const float& other) const {
   if (other == 0.f) {
     return ZeroFlat();
@@ -179,6 +194,12 @@ bool CCharAnimTime::GreaterThanZero() const {
     return false;
   return mTime > 0.f;
 }
+
+#if RSTL_RETAIL_CORRUPTION
+bool CCharAnimTime::IsNonNegative() const {
+  return (EqualsZero() && mType != kT_ZeroDecreasing) || GreaterThanZero();
+}
+#endif
 
 bool CCharAnimTime::EqualsZero() const {
   return mType == kT_ZeroIncreasing || mType == kT_ZeroSteady || mType == kT_ZeroDecreasing ||
