@@ -158,13 +158,28 @@ public:
     const T* get_value() const { return reinterpret_cast< const T* >(&mItem); }
   };
 
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+  static void allocate_node(rmemory_allocator&, node*& n) {
+    n = static_cast< node* >(rmemory_allocator::allocate(sizeof(node)));
+  }
+
+  template < typename A >
+  static void allocate_node(A& allocator, node*& n) {
+    allocator.allocate(n, 1);
+  }
+#endif
+
   node* create_node(node* prev, node* next, insert_param val) {
     node* n;
-#if RSTL_ALLOCATOR_INSTANCE
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+    allocate_node(GetAllocator(), n);
+#elif RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(n, 1);
-    RSTL_PRECONDITION(n != nullptr);
 #else
     Alloc::allocate(n, 1);
+#endif
+#if RSTL_ALLOCATOR_INSTANCE
+    RSTL_PRECONDITION(n != nullptr);
 #endif
 
 #if RSTL_LIST_CREATE_NODE_SETTERS
