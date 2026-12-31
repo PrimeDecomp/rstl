@@ -16,6 +16,16 @@
 #define __HI(x) (*(int*)&x)
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+const CVector3f CVector3f::skZeroVector(0.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::skUpVector(0.f, 0.f, 1.f);
+const CUnitVector3f CVector3f::skDownVector(0.f, 0.f, -1.f);
+const CUnitVector3f CVector3f::skLeftVector(-1.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::skRightVector(1.f, 0.f, 0.f);
+const CUnitVector3f CVector3f::skForwardVector(0.f, 1.f, 0.f);
+const CUnitVector3f CVector3f::skBackVector(0.f, -1.f, 0.f);
+const CVector3f CVector3f::skOneVector(1.f, 1.f, 1.f);
+#else
 CVector3f CVector3f::sZeroVector(0.f, 0.f, 0.f);
 CUnitVector3f CVector3f::sUpVector(0.f, 0.f, 1.f);
 CUnitVector3f CVector3f::sDownVector(0.f, 0.f, -1.f);
@@ -23,8 +33,9 @@ CUnitVector3f CVector3f::sLeftVector(-1.f, 0.f, 0.f);
 CUnitVector3f CVector3f::sRightVector(1.f, 0.f, 0.f);
 CUnitVector3f CVector3f::sForwardVector(0.f, 1.f, 0.f);
 CUnitVector3f CVector3f::sBackVector(0.f, -1.f, 0.f);
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_P2ME
 CVector3f CVector3f::sOneVector(1.f, 1.f, 1.f);
+#endif
 #endif
 
 CVector3f::CVector3f(CInputStream& in) {

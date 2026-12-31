@@ -65,12 +65,48 @@ public:
   const CVector3f& AsVector() const { return *this; }
 #endif
 
-  static const CUnitVector3f& Up() { return sUpVector; }
-  static const CUnitVector3f& Down() { return sDownVector; }
-  static const CUnitVector3f& Left() { return sLeftVector; }
-  static const CUnitVector3f& Right() { return sRightVector; }
-  static const CUnitVector3f& Forward() { return sForwardVector; }
-  static const CUnitVector3f& Back() { return sBackVector; }
+  static const CUnitVector3f& Up() {
+#if RSTL_RETAIL_CORRUPTION
+    return skUpVector;
+#else
+    return sUpVector;
+#endif
+  }
+  static const CUnitVector3f& Down() {
+#if RSTL_RETAIL_CORRUPTION
+    return skDownVector;
+#else
+    return sDownVector;
+#endif
+  }
+  static const CUnitVector3f& Left() {
+#if RSTL_RETAIL_CORRUPTION
+    return skLeftVector;
+#else
+    return sLeftVector;
+#endif
+  }
+  static const CUnitVector3f& Right() {
+#if RSTL_RETAIL_CORRUPTION
+    return skRightVector;
+#else
+    return sRightVector;
+#endif
+  }
+  static const CUnitVector3f& Forward() {
+#if RSTL_RETAIL_CORRUPTION
+    return skForwardVector;
+#else
+    return sForwardVector;
+#endif
+  }
+  static const CUnitVector3f& Back() {
+#if RSTL_RETAIL_CORRUPTION
+    return skBackVector;
+#else
+    return sBackVector;
+#endif
+  }
 };
 
 CHECK_CHILD_SIZEOF(CUnitVector3f, CVector3f, 0x0)
@@ -81,12 +117,48 @@ inline CUnitVector3f operator-(const CUnitVector3f& vec) {
 }
 #endif
 
-inline const CVector3f& CVector3f::Up() { return sUpVector; }
-inline const CVector3f& CVector3f::Down() { return sDownVector; }
-inline const CVector3f& CVector3f::Left() { return sLeftVector; }
-inline const CVector3f& CVector3f::Right() { return sRightVector; }
-inline const CVector3f& CVector3f::Forward() { return sForwardVector; }
-inline const CVector3f& CVector3f::Back() { return sBackVector; }
+inline const CVector3f& CVector3f::Up() {
+#if RSTL_RETAIL_CORRUPTION
+  return skUpVector;
+#else
+  return sUpVector;
+#endif
+}
+inline const CVector3f& CVector3f::Down() {
+#if RSTL_RETAIL_CORRUPTION
+  return skDownVector;
+#else
+  return sDownVector;
+#endif
+}
+inline const CVector3f& CVector3f::Left() {
+#if RSTL_RETAIL_CORRUPTION
+  return skLeftVector;
+#else
+  return sLeftVector;
+#endif
+}
+inline const CVector3f& CVector3f::Right() {
+#if RSTL_RETAIL_CORRUPTION
+  return skRightVector;
+#else
+  return sRightVector;
+#endif
+}
+inline const CVector3f& CVector3f::Forward() {
+#if RSTL_RETAIL_CORRUPTION
+  return skForwardVector;
+#else
+  return sForwardVector;
+#endif
+}
+inline const CVector3f& CVector3f::Back() {
+#if RSTL_RETAIL_CORRUPTION
+  return skBackVector;
+#else
+  return sBackVector;
+#endif
+}
 
 #if !RSTL_KYOTO_UNIT_VECTOR_FLAG_ENUM
 #if !RSTL_PRIME1 && defined(__MWERKS__)
