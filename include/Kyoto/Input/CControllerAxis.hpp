@@ -7,6 +7,9 @@
 class CControllerAxis {
 public:
   CControllerAxis();
+#if RSTL_RETAIL_CORRUPTION
+  void Reset(); // Guessed name
+#endif
   void SetRelativeValue(float val) { mRelative = val; }
   float GetRelativeValue() const { return mRelative; }
   void SetAbsoluteValue(float val) { mAbsolute = val; }

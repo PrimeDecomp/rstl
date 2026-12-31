@@ -25,6 +25,11 @@ public:
   };
 
   CControllerData();
+#if RSTL_RETAIL_CORRUPTION
+  void ResetPointer(); // Guessed name
+  void ResetButtons(); // Guessed name
+  void ResetAxes(); // Guessed name
+#endif
   void SetSwingMask(int device, uint mask);
 
   bool DeviceIsPresent() const { return mConnected; }
@@ -39,6 +44,9 @@ public:
 
   const CVector2f& GetPointerPosition() const { return mPointerPosition; }
 
+#if RSTL_RETAIL_CORRUPTION
+  void SetAxis(int index, CControllerAxis axis) { mAxes[index] = axis; } // Guessed name
+#endif
   const CControllerAxis& GetAxis(int axis) const { return mAxes[axis]; }
 
   const CControllerAxis& GetContinuousAngleAxis(int axis) const {
