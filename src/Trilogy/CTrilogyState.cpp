@@ -37,8 +37,7 @@ CTrilogyState::CTrilogyState()
 , mSavingEnabled(true)
 , mSaveIdx(0)
 , x30_(0)
-, x38_(skUnsetStateWord)
-, x40_(skUnsetStateWideWord)
+, x38_(skUnsetStateWord, skUnsetStateWideWord)
 , mSelectableGalleryItems(skGalleryItemCount, true)
 , mPurchasedGalleryItems(skGalleryItemCount, false)
 , mPurchasedBonusItems(skBonusItemCount, false)
@@ -70,8 +69,7 @@ CTrilogyState::CTrilogyState(CInputStream& in)
 , mSavingEnabled(in.ReadBool())
 , mSaveIdx(in.ReadUint32())
 , x30_(in.ReadUint32())
-, x38_(in.ReadUint32())
-, x40_(in.ReadInt64())
+, x38_(in)
 , mPrimeRecord(in)
 , mEchoesRecord(in)
 , mCorruptionRecord(in)
@@ -88,8 +86,7 @@ void CTrilogyState::PutTo(COutputStream& out) const {
   out.Put(mSavingEnabled);
   out.Put(mSaveIdx);
   out.Put(x30_);
-  out.Put(x38_);
-  out.Put(x40_);
+  x38_.PutTo(out);
   mPrimeRecord.PutTo(out);
   mEchoesRecord.PutTo(out);
   mCorruptionRecord.PutTo(out);

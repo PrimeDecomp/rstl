@@ -3,6 +3,7 @@
 
 #include "Trilogy/CTrilogyOptions.hpp"
 #include "rstl/bit_vector.hpp"
+#include "rstl/pair.hpp"
 #include "rstl/reserved_vector.hpp"
 #include "rstl/static_assert.hpp"
 
@@ -31,6 +32,7 @@ public:
     mReturningFromMultiplayer = returning;
   } // Guessed name
   void SetSavingEnabled(bool enabled) { mSavingEnabled = enabled; }     // Guessed name
+  void SetSaveIdx(uint idx) { mSaveIdx = idx; }                        // Guessed name
   uint GetSaveIdx() const { return mSaveIdx; }                          // Guessed name
   bool IsSavingEnabled() const { return mSavingEnabled; }               // Guessed name
   int GetEchoesDifficulty() const { return mEchoesRecord.mDifficulty; } // Guessed name
@@ -58,6 +60,9 @@ public:
     explicit SGameRecord(CInputStream& in);
     void PutTo(COutputStream& out) const; // Guessed name.
 
+    bool IsCompleted() const { return mCompleted; } // Guessed name
+    void SetCompleted(bool completed) { mCompleted = completed; } // Guessed name
+
     int mDifficulty;
     uint x4_;
     uint x8_;
@@ -69,6 +74,7 @@ public:
     bool x31_;
   };
 
+  SGameRecord& EchoesRecord() { return mEchoesRecord; } // Guessed name
   const SGameRecord& GetGameRecord(EGame game) const { // Guessed name
     switch (game) {
     case kG_Prime:
@@ -86,10 +92,7 @@ private:
   bool mSavingEnabled;
   uint mSaveIdx;
   uint x30_;
-  uint x34_;
-  uint x38_;
-  uint x3c_;
-  u64 x40_;
+  rstl::pair< uint, u64 > x38_;
   // Guessed member names, based on the record initialization and gallery flag accessors.
   SGameRecord mPrimeRecord;
   SGameRecord mEchoesRecord;
