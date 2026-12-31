@@ -15,6 +15,14 @@ class COutputStream;
 
 namespace rstl {
 #if RSTL_RESERVED_VECTOR_TRAITS
+// Guessed name.
+template < typename T >
+static inline void uninitialized_fill_elements(T* dest, int count, const T& value) {
+  for (int i = 0; i < count; ++i, ++dest) {
+    construct(dest, value);
+  }
+}
+
 // Scalar fill and destruction behavior recovered from Trilogy's input filters.
 template < typename T, bool IsEnum >
 struct reserved_vector_fill_param {
@@ -32,7 +40,9 @@ struct reserved_vector_traits {
   typedef typename reserved_vector_fill_param< T, is_enum< T >::value >::type fill_type;
   typedef const T& push_type;
   enum { trivial_destructor = false };
-  static void fill(T* dest, int count, const T& value) { uninitialized_fill_n(dest, count, value); }
+  static void fill(T* dest, int count, const T& value) {
+    uninitialized_fill_elements(dest, count, value);
+  }
 };
 
 // Guessed name.
@@ -366,6 +376,15 @@ public:
 #if RSTL_RESERVED_VECTOR_OUT_OF_CLASS || RSTL_RESERVED_VECTOR_POLICY_COPY
 
 private:
+#if RSTL_RESERVED_VECTOR_DTOR_HELPER
+  void destroy_nontrivial() {
+    T* ptr = data();
+    for (int i = 0; i < mCount; ++i) {
+      destroy(&ptr[i]);
+    }
+  }
+#endif
+
   void destroy_elements() {
 #if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
     RSTL_PRECONDITION(mCount >= 0);
@@ -373,7 +392,9 @@ private:
     if (is_trivially_destructible< T >::value) {
       return;
     }
-#if RSTL_RESERVED_VECTOR_DESTROY_INDEXED
+#if RSTL_RESERVED_VECTOR_DTOR_HELPER
+    destroy_nontrivial();
+#elif RSTL_RESERVED_VECTOR_DESTROY_INDEXED
     T* ptr = data();
     for (int i = 0; i < mCount; ++i) {
       destroy(static_cast< T* const >(&ptr[i]));

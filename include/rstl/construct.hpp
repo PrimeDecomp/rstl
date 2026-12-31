@@ -699,6 +699,16 @@ inline float* uninitialized_copy_n(float* src, int n, float* dest) {
 }
 #endif
 
+#if RSTL_COUNTED_COPY_N_LOOP && RSTL_COPY_N_CONST_SOURCE
+inline uchar* uninitialized_copy_n(const uchar* src, int n, uchar* dest) {
+  uchar* cur = dest;
+  for (int remaining = n; remaining != 0; --remaining, ++src, ++cur) {
+    *cur = *src;
+  }
+  return cur;
+}
+#endif
+
 // Keep the source iterator type while selecting the required construction overload.
 template < typename S, typename D >
 static inline D uninitialized_copy_n(S src, int n, D dest) {

@@ -115,7 +115,7 @@
 // The prototype's allocation expression, without Echoes' size local.
 #define RSTL_ALLOCATOR_LEGACY_SPELLING (RSTL_CORRUPTION)
 // `aligned_allocator::allocate(T*&, int)` calls `CMemory::Alloc` directly; no `allocate(int)`.
-#define RSTL_ALIGNED_ALLOCATE_INLINE (RSTL_PRIME1 || RSTL_CORRUPTION)
+#define RSTL_ALIGNED_ALLOCATE_INLINE (!RSTL_ECHOES_GC)
 // `locked_cache_allocator` takes a plain `int` mode instead of `EMode`.
 #define RSTL_LOCKED_CACHE_RAW_MODE (RSTL_CORRUPTION)
 // The Wii versions keep the `locked_cache_allocator` flags in `uint` bit-fields instead of `bool`.
