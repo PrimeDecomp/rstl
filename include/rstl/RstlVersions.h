@@ -352,7 +352,7 @@
 // `resize` also shrinks.
 #define RSTL_RESERVED_VECTOR_SHRINKING_RESIZE (RSTL_VERSION >= RSTL_P2ME)
 // `erase` destroys and reconstructs shifted elements instead of assigning them.
-#define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R3ME_00)
+#define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R32J)
 // `destroy_elements` takes a plain `T*` and destroys `&ptr[i]`.
 #define RSTL_RESERVED_VECTOR_DESTROY_INDEXED (RSTL_CORRUPTION)
 // The const `operator[]` carries the index precondition.
