@@ -14,6 +14,13 @@
 
 class CAnimTreeNode : public IAnimReader {
 public:
+  // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  typedef rstl::ncrc_ptr< CAnimTreeNode > TDirectChild;
+#else
+  typedef rstl::rc_ptr< CAnimTreeNode > TDirectChild;
+#endif
+
   explicit CAnimTreeNode(const rstl::string& name);
 #if RSTL_PRIME1
   ~CAnimTreeNode() override {
@@ -42,12 +49,12 @@ public:
   virtual void VGetWeightedReaders(
       float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const = 0;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-  virtual rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const = 0; // Guessed name
+  virtual TDirectChild VGetDirectChild(uint index) const = 0; // Guessed name
 #endif
 
 #if RSTL_RETAIL_CORRUPTION
   // Guessed name
-  rstl::rc_ptr< CAnimTreeNode > GetDirectChild(uint index) const { return VGetDirectChild(index); }
+  TDirectChild GetDirectChild(uint index) const { return VGetDirectChild(index); }
 #endif
   CAnimTreeEffectiveContribution GetContributionOfHighestInfluence() const {
     return VGetContributionOfHighestInfluence();

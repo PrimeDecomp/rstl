@@ -140,11 +140,11 @@ uint CAnimTreeSingleChild::VGetNumChildren() const { return mChild->VGetNumChild
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
-rstl::rc_ptr< CAnimTreeNode > CAnimTreeSingleChild::VGetDirectChild(uint index) const {
+CAnimTreeNode::TDirectChild CAnimTreeSingleChild::VGetDirectChild(uint index) const {
   if (index == 0) {
     return mChild;
   }
-  return rstl::rc_ptr< CAnimTreeNode >(nullptr);
+  return TDirectChild(nullptr);
 }
 #endif
 
