@@ -157,8 +157,14 @@ struct aligned_allocator {
   static void allocate(T*& out, int count) {
 #if RSTL_ALIGNED_ALLOCATE_INLINE
     const int size = count * sizeof(T);
+#if RSTL_PRIME1
+    out = size == 0 ? nullptr : static_cast< T* >(rs_aligned_new(size));
+#else
     out = size == 0 ? nullptr
-                    : static_cast< T* >(CMemory::Alloc(size, IAllocator::kHI_RoundUpLen));
+                    : static_cast< T* >(CMemory::Alloc(
+                          size, IAllocator::kHI_RoundUpLen, IAllocator::kSC_Unk1,
+                          IAllocator::kTP_Heap, rs_callstack_line_in("aligned_allocator.h", 37)));
+#endif
 #else
     out = static_cast< T* >(allocate(count * sizeof(T)));
 #endif
