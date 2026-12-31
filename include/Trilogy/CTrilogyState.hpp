@@ -65,7 +65,7 @@ public:
 
     int mDifficulty;
     uint mSuitIndex;
-    uint mItemPercentage;
+    uint x8_; // Prime writes a percentage. Echoes and Corruption write item counts.
     double mPlayTime;
     uint mEnergyTanks;
     rstl::reserved_vector< bool, 3 > mCompletedDifficulties;

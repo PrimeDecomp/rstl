@@ -99,7 +99,7 @@ void CTrilogyState::PutTo(COutputStream& out) const {
 CTrilogyState::SGameRecord::SGameRecord()
 : mDifficulty(1)
 , mSuitIndex(-1)
-, mItemPercentage(0)
+, x8_(0)
 , mPlayTime(0.0)
 , mEnergyTanks(0)
 , mCompletedDifficulties(3, false)
@@ -110,7 +110,7 @@ CTrilogyState::SGameRecord::SGameRecord()
 CTrilogyState::SGameRecord::SGameRecord(CInputStream& in)
 : mDifficulty(in.ReadInt32())
 , mSuitIndex(in.ReadUint32())
-, mItemPercentage(in.ReadUint32())
+, x8_(in.ReadUint32())
 , mPlayTime(in.ReadDouble())
 , mEnergyTanks(in.ReadUint32())
 , mCompletedDifficulties(in)
@@ -121,7 +121,7 @@ CTrilogyState::SGameRecord::SGameRecord(CInputStream& in)
 void CTrilogyState::SGameRecord::PutTo(COutputStream& out) const {
   out.Put(mDifficulty);
   out.Put(mSuitIndex);
-  out.Put(mItemPercentage);
+  out.Put(x8_);
   out.Put(mPlayTime);
   out.Put(mEnergyTanks);
   mCompletedDifficulties.PutTo(out);
