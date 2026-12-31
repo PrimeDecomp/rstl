@@ -9,6 +9,7 @@
 #include "rstl/vector.hpp"
 
 class CInputStream;
+class COutputStream;
 
 class CNandFile;
 class CNandFileRequest;
@@ -54,6 +55,10 @@ private:
   void CompleteFileDelete(int result);                                      // Guessed name
   void CompleteFileWrite(int result, EState nextState, EState failedState); // Guessed name
   void FinishSave();                                                        // Guessed name
+  void SavePersistentOptions();                                             // Guessed name
+  void LoadPersistentOptions();                                             // Guessed name
+  void BuildSystemData();                                                   // Guessed name
+  void LoadSystemData();                                                    // Guessed name
   void BuildSaveFile();                                                     // Guessed name
   bool ReadSaveFile();                                                      // Guessed name
   bool LoadFileSlot(int slot);                                              // Guessed name
@@ -61,7 +66,7 @@ private:
   void LoadSaveFile();                                                      // Guessed name
   bool IsSaveFileInvalid(const void* data) const;                           // Guessed name
 
-  // The seven flag meanings remain unresolved; these are not a timestamp.
+  // Flag 0 marks an occupied slot. Flags 2 and 5 gate Echoes options and game data.
   struct SSlotFlags {
     SSlotFlags();
     explicit SSlotFlags(CInputStream& in);
@@ -88,11 +93,24 @@ private:
 
   typedef rstl::reserved_vector< uchar, 2000 > TSaveBuffer;
 
+public:
+  // Guessed name. The count belongs to the in-memory vector, not the file.
+  struct SGameFileSlot {
+    SGameFileSlot();
+    explicit SGameFileSlot(CInputStream& in);
+    void PutTo(COutputStream& out) const;
+    void InitializeFromGameState();
+    void LoadGameState() const;
+
+    TSaveBuffer mSaveBuffer;
+  };
+
+private:
   EState mState;
   EError mError;
   rstl::reserved_vector< TSaveBuffer, 3 > mSaveBuffers;
   rstl::reserved_vector< SSlotFlags, 3 > mSlotFlags;
-  rstl::reserved_vector< rstl::auto_ptr< TSaveBuffer >, 3 > mSavedBuffers;
+  rstl::reserved_vector< rstl::auto_ptr< SGameFileSlot >, 3 > mSavedBuffers;
   rstl::reserved_vector< rstl::auto_ptr< CTrilogyState >, 3 > mTrilogyStates;
   rstl::vector< uchar, rstl::aligned_allocator > mWorkingBuffer;
   rstl::single_ptr< CNandFile > mFile;
@@ -107,6 +125,7 @@ private:
 };
 #if RSTL_WII_LAYOUT_CHECKS
 CHECK_SIZEOF(CTrilogySaveDriver, 0x182c)
+NESTED_CHECK_SIZEOF(CTrilogySaveDriver, SGameFileSlot, 0x7d4)
 #endif
 
 #endif // _CTRILOGYSAVEDRIVER
