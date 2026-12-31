@@ -57,7 +57,15 @@ void CCompressedAnimSourceReader::SeekDecodeTime(const CCharAnimTime& time) {
   float nextTime = times[mCurrentKey];
   while (clampedTime >= nextTime && mCurrentKey < numKeys - 1) {
     mSecondFrame.CopyPackedData(mFirstFrame);
+#if RSTL_RETAIL_CORRUPTION
+    if (mSource->GetHeader().GetVersion() >= 4) {
+      mSecondFrame.GetPackedFrame(mChannelMask, mBitStream);
+    } else {
+      mSecondFrame.GetPackedData(mChannelMask, mBitStream);
+    }
+#else
     mSecondFrame.GetPackedData(mChannelMask, mBitStream);
+#endif
     ++mCurrentKey;
     nextTime = times[mCurrentKey];
   }
