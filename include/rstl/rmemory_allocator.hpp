@@ -39,7 +39,11 @@ struct rmemory_allocator {
 #if RSTL_ALLOCATOR_LEGACY_SPELLING
   template < typename T >
   static void allocate(T*& output, int size) {
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+    output = reinterpret_cast< T* >(global_allocate(size * sizeof(T), "\?\?(\?\?)"));
+#else
     output = reinterpret_cast< T* >(allocate(size * sizeof(T)));
+#endif
   }
   template < typename T >
   static T* allocate2(int count) {
