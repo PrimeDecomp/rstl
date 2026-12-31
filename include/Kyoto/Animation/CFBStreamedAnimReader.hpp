@@ -285,6 +285,10 @@ public:
   ~CFBStreamedAnimReader() override;
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime VGetCurrentTime() const override;
+  float VGetPhase() const override;
+#endif
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   bool VHasOffset(const CSegId& seg) const override;

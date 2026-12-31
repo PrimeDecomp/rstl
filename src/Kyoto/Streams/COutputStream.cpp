@@ -38,7 +38,12 @@ COutputStream::~COutputStream() {
 #endif
 }
 
-void COutputStream::DoPut(const void* ptr, const size_t len) {
+#if RSTL_RETAIL_CORRUPTION
+void COutputStream::Put(const void* ptr, const size_t len)
+#else
+void COutputStream::DoPut(const void* ptr, const size_t len)
+#endif
+{
   uint offset = 0;
   const uchar* offsetPtr = nullptr;
   uint tempLen = len;
@@ -76,7 +81,12 @@ void COutputStream::Flush() {
 }
 #endif
 
-void COutputStream::DoFlush() {
+#if RSTL_RETAIL_CORRUPTION
+void COutputStream::Flush()
+#else
+void COutputStream::DoFlush()
+#endif
+{
   if (mUnwrittenLen != 0) {
     Write(mBufPtr, mUnwrittenLen);
     mUnwrittenLen = 0;

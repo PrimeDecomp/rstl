@@ -40,10 +40,14 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
   CCharAnimTime elapsed = CCharAnimTime::ZeroFlat();
   CCharAnimTime duration = CCharAnimTime::ZeroFlat();
   CVector3f offset = CVector3f::Zero();
+#if !RSTL_RETAIL_CORRUPTION
   rstl::vector< CBoolPOINode > boolNodes;
   rstl::vector< CInt32POINode > int32Nodes;
+#endif
   rstl::vector< CParticlePOINode > partNodes;
+#if !RSTL_RETAIL_CORRUPTION
   rstl::vector< CSoundPOINode > soundNodes;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::vector< CAssetSoundPOINode > assetSoundNodes;
   rstl::vector< CAssetPOINode > assetNodes;
@@ -58,6 +62,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
   if (numNodes > 0) {
     rstl::ncrc_ptr< CAnimTreeNode > node = Cast(mNodes[0]->Clone());
     for (int i = 0; i < numNodes; ++i) {
+#if !RSTL_RETAIL_CORRUPTION
       CBoolPOINode boolArray[64];
       const uint numBools = node->GetBoolPOIList(CCharAnimTime::Infinity(), boolArray, 64, 0, mask);
       boolNodes.reserve(boolNodes.size() + numBools);
@@ -66,6 +71,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
         poi.SetTime(poi.GetTime() + duration);
         ADD_NODE(boolNodes, poi);
       }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       CInt32POINode int32Array[64];
@@ -89,6 +95,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
         ADD_NODE(partNodes, poi);
       }
 
+#if !RSTL_RETAIL_CORRUPTION
       CSoundPOINode soundArray[64];
       const uint numSounds =
           node->GetSoundPOIList(CCharAnimTime::Infinity(), soundArray, 64, 0, mask);
@@ -98,6 +105,7 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
         poi.SetTime(poi.GetTime() + duration);
         ADD_NODE(soundNodes, poi);
       }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
       CAssetSoundPOINode assetSoundArray[64];
@@ -149,7 +157,10 @@ CSequenceFundamentals CSequenceHelper::ComputeSequenceFundamentals() const {
     }
   }
 
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if RSTL_RETAIL_CORRUPTION
+  return CSequenceFundamentals(CSteadyStateAnimInfo(false, offset, segmentDurations), partNodes,
+                               assetSoundNodes, assetNodes);
+#elif RSTL_KYOTO_ANIMATION_ASSET_SETS
   return CSequenceFundamentals(CSteadyStateAnimInfo(false, offset, segmentDurations), boolNodes,
                                int32Nodes, partNodes, soundNodes, assetSoundNodes, assetNodes);
 #else

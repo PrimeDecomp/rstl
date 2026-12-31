@@ -23,12 +23,18 @@ public:
   uint GetFlags() const { return mFlags; }
 
 private:
+#if RSTL_RETAIL_CORRUPTION
+  uint x4_;
+#endif
   CCharAnimTime mTransDur;
   bool mCharacterSpaceBlend;
 
   bool mRunA;
+#if RSTL_RETAIL_CORRUPTION
+  bool mLoopA;
+#endif
   uint mFlags;
 };
-CHECK_SIZEOF(CMetaTransPhaseTrans, 0x14)
+CHECK_SIZEOF(CMetaTransPhaseTrans, RSTL_RETAIL_CORRUPTION ? 0x18 : 0x14)
 
 #endif // _CMETATRANSPHASETRANS

@@ -38,6 +38,7 @@ CAnimTreeDoubleChild::~CAnimTreeDoubleChild() {
 #endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeDoubleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                            uint capacity, uint iterator, TPOIFilter filter) const {
   uint count = mA->GetBoolPOIList(time, listOut, capacity, iterator, filter);
@@ -48,6 +49,7 @@ uint CAnimTreeDoubleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINo
   qsort(listOut, count, sizeof(CBoolPOINode), CPOINode::compare);
   return count;
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeDoubleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
@@ -65,8 +67,16 @@ uint CAnimTreeDoubleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POI
 uint CAnimTreeDoubleChild::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                                uint capacity, uint iterator,
                                                TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  uint count = mA->VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+  count += mB->VGetParticlePOIList(time, listOut, capacity, count + iterator, filter);
+#else
   uint count = mA->GetParticlePOIList(time, listOut, capacity, iterator, filter);
   count += mB->GetParticlePOIList(time, listOut, capacity, count + iterator, filter);
+#endif
   if (count > capacity) {
     count = capacity;
   }
@@ -74,6 +84,7 @@ uint CAnimTreeDoubleChild::VGetParticlePOIList(const CCharAnimTime& time, CParti
   return count;
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeDoubleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                             uint capacity, uint iterator, TPOIFilter filter) const {
   uint count = mA->GetSoundPOIList(time, listOut, capacity, iterator, filter);
@@ -84,13 +95,22 @@ uint CAnimTreeDoubleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOI
   qsort(listOut, count, sizeof(CSoundPOINode), CPOINode::compare);
   return count;
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeDoubleChild::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                  CAssetSoundPOINode* listOut, uint capacity,
                                                  uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  uint count = mA->VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+  count += mB->VGetAssetSoundPOIList(time, listOut, capacity, count + iterator, filter);
+#else
   uint count = mA->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
   count += mB->GetAssetSoundPOIList(time, listOut, capacity, count + iterator, filter);
+#endif
   if (count > capacity) {
     count = capacity;
   }
@@ -100,8 +120,16 @@ uint CAnimTreeDoubleChild::VGetAssetSoundPOIList(const CCharAnimTime& time,
 
 uint CAnimTreeDoubleChild::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
                                             uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  uint count = mA->VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+  count += mB->VGetAssetPOIList(time, listOut, capacity, count + iterator, filter);
+#else
   uint count = mA->GetAssetPOIList(time, listOut, capacity, iterator, filter);
   count += mB->GetAssetPOIList(time, listOut, capacity, count + iterator, filter);
+#endif
   if (count > capacity) {
     count = capacity;
   }
@@ -110,9 +138,11 @@ uint CAnimTreeDoubleChild::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOI
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 bool CAnimTreeDoubleChild::VGetBoolPOIState(TPOIName name) const {
   return mB->VGetBoolPOIState(name);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeDoubleChild::VGetInt32POIState(TPOIName name) const {
@@ -230,6 +260,15 @@ CAnimTreeDoubleChild::VGetAdvancementResults(const CCharAnimTime& time,
   return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+SAdvancementResults CAnimTreeDoubleChild::VGetRootAdvancementResults(
+    const CCharAnimTime& time, const CCharAnimTime& startOffset) const {
+  SAdvancementResults resA = mA->VGetRootAdvancementResults(time, startOffset);
+  SAdvancementResults resB = mB->VGetRootAdvancementResults(time, startOffset);
+  return resA.GetRemainder() > resB.GetRemainder() ? resA : resB;
+}
+#endif
+
 rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeDoubleChild::VGetBestUnblendedChild() const {
   rstl::rc_ptr< CAnimTreeNode > child = GetRightChildWeight() > 0.5f ? mB : mA;
   if (!child) {
@@ -249,3 +288,14 @@ void CAnimTreeDoubleChild::VGetWeightedReaders(
   mA->VGetWeightedReaders(weight, out);
   mB->VGetWeightedReaders(weight, out);
 }
+
+#if RSTL_RETAIL_CORRUPTION
+float CAnimTreeDoubleChild::VGetPhase() const {
+  const CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
+  const CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
+  const float weight = GetRightChildWeight();
+  return (1.f - weight) * a.GetContributionWeight() > weight * b.GetContributionWeight()
+             ? mA->VGetPhase()
+             : mB->VGetPhase();
+}
+#endif

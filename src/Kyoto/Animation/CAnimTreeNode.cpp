@@ -21,3 +21,9 @@ rstl::ncrc_ptr< CAnimTreeNode > Cast(const rstl::ownership_transfer< IAnimReader
 
 bool CAnimTreeNode::IsCAnimTreeNode() const { return true; }
 
+
+#if RSTL_RETAIL_CORRUPTION
+CAnimTreeNode::TPrunedTransition CAnimTreeNode::VPruneTransition(CAnimTreeNode*) {
+  return TPrunedTransition();
+}
+#endif

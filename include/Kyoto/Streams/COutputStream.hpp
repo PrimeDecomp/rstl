@@ -24,6 +24,12 @@ public:
   void WriteBits(uint val, uint bitCount);
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+  void Put(const void* ptr, size_t len);
+  void Flush();
+  void DoPut(const void* ptr, size_t len) { Put(ptr, len); }
+  void DoFlush() { Flush(); }
+#else
   void DoPut(const void* ptr, size_t len);
   void DoFlush();
 #if RSTL_KYOTO_PRIME_OUTPUT_STREAM
@@ -36,6 +42,7 @@ public:
 #else
   void Flush() { DoFlush(); }
   void Put(const void* ptr, size_t len) { DoPut(ptr, len); }
+#endif
 #endif
 
   template < typename T >

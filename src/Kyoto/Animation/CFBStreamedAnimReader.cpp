@@ -846,3 +846,17 @@ CFBStreamedAnimReader::VGetVisibilityDataAtTime(const CCharAnimTime& time) const
 }
 #endif
 #endif
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CFBStreamedAnimReader::VGetCurrentTime() const {
+  return mCurTime;
+}
+
+float CFBStreamedAnimReader::VGetPhase() const {
+  const CCharAnimTime duration = mSteadyStateInfo.GetDuration();
+  if (duration.GreaterThanZero()) {
+    return rstl::min_val(1.f, rstl::max_val(0.f, mCurTime.GetSeconds() / duration.GetSeconds()));
+  }
+  return 0.f;
+}
+#endif

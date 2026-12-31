@@ -122,12 +122,15 @@ void CAnimSourceReader::VGetJointData_Linear(const CCharLayoutInfo& layout,
 
 rstl::ownership_transfer< IAnimReader > CAnimSourceReader::VClone() const {
   return rstl::ownership_transfer< IAnimReader >(rs_new_line(212) CAnimSourceReader(
-      mSource, IF_NOT_RSTL_PRIME1(mPOIData, ) mCurTime, mSteadyStateInfo, mPassedBoolCount,
-#if RSTL_KYOTO_ANIMATION_ASSET_SETS
+      mSource, IF_NOT_RSTL_PRIME1(mPOIData, ) mCurTime, mSteadyStateInfo,
+#if RSTL_RETAIL_CORRUPTION
+      mPassedParticleCount, mPassedAssetSoundCount, mPassedAssetCount,
+#elif RSTL_KYOTO_ANIMATION_ASSET_SETS
+      mPassedBoolCount,
       mPassedParticleCount, mPassedSoundCount, mPassedAssetSoundCount, mPassedAssetCount,
       mBoolStates,
 #else
-      mPassedIntCount, mPassedParticleCount, mPassedSoundCount, mBoolStates, mInt32States,
+      mPassedBoolCount, mPassedIntCount, mPassedParticleCount, mPassedSoundCount, mBoolStates, mInt32States,
 #endif
       mParticleStates));
 }
@@ -233,3 +236,17 @@ CAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& dt,
 CAnimSourceReader::~CAnimSourceReader() {}
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimSourceReader::VGetCurrentTime() const {
+  return mCurTime;
+}
+
+float CAnimSourceReader::VGetPhase() const {
+  const CSteadyStateAnimInfo& steadyStateInfo = mSource->GetSteadyStateAnimInfo(mCurTime);
+  const CCharAnimTime duration = steadyStateInfo.GetDuration();
+  if (duration.GreaterThanZero()) {
+    return rstl::min_val(1.f, rstl::max_val(0.f, mCurTime.GetSeconds() / duration.GetSeconds()));
+  }
+  return 0.f;
+}
+#endif

@@ -19,12 +19,19 @@ public:
 #else
   ~CAnimSourceReaderBase() override;
 #endif
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime VGetCurrentTime() const override;
+#endif
+#if !RSTL_RETAIL_CORRUPTION
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
+#endif
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
                            uint iterator, TPOIFilter filter) const override;
+#if !RSTL_RETAIL_CORRUPTION
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                              uint iterator, TPOIFilter filter) const override;
@@ -35,7 +42,9 @@ public:
                         uint iterator, TPOIFilter filter) const override;
   s32 VGetInt32POIState(TPOIName name) const override;
 #endif
+#if !RSTL_RETAIL_CORRUPTION
   bool VGetBoolPOIState(TPOIName name) const override;
+#endif
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
 
   CAnimSourceReaderBase(const rstl::ownership_transfer< IAnimSourceInfo >& sourceInfo
@@ -43,9 +52,13 @@ public:
   : mSourceInfo(sourceInfo) IF_NOT_RSTL_PRIME1(, mPOIData(poiData))
   , mCurTime(0.f)
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_RETAIL_CORRUPTION
   , mPassedBoolCount(0)
+#endif
   , mPassedParticleCount(0)
+#if !RSTL_RETAIL_CORRUPTION
   , mPassedSoundCount(0)
+#endif
   , mPassedAssetSoundCount(0)
   , mPassedAssetCount(0)
 #endif
@@ -55,15 +68,22 @@ public:
   CAnimSourceReaderBase(
       const rstl::ownership_transfer< IAnimSourceInfo >& sourceInfo,
       IF_NOT_RSTL_PRIME1(const CAnimPOIData* poiData, ) const CCharAnimTime& time,
+#if !RSTL_RETAIL_CORRUPTION
       int passedBoolCount,
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       int passedIntCount,
 #endif
-      int passedParticleCount, int passedSoundCount,
+      int passedParticleCount,
+#if !RSTL_RETAIL_CORRUPTION
+      int passedSoundCount,
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
       int passedAssetSoundCount, int passedAssetCount,
 #endif
+#if !RSTL_RETAIL_CORRUPTION
       const rstl::vector< rstl::pair< TStoredPOIName, bool > >& boolStates,
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
       const rstl::vector< rstl::pair< TStoredPOIName, int > >& intStates,
 #endif
@@ -71,10 +91,14 @@ public:
           particleStates)
   : mSourceInfo(sourceInfo) IF_NOT_RSTL_PRIME1(, mPOIData(poiData))
   , mCurTime(time)
+#if !RSTL_RETAIL_CORRUPTION
   , mPassedBoolCount(passedBoolCount)
+#endif
   , mPassedParticleCount(passedParticleCount)
+#if !RSTL_RETAIL_CORRUPTION
   , mPassedSoundCount(passedSoundCount)
   , mBoolStates(boolStates)
+#endif
   , mParticleStates(particleStates)
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   , mPassedAssetSoundCount(passedAssetSoundCount)
@@ -89,12 +113,16 @@ public:
   void PostConstruct(const CCharAnimTime& time);
   // Guessed name
   void ResetPassedPOICounts() {
+#if !RSTL_RETAIL_CORRUPTION
     mPassedBoolCount = 0;
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     mPassedIntCount = 0;
 #endif
     mPassedParticleCount = 0;
+#if !RSTL_RETAIL_CORRUPTION
     mPassedSoundCount = 0;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
     mPassedAssetSoundCount = 0;
     mPassedAssetCount = 0;
@@ -122,8 +150,10 @@ public:
 #endif
 
 protected:
+#if !RSTL_RETAIL_CORRUPTION
   rstl::set< rstl::pair< TStoredPOIName, int > > GetUniqueBoolPOIs() const;
   rstl::set< rstl::pair< TStoredPOIName, int > > GetUniqueInt32POIs() const;
+#endif
   rstl::set< rstl::pair< TStoredPOIName, int > > GetUniqueParticlePOIs() const;
 
   rstl::object_owner< IAnimSourceInfo > mSourceInfo;
@@ -131,24 +161,31 @@ protected:
   const CAnimPOIData* mPOIData;
 #endif
   CCharAnimTime mCurTime;
+#if !RSTL_RETAIL_CORRUPTION
   int mPassedBoolCount;
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   int mPassedIntCount;
 #endif
   int mPassedParticleCount;
+#if !RSTL_RETAIL_CORRUPTION
   int mPassedSoundCount;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   int mPassedAssetSoundCount; // Guessed name
   int mPassedAssetCount;      // Guessed name
 #endif
+#if !RSTL_RETAIL_CORRUPTION
   rstl::vector< rstl::pair< TStoredPOIName, bool > > mBoolStates;
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   rstl::vector< rstl::pair< TStoredPOIName, int > > mInt32States;
 #endif
   rstl::vector< rstl::pair< TStoredPOIName, CParticleData::EParentedMode > > mParticleStates;
 };
 CHECK_CHILD_SIZEOF(CAnimSourceReaderBase, IAnimReader,
-                   RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x48
+                   RSTL_RETAIL_CORRUPTION ? 0x2c
+                   : RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x48
                    : RSTL_PRIME1                   ? 0x50
                                                    : (RSTL_VERSION >= RSTL_R32J ? 0x48 : 0x54))
 

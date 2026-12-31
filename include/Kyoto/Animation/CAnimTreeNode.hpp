@@ -25,6 +25,12 @@ public:
   bool IsCAnimTreeNode() const override;
 
   virtual uint Depth() const = 0;
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  typedef rstl::pair< rstl::rc_ptr< CAnimTreeNode >, rstl::rc_ptr< CAnimTreeNode > > TPrunedTransition;
+  virtual bool VCanPruneTransitionTo(const rstl::rc_ptr< CAnimTreeNode >&) const { return false; }
+  virtual TPrunedTransition VPruneTransition(CAnimTreeNode* parent);
+#endif
 
   virtual CAnimTreeEffectiveContribution VGetContributionOfHighestInfluence() const = 0;
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
@@ -39,6 +45,10 @@ public:
   virtual rstl::rc_ptr< CAnimTreeNode > VGetDirectChild(uint index) const = 0; // Guessed name
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed name
+  rstl::rc_ptr< CAnimTreeNode > GetDirectChild(uint index) const { return VGetDirectChild(index); }
+#endif
   CAnimTreeEffectiveContribution GetContributionOfHighestInfluence() const {
     return VGetContributionOfHighestInfluence();
   }

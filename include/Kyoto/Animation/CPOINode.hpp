@@ -63,6 +63,7 @@ public:
   const CCharAnimTime& GetTime() const { return mTime; }
   void SetTime(const CCharAnimTime& time) { mTime = time; }
 #if RSTL_RETAIL_CORRUPTION
+  void SetTimeOffset(float seconds) { x44_ = seconds; } // Guessed name
   int GetDuration() const { return mDuration; }         // Guessed name
   const CVector3f& GetOffset() const { return mOffset; } // Guessed name
 #endif

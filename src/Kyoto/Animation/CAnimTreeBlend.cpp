@@ -88,3 +88,9 @@ SAdvancementResults CAnimTreeBlend::VAdvanceView(const CCharAnimTime& time) {
   return resB;
 #endif
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimTreeBlend::VGetCurrentTime() const {
+  return rstl::min_val(mA->GetCurrentTime(), mB->GetCurrentTime());
+}
+#endif

@@ -5,7 +5,7 @@
 
 #include "Kyoto/Math/CloseEnough.hpp"
 
-#if !RSTL_PRIME1
+#if !RSTL_PRIME1 && !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeTransition::GetLoopPOIHash() {
   static uint hash = CPOINode::GetHashForString("Loop");
   return hash;
@@ -19,13 +19,22 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
                                          int blendCurve,
 #endif
-                                         RSTL_PRIME1_CONST bool runA, RSTL_PRIME1_CONST int flags,
+                                         RSTL_PRIME1_CONST bool runA,
+#if RSTL_RETAIL_CORRUPTION
+                                         const bool loopA,
+#endif
+                                         RSTL_PRIME1_CONST int flags,
                                          const rstl::string& name)
 : CAnimTreeTweenBase(characterSpaceBlend, a, b, flags, name)
 , mTransDur(duration)
 , mTimeInTrans(0.f)
+#if RSTL_RETAIL_CORRUPTION
+, mStartDelay(0.f)
+#endif
 , mRunA(runA)
-#if RSTL_PRIME1
+#if RSTL_RETAIL_CORRUPTION
+, mLoopA(loopA)
+#elif RSTL_PRIME1
 , mLoopA(a->GetBoolPOIState("Loop"))
 #else
 , mLoopA(a->GetBoolPOIState(GetLoopPOIHash()))
@@ -35,6 +44,12 @@ CAnimTreeTransition::CAnimTreeTransition(const bool characterSpaceBlend,
 , mBlendCurve(blendCurve)
 #endif
 {
+#if RSTL_RETAIL_CORRUPTION
+  const CCharAnimTime remaining = b->GetTimeRemaining();
+  if (remaining < mTransDur) {
+    mStartDelay = mTransDur - remaining;
+  }
+#endif
   AddNodeSize(19);
 }
 
@@ -49,6 +64,9 @@ CAnimTreeTransition::CAnimTreeTransition(
 : CAnimTreeTweenBase(characterSpaceBlend, a, b, flags, name)
 , mTransDur(duration)
 , mTimeInTrans(timeInTrans)
+#if RSTL_RETAIL_CORRUPTION
+, mStartDelay(0.f)
+#endif
 , mRunA(runA)
 , mLoopA(loopA)
 , mInitialized(initialized)
@@ -56,6 +74,12 @@ CAnimTreeTransition::CAnimTreeTransition(
 , mBlendCurve(blendCurve)
 #endif
 {
+#if RSTL_RETAIL_CORRUPTION
+  const CCharAnimTime remaining = b->GetTimeRemaining();
+  if (remaining < mTransDur) {
+    mStartDelay = mTransDur - remaining;
+  }
+#endif
   AddNodeSize(19);
 }
 
@@ -214,7 +238,11 @@ float CAnimTreeTransition::VGetBlendingWeight() const {
 }
 
 CCharAnimTime CAnimTreeTransition::VGetTimeRemaining() const {
+#if RSTL_RETAIL_CORRUPTION
+  return mB->VGetTimeRemaining() + mStartDelay;
+#else
   return rstl::max_val< TMaxAnimTime >(mB->VGetTimeRemaining(), mTransDur - mTimeInTrans);
+#endif
 }
 
 CSteadyStateAnimInfo CAnimTreeTransition::VGetSteadyStateAnimInfo() const {
@@ -246,6 +274,7 @@ rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeTransition::VGetBestUnblendedChild() co
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeTransition::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                           uint capacity, uint iterator, TPOIFilter filter) const {
   if (mRunA || mLoopA) {
@@ -253,16 +282,28 @@ uint CAnimTreeTransition::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINod
   }
   return mB->GetBoolPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 uint CAnimTreeTransition::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                               uint capacity, uint iterator,
                                               TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+#else
   if (mRunA || mLoopA) {
     return CAnimTreeDoubleChild::VGetParticlePOIList(time, listOut, capacity, iterator, filter);
   }
   return mB->GetParticlePOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeTransition::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                            uint capacity, uint iterator, TPOIFilter filter) const {
   if (mRunA || mLoopA) {
@@ -270,22 +311,40 @@ uint CAnimTreeTransition::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOIN
   }
   return mB->GetSoundPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 uint CAnimTreeTransition::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                 CAssetSoundPOINode* listOut, uint capacity,
                                                 uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mB->VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#else
   if (mRunA || mLoopA) {
     return CAnimTreeDoubleChild::VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
   }
   return mB->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
 uint CAnimTreeTransition::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
                                            uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  if (mRunA || mLoopA) {
+    return CAnimTreeDoubleChild::VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+  }
+  return mB->VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+#else
   if (mRunA || mLoopA) {
     return CAnimTreeDoubleChild::VGetAssetPOIList(time, listOut, capacity, iterator, filter);
   }
   return mB->GetAssetPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 #else
 
@@ -293,4 +352,10 @@ uint CAnimTreeTransition::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOIN
 const int CAnimTreeTweenBase::kBlendRoot_Offset = 1;
 const int CAnimTreeTweenBase::kBlendRoot_Rotation = 2;
 #endif
+#endif
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimTreeTransition::VGetCurrentTime() const {
+  return mB->GetCurrentTime();
+}
 #endif

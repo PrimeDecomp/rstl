@@ -22,6 +22,12 @@ public:
   // IAnimReader
   ~CCompressedAnimSourceReader() override;
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime VGetCurrentTime() const override;
+  SAdvancementResults VGetRootAdvancementResults(const CCharAnimTime& time,
+                                                 const CCharAnimTime& startOffset) const override;
+  float VGetPhase() const override;
+#endif
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   bool VHasOffset(const CSegId& seg) const override;
