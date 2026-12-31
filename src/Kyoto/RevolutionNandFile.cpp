@@ -162,6 +162,10 @@ void CNandFile::Read(void* data, uint length, int seekMode, int offset) {
   }
 }
 
+CNandFileRequest* CNandFile::ReadAsync(void* data, uint length) {
+  return QueueRequest(kNFO_Read, data, length, -1, 0);
+}
+
 CNandFileRequest* CNandFile::ReadAsync(void* data, uint length, int seekMode, int offset) {
   return QueueRequest(kNFO_SeekRead, data, length, seekMode, offset);
 }
@@ -182,6 +186,10 @@ void CNandFile::Write(const void* data, uint length, int seekMode, int offset) {
   if (mResult == NAND_RESULT_OK) {
     Write(data, length);
   }
+}
+
+CNandFileRequest* CNandFile::WriteAsync(const void* data, uint length) {
+  return QueueRequest(kNFO_Write, const_cast< void* >(data), length, -1, 0);
 }
 
 CNandFileRequest* CNandFile::WriteAsync(const void* data, uint length, int seekMode, int offset) {

@@ -7,7 +7,13 @@
 #include "Kyoto/CDvdRequest.hpp"
 #include "rstl/auto_ptr.hpp"
 
+#if RSTL_RETAIL_CORRUPTION
+class CPakFileCache;
+typedef CPakFileCache TLookaheadFile; // Guessed name
+#else
 class CDvdFile;
+typedef CDvdFile TLookaheadFile;
+#endif
 class CLookaheadRes;
 class CResLoader;
 
@@ -38,19 +44,19 @@ CHECK_SIZEOF(CBufferedDvdRequest, 0x1c)
 
 class CLookaheadRes {
 public:
-  CLookaheadRes(uchar* buffer, CDvdFile* file, uint offset, uint size,
+  CLookaheadRes(uchar* buffer, TLookaheadFile* file, uint offset, uint size,
                 const rstl::auto_ptr< CDvdRequest >& request, CResLoader* owner);
   ~CLookaheadRes();
 
   bool IsInvalid() const { return mInvalid; }
-  bool Contains(const CDvdFile* file, uint offset, uint size) const;
+  bool Contains(const TLookaheadFile* file, uint offset, uint size) const;
   rstl::auto_ptr< CBufferedDvdRequest > MakeRequest(uint offset);
   void RequestHasDied();
   bool Cancel();
 
 private:
   rstl::auto_ptr< uchar > mBuffer;
-  CDvdFile* mFile;
+  TLookaheadFile* mFile;
   uint mOffset;
   uint mSize;
   uint mReferenceCount : 16;
