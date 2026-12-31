@@ -372,15 +372,9 @@ void CMotionDeviceTracker::Update(const WPADFSStatus& status, const CVector3f& g
   mHistory.AddSample(mNormalizedAcceleration, gravityUnits, deadzone);
   mNormalizedAcceleration =
       CRevolutionMotionProcessor::NormalizeAcceleration(mNormalizedAcceleration, gravityUnits);
-  {
-    const float& limit = 1.f;
-    mNormalizedAcceleration.SetX(
-        CMath::FastLimit(mNormalizedAcceleration.GetX(), limit));
-    mNormalizedAcceleration.SetY(
-        CMath::FastLimit(mNormalizedAcceleration.GetY(), limit));
-    mNormalizedAcceleration.SetZ(
-        CMath::FastLimit(mNormalizedAcceleration.GetZ(), limit));
-  }
+  mNormalizedAcceleration.SetX(CMath::FastLimit(mNormalizedAcceleration.GetX(), 1.f));
+  mNormalizedAcceleration.SetY(CMath::FastLimit(mNormalizedAcceleration.GetY(), 1.f));
+  mNormalizedAcceleration.SetZ(CMath::FastLimit(mNormalizedAcceleration.GetZ(), 1.f));
   switch (mDevice) {
   case 0:
     mFilteredAcceleration.SetX(Filter(0, mNormalizedAcceleration.GetX()));
@@ -409,12 +403,10 @@ void CMotionDeviceTracker::Update(const WPADFSStatus& status, const CVector3f& g
     }
     if (mNormalizedAcceleration.GetX() >= 0.f) {
       const float& ratio = mNormalizedAcceleration.GetX() / magnitude;
-      const float& limit = 1.f;
-      mRoll = static_cast< float >(asin(CMath::FastLimit(ratio, limit)));
+      mRoll = static_cast< float >(asin(CMath::FastLimit(ratio, 1.f)));
     } else {
-      const float& limit = 1.f;
       mRoll = -static_cast< float >(
-          asin(CMath::FastLimit(-mNormalizedAcceleration.GetX() / magnitude, limit)));
+          asin(CMath::FastLimit(-mNormalizedAcceleration.GetX() / magnitude, 1.f)));
     }
     if (mDevice == 1) {
       mRoll = Filter(8, mRoll);
@@ -440,7 +432,11 @@ void CMotionDeviceTracker::Update(const WPADFSStatus& status, const CVector3f& g
     const float pitchZ = mNormalizedAcceleration.GetZ();
     magnitude = sqrtf(pitchZ * pitchZ +
                       mNormalizedAcceleration.GetY() * mNormalizedAcceleration.GetY());
+#if RSTL_PRIME1
     magnitude = CMath::FastClamp(0.f, magnitude, 1.f);
+#else
+    magnitude = CMath::Clamp(0.f, magnitude, 1.f);
+#endif
     if (CMath::IsEpsilon(magnitude, 0.f, 0.00001f)) {
       magnitude = 1.f;
     }
@@ -479,11 +475,7 @@ void CMotionDeviceTracker::Update(const WPADFSStatus& status, const CVector3f& g
       mMotionMagnitude = sqrtf(motion.GetY() * motion.GetY() + motion.GetZ() * motion.GetZ());
     }
   } else {
-    {
-      const float& limit = 1.f;
-      mNormalizedAcceleration.SetX(
-          CMath::FastLimit(mNormalizedAcceleration.GetX(), limit));
-    }
+    mNormalizedAcceleration.SetX(CMath::FastLimit(mNormalizedAcceleration.GetX(), 1.f));
     float roll;
     if (mNormalizedAcceleration.GetX() >= 0.f) {
       roll = static_cast< float >(asin(mNormalizedAcceleration.GetX()));
@@ -495,11 +487,7 @@ void CMotionDeviceTracker::Update(const WPADFSStatus& status, const CVector3f& g
       rollFilter = 5;
     }
     mRoll = Filter(rollFilter, roll);
-    {
-      const float& limit = 1.f;
-      mNormalizedAcceleration.SetY(
-          CMath::FastLimit(mNormalizedAcceleration.GetY(), limit));
-    }
+    mNormalizedAcceleration.SetY(CMath::FastLimit(mNormalizedAcceleration.GetY(), 1.f));
     float pitch;
     if (mNormalizedAcceleration.GetY() >= 0.f) {
       pitch = static_cast< float >(asin(mNormalizedAcceleration.GetY()));
@@ -582,10 +570,9 @@ uint CRevolutionMotionProcessor::UpdateDirectionalGestures(CMotionDeviceTracker&
     CVector3f acceleration(status.fsAccX, status.fsAccY, status.fsAccZ);
     acceleration = ApplyAccelerationDeadzone(acceleration, mNunchukGravityUnits, 50.f);
     acceleration = NormalizeAcceleration(acceleration, mNunchukGravityUnits);
-    const float& limit = 1.f;
-    acceleration.SetX(CMath::FastLimit(acceleration.GetX(), limit));
-    acceleration.SetY(CMath::FastLimit(acceleration.GetY(), limit));
-    acceleration.SetZ(CMath::FastLimit(acceleration.GetZ(), limit));
+    acceleration.SetX(CMath::FastLimit(acceleration.GetX(), 1.f));
+    acceleration.SetY(CMath::FastLimit(acceleration.GetY(), 1.f));
+    acceleration.SetZ(CMath::FastLimit(acceleration.GetZ(), 1.f));
     tracker.NegativeZ().Update(acceleration, dt);
     tracker.PositiveZ().Update(acceleration, dt);
     tracker.NegativeX().Update(acceleration, dt);
@@ -605,10 +592,9 @@ uint CRevolutionMotionProcessor::UpdateDirectionalGestures(CMotionDeviceTracker&
   } else {
     CVector3f acceleration(status.accX, status.accY, status.accZ);
     acceleration = ApplyAccelerationDeadzone(acceleration, mWiimoteGravityUnits, 90.f);
-    const float& limit = 1.f;
-    acceleration.SetX(CMath::FastLimit(acceleration.GetX(), limit));
-    acceleration.SetY(CMath::FastLimit(acceleration.GetY(), limit));
-    acceleration.SetZ(CMath::FastLimit(acceleration.GetZ(), limit));
+    acceleration.SetX(CMath::FastLimit(acceleration.GetX(), 1.f));
+    acceleration.SetY(CMath::FastLimit(acceleration.GetY(), 1.f));
+    acceleration.SetZ(CMath::FastLimit(acceleration.GetZ(), 1.f));
     tracker.NegativeZ().Update(acceleration, dt);
     tracker.PositiveZ().Update(acceleration, dt);
     tracker.NegativeX().Update(acceleration, dt);
@@ -774,7 +760,11 @@ void CRevolutionMotionProcessor::ConfigureFiltersAndCalibration(int channel) {
   const float lowB0 = 1.f / (1.f + sqrt2 * lowCutoff + lowCutoff * lowCutoff);
   lowB1 = 2.f * lowB0;
   const float lowA1 = lowB0 * (2.f * (1.f - lowCutoff * lowCutoff));
+#if RSTL_RETAIL_CORRUPTION
+  const float lowA2 = lowB0 * (1.0 - sqrt2 * lowCutoff + lowCutoff * lowCutoff);
+#else
   const float lowA2 = lowB0 * (1.f - sqrt2 * lowCutoff + lowCutoff * lowCutoff);
+#endif
   mWiimoteLowPass.SetCoefficients(lowB0, lowB1, lowB0, lowA1, lowA2);
   mNunchukLowPass.SetCoefficients(lowB0, lowB1, lowB0, lowA1, lowA2);
 
@@ -783,7 +773,11 @@ void CRevolutionMotionProcessor::ConfigureFiltersAndCalibration(int channel) {
   const float highB0 = 1.f / (1.f + sqrt2 * highCutoff + highCutoff * highCutoff);
   highB1 = -2.f * highB0;
   const float highA1 = highB0 * (-2.f * (1.f - highCutoff * highCutoff));
+#if RSTL_RETAIL_CORRUPTION
+  const float highA2 = highB0 * (1.0 - sqrt2 * highCutoff + highCutoff * highCutoff);
+#else
   const float highA2 = highB0 * (1.f - sqrt2 * highCutoff + highCutoff * highCutoff);
+#endif
   mWiimoteHighPass.SetCoefficients(highB0, highB1, highB0, highA1, highA2);
   mNunchukHighPass.SetCoefficients(highB0, highB1, highB0, highA1, highA2);
 

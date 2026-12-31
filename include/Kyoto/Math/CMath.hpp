@@ -70,7 +70,7 @@ public:
   static T Clamp(const T min, const T val, const T max) {
     return min > val ? min : max < val ? max : val;
   }
-#if RSTL_VERSION >= RSTL_R32J
+#if RSTL_VERSION >= RSTL_RM3E
   static float Clamp(const float min, const float val, const float max) {
     return FastClamp(min, val, max);
   }
@@ -276,7 +276,11 @@ public:
   }
 #endif
   static float FastLimit(float v, float h) {
+#if !RSTL_PRIME1 && RSTL_VERSION >= RSTL_RM3E
+    return Clamp(-h, v, h);
+#else
     return FastMin(FastMax(-h, v), h);
+#endif
   }
 
   // PowF__5CMathFff global
