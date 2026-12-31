@@ -30,6 +30,9 @@ public:
   bool operator!=(const CCharAnimTime& other) const;
   bool operator<(const CCharAnimTime& other) const;
   float operator/(const CCharAnimTime& other) const;
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime operator/(float other) const;
+#endif
   CCharAnimTime operator*(const float& other) const;
   CCharAnimTime operator-(const CCharAnimTime& other) const;
   CCharAnimTime operator+(const CCharAnimTime& other) const;
@@ -38,9 +41,15 @@ public:
   bool operator<=(const CCharAnimTime& other) const;
   bool operator>=(const CCharAnimTime& other) const;
   bool GreaterThanZero() const;
+#if RSTL_RETAIL_CORRUPTION
+  bool IsNonNegative() const; // Guessed name
+#endif
   bool EqualsZero() const;
   void PutTo(COutputStream& out) const;
   static CCharAnimTime Infinity();
+#if RSTL_RETAIL_CORRUPTION
+  static CCharAnimTime NegativeInfinity() { return CCharAnimTime(kT_Infinity, -1.f); } // Guessed name
+#endif
   static CCharAnimTime ZeroPlus() { return CCharAnimTime(kT_ZeroIncreasing, 0.f); }
   static CCharAnimTime ZeroFlat() { return CCharAnimTime(kT_ZeroSteady, 0.f); }
   static CCharAnimTime ZeroMinus() { return CCharAnimTime(kT_ZeroDecreasing, 0.f); }
