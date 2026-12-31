@@ -147,6 +147,18 @@ float CVector3f::GetAngleDiff(const CVector3f& a, const CVector3f& b) {
   return ret;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+bool CVector3f::IsAngleBetweenLessThan(const CVector3f& a, const CVector3f& b,
+                                       const CRelAngle& angle) {
+  return Dot(a, b) > CMath::FastCosR(angle.AsRadians()) * a.Magnitude() * b.Magnitude();
+}
+
+bool CVector3f::IsAngleBetweenLessThanUsingCos(const CVector3f& a, const CVector3f& b,
+                                               float cosAngle) {
+  return Dot(a, b) > cosAngle * a.Magnitude() * b.Magnitude();
+}
+#endif
+
 bool CVector3f::IsEqu(const CVector3f& vec, float epsilon) const {
   return CMath::AbsF(mX - vec.mX) <= epsilon && CMath::AbsF(mY - vec.mY) <= epsilon &&
          CMath::AbsF(mZ - vec.mZ) <= epsilon;
