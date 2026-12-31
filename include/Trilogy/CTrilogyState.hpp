@@ -64,14 +64,14 @@ public:
     void SetCompleted(bool completed) { mCompleted = completed; } // Guessed name
 
     int mDifficulty;
-    uint x4_;
-    uint x8_;
+    uint mSuitIndex;
+    uint mItemCollectionRate;
     double mPlayTime;
-    uint x18_;
+    uint mEnergyTanks;
     rstl::reserved_vector< bool, 3 > mCompletedDifficulties;
-    u64 x28_;
+    u64 mWorldAssetId;
     bool mCompleted;
-    bool x31_;
+    bool mIsDarkWorld;
   };
 
   SGameRecord& EchoesRecord() { return mEchoesRecord; } // Guessed name

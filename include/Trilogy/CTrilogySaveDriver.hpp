@@ -57,6 +57,7 @@ private:
   void FinishSave();                                                        // Guessed name
   void SavePersistentOptions();                                             // Guessed name
   void LoadPersistentOptions();                                             // Guessed name
+  void UpdateGameRecord();                                                 // Guessed name
   void BuildSystemData();                                                   // Guessed name
   void LoadSystemData();                                                    // Guessed name
   void BuildSaveFile();                                                     // Guessed name
@@ -70,6 +71,7 @@ private:
   struct SSlotFlags {
     SSlotFlags();
     explicit SSlotFlags(CInputStream& in);
+    void PutTo(COutputStream& out) const; // Guessed name
 
     bool x0_, x1_, x2_, x3_, x4_, x5_, x6_;
   };
