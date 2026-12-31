@@ -62,6 +62,10 @@ public:
   bool GetMotionReleased(int control) const;
   bool GetSwingReleased(int control) const;
   CVector2f GetPointerPosition() const;
+#if RSTL_RETAIL_CORRUPTION
+  void MergeInput(const CFinalInput& input); // Guessed name
+  void ClearButtonEvents(); // Guessed name
+#endif
 
   // Control names are inferred from the Trilogy mapping and motion-mask ordering.
   enum EPhysicalControl {

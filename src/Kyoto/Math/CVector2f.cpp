@@ -5,7 +5,10 @@
 #include "math.h"
 
 #if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Math/CRelAngle.hpp"
+
 const float CVector2f::skZeroVector[2] = {0.f, 0.f};
+const float CVector2f::skOneVector[2] = {1.f, 1.f};
 #else
 const CVector2f CVector2f::skZeroVector = CVector2f(0.f, 0.f);
 #endif
@@ -92,20 +95,44 @@ float CVector2f::GetAngleDiff(const CVector2f& a, const CVector2f& b) {
   return ret;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+bool CVector2f::IsAngleLessThan(const CVector2f& a, const CVector2f& b, const CRelAngle& angle) {
+  return Dot(a, b) > CMath::FastCosR(angle.AsRadians()) * a.Magnitude() * b.Magnitude();
+}
+
+bool CVector2f::IsAngleLessThanUsingCos(const CVector2f& a, const CVector2f& b, float cosAngle) {
+  return Dot(a, b) > cosAngle * a.Magnitude() * b.Magnitude();
+}
+#endif
+
 float CVector2f::Dot(const CVector2f& a, const CVector2f& b) {
   return a.GetX() * b.GetX() + a.GetY() * b.GetY();
 }
 
+#if RSTL_RETAIL_CORRUPTION
+float CVector2f::Cross(const CVector2f& a, const CVector2f& b) {
+  return a.GetX() * b.GetY() - a.GetY() * b.GetX();
+}
+#endif
+
 CVector2f operator+(const CVector2f& lhs, const CVector2f& rhs) {
+#if RSTL_RETAIL_CORRUPTION
+  return CVector2f(lhs.GetX() + rhs.GetX(), lhs.GetY() + rhs.GetY());
+#else
   float x = lhs.GetX() + rhs.GetX();
   float y = lhs.GetY() + rhs.GetY();
   return CVector2f(x, y);
+#endif
 }
 
 CVector2f operator-(const CVector2f& lhs, const CVector2f& rhs) {
+#if RSTL_RETAIL_CORRUPTION
+  return CVector2f(lhs.GetX() - rhs.GetX(), lhs.GetY() - rhs.GetY());
+#else
   float x = lhs.GetX() - rhs.GetX();
   float y = lhs.GetY() - rhs.GetY();
   return CVector2f(x, y);
+#endif
 }
 
 bool operator==(const CVector2f& lhs, const CVector2f& rhs) {
@@ -113,20 +140,32 @@ bool operator==(const CVector2f& lhs, const CVector2f& rhs) {
 }
 
 CVector2f operator*(const CVector2f& lhs, const float& rhs) {
+#if RSTL_RETAIL_CORRUPTION
+  return CVector2f(lhs.GetX() * rhs, lhs.GetY() * rhs);
+#else
   float x = lhs.GetX() * rhs;
   float y = lhs.GetY() * rhs;
   return CVector2f(x, y);
+#endif
 }
 
 CVector2f operator*(const float& lhs, const CVector2f& rhs) {
+#if RSTL_RETAIL_CORRUPTION
+  return CVector2f(lhs * rhs.GetX(), lhs * rhs.GetY());
+#else
   float x = lhs * rhs.GetX();
   float y = lhs * rhs.GetY();
   return CVector2f(x, y);
+#endif
 }
 
 CVector2f operator/(const CVector2f& lhs, const float& rhs) {
   float v = 1.f / rhs;
+#if RSTL_RETAIL_CORRUPTION
+  return CVector2f(lhs.GetX() * v, lhs.GetY() * v);
+#else
   float x = lhs.GetX() * v;
   float y = lhs.GetY() * v;
   return CVector2f(x, y);
+#endif
 }
