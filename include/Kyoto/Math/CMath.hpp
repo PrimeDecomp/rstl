@@ -85,7 +85,7 @@ public:
 #if RSTL_PRIME1
     return fabs(v) > h ? h * Sign(v) : v;
 #elif RSTL_VERSION >= RSTL_R32J
-    return FastLimit(v, h);
+    return Clamp(-h, v, h);
 #else
     return AbsF(v) > h ? h * Sign(v) : v;
 #endif
