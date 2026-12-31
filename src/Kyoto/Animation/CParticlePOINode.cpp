@@ -3,7 +3,9 @@
 CParticlePOINode::CParticlePOINode(CInputStream& in)
 : CPOINode(in)
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
+#if !RSTL_RETAIL_CORRUPTION
 , mDuration(in.Get< int >())
+#endif
 , mParticleType(in.ReadInt32())
 , mParticleId(in.Get< CAssetId >())
 , mScale(in.ReadFloat())
@@ -17,10 +19,16 @@ CParticlePOINode::CParticlePOINode(CInputStream& in)
 CParticlePOINode CParticlePOINode::CopyNodeMinusStartTime(const CParticlePOINode& node,
                                                           const CCharAnimTime& startTime) {
   return CParticlePOINode(
-      node.GetStoredName(), node.GetPoiType(), node.GetTime() - startTime, node.GetIndex(),
+      node.GetStoredName(), node.GetPoiType(), node.GetTime() - startTime,
+      node.GetIndex(),
       node.GetSaveState(), node.GetWeight(), node.GetCharacterIndex(), node.GetFlags(),
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
-      node.GetUnk2C(), node.GetSegId(), node.GetDuration(), node.GetParticleAssetInfo().GetType(),
+      node.GetUnk2C(), node.GetSegId(),
+#if RSTL_RETAIL_CORRUPTION
+      node.GetOffset(),
+#endif
+      node.GetDuration(),
+      node.GetParticleAssetInfo().GetType(),
       node.GetParticleAssetInfo().GetId(), node.GetScale(), node.GetParentedMode()
 #else
       node.GetParticleData()

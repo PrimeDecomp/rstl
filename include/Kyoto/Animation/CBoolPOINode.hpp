@@ -21,7 +21,11 @@ public:
       int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
 #endif
       RSTL_PRIME1_CONST bool value = false)
-  : CPOINode(name, type, time, index, unique, weight, charIdx, flags
+  : CPOINode(name, type, time,
+#if RSTL_RETAIL_CORRUPTION
+             0,
+#endif
+             index, unique, weight, charIdx, flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
              ,
              unk2C, segId

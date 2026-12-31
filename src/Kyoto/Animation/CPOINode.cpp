@@ -15,7 +15,7 @@ const int CPOINode::skDefaultUnk2C = -1;
 #endif
 
 static uint ReadNameHash(ushort version, CInputStream& in) {
-  if (version >= (RSTL_KYOTO_ANIMATION_ASSET_SETS ? 4 : 3)) {
+  if (version >= (RSTL_RETAIL_CORRUPTION ? 5 : RSTL_KYOTO_ANIMATION_ASSET_SETS ? 4 : 3)) {
     // Skip the stored name; the hash follows it.
     while (in.ReadUint8()) {
     }
@@ -27,19 +27,29 @@ static uint ReadNameHash(ushort version, CInputStream& in) {
 #endif
 
 CPOINode::CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime& time,
+#if RSTL_RETAIL_CORRUPTION
+                   int duration,
+#endif
                    const int index, const bool unique, const float weight, const int charIdx,
                    const int flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
                    ,
                    const int unk2C, const CSegId& segId
 #endif
+#if RSTL_RETAIL_CORRUPTION
+                   , const CVector3f& offset
+#endif
                    )
-: mVersion(RSTL_KYOTO_ANIMATION_ASSET_SETS ? 3
+: mVersion(RSTL_RETAIL_CORRUPTION ? 4
+           : RSTL_KYOTO_ANIMATION_ASSET_SETS ? 3
            : RSTL_PRIME1                   ? 1
                                            : 2)
 , mName(name)
 , mType(type)
 , mTime(time)
+#if RSTL_RETAIL_CORRUPTION
+, mDuration(duration)
+#endif
 , mIndex(index)
 , mUnique(unique)
 , mWeight(weight)
@@ -48,6 +58,10 @@ CPOINode::CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime&
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 , mUnk2C(unk2C)
 , mSegId(segId)
+#endif
+#if RSTL_RETAIL_CORRUPTION
+, mOffset(offset)
+, x44_(0.f)
 #endif
 {
 }
@@ -61,6 +75,9 @@ CPOINode::CPOINode(CInputStream& in)
 #endif
 , mType(in.Get< ushort >())
 , mTime(in)
+#if RSTL_RETAIL_CORRUPTION
+, mDuration(in.Get< int >())
+#endif
 , mIndex(in.Get< int >())
 , mUnique(in.Get< bool >())
 , mWeight(in.Get< float >())
@@ -70,7 +87,16 @@ CPOINode::CPOINode(CInputStream& in)
 , mUnk2C(in.Get< int >())
 , mSegId(in)
 #endif
+#if RSTL_RETAIL_CORRUPTION
+, mOffset(CVector3f::Zero())
+, x44_(0.f)
+#endif
 {
+#if RSTL_RETAIL_CORRUPTION
+  if (mVersion >= 4) {
+    mOffset = CVector3f(in);
+  }
+#endif
 }
 #if RSTL_PRIME1
 bool CPOINode::operator>(const CPOINode& other) const { return mTime > other.mTime; }

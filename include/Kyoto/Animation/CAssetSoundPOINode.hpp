@@ -20,8 +20,14 @@ class CAssetSoundPOINode : public CPOINode {
 public:
   CAssetSoundPOINode(
       uint nameHash = -1, EPOIType type = kPT_Sound, const CCharAnimTime& time = CCharAnimTime(),
+#if RSTL_RETAIL_CORRUPTION
+      int duration = 0,
+#endif
       int index = -1, bool unique = false, float weight = 1.f, int charIdx = -1, int flags = 0,
       int unk2C = CPOINode::skDefaultUnk2C, const CSegId& segId = CSegId(),
+#if RSTL_RETAIL_CORRUPTION
+      const CVector3f& offset = CVector3f::Zero(),
+#endif
       CAssetId soundAsset = kInvalidAssetId, float valueA = 0.f, float valueB = 0.f,
       const rstl::rc_ptr< CSoundEvaluator >& evaluatorA = rstl::rc_ptr< CSoundEvaluator >(nullptr),
       const rstl::rc_ptr< CSoundEvaluator >& evaluatorB = rstl::rc_ptr< CSoundEvaluator >(nullptr));
@@ -39,14 +45,16 @@ public:
                                                    const CCharAnimTime& startTime);
 
 private:
-  bool mFlag;                                  // Guessed name
+#if !RSTL_RETAIL_CORRUPTION
+  bool mFlag; // Guessed name
+#endif
   CAssetId mSoundAsset;                        // Guessed name
   float mValueA;                               // Guessed name
   float mValueB;                               // Guessed name
   rstl::rc_ptr< CSoundEvaluator > mEvaluatorA; // Guessed name
   rstl::rc_ptr< CSoundEvaluator > mEvaluatorB; // Guessed name
 };
-CHECK_SIZEOF(CAssetSoundPOINode, 0x58)
+CHECK_SIZEOF(CAssetSoundPOINode, RSTL_RETAIL_CORRUPTION ? 0x68 : 0x58)
 #endif
 
 #endif // _CASSETSOUNDPOINODE

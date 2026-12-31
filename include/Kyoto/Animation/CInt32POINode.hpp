@@ -27,7 +27,11 @@ public:
       const rstl::string& locatorName = rstl::string_l("root")
 #endif
           )
-  : CPOINode(name, type, time, index, unique, weight, charIdx, flags
+  : CPOINode(name, type, time,
+#if RSTL_RETAIL_CORRUPTION
+             0,
+#endif
+             index, unique, weight, charIdx, flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
              ,
              unk2C, segId

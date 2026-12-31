@@ -11,7 +11,11 @@ CSoundPOINode::CSoundPOINode(uint nameHash, EPOIType type, const CCharAnimTime& 
                              const CSegId& segId,
 #endif
                              ushort pitchStart, ushort pitchEnd, float pitchDuration)
-: CPOINode(nameHash, type, time, index, unique, weight, charIdx, flags
+: CPOINode(nameHash, type, time,
+#if RSTL_RETAIL_CORRUPTION
+           0,
+#endif
+           index, unique, weight, charIdx, flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
            ,
            unk2C, segId

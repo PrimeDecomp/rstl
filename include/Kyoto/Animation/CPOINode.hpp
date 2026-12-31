@@ -8,6 +8,9 @@
 #include "Kyoto/Animation/CCharAnimTime.hpp"
 #include "Kyoto/Animation/CPOIFilter.hpp"
 #include "Kyoto/Animation/CSegId.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Math/CVector3f.hpp"
+#endif
 #include "rstl/string.hpp"
 #include "rstl/vector.hpp"
 
@@ -32,11 +35,18 @@ public:
   static const uint skInvalidNameHash;
   static const ushort skExtendedVersion;
   static const int skDefaultUnk2C;
-  CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime& time, const int index,
+  CPOINode(TPOINameParam name, const EPOIType type, const CCharAnimTime& time,
+#if RSTL_RETAIL_CORRUPTION
+           int duration,
+#endif
+           const int index,
            const bool unique, const float weight, const int charIdx, const int flags
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
            ,
            const int unk2C = skDefaultUnk2C, const CSegId& segId = CSegId()
+#endif
+#if RSTL_RETAIL_CORRUPTION
+           , const CVector3f& offset = CVector3f::Zero()
 #endif
   );
   CPOINode(CInputStream& in);
@@ -52,6 +62,10 @@ public:
   const EPOIType GetPoiType() const { return static_cast< EPOIType >(mType); }
   const CCharAnimTime& GetTime() const { return mTime; }
   void SetTime(const CCharAnimTime& time) { mTime = time; }
+#if RSTL_RETAIL_CORRUPTION
+  int GetDuration() const { return mDuration; }         // Guessed name
+  const CVector3f& GetOffset() const { return mOffset; } // Guessed name
+#endif
   const int GetIndex() const { return mIndex; }
   const bool GetSaveState() const { return mUnique; }
   const float GetWeight() const { return mWeight; }
@@ -73,6 +87,9 @@ protected:
   TStoredPOIName mName;
   ushort mType;
   CCharAnimTime mTime;
+#if RSTL_RETAIL_CORRUPTION
+  int mDuration; // Guessed name
+#endif
   int mIndex;
   bool mUnique;
   float mWeight;
@@ -82,6 +99,10 @@ protected:
   int mUnk2C;
   CSegId mSegId; // Guessed name
 #endif
+#if RSTL_RETAIL_CORRUPTION
+  CVector3f mOffset; // Guessed name
+  float x44_;
+#endif
 };
 
 #if !RSTL_PRIME1
@@ -89,7 +110,9 @@ inline bool CPOINode::operator>(const CPOINode& other) const { return mTime > ot
 
 inline bool CPOINode::operator<(const CPOINode& other) const { return mTime < other.mTime; }
 #endif
-DECLARE_FULL_SIZE_FOR(CPOINode, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x34 : RSTL_PRIME1 ? 0x38 : 0x2c)
+DECLARE_FULL_SIZE_FOR(CPOINode, RSTL_RETAIL_CORRUPTION ? 0x48
+                                : RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x34
+                                : RSTL_PRIME1 ? 0x38 : 0x2c)
 CHECK_SIZEOF(CPOINode, CPOINode_FULL_SIZE)
 
 #endif // _CPOINODE
