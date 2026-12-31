@@ -7,6 +7,9 @@
 class CControllerButton {
 public:
   CControllerButton();
+#if RSTL_RETAIL_CORRUPTION
+  void Reset(); // Guessed name
+#endif
 
   // Guessed name
   void Update(const bool pressed) {

@@ -8,7 +8,11 @@
 #include "rstl/construct.hpp"
 
 class CVector2f {
+#if RSTL_RETAIL_CORRUPTION
+  static const float skZeroVector[2];
+#else
   static const CVector2f skZeroVector;
+#endif
 
 public:
 #if RSTL_PRIME1
@@ -46,7 +50,13 @@ public:
   static float GetAngleDiff(const CVector2f& a, const CVector2f& b);
   static float Dot(const CVector2f& a, const CVector2f& b);
 
-  static const CVector2f& Zero() { return skZeroVector; }
+  static const CVector2f& Zero() {
+#if RSTL_RETAIL_CORRUPTION
+    return *reinterpret_cast< const CVector2f* >(skZeroVector);
+#else
+    return skZeroVector;
+#endif
+  }
 
   static CVector2f Lerp(const CVector2f& a, const CVector2f& b, RSTL_PRIME1_CONST float t) {
     const float negT = 1.f - t;

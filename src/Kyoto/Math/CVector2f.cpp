@@ -4,7 +4,11 @@
 #include "float.h"
 #include "math.h"
 
+#if RSTL_RETAIL_CORRUPTION
+const float CVector2f::skZeroVector[2] = {0.f, 0.f};
+#else
 const CVector2f CVector2f::skZeroVector = CVector2f(0.f, 0.f);
+#endif
 
 CVector2f::CVector2f(float x, float y) : mX(x), mY(y) {}
 
