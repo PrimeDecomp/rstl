@@ -63,6 +63,12 @@ struct rmemory_allocator {
     }
   }
 #endif
+#if RSTL_ALLOCATOR_SOURCE_POSITION
+  template < typename T >
+  static void allocate(T**& output, int size) {
+    output = reinterpret_cast< T** >(global_allocate(size * sizeof(T*), "\?\?(\?\?)"));
+  }
+#endif
   template < typename T >
   static void deallocate(T* ptr) {
     CMemory::Free(ptr);

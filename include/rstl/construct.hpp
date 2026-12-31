@@ -699,9 +699,16 @@ static inline D uninitialized_copy_n(S src, int n, D dest) {
 #if RSTL_POINTER_FILL_OVERLOAD
 template < typename T >
 static inline void uninitialized_fill_n(T** dest, int n, T* const& value) {
+#if RSTL_POINTER_FILL_LOCAL_CURSOR
+  T** cur = dest;
+  for (int i = 0; i < n; ++i, ++cur) {
+    *cur = value;
+  }
+#else
   for (int i = 0; i < n; ++i, ++dest) {
     *dest = value;
   }
+#endif
 }
 #endif
 

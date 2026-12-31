@@ -184,6 +184,8 @@
 #define RSTL_FILL_USES_CONSTRUCT (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `uninitialized_fill_n` has a pointer overload that assigns the elements.
 #define RSTL_POINTER_FILL_OVERLOAD (RSTL_VERSION >= RSTL_R3IJ)
+// The pointer fill overload advances a local cursor.
+#define RSTL_POINTER_FILL_LOCAL_CURSOR (RSTL_TRILOGY_CORRUPTION)
 // `uninitialized_fill_n` takes builtin values by value and assigns them.
 #define RSTL_SCALAR_FILL_HELPERS (RSTL_VERSION >= RSTL_R3IJ)
 // Corruption passes `char` and `signed char` fill values and constructs `unsigned char` by value.
