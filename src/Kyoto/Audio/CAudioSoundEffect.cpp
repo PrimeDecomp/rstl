@@ -3,6 +3,9 @@
 #include "Kyoto/Audio/CAudioManager.hpp"
 #include "Kyoto/Audio/CAudioVoice.hpp"
 #include "Kyoto/CFactoryFnReturn.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/CRandom16.hpp"
+#endif
 #include "Kyoto/CVParamTransfer.hpp"
 #include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/Math/CMath.hpp"
@@ -15,7 +18,14 @@ CAudioSoundEffect::CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const
 , mName(in)
 , x20_(in)
 , mDescriptions()
+#if RSTL_RETAIL_CORRUPTION
+, x36_(true)
+, x37_(true)
 , mCharacterSoundPriority(0.f)
+, mPlayProbability(1.f)
+#else
+, mCharacterSoundPriority(0.f)
+#endif
 , mLastSelectedDescriptionIndex(-1)
 , mSelfToken(pool.GetObj(tag)) {
   mDuration = in.ReadFloat();
@@ -25,12 +35,26 @@ CAudioSoundEffect::CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const
     consumed = 4;
     mCharacterSoundPriority = in.ReadFloat();
   }
+#if RSTL_RETAIL_CORRUPTION
+  if (mVersion >= 9) {
+    mPlayProbability = in.ReadFloat();
+    consumed += 4;
+  }
+#endif
   for (int i = 0; i < blockSize - consumed; ++i) {
     in.ReadUint8();
   }
   const uint flags = in.ReadUint32();
   mLooping = (flags & 1) != 0;
   mExclusiveCharacterSound = (flags & 2) != 0;
+#if RSTL_RETAIL_CORRUPTION
+  if (mVersion >= 6) {
+    x36_ = (flags & 4) != 0;
+  }
+  if (mVersion >= 8) {
+    x37_ = (flags & 8) != 0;
+  }
+#endif
   const int count = in.ReadInt32();
   mDescriptions.reserve(count);
   for (int i = 0; i < count; ++i) {
@@ -49,6 +73,36 @@ CAudioSoundEffect::CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const
   }
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CAudioHandle CAudioSoundEffect::PlaySound(int areaId, float volume, float pan) const {
+  if (CAudioManager::GetRandom().Float() > mPlayProbability) {
+    return CAudioHandle::NullHandle();
+  }
+  CAudioHandle handle = CAudioManager::AllocateVoice();
+  if (handle) {
+    CAudioVoice* voice = CAudioManager::LookupVoice(handle);
+    if (voice != nullptr) {
+      voice->Play(mSelfToken, CMath::FastClamp(0.f, volume, 1.f),
+                  CMath::FastClamp(-1.f, pan, 1.f), areaId, -1, false);
+    }
+  }
+  return handle;
+}
+
+CAudioHandle CAudioSoundEffect::PlaySound(int areaId, const CVector3f& position, float volume) const {
+  if (CAudioManager::GetRandom().Float() > mPlayProbability) {
+    return CAudioHandle::NullHandle();
+  }
+  CAudioHandle handle = CAudioManager::AllocateVoice();
+  if (handle) {
+    CAudioVoice* voice = CAudioManager::LookupVoice(handle);
+    if (voice != nullptr) {
+      voice->PlaySpatial(mSelfToken, position, CMath::FastClamp(0.f, volume, 1.f), areaId, -1);
+    }
+  }
+  return handle;
+}
+#else
 CAudioHandle CAudioSoundEffect::PlayPanned(float volume, float pan) {
   return PlayPanned(-1, volume, pan);
 }
@@ -81,6 +135,8 @@ CAudioHandle CAudioSoundEffect::PlaySpatial(int areaId, const CVector3f& positio
   }
   return handle;
 }
+
+#endif
 
 bool CAudioSoundEffect::IsLooping() const { return mLooping; }
 

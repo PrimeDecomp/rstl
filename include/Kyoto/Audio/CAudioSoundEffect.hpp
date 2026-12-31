@@ -15,11 +15,16 @@ class CVector3f;
 class CAudioSoundEffect {
 public:
   CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const SObjectTag& tag);
+#if RSTL_RETAIL_CORRUPTION
+  CAudioHandle PlaySound(int areaId, float volume, float pan) const;
+  CAudioHandle PlaySound(int areaId, const CVector3f& position, float volume) const;
+#else
   // Guessed name
   CAudioHandle PlaySpatial(int areaId, const CVector3f& position, float volume);
   CAudioHandle PlaySpatial(const CVector3f& position, float volume); // Guessed name
   CAudioHandle PlayPanned(int areaId, float volume, float pan);
   CAudioHandle PlayPanned(float volume, float pan);
+#endif
   float GetCharacterSoundPriority() const;         // Guessed name
   bool IsExclusiveCharacterSound() const;          // Guessed name
   bool IsLooping() const;                          // Guessed name
@@ -40,10 +45,22 @@ private:
   rstl::vector< CAudioSampleDescription > mDescriptions;
   bool mLooping;
   bool mExclusiveCharacterSound;
+#if RSTL_RETAIL_CORRUPTION
+  bool x36_;
+  bool x37_;
+#endif
   float mCharacterSoundPriority;
+#if RSTL_RETAIL_CORRUPTION
+  float mPlayProbability; // Guessed name
+  rstl::vector< int > x40_;
+#endif
   int mLastSelectedDescriptionIndex;
   CToken mSelfToken;
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CAudioSoundEffect, 0x58)
+#else
 CHECK_SIZEOF(CAudioSoundEffect, 0x54)
+#endif
 
 #endif // _CAUDIOSOUNDEFFECT

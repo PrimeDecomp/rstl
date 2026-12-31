@@ -65,7 +65,12 @@ long long CAssetId::ParseDecimalString(const char* str) {
   return value * sign;
 }
 
-CAssetId::CAssetId(const char* str) {
+#if RSTL_RETAIL_CORRUPTION
+CAssetID::CAssetID(const char* str)
+#else
+CAssetId::CAssetId(const char* str)
+#endif
+{
   if (str[0] != '\0' && str[1] != '\0' && str[0] == '0' && str[1] == 'x') {
     unsigned long long id = 0;
     for (const char* c = str + 2; *c != '\0'; ++c) {
@@ -85,14 +90,24 @@ CAssetId::CAssetId(const char* str) {
   }
 }
 
-CAssetId::CAssetId(CInputStream& in) : mId(in.ReadInt64()) {}
+#if RSTL_RETAIL_CORRUPTION
+CAssetID::CAssetID(CInputStream& in)
+#else
+CAssetId::CAssetId(CInputStream& in)
+#endif
+: mId(in.ReadInt64()) {}
 
 void CAssetId::PutTo(COutputStream& out) const {
   unsigned long long id = mId;
   out.Put(&id, sizeof(id));
 }
 
-rstl::string CAssetId::ToHexString() const {
+#if RSTL_RETAIL_CORRUPTION
+rstl::string CAssetID::GetString() const
+#else
+rstl::string CAssetId::ToHexString() const
+#endif
+{
   char buf[20];
   sprintf(buf, "0x%8.8X%8.8X", static_cast< uint >(mId >> 32), static_cast< uint >(mId));
   return rstl::string(buf);

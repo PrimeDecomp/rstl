@@ -75,11 +75,22 @@ public:
   void StopWithFade();                                                               // Guessed name
   void Update(float dt);                                                             // Guessed name
   bool HasAllocatedHandle() const;                                                   // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  const CAudioHandle& GetHandle() const; // Guessed name
+#else
   CAudioHandle GetHandle() const;                                                    // Guessed name
+#endif
   void ReleaseSound();                                                               // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  void Play(const CToken& sound, float volume, float pan, int areaId, int context, bool spatial);
+  void PlaySpatial(const CToken& sound, const CVector3f& position, float volume, int areaId,
+                   int context);
+#else
   void Play(const CToken& sound, float volume, float pan, int areaId, bool spatial); // Guessed name
   // Guessed name
   void PlaySpatial(const CToken& sound, const CVector3f& position, float volume, int areaId);
+#endif
   void SetHandle(const CAudioHandle& handle); // Guessed name
 
 private:
@@ -92,18 +103,35 @@ private:
   float mSurroundPan;
   float mMinimumDistance;
   float mMaximumDistance;
+#if RSTL_RETAIL_CORRUPTION
+  float x34_;
+#endif
   CVector3f mPosition;
   CVector3f mVelocity;
   int mAreaId;
+#if RSTL_RETAIL_CORRUPTION
+  int x54_;
+  int x58_;
+#endif
   int mContext;
+#if RSTL_RETAIL_CORRUPTION
+  int x60_;
+#endif
   float x50_;
   rstl::list< CChildVoice > mChildren;
   bool mSpatial : 1;
   bool mPaused : 1;
   bool mMuted : 1;
+#if RSTL_RETAIL_CORRUPTION
+  bool x7C_3 : 1;
+#endif
   bool mStopping : 1;
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CAudioVoice, 0x80)
+#else
 CHECK_SIZEOF(CAudioVoice, 0x70)
+#endif
 NESTED_CHECK_SIZEOF(CAudioVoice, CChildVoice, 0x6c)
 
 #endif // _CAUDIOVOICE

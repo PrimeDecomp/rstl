@@ -63,6 +63,8 @@
 #endif
 // Metroid Prime 3: Corruption, including its prototype and its component of Trilogy.
 #define RSTL_CORRUPTION (RSTL_STANDALONE_CORRUPTION || RSTL_TRILOGY_CORRUPTION)
+// Wii Corruption uses the retail asset, object store and audio interfaces.
+#define RSTL_RETAIL_CORRUPTION (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
 // Retail Corruption stores a reference to the exported invalid GUID after the area IDs.
 // The GameCube prototype initializes a seventh integer ID instead.
 #define RSTL_KYOTO_INVALID_GUID_REFERENCE (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
