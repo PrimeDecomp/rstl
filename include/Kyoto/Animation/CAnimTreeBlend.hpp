@@ -19,6 +19,9 @@ public:
   ~CAnimTreeBlend() override {}
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime VGetCurrentTime() const override;
+#endif
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   rstl::ownership_transfer< IAnimReader > VClone() const override;

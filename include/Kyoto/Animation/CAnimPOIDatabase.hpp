@@ -34,6 +34,11 @@ private:
   uchar mVersion;                  // Guessed name.
   rstl::vector< TEntry > mEntries; // Sorted by asset id.
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CAnimPOIDatabase::TEntry, 0x30)
+CHECK_SIZEOF(CAnimPOIDatabase, 0x14)
+#else
 CHECK_SIZEOF(CAnimPOIDatabase, 0x18)
+#endif
 
 #endif // _CANIMPOIDATABASE

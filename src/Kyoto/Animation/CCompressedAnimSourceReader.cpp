@@ -197,11 +197,7 @@ SAdvancementResults CCompressedAnimSourceReader::VAdvanceView(const CCharAnimTim
   if (priorTime == duration) {
     mCurTime = CCharAnimTime::ZeroFlat();
     SeekDecodeTime(mCurTime);
-    mPassedBoolCount = 0;
-    mPassedParticleCount = 0;
-    mPassedSoundCount = 0;
-    mPassedAssetSoundCount = 0;
-    mPassedAssetCount = 0;
+    ResetPassedPOICounts();
     return SAdvancementResults(time,
                                CAdvancementDeltas(CVector3f::Zero(), CQuaternion::NoRotation()));
   }
@@ -273,11 +269,7 @@ void CCompressedAnimSourceReader::VSetPhase(float phase) {
   SeekDecodeTime(mCurTime);
   UpdatePOIStates();
   if (!mCurTime.GreaterThanZero()) {
-    mPassedBoolCount = 0;
-    mPassedParticleCount = 0;
-    mPassedSoundCount = 0;
-    mPassedAssetSoundCount = 0;
-    mPassedAssetCount = 0;
+    ResetPassedPOICounts();
   }
 }
 
@@ -553,5 +545,17 @@ void CCompressedAnimSourceReader::SetDecodeGQR6() {
   // InterpolateQuantizedRotation then rescales positive values by 32768 / 32767.
   register uint value = 0x0f070f07;
   __asm__ { mtspr 918, value }
+}
+#endif
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CCompressedAnimSourceReader::VGetCurrentTime() const {
+  return mCurTime;
+}
+
+float CCompressedAnimSourceReader::VGetPhase() const {
+  const float duration = mSource->GetHeader().GetDuration();
+  return duration > 0.f ? rstl::min_val(1.f, rstl::max_val(0.f, mCurTime.GetSeconds() / duration))
+                        : 0.f;
 }
 #endif

@@ -45,6 +45,9 @@ uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iter
             const T& node = stream[index];
             if (PassesPOIFilter(node, filter) && ret + iterator < capacity) {
               listOut[iterator + ret] = T::CopyNodeMinusStartTime(node, curTime);
+#if RSTL_RETAIL_CORRUPTION
+              listOut[iterator + ret].SetTimeOffset((node.GetTime() - curTime).GetSeconds());
+#endif
               ++ret;
             }
           }
@@ -59,6 +62,7 @@ uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iter
   return ret;
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimSourceReaderBase::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                             uint capacity, uint iterator, TPOIFilter filter) const {
   if (HasPOIData(*mSourceInfo)) {
@@ -67,6 +71,7 @@ uint CAnimSourceReaderBase::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOIN
   }
   return 0;
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimSourceReaderBase::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
@@ -83,6 +88,11 @@ uint CAnimSourceReaderBase::VGetInt32POIList(const CCharAnimTime& time, CInt32PO
 uint CAnimSourceReaderBase::VGetParticlePOIList(const CCharAnimTime& time,
                                                 CParticlePOINode* listOut, uint capacity,
                                                 uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+#endif
   if (HasPOIData(*mSourceInfo)) {
     return _getPOIList(time, listOut, capacity, iterator, filter,
                        GetPOISource().GetParticlePOIStream(), mCurTime, *mSourceInfo,
@@ -91,6 +101,7 @@ uint CAnimSourceReaderBase::VGetParticlePOIList(const CCharAnimTime& time,
   return 0;
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimSourceReaderBase::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                              uint capacity, uint iterator,
                                              TPOIFilter filter) const {
@@ -101,11 +112,17 @@ uint CAnimSourceReaderBase::VGetSoundPOIList(const CCharAnimTime& time, CSoundPO
   }
   return 0;
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimSourceReaderBase::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                   CAssetSoundPOINode* listOut, uint capacity,
                                                   uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+#endif
   return _getPOIList(time, listOut, capacity, iterator, filter, mPOIData->GetAssetSoundPOIStream(),
                      mCurTime, *mSourceInfo, mPassedAssetSoundCount);
 }
@@ -113,11 +130,17 @@ uint CAnimSourceReaderBase::VGetAssetSoundPOIList(const CCharAnimTime& time,
 uint CAnimSourceReaderBase::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
                                              uint capacity, uint iterator,
                                              TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+#endif
   return _getPOIList(time, listOut, capacity, iterator, filter, mPOIData->GetAssetPOIStream(),
                      mCurTime, *mSourceInfo, mPassedAssetCount);
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 bool CAnimSourceReaderBase::VGetBoolPOIState(TPOIName name) const {
   int count = mBoolStates.size();
   for (int i = 0; i < count; ++i)
@@ -128,6 +151,7 @@ bool CAnimSourceReaderBase::VGetBoolPOIState(TPOIName name) const {
   }
   return false;
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimSourceReaderBase::VGetInt32POIState(TPOIName name) const {
@@ -159,15 +183,21 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
 #else
   const CAnimPOIData& pois = *mPOIData;
 #endif
+#if !RSTL_RETAIL_CORRUPTION
   const rstl::vector< CBoolPOINode >& boolNodes = pois.GetBoolPOIStream();
   const rstl::vector< CInt32POINode >& int32Nodes = pois.GetInt32POIStream();
+#endif
   const rstl::vector< CParticlePOINode >& particleNodes = pois.GetParticlePOIStream();
+#if !RSTL_RETAIL_CORRUPTION
   const rstl::vector< CSoundPOINode >& soundNodes = pois.GetSoundPOIStream();
 
   int boolCount = boolNodes.size();
   int int32Count = int32Nodes.size();
+#endif
   int particleCount = particleNodes.size();
+#if !RSTL_RETAIL_CORRUPTION
   int soundCount = soundNodes.size();
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   const rstl::vector< CAssetSoundPOINode >& assetSoundNodes = pois.GetAssetSoundPOIStream();
   const rstl::vector< CAssetPOINode >& assetNodes = pois.GetAssetPOIStream();
@@ -175,6 +205,7 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
   int assetCount = assetNodes.size();
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
   while (mPassedBoolCount < boolCount && boolNodes[mPassedBoolCount].GetTime() <= mCurTime) {
     const CBoolPOINode& node = boolNodes[mPassedBoolCount];
     int index = node.GetIndex();
@@ -184,6 +215,7 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
     }
     ++mPassedBoolCount;
   }
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
   while (mPassedIntCount < int32Count && int32Nodes[mPassedIntCount].GetTime() <= mCurTime) {
     const CInt32POINode& node = int32Nodes[mPassedIntCount];
@@ -208,6 +240,7 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
     }
     ++mPassedParticleCount;
   }
+#if !RSTL_RETAIL_CORRUPTION
   while (mPassedSoundCount < soundCount &&
          (soundNodes[mPassedSoundCount].GetTime() <= mCurTime ||
           (RSTL_KYOTO_ANIMATION_ASSET_SETS &&
@@ -215,6 +248,7 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
                         mCurTime.GetSeconds())))) {
     ++mPassedSoundCount;
   }
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   while (mPassedAssetSoundCount < assetSoundCount &&
          (assetSoundNodes[mPassedAssetSoundCount].GetTime() <= mCurTime
@@ -233,6 +267,7 @@ void CAnimSourceReaderBase::UpdatePOIStates() {
 #endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 rstl::set< rstl::pair< TStoredPOIName, int > > CAnimSourceReaderBase::GetUniqueBoolPOIs() const {
   const rstl::vector< CBoolPOINode >& nodes = GetPOISource().GetBoolPOIStream();
   const int count = nodes.size();
@@ -258,6 +293,7 @@ rstl::set< rstl::pair< TStoredPOIName, int > > CAnimSourceReaderBase::GetUniqueI
   }
   return result;
 }
+#endif
 
 rstl::set< rstl::pair< TStoredPOIName, int > >
 CAnimSourceReaderBase::GetUniqueParticlePOIs() const {
@@ -279,23 +315,30 @@ void CAnimSourceReaderBase::PostConstruct(const CCharAnimTime& time) {
 #if RSTL_PRIME1
   if (HasPOIData(sourceInfo)) {
 #endif
+#if !RSTL_RETAIL_CORRUPTION
     const rstl::set< rstl::pair< TStoredPOIName, int > > boolPOIs = GetUniqueBoolPOIs();
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     const rstl::set< rstl::pair< TStoredPOIName, int > > int32POIs = GetUniqueInt32POIs();
 #endif
     const rstl::set< rstl::pair< TStoredPOIName, int > > particlePOIs = GetUniqueParticlePOIs();
+#if !RSTL_RETAIL_CORRUPTION
     int boolCount = boolPOIs.size();
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     int int32Count = int32POIs.size();
 #endif
     int particleCount = particlePOIs.size();
+#if !RSTL_RETAIL_CORRUPTION
     mBoolStates.resize(boolCount, rstl::pair< TStoredPOIName, bool >(NO_POI_NAME, false));
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     mInt32States.resize(int32Count, rstl::pair< TStoredPOIName, int >(NO_POI_NAME, 0));
 #endif
     mParticleStates.resize(particleCount,
                            rstl::pair< TStoredPOIName, CParticleData::EParentedMode >(
                                NO_POI_NAME, CParticleData::kPM_Initial));
+#if !RSTL_RETAIL_CORRUPTION
     for (rstl::set< rstl::pair< TStoredPOIName, int > >::const_iterator it = boolPOIs.begin(),
                                                                         end = boolPOIs.end();
          it != end;) {
@@ -306,6 +349,7 @@ void CAnimSourceReaderBase::PostConstruct(const CCharAnimTime& time) {
       }
       ++it;
     }
+#endif
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
     for (rstl::set< rstl::pair< TStoredPOIName, int > >::const_iterator it = int32POIs.begin(),
                                                                         end = int32POIs.end();
@@ -344,3 +388,9 @@ void CAnimSourceReaderBase::PostConstruct(const CCharAnimTime& time) {
     }
   }
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimSourceReaderBase::VGetCurrentTime() const {
+  return mCurTime;
+}
+#endif

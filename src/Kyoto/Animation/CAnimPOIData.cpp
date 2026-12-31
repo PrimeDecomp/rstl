@@ -14,6 +14,9 @@
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 
 CAnimPOIData::CAnimPOIData(CInputStream& in)
+#if RSTL_RETAIL_CORRUPTION
+: mVersion(in.Get< uint >()), mParticleNodes(in), mAssetSoundNodes(in), mAssetNodes(in) {}
+#else
 : mVersion(in.Get< uint >()), mBoolNodes(in), mInt32Nodes(in), mParticleNodes(in) {
   if (mVersion > 1) {
     mSoundNodes = rstl::vector< CSoundPOINode >(in);
@@ -27,6 +30,7 @@ CAnimPOIData::CAnimPOIData(CInputStream& in)
   }
 #endif
 }
+#endif
 
 #if RSTL_KYOTO_PROTO_STRIPPED_FUNCTIONS
 // Guessed name; stripped from the link.

@@ -7,8 +7,18 @@ SAdvancementResults CAnimTreeSingleChild::VAdvanceView(const CCharAnimTime& time
 }
 
 CCharAnimTime CAnimTreeSingleChild::VGetTimeRemaining() const {
+#if RSTL_RETAIL_CORRUPTION
+  return mChild->VGetTimeRemaining();
+#else
   return mChild->GetTimeRemaining();
+#endif
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimTreeSingleChild::VGetCurrentTime() const {
+  return mChild->GetCurrentTime();
+}
+#endif
 
 bool CAnimTreeSingleChild::VHasOffset(const CSegId& seg) const {
   return mChild->VHasOffset(seg);
@@ -45,10 +55,12 @@ void CAnimTreeSingleChild::VGetJointData_Linear(const CCharLayoutInfo& layout,
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeSingleChild::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                            uint capacity, uint iterator, TPOIFilter filter) const {
   return mChild->GetBoolPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeSingleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
@@ -60,30 +72,55 @@ uint CAnimTreeSingleChild::VGetInt32POIList(const CCharAnimTime& time, CInt32POI
 uint CAnimTreeSingleChild::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                                uint capacity, uint iterator,
                                                TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+#else
   return mChild->GetParticlePOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeSingleChild::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                             uint capacity, uint iterator, TPOIFilter filter) const {
   return mChild->GetSoundPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeSingleChild::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                  CAssetSoundPOINode* listOut, uint capacity,
                                                  uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#else
   return mChild->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
 uint CAnimTreeSingleChild::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
                                             uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+#else
   return mChild->GetAssetPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 bool CAnimTreeSingleChild::VGetBoolPOIState(TPOIName name) const {
   return mChild->VGetBoolPOIState(name);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeSingleChild::VGetInt32POIState(TPOIName name) const {
@@ -111,6 +148,12 @@ rstl::rc_ptr< CAnimTreeNode > CAnimTreeSingleChild::VGetDirectChild(uint index) 
 }
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+float CAnimTreeSingleChild::VGetPhase() const {
+  return mChild->VGetPhase();
+}
+#endif
+
 void CAnimTreeSingleChild::VSetPhase(float phase) { mChild->VSetPhase(phase); }
 
 SAdvancementResults
@@ -118,6 +161,13 @@ CAnimTreeSingleChild::VGetAdvancementResults(const CCharAnimTime& time,
                                              const CCharAnimTime& startOffset) const {
   return mChild->VGetAdvancementResults(time, startOffset);
 }
+
+#if RSTL_RETAIL_CORRUPTION
+SAdvancementResults CAnimTreeSingleChild::VGetRootAdvancementResults(
+    const CCharAnimTime& time, const CCharAnimTime& startOffset) const {
+  return mChild->VGetRootAdvancementResults(time, startOffset);
+}
+#endif
 
 void CAnimTreeSingleChild::VGetWeightedReaders(
     float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const {

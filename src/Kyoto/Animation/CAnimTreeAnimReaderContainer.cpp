@@ -6,8 +6,18 @@ SAdvancementResults CAnimTreeAnimReaderContainer::VAdvanceView(const CCharAnimTi
 }
 
 CCharAnimTime CAnimTreeAnimReaderContainer::VGetTimeRemaining() const {
+#if RSTL_RETAIL_CORRUPTION
+  return mReader->VGetTimeRemaining();
+#else
   return mReader->GetTimeRemaining();
+#endif
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimTreeAnimReaderContainer::VGetCurrentTime() const {
+  return mReader->GetCurrentTime();
+}
+#endif
 
 CSteadyStateAnimInfo CAnimTreeAnimReaderContainer::VGetSteadyStateAnimInfo() const {
   return mReader->GetSteadyStateAnimInfo();
@@ -25,11 +35,13 @@ CQuaternion CAnimTreeAnimReaderContainer::VGetRotation(const CSegId& seg) const 
   return mReader->VGetRotation(seg);
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeAnimReaderContainer::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                                    uint capacity, uint iterator,
                                                    TPOIFilter filter) const {
   return mReader->GetBoolPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeAnimReaderContainer::VGetInt32POIList(const CCharAnimTime& time,
@@ -42,32 +54,57 @@ uint CAnimTreeAnimReaderContainer::VGetInt32POIList(const CCharAnimTime& time,
 uint CAnimTreeAnimReaderContainer::VGetParticlePOIList(const CCharAnimTime& time,
                                                        CParticlePOINode* listOut, uint capacity,
                                                        uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mReader->VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+#else
   return mReader->GetParticlePOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeAnimReaderContainer::VGetSoundPOIList(const CCharAnimTime& time,
                                                     CSoundPOINode* listOut, uint capacity,
                                                     uint iterator, TPOIFilter filter) const {
   return mReader->GetSoundPOIList(time, listOut, capacity, iterator, filter);
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeAnimReaderContainer::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                          CAssetSoundPOINode* listOut, uint capacity,
                                                          uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mReader->VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#else
   return mReader->GetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 
 uint CAnimTreeAnimReaderContainer::VGetAssetPOIList(const CCharAnimTime& time,
                                                     CAssetPOINode* listOut, uint capacity,
                                                     uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mReader->VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+#else
   return mReader->GetAssetPOIList(time, listOut, capacity, iterator, filter);
+#endif
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 bool CAnimTreeAnimReaderContainer::VGetBoolPOIState(TPOIName name) const {
   return mReader->VGetBoolPOIState(name);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeAnimReaderContainer::VGetInt32POIState(TPOIName name) const {
@@ -141,6 +178,12 @@ CAnimTreeAnimReaderContainer::VSimplified() {
   return rstl::optional_object_null();
 }
 
+#if RSTL_RETAIL_CORRUPTION
+float CAnimTreeAnimReaderContainer::VGetPhase() const {
+  return mReader->VGetPhase();
+}
+#endif
+
 void CAnimTreeAnimReaderContainer::VSetPhase(float phase) {
   mReader->VSetPhase(phase);
 }
@@ -150,6 +193,13 @@ CAnimTreeAnimReaderContainer::VGetAdvancementResults(const CCharAnimTime& time,
                                                      const CCharAnimTime& startOffset) const {
   return mReader->VGetAdvancementResults(time, startOffset);
 }
+
+#if RSTL_RETAIL_CORRUPTION
+SAdvancementResults CAnimTreeAnimReaderContainer::VGetRootAdvancementResults(
+    const CCharAnimTime& time, const CCharAnimTime& startOffset) const {
+  return mReader->VGetRootAdvancementResults(time, startOffset);
+}
+#endif
 
 rstl::ncrc_ptr< CAnimTreeNode > CAnimTreeAnimReaderContainer::VGetBestUnblendedChild() const {
   return rstl::ncrc_ptr< CAnimTreeNode >();

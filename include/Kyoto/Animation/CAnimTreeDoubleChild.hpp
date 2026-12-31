@@ -29,8 +29,15 @@ public:
   ~CAnimTreeDoubleChild() override;
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
+#if RSTL_RETAIL_CORRUPTION
+  SAdvancementResults VGetRootAdvancementResults(const CCharAnimTime& time,
+                                                 const CCharAnimTime& startOffset) const override;
+  float VGetPhase() const override;
+#endif
+#if !RSTL_RETAIL_CORRUPTION
   uint VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const override;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                              uint iterator, TPOIFilter filter) const override;
@@ -46,9 +53,13 @@ public:
   uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
                            uint iterator, TPOIFilter filter) const override;
 
+#if !RSTL_RETAIL_CORRUPTION
   uint VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                         uint iterator, TPOIFilter filter) const override;
+#endif
+#if !RSTL_RETAIL_CORRUPTION
   bool VGetBoolPOIState(TPOIName name) const override;
+#endif
   CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const override;
   void VSetPhase(float phase) override;
   SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,

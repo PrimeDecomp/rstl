@@ -109,6 +109,43 @@ typedef const CCharAnimTime& TMaxAnimTime;
 class IAnimReader {
 public:
   virtual ~IAnimReader();
+#if RSTL_RETAIL_CORRUPTION
+  virtual SAdvancementResults VAdvanceView(const CCharAnimTime& time) = 0;
+  virtual CCharAnimTime VGetTimeRemaining() const = 0;
+  virtual uint VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* nodes,
+                                   uint capacity, uint iterator, TPOIFilter filter) const = 0;
+  virtual uint VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* nodes,
+                                     uint capacity, uint iterator, TPOIFilter filter) const = 0;
+  virtual uint VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* nodes,
+                                uint capacity, uint iterator, TPOIFilter filter) const = 0;
+  virtual void VGetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& data,
+                                    const CCharAnimTime& time) const;
+  virtual void VGetJointData_Linear(const CCharLayoutInfo& layout, CJointData_LinearStorage& data) const;
+  virtual SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
+                                                      const CCharAnimTime& startOffset) const = 0;
+  // Guessed name
+  virtual SAdvancementResults VGetRootAdvancementResults(const CCharAnimTime& time,
+                                                          const CCharAnimTime& startOffset) const {
+    return VGetAdvancementResults(time, startOffset);
+  }
+  virtual bool IsCAnimTreeNode() const;
+  virtual CCharAnimTime VGetCurrentTime() const = 0; // Guessed name
+  virtual CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const = 0;
+  virtual bool VHasOffset(const CSegId& seg) const = 0;
+  virtual CVector3f VGetOffset(const CSegId& seg) const = 0;
+  virtual CQuaternion VGetRotation(const CSegId& seg) const = 0;
+  virtual CParticleData::EParentedMode VGetParticlePOIState(TPOIName name) const = 0;
+  virtual void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut) const = 0;
+  virtual void VGetSegStatementSet(const CSegIdList& list, CSegStatementSet& setOut,
+                                   const CCharAnimTime& time) const = 0;
+  virtual const CVisibilityAnimationDataReader* VGetVisibilityDataAtCurrentTime() const = 0;
+  virtual const CVisibilityAnimationDataReader*
+  VGetVisibilityDataAtTime(const CCharAnimTime& time) const = 0;
+  virtual rstl::ownership_transfer< IAnimReader > VClone() const = 0;
+  virtual rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified();
+  virtual float VGetPhase() const = 0; // Guessed name
+  virtual void VSetPhase(float phase) = 0;
+#else
   virtual bool IsCAnimTreeNode() const;
   virtual SAdvancementResults VAdvanceView(const CCharAnimTime& a) = 0;
 
@@ -161,28 +198,35 @@ public:
 
   virtual rstl::ownership_transfer< IAnimReader > VClone() const = 0;
   virtual rstl::optional_object< rstl::ownership_transfer< IAnimReader > > VSimplified();
-  rstl::optional_object< rstl::ownership_transfer< IAnimReader > > Simplified() {
-    return VSimplified();
-  }
   virtual void VSetPhase(float phase) = 0;
   virtual SAdvancementResults VGetAdvancementResults(const CCharAnimTime& time,
                                                      const CCharAnimTime& startOffset) const;
+#endif
+  rstl::optional_object< rstl::ownership_transfer< IAnimReader > > Simplified() {
+    return VSimplified();
+  }
   rstl::ownership_transfer< IAnimReader > Clone() const { return VClone(); }
   SAdvancementResults AdvanceView(const CCharAnimTime& time) { return VAdvanceView(time); }
   CCharAnimTime GetTimeRemaining() const { return VGetTimeRemaining(); }
   CSteadyStateAnimInfo GetSteadyStateAnimInfo() const { return VGetSteadyStateAnimInfo(); }
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime GetCurrentTime() const { return VGetCurrentTime(); }
+#else
   bool GetBoolPOIState(TPOIName name) const { return VGetBoolPOIState(name); }
 
   uint GetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut, uint capacity,
                       uint iterator, TPOIFilter filter) const;
   uint GetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const;
+#endif
 
   uint GetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut, uint capacity,
                           uint iterator, TPOIFilter filter) const;
 
+#if !RSTL_RETAIL_CORRUPTION
   uint GetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                        uint iterator, TPOIFilter filter) const;
+#endif
   uint GetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut, uint capacity,
                             uint iterator, TPOIFilter filter) const; // Guessed name
   uint GetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,

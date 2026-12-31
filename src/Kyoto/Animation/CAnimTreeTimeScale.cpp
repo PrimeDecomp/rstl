@@ -101,6 +101,7 @@ CAnimTreeEffectiveContribution CAnimTreeTimeScale::VGetContributionOfHighestInfl
 #endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeTimeScale::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                          uint capacity, uint iterator, TPOIFilter filter) const {
   const CCharAnimTime useTime =
@@ -114,6 +115,7 @@ uint CAnimTreeTimeScale::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode
   }
   return ret;
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeTimeScale::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
@@ -134,6 +136,12 @@ uint CAnimTreeTimeScale::VGetInt32POIList(const CCharAnimTime& time, CInt32POINo
 uint CAnimTreeTimeScale::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                              uint capacity, uint iterator,
                                              TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetParticlePOIList(GetRealLifeTime(time), listOut, capacity, iterator, filter);
+#else
   const CCharAnimTime useTime =
       time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
   const uint ret = mChild->GetParticlePOIList(useTime, listOut, capacity, iterator, filter);
@@ -144,8 +152,10 @@ uint CAnimTreeTimeScale::VGetParticlePOIList(const CCharAnimTime& time, CParticl
     }
   }
   return ret;
+#endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeTimeScale::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                           uint capacity, uint iterator, TPOIFilter filter) const {
   const CCharAnimTime useTime =
@@ -159,11 +169,18 @@ uint CAnimTreeTimeScale::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINo
   }
   return ret;
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeTimeScale::VGetAssetSoundPOIList(const CCharAnimTime& time,
                                                CAssetSoundPOINode* listOut, uint capacity,
                                                uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetAssetSoundPOIList(GetRealLifeTime(time), listOut, capacity, iterator, filter);
+#else
   const CCharAnimTime useTime =
       time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
   const uint ret = mChild->GetAssetSoundPOIList(useTime, listOut, capacity, iterator, filter);
@@ -174,10 +191,17 @@ uint CAnimTreeTimeScale::VGetAssetSoundPOIList(const CCharAnimTime& time,
     }
   }
   return ret;
+#endif
 }
 
 uint CAnimTreeTimeScale::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut,
                                           uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return mChild->VGetAssetPOIList(GetRealLifeTime(time), listOut, capacity, iterator, filter);
+#else
   const CCharAnimTime useTime =
       time == CCharAnimTime::Infinity() ? mChild->GetTimeRemaining() : GetRealLifeTime(time);
   const uint ret = mChild->GetAssetPOIList(useTime, listOut, capacity, iterator, filter);
@@ -188,12 +212,15 @@ uint CAnimTreeTimeScale::VGetAssetPOIList(const CCharAnimTime& time, CAssetPOINo
     }
   }
   return ret;
+#endif
 }
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 bool CAnimTreeTimeScale::VGetBoolPOIState(TPOIName name) const {
   return mChild->VGetBoolPOIState(name);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 s32 CAnimTreeTimeScale::VGetInt32POIState(TPOIName name) const {
@@ -224,12 +251,20 @@ void CAnimTreeTimeScale::VSetPhase(float phase) {
 CCharAnimTime CAnimTreeTimeScale::GetRealLifeTime(const CCharAnimTime& time) const {
   CCharAnimTime timeRem = mChild->GetTimeRemaining();
   CCharAnimTime ret(rstl::min_val(time.GetSeconds(), timeRem.GetSeconds()));
+#if RSTL_RETAIL_CORRUPTION
+  if (mTargetAccelTime == CCharAnimTime::Infinity()) {
+    return mTimeScale->TimeScaleIntegral(mCurAccelTime, mCurAccelTime + ret);
+  }
+#endif
   if (mTargetAccelTime > CCharAnimTime::ZeroFlat()) {
     CCharAnimTime accelRemaining = mTargetAccelTime - mCurAccelTime;
     if (ret < accelRemaining) {
       return mTimeScale->TimeScaleIntegral(mCurAccelTime, mCurAccelTime + ret);
     } else {
       CCharAnimTime integral = mTimeScale->TimeScaleIntegral(mCurAccelTime, mTargetAccelTime);
+#if RSTL_RETAIL_CORRUPTION
+      return integral + (ret - accelRemaining);
+#else
       if (integral > ret) {
         CCharAnimTime upper = mTimeScale->FindUpperLimit(mCurAccelTime, ret);
         return upper - mCurAccelTime;
@@ -240,6 +275,7 @@ CCharAnimTime CAnimTreeTimeScale::GetRealLifeTime(const CCharAnimTime& time) con
         return integral + (ret - integral);
 #endif
       }
+#endif
     }
   }
   return ret;
@@ -254,3 +290,17 @@ rstl::string CAnimTreeTimeScale::CreatePrimitiveName(const rstl::ncrc_ptr< CAnim
   return rstl::string_l("");
 #endif
 }
+
+#if RSTL_RETAIL_CORRUPTION
+CAnimTreeNode::TPrunedTransition CAnimTreeTimeScale::VPruneTransition(CAnimTreeNode*) {
+  return mChild->VPruneTransition(this);
+}
+
+CCharAnimTime CAnimTreeTimeScale::VGetCurrentTime() const {
+  return mChild->GetCurrentTime();
+}
+
+float CAnimTreeTimeScale::VGetPhase() const {
+  return mChild->VGetPhase();
+}
+#endif

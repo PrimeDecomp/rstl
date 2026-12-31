@@ -8,7 +8,11 @@
 
 template < class T >
 uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iterator,
-                 TPOIFilter filter, const rstl::vector< T >& stream, const CCharAnimTime& curTime) {
+                 TPOIFilter filter, const rstl::vector< T >& stream,
+#if RSTL_RETAIL_CORRUPTION
+                 const CCharAnimTime& duration,
+#endif
+                 const CCharAnimTime& curTime) {
   uint ret = 0;
   CCharAnimTime curTimeCopy(curTime);
   uint count = stream.size();
@@ -16,8 +20,14 @@ uint _getPOIList(const CCharAnimTime& time, T* listOut, uint capacity, uint iter
   uint it = iterator;
   while (it < count) {
     T node(stream[it]);
+#if RSTL_RETAIL_CORRUPTION
+    if (node.GetTime() >= tmpTime && !close_enough(tmpTime.GetSeconds(), duration.GetSeconds())) {
+      break;
+    }
+#else
     if (node.GetTime() > tmpTime)
       break;
+#endif
     if (PassesPOIFilter(node, filter) && node.GetTime() >= curTimeCopy) {
       if (iterator + ret < capacity) {
         T adjustedNode = T::CopyNodeMinusStartTime(node, curTimeCopy);
@@ -94,11 +104,13 @@ CSteadyStateAnimInfo CAnimTreeLoopIn::VGetSteadyStateAnimInfo() const {
   return mFundamentals.GetSteadyStateAnimInfo();
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeLoopIn::VGetBoolPOIList(const CCharAnimTime& time, CBoolPOINode* listOut,
                                       uint capacity, uint iterator, TPOIFilter filter) const {
   return _getPOIList(time, listOut, capacity, iterator, filter,
                      mFundamentals.GetBoolPointsOfInterest(), mCurTime);
 }
+#endif
 
 #if !RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint CAnimTreeLoopIn::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode* listOut,
@@ -110,15 +122,26 @@ uint CAnimTreeLoopIn::VGetInt32POIList(const CCharAnimTime& time, CInt32POINode*
 
 uint CAnimTreeLoopIn::VGetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                           uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+#endif
   return _getPOIList(time, listOut, capacity, iterator, filter,
-                     mFundamentals.GetParticlePointsOfInterest(), mCurTime);
+                     mFundamentals.GetParticlePointsOfInterest(),
+#if RSTL_RETAIL_CORRUPTION
+                     mFundamentals.GetSteadyStateAnimInfo().GetDuration(),
+#endif
+                     mCurTime);
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint CAnimTreeLoopIn::VGetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut,
                                        uint capacity, uint iterator, TPOIFilter filter) const {
   return _getPOIList(time, listOut, capacity, iterator, filter,
                      mFundamentals.GetSoundPointsOfInterest(), mCurTime);
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 const CVisibilityAnimationDataReader* CAnimTreeLoopIn::VGetVisibilityDataAtCurrentTime() const {
@@ -176,3 +199,18 @@ rstl::string CAnimTreeLoopIn::CreatePrimitiveName(const rstl::ncrc_ptr< CAnimTre
   return rstl::string_l("");
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CCharAnimTime CAnimTreeLoopIn::VGetCurrentTime() const {
+  return mCurTime;
+}
+
+uint CAnimTreeLoopIn::VGetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut,
+                                            uint capacity, uint iterator, TPOIFilter filter) const {
+  if (!time.GreaterThanZero()) {
+    return 0;
+  }
+  return _getPOIList(time, listOut, capacity, iterator, filter,
+                     mFundamentals.GetAssetSoundPointsOfInterest(),
+                     mFundamentals.GetSteadyStateAnimInfo().GetDuration(), mCurTime);
+}
+#endif

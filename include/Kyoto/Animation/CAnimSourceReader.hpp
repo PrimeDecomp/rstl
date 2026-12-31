@@ -50,6 +50,10 @@ public:
 #endif
   SAdvancementResults VAdvanceView(const CCharAnimTime& time) override;
 
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime VGetCurrentTime() const override;
+  float VGetPhase() const override;
+#endif
   CCharAnimTime VGetTimeRemaining() const override;
   CSteadyStateAnimInfo VGetSteadyStateAnimInfo() const override;
   bool VHasOffset(const CSegId& seg) const override;
@@ -84,6 +88,14 @@ private:
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   CAnimSourceReader(
       const TSubAnimTypeToken< CAnimSource >& source, const CAnimPOIData* poiData,
+#if RSTL_RETAIL_CORRUPTION
+      const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo,
+      int passedParticleCount, int passedAssetSoundCount, int passedAssetCount,
+      const rstl::vector< rstl::pair< uint, CParticleData::EParentedMode > >& particleStates)
+  : CAnimSourceReaderBase(rs_new_line_in("CAnimSourceReader.H", 85) CAnimSourceInfo(source),
+                          poiData, time, passedParticleCount, passedAssetSoundCount,
+                          passedAssetCount, particleStates)
+#else
       const CCharAnimTime& time, const CSteadyStateAnimInfo& steadyStateInfo, int passedBoolCount,
       int passedParticleCount, int passedSoundCount, int passedAssetSoundCount,
       int passedAssetCount, const rstl::vector< rstl::pair< uint, bool > >& boolStates,
@@ -91,6 +103,7 @@ private:
   : CAnimSourceReaderBase(rs_new_line_in("CAnimSourceReader.H", 85) CAnimSourceInfo(source),
                           poiData, time, passedBoolCount, passedParticleCount, passedSoundCount,
                           passedAssetSoundCount, passedAssetCount, boolStates, particleStates)
+#endif
 #else
   CAnimSourceReader(
       const TSubAnimTypeToken< CAnimSource >& source,

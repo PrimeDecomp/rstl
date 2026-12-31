@@ -10,6 +10,7 @@ rstl::optional_object< rstl::ownership_transfer< IAnimReader > > IAnimReader::VS
   return rstl::optional_object_null();
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 SAdvancementResults IAnimReader::VGetAdvancementResults(const CCharAnimTime& time,
                                                         const CCharAnimTime&) const {
   return SAdvancementResults::RemainderOnly(time);
@@ -33,15 +34,21 @@ uint IAnimReader::GetInt32POIList(const CCharAnimTime& time, CInt32POINode* list
   return 0;
 }
 #endif
+#endif
 
 uint IAnimReader::GetParticlePOIList(const CCharAnimTime& time, CParticlePOINode* listOut,
                                      uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  return VGetParticlePOIList(time, listOut, capacity, iterator, filter);
+#else
   if (time.GreaterThanZero()) {
     return VGetParticlePOIList(time, listOut, capacity, iterator, filter);
   }
   return 0;
+#endif
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 uint IAnimReader::GetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* listOut, uint capacity,
                                   uint iterator, TPOIFilter filter) const {
   if (time.GreaterThanZero()) {
@@ -49,17 +56,26 @@ uint IAnimReader::GetSoundPOIList(const CCharAnimTime& time, CSoundPOINode* list
   }
   return 0;
 }
+#endif
 
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 uint IAnimReader::GetAssetSoundPOIList(const CCharAnimTime& time, CAssetSoundPOINode* listOut,
                                        uint capacity, uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  return VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter);
+#else
   return time.GreaterThanZero() ? VGetAssetSoundPOIList(time, listOut, capacity, iterator, filter)
                                 : 0;
+#endif
 }
 
 uint IAnimReader::GetAssetPOIList(const CCharAnimTime& time, CAssetPOINode* listOut, uint capacity,
                                   uint iterator, TPOIFilter filter) const {
+#if RSTL_RETAIL_CORRUPTION
+  return VGetAssetPOIList(time, listOut, capacity, iterator, filter);
+#else
   return time.GreaterThanZero() ? VGetAssetPOIList(time, listOut, capacity, iterator, filter) : 0;
+#endif
 }
 #endif
 
