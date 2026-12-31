@@ -2,6 +2,10 @@
 #define _CTEXTEXECUTEBUFFER
 #include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Text/CTextRegion.hpp"
+#include "rstl/optional_object.hpp"
+#endif
 
 #include "Kyoto/Text/TextCommon.hpp"
 
@@ -29,6 +33,13 @@ public:
   rstl::vector< CToken > GetAssets() const;
 
   void AddFont(const TToken< CRasterFont >& font);
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed name
+  void AddGap(const rstl::optional_object< CTextRegion::SRegionData >& region, int width);
+  // Guessed name
+  void AddTab(int width, bool percent, bool absolute,
+              const rstl::optional_object< CTextRegion::SRegionData >& region);
+#endif
   void AddImage(const CFontImageDef& image);
   void AddColor(EColorType type, const CTextColor& color);
   void AddColor(EColorType type, float r, float g, float b, float a) {
@@ -63,6 +74,9 @@ private:
     mInstructions.push_back(instruction);
     return rstl::advance_iterator(mInstructions.begin(), -1);
   }
+#if RSTL_RETAIL_CORRUPTION
+  void AddGapRegion(const CTextRegion::SRegionData& region, int width); // Guessed name
+#endif
   void AddStringFragment(const wchar_t* str, int len);
   int WrapOneLTR(const wchar_t* str, int len);
   void MoveWordLTR();
@@ -90,7 +104,13 @@ private:
 
   int mSpaceDistance;
   bool mImageBaseline;
+#if RSTL_RETAIL_CORRUPTION
+  int mLineRegionStart;
+#endif
   rstl::list< CSaveableState > mStateStack;
+#if RSTL_RETAIL_CORRUPTION
+  rstl::vector< CTextRegion > mRegions;
+#endif
 };
 
 CHECK_SIZEOF(CTextExecuteBuffer, (RSTL_VERSION >= RSTL_GM8P_00 ? 0xe0 : 0xdc))

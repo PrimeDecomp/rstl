@@ -18,8 +18,14 @@ public:
   virtual void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const {}
   virtual void GetAssets(rstl::vector< CToken >& assetsOut) const {}
   virtual uint GetAssetCount() const { return 0; }
+#if RSTL_TRILOGY_CORRUPTION
+  virtual bool IsBlockInstruction() const { return false; } // Guessed name
+#endif
 #if RSTL_VERSION >= RSTL_GM8P_00
   virtual bool IsLineInstruction() const { return false; }
+#endif
+#if RSTL_RETAIL_CORRUPTION
+  virtual bool IsGapInstruction() const { return false; } // Guessed name
 #endif
 };
 

@@ -14,6 +14,9 @@
 
 #include "Kyoto/Text/CFontInstruction.hpp"
 #include "Kyoto/Text/CFontRenderState.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Text/CGapInstruction.hpp"
+#endif
 #include "Kyoto/Text/CImageInstruction.hpp"
 #include "Kyoto/Text/CLineExtraSpaceInstruction.hpp"
 #include "Kyoto/Text/CLineInstruction.hpp"
@@ -32,10 +35,18 @@ CTextExecuteBuffer::CTextExecuteBuffer()
 : mCurBlock(nullptr)
 , mCurLine(nullptr)
 , mCurWordIt(mInstructions.end())
+#if RSTL_RETAIL_CORRUPTION
+, mCurY(0)
+, mCurX(0)
+#endif
 , mCurWordX(0)
 , mCurWordY(0)
 , mSpaceDistance(0)
-, mImageBaseline(false) {}
+, mImageBaseline(false)
+#if RSTL_RETAIL_CORRUPTION
+, mLineRegionStart(0)
+#endif
+{}
 
 void CTextExecuteBuffer::Clear() {
   mInstructions.clear();
@@ -46,6 +57,9 @@ void CTextExecuteBuffer::Clear() {
   mCurWordX = 0;
   mCurWordY = 0;
   mSpaceDistance = 0;
+#if RSTL_RETAIL_CORRUPTION
+  mRegions = rstl::vector< CTextRegion >();
+#endif
 }
 
 void CTextExecuteBuffer::BeginBlock(int x, int y, int width, int height, bool imageBaseline,
@@ -64,6 +78,9 @@ void CTextExecuteBuffer::BeginBlock(int x, int y, int width, int height, bool im
   mState.GetOptions().SetTextDirection(dir);
   mState.SetJustification(just);
   mState.SetVerticalJustification(vjust);
+#if RSTL_RETAIL_CORRUPTION
+  mLineRegionStart = 0;
+#endif
 }
 
 void CTextExecuteBuffer::EndBlock() {
@@ -101,6 +118,56 @@ void CTextExecuteBuffer::AddFont(const TToken< CRasterFont >& font) {
 int CFontImageDef::GetWidth() const { return GetMonoWidth(); }
 
 int CFontImageDef::GetHeight() const { return GetMonoHeight(); }
+#endif
+
+#if RSTL_RETAIL_CORRUPTION
+inline void CTextExecuteBuffer::AddGapRegion(const CTextRegion::SRegionData& region, int width) {
+  const CVector2i start(mCurLine->GetX(), mCurBlock->GetLineY());
+  const CVector2i end(start.GetX() + width,
+                      start.GetY() + (*mState.GetFont())->GetCarriageAdvance());
+  mRegions.reserve_for_append(1);
+  mRegions.push_back(CTextRegion(rstl::pair< CVector2i, CVector2i >(start, end), region, false));
+}
+
+void CTextExecuteBuffer::AddGap(const rstl::optional_object< CTextRegion::SRegionData >& region,
+                                int width) {
+  if (region.valid()) {
+    AddGapRegion(*region, width);
+  }
+  const rstl::ncrc_ptr< CInstruction > gap = rs_new CGapInstruction(width, mCurLine->GetX());
+  Add(gap);
+  mCurLine->AddWidth(width);
+  if (mCurLine->GetWidth() > mCurBlock->GetLineX()) {
+    mCurBlock->SetWidth(mCurLine->GetWidth());
+  }
+}
+
+void CTextExecuteBuffer::AddTab(int width, bool percent, bool absolute,
+                                const rstl::optional_object< CTextRegion::SRegionData >& region) {
+  if (!mCurLine) {
+    StartNewLine();
+  }
+  if (percent) {
+    width = static_cast< int >(width * mCurBlock->GetOutputWidth() / 100.f);
+  }
+  if (absolute) {
+    width -= mCurLine->GetWidth();
+  }
+  if (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth()) {
+    width = mCurBlock->GetOutputWidth() - mCurLine->GetWidth();
+  }
+  if (width > 0) {
+    if (region.valid()) {
+      AddGapRegion(*region, width);
+    }
+    mCurLine->AddWidth(width);
+    if (mCurLine->GetWidth() > mCurBlock->GetLineX()) {
+      mCurBlock->SetWidth(mCurLine->GetWidth());
+    }
+    const rstl::ncrc_ptr< CInstruction > gap = rs_new CGapInstruction(width, mCurLine->GetX());
+    Add(gap);
+  }
+}
 #endif
 
 void CTextExecuteBuffer::AddImage(const CFontImageDef& image) {
@@ -218,6 +285,72 @@ void CTextExecuteBuffer::TerminateLineLTR(
                            ? mCurLine->GetY()
                            : mState.GetLineExtraSpacing() +
                                  static_cast< int >(mCurLine->GetY() * mState.GetLineSpacing()));
+#if RSTL_RETAIL_CORRUPTION
+  const int spare = mCurBlock->GetOutputWidth() - mCurLine->GetWidth();
+  if (spare > 0) {
+    rstl::vector< CGapInstruction* > gaps;
+    gaps.reserve(6);
+    for (InstList::iterator it = mInstructions.begin(); it != mInstructions.end(); ++it) {
+      if ((*it)->IsLineInstruction()) {
+        gaps.clear();
+      }
+      if ((*it)->IsGapInstruction()) {
+        CGapInstruction* gap = static_cast< CGapInstruction* >((*it).GetPtr());
+        if (gap && gap->GetWidth() == 0) {
+          gaps.push_back_unsafe(gap);
+        }
+      }
+    }
+    int remaining = spare;
+    for (int i = gaps.size() - 1; i >= 0; --i) {
+      const int width = rstl::min_val(remaining, spare / gaps.size());
+      if (width > 0) {
+        gaps[i]->SetWidth(width);
+        mCurLine->AddWidth(width);
+        if (mCurLine->GetWidth() > mCurBlock->GetLineX()) {
+          mCurBlock->SetWidth(mCurLine->GetWidth());
+        }
+        const int x = gaps[i]->GetX();
+        for (int j = mLineRegionStart; j < mRegions.size(); ++j) {
+          CTextRegion& region = mRegions[j];
+          if (region.mBounds.first.GetX() == x && region.mBounds.second.GetX() == x) {
+            region.mBounds.second.SetX(x + width);
+          } else if (x <= region.mBounds.first.GetX()) {
+            region.Translate(CVector2i(width, 0));
+          }
+        }
+        remaining -= width;
+      }
+    }
+  }
+
+  int offset = 0;
+  switch (mCurBlock->GetJustification()) {
+  case kJustification_Center:
+    offset = (mCurBlock->GetOutputWidth() - mCurLine->GetWidth()) / 2;
+    break;
+  case kJustification_Right:
+    offset = mCurBlock->GetOutputWidth() - mCurLine->GetWidth();
+    break;
+  default:
+    break;
+  }
+  for (int i = mLineRegionStart; i < mRegions.size(); ++i) {
+    if (!mRegions[i].x120_) {
+      mRegions[i].Translate(CVector2i(offset, 0));
+    }
+  }
+  for (int i = mRegions.size() - 2; i >= mLineRegionStart; --i) {
+    CTextRegion& left = mRegions[i];
+    const CTextRegion& right = mRegions[i + 1];
+    if (left.mData == right.mData && left.mBounds.second.GetX() + 10 >= right.mBounds.first.GetX()) {
+      left.Accumulate(right.mBounds.first);
+      left.Accumulate(right.mBounds.second);
+      mRegions.erase(mRegions.begin() + i + 1);
+    }
+  }
+  mLineRegionStart = mRegions.size();
+#endif
 }
 
 void CTextExecuteBuffer::TerminateLine(
@@ -447,6 +580,9 @@ CTextRenderBuffer CTextExecuteBuffer::BuildRenderBuffer() const {
       (*it)->Invoke(state, &buffer);
     }
   }
+#if RSTL_RETAIL_CORRUPTION
+  buffer.SetRegions(mRegions);
+#endif
   return buffer;
 }
 
@@ -494,28 +630,61 @@ CTextExecuteBuffer::BuildRenderBufferPages(const CVector2i& extent) const {
     CFontRenderState state;
     InstList::const_iterator pageEnd = it;
     bool seeking = true;
+#if RSTL_TRILOGY_CORRUPTION
+    bool foundLine = false;
+    int pageTop = 0;
+    int pageBottom = 0;
+#endif
     for (
          InstList::const_iterator it2 = mInstructions.begin();
          it2 != mInstructions.end(); ++it2) {
       if (it2 == it) {
         seeking = false;
       }
+      const rstl::ncrc_ptr< CInstruction >& instruction = *it2;
       if (seeking) {
-        (*it2)->PageInvoke(state, &buffer);
+        instruction->PageInvoke(state, &buffer);
       } else {
-        (*it2)->Invoke(state, &buffer);
-// TODO: verify that this Prime/Echoes difference is real
+        instruction->Invoke(state, &buffer);
 #if RSTL_PRIME1
         if (!buffer.HasSpaceAvailable(CVector2i(0, 0), extent)) {
-#else
-        if ((*it2)->IsLineInstruction() && state.GetY() > extent.GetY()) {
-#endif
           break;
         }
+#elif RSTL_TRILOGY_CORRUPTION
+        if (instruction->IsLineInstruction()) {
+          if (!foundLine) {
+            foundLine = true;
+            pageTop = rstl::min_val(0, state.GetY() - state.GetBlock()->GetLargestFontHeight());
+          }
+          if (state.GetY() - pageTop > extent.GetY()) {
+            break;
+          }
+        }
+        pageBottom = rstl::max_val(pageBottom, state.GetY());
+#else
+        if (instruction->IsLineInstruction() && state.GetY() > extent.GetY()) {
+          break;
+        }
+#endif
         ++pageEnd;
       }
     }
+#if RSTL_TRILOGY_CORRUPTION
+    CBlockInstruction* block = nullptr;
+    int savedHeight = 0;
+    CInstruction* first = (*mInstructions.begin()).GetPtr();
+    if (first->IsBlockInstruction()) {
+      block = static_cast< CBlockInstruction* >(first);
+      savedHeight = block->GetLineY();
+      block->SetHeight(pageBottom - pageTop);
+    }
+#endif
     pages.push_back(BuildRenderBufferPage(mInstructions.begin(), it, pageEnd));
+#if RSTL_TRILOGY_CORRUPTION
+    if (block) {
+      block->SetHeight(savedHeight);
+    }
+#endif
     it = pageEnd;
   }
   return pages;
