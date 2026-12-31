@@ -520,7 +520,7 @@ void vector< T, Alloc >::insert(iterator it, from_iterator begin, from_iterator 
 template < typename T, typename Alloc >
 template < typename In >
 void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
-  T* oldData = mItems;
+  T* const oldData = mItems;
   In input = in;
 
   if (mCount + n <= mCapacity) {
@@ -531,10 +531,10 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
       RSTL_VECTOR_CONSTRUCT(oldData + atIdx + n + i, data()[atIdx + i]);
 #if RSTL_VECTOR_INSERT_CONST_ITEM
       T* const item = oldData + atIdx + i;
-      destroy(item);
 #else
-      destroy(oldData + atIdx + i);
+      T* item = oldData + atIdx + i;
 #endif
+      destroy(item);
     }
     for (i = 0; i < n; ++input, ++i) {
       RSTL_VECTOR_CONSTRUCT(oldData + atIdx + i, *input);
@@ -553,12 +553,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     Allocate(newData, newCapacity);
 #endif
     long atIdx = at - begin();
-    // The const alias makes MWCC retain a separate allocation-base register on PAL.
-#if RSTL_VECTOR_CONST_LOCALS
     T* const newItems = newData;
-#else
-    T* newItems = newData;
-#endif
     int newIdx = 0;
 #if RSTL_VECTOR_LONG_INSERT_INDEX
     for (long i = 0; i < atIdx; ++newIdx, ++i) {
@@ -568,7 +563,8 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
       RSTL_VECTOR_CONSTRUCT(newItems + newIdx, data()[i]);
     }
     for (int i = 0; i < n; ++input, ++newIdx, ++i) {
-      RSTL_VECTOR_CONSTRUCT(newItems + newIdx, *input);
+      const T& value = *input;
+      RSTL_VECTOR_CONSTRUCT(newItems + newIdx, value);
     }
     for (int i = atIdx; i < size(); ++newIdx, ++i) {
       RSTL_VECTOR_CONSTRUCT(newItems + newIdx, data()[i]);

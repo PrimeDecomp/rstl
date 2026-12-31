@@ -297,7 +297,7 @@
 #define RSTL_VECTOR_COPY_MUTABLE_SOURCE (RSTL_VERSION == RSTL_G2MEAB)
 // `begin` builds the iterator from `mItems` instead of `data()`.
 #define RSTL_VECTOR_ITEM_BEGIN (RSTL_VERSION >= RSTL_P2ME)
-// `end` and `insert_into` bind their pointers to `T* const` locals.
+// `end` takes its storage pointer from `data()`.
 #define RSTL_VECTOR_CONST_LOCALS (RSTL_VERSION >= RSTL_GM8P_00)
 // `insert_into` destroys the moved-from element through a `T* const item` local.
 #define RSTL_VECTOR_INSERT_CONST_ITEM (RSTL_VERSION < RSTL_P2ME)
