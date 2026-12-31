@@ -84,6 +84,17 @@ float CVector3f::NormalizeWithMagnitude() {
   return magSquared * invMag;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CVector3f::Renormalize() {
+  const float halfMagSquared = 0.5f * (mX * mX + mY * mY + mZ * mZ);
+  const float first = 1.5f - halfMagSquared;
+  const float scale = first * (1.5f - halfMagSquared * (first * first));
+  mX *= scale;
+  mY *= scale;
+  mZ *= scale;
+}
+#endif
+
 float CVector3f::Magnitude() const {
   float mag = mX * mX;
   mag += mY * mY;

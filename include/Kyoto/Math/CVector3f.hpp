@@ -54,6 +54,10 @@ public:
   CVector3f& Normalize();
 #endif
   float NormalizeWithMagnitude();
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed name
+  void Renormalize();
+#endif
   float Magnitude() const;
   CVector3f AsNormalized() const;
   bool IsNotInf() const;
