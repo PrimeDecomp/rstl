@@ -76,8 +76,11 @@ public:
 
   CNandFile(const char* path, EMode mode);
   virtual ~CNandFile();
+  void Read(void* data, uint length, int seekMode, int offset);
   CNandFileRequest* ReadAsync(void* data, uint length, int seekMode, int offset);
+  void Write(const void* data, uint length, int seekMode, int offset);
   CNandFileRequest* WriteAsync(const void* data, uint length, int seekMode, int offset);
+  void Delete();
   CNandFileRequest* DeleteAsync();
   int GetResult() const;
   bool IsFailed() const;
@@ -87,12 +90,9 @@ private:
   enum { kScratchSize = 0x1000 };
 
   void Read(void* data, uint length);
-  void Read(void* data, uint length, int seekMode, int offset);
   void Write(const void* data, uint length);
-  void Write(const void* data, uint length, int seekMode, int offset);
   void Seek(int seekMode, int offset);
   const rstl::string& GetPath() const;
-  void Delete();
   void Wait();
   CNandFileRequest* QueueRequest(ENandFileOperation operation, void* buffer, uint length,
                                  int seekMode, int offset);
