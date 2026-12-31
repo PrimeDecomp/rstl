@@ -224,7 +224,7 @@ public:
   ~red_black_tree() { destroy(); }
 #endif
 
-#if RSTL_SCALAR_TRAITS
+#if RSTL_SCALAR_TRAITS || RSTL_RETAIL_CORRUPTION
   typedef typename fill_argument< P >::type insert_argument;
 #else
   typedef const P& insert_argument;

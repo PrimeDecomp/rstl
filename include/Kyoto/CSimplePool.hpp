@@ -34,7 +34,15 @@ class CSimplePool : public IObjectStore {
 #endif
     }
   };
+#if RSTL_RETAIL_CORRUPTION
+  struct SelectTag { // Guessed name
+    const SObjectTag& operator()(const CObjectReference* ref) const { return ref->GetObjectTag(); }
+  };
+  typedef rstl::red_black_tree< SObjectTag, CObjectReference*, false, SelectTag, TagIdLess >
+      ResourceMap;
+#else
   typedef rstl::map< SObjectTag, CObjectReference*, TagIdLess > ResourceMap;
+#endif
 
 public:
   CSimplePool(IFactory& factory);
@@ -47,14 +55,14 @@ public:
   CToken GetObj(const char* name, const CVParamTransfer& xfer) override;
   bool HasObject(const SObjectTag& tag) const override;
   bool ObjectIsLive(const SObjectTag& tag) const override;
+#if RSTL_RETAIL_CORRUPTION
+  const CVParamTransfer& GetDefaultParams() const override { return mParamXfr; } // Guessed name
+#endif
   IFactory& GetFactory() RSTL_PRIME1_CONST override {
     return *mFactory;
   }
   void Flush() override;
   void ObjectUnreferenced(const SObjectTag& tag) override;
-#if RSTL_RETAIL_CORRUPTION
-  const CVParamTransfer& GetDefaultParams() const override { return mParamXfr; } // Guessed name
-#endif
 
   rstl::vector< SObjectTag > GetReferencedTags() const;
 
