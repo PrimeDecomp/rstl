@@ -135,7 +135,7 @@ public:
 #if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(mItems, size() * allocation_units::value);
 #else
-    Alloc::allocate(mItems, size());
+    Alloc::allocate(mItems, size() * allocation_units::value);
 #endif
 #if RSTL_VECTOR_FILL_CTOR_PRECONDITION
     RSTL_PRECONDITION(mItems != nullptr);
@@ -147,7 +147,7 @@ public:
   }
 #else
   vector(int count, const T& v) : mCount(count), mCapacity(count) {
-    Alloc::allocate(mItems, mCount);
+    Alloc::allocate(mItems, mCount * allocation_units::value);
     uninitialized_fill_n(mItems, count, v);
   }
   vector(int count, const T& v, const Alloc& alloc)
@@ -159,10 +159,10 @@ public:
 #endif
     mCount(count), mCapacity(count) {
 #if RSTL_VECTOR_FILL_ACCESSORS
-    Alloc::allocate(mItems, size());
+    Alloc::allocate(mItems, size() * allocation_units::value);
     uninitialized_fill_n(data(), count, v);
 #else
-    Alloc::allocate(mItems, mCount);
+    Alloc::allocate(mItems, mCount * allocation_units::value);
     uninitialized_fill_n(mItems, count, v);
 #endif
   }
@@ -184,7 +184,7 @@ public:
     if (other.mCount == 0 && other.mCapacity == 0) {
       mItems = nullptr;
     } else {
-      Alloc::allocate(mItems, mCapacity);
+      Alloc::allocate(mItems, mCapacity * allocation_units::value);
       RS_ASSERT(mItems != nullptr, "rstl precondition");
       if (vector_copy_construction_policy< T >::value) {
         vector_copy_construction_policy< T >::copy_n(other.mItems, mCount, mItems);
@@ -208,7 +208,7 @@ public:
 #if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(mItems, mCount * allocation_units::value);
 #else
-    Alloc::allocate(mItems, mCount);
+    Alloc::allocate(mItems, mCount * allocation_units::value);
 #endif
     rstl::uninitialized_copy(first, last, mItems);
   }
@@ -409,7 +409,7 @@ mCount(other.mCount)
 #if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(mItems, mCapacity * allocation_units::value);
 #else
-    Alloc::allocate(mItems, mCapacity);
+    Alloc::allocate(mItems, mCapacity * allocation_units::value);
 #endif
     if (vector_copy_construction_policy< T >::value) {
       vector_copy_construction_policy< T >::copy_n(other.mItems, mCount, mItems);
@@ -477,7 +477,7 @@ void vector< T, Alloc >::reserve(int newSize) {
 #if RSTL_ALLOCATOR_INSTANCE
   GetAllocator().allocate(newData, newSize * allocation_units::value);
 #else
-  Alloc::allocate(newData, newSize);
+  Alloc::allocate(newData, newSize * allocation_units::value);
 #endif
 #if RSTL_SCALAR_TRAITS
   if (vector_reserve_construction_policy< T >::value) {
@@ -547,7 +547,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
 #if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(newData, newCapacity * allocation_units::value);
 #else
-    Alloc::allocate(newData, newCapacity);
+    Alloc::allocate(newData, newCapacity * allocation_units::value);
 #endif
     long atIdx = at - begin();
     // The const alias makes MWCC retain a separate allocation-base register on PAL.
