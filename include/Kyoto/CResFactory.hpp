@@ -97,7 +97,7 @@ public:
   }
 #endif
   FourCC GetResourceTypeById(CAssetId id) { return GetResLoader().GetResourceTypeById(id); }
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > > GetResourceIdToNameList() const;
+  CPakFile::TNameList GetResourceIdToNameList() const;
 
 private:
   typedef rstl::list< SLoadingData > LoadList;
@@ -122,8 +122,7 @@ NESTED_CHECK_SIZEOF(CResFactory, SLoadingData, 0x48)
 CHECK_SIZEOF(CResFactory, RSTL_PRIME1 ? 0xc8 : RSTL_KYOTO_BUFFER_FACTORIES ? 0xd8 : 0xe0)
 
 #if RSTL_KYOTO_RES_FACTORY_INLINE_NAME_LIST
-inline rstl::vector< rstl::pair< rstl::string, SObjectTag > >
-CResFactory::GetResourceIdToNameList() const {
+inline CPakFile::TNameList CResFactory::GetResourceIdToNameList() const {
   return mResLoader.GetResourceIdToNameList();
 }
 #endif

@@ -131,7 +131,7 @@ CPakFile* CResLoader::FindResourceForLoad(const CAssetId asset) {
   return nullptr;
 }
 
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
 void CResLoader::FindResource(const SObjectTag& tag) {
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() == kInvalidAssetId) {
@@ -246,8 +246,26 @@ const SObjectTag* CResLoader::GetResourceIdByName(const char* name) const {
   return nullptr;
 }
 
+#if RSTL_RETAIL_CORRUPTION && RSTL_VERSION != RSTL_RM3E
+const char* CResLoader::GetResourceNameById(CAssetId id) const {
+  for (PakList::const_iterator it = mAramList.begin(); it != mAramList.end(); ++it) {
+    const char* name = (*it)->GetResNameById(id);
+    if (name != nullptr) {
+      return name;
+    }
+  }
+  for (PakList::const_iterator it = mPakLoadedList.begin(); it != mPakLoadedList.end(); ++it) {
+    const char* name = (*it)->GetResNameById(id);
+    if (name != nullptr) {
+      return name;
+    }
+  }
+  return nullptr;
+}
+#endif
+
 FourCC CResLoader::GetResourceTypeById(const CAssetId asset) const {
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(asset);
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
     return networkAsset.mTag.GetType();
@@ -269,12 +287,13 @@ FourCC CResLoader::GetResourceTypeById(const CAssetId asset) const {
     return mCachedResInfo->GetType();
   }
 
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const SFilenameResult& result = CBBASupport::GetFilenameForAssetId(asset);
   if (result.mType != -1) {
     return result.mType;
   }
-
+#endif
+#if RSTL_CORRUPTION
   return -1;
 #else
   return 0;
@@ -283,7 +302,7 @@ FourCC CResLoader::GetResourceTypeById(const CAssetId asset) const {
 
 bool CResLoader::ResourceExists(const SObjectTag& tag) const {
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
     return true;
@@ -314,7 +333,7 @@ bool CResLoader::ResourceExists(const SObjectTag& tag) const {
 }
 
 uint CResLoader::ResourceSize(const SObjectTag& tag) const {
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
     int handle;
@@ -346,7 +365,7 @@ uint CResLoader::ResourceSize(const SObjectTag& tag) const {
     return mCachedResInfo->GetSize();
   }
 
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const SFilenameResult& result = CBBASupport::GetFilenameForAssetId(tag.GetId());
   if (result.mType != -1) {
     return result.mSize;
@@ -367,7 +386,7 @@ uint CResLoader::GetResourceOffset(const SObjectTag& tag) const {
 #endif
 
 CResLoader::ECompressionType CResLoader::GetResourceCompression(const SObjectTag& tag) const {
-#if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
+#if RSTL_KYOTO_RES_LOADER_NETWORK_LOOKUP
   const CBBASupport::SNetworkAsset& networkAsset = CBBASupport::FindNetworkAsset(tag.GetId());
   if (networkAsset.mTag.GetId() != kInvalidAssetId) {
     return kCompressionType_Uncompressed;
@@ -801,7 +820,7 @@ const rstl::vector< CAssetId >* CResLoader::GetTagListForFile(const rstl::string
 }
 #endif
 
-rstl::vector< rstl::pair< rstl::string, SObjectTag > > CResLoader::GetResourceIdToNameList() const {
+CPakFile::TNameList CResLoader::GetResourceIdToNameList() const {
   const PakList* lists[] = {&mAramList, &mPakLoadedList};
 
   int nameCount = 0;
@@ -824,9 +843,9 @@ rstl::vector< rstl::pair< rstl::string, SObjectTag > > CResLoader::GetResourceId
 
 // TODO: verify that this Prime/Echoes difference is real
 #if RSTL_PRIME1
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > > ret(nameCount);
+  CPakFile::TNameList ret(nameCount);
 #else
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > > ret;
+  CPakFile::TNameList ret;
   ret.reserve(nameCount);
 #endif
 
@@ -835,8 +854,7 @@ rstl::vector< rstl::pair< rstl::string, SObjectTag > > CResLoader::GetResourceId
     for (PakList::const_iterator it = list.begin(); it != list.end(); ++it) {
       const CPakFile* pak = it->get();
       if (!pak->IsStashedInARAM()) {
-        const rstl::vector< rstl::pair< rstl::string, SObjectTag > >& tagList =
-            pak->GetStringToObjectList();
+        const CPakFile::TNameList& tagList = pak->GetStringToObjectList();
         ret.insert(ret.end(), tagList.begin(), tagList.end());
       }
     }
@@ -846,8 +864,7 @@ rstl::vector< rstl::pair< rstl::string, SObjectTag > > CResLoader::GetResourceId
 }
 
 #if RSTL_KYOTO_DEBUG_BUILD
-const rstl::vector< rstl::pair< rstl::string, SObjectTag > >*
-CResLoader::GetNameListForFile(const rstl::string& filePath) const {
+const CPakFile::TNameList* CResLoader::GetNameListForFile(const rstl::string& filePath) const {
   rstl::string pathWithExt(filePath + ".pak");
 
   const PakList* lists[] = {&mAramList, &mPakLoadedList};

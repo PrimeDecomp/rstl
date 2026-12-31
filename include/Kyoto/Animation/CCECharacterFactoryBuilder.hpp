@@ -37,6 +37,15 @@ private:
 };
 CHECK_SIZEOF(CCECharacterFactoryBuilder, 0x2c)
 
+#if RSTL_RETAIL_CORRUPTION
+inline const SObjectTag*
+CCECharacterFactoryBuilder::CDummyFactory::GetResourceIdByName(const char*) const {
+  return nullptr;
+}
+
+inline bool CCECharacterFactoryBuilder::CDummyFactory::CanBuild(const SObjectTag&) { return true; }
+#endif
+
 extern CCECharacterFactoryBuilder* gpCharacterFactoryBuilder;
 
 #endif // _CCECHARACTERFACTORYBUILDER

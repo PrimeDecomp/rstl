@@ -77,12 +77,18 @@ public:
   // Guessed name.
   void StashWorldPak();
 
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > >& NameList() { return mNameList; }
-  const rstl::vector< rstl::pair< rstl::string, SObjectTag > >& GetStringToObjectList() const {
-    return mNameList;
-  }
+#if RSTL_RETAIL_CORRUPTION
+  typedef rstl::vector< rstl::pair< rstl::istring, SObjectTag > > TNameList; // Guessed name
+#else
+  typedef rstl::vector< rstl::pair< rstl::string, SObjectTag > > TNameList;
+#endif
+  TNameList& NameList() { return mNameList; }
+  const TNameList& GetStringToObjectList() const { return mNameList; }
   const rstl::vector< CAssetId >* GetDepList() const;
   const SObjectTag* GetResIdByName(const char* name) const;
+#if RSTL_RETAIL_CORRUPTION && RSTL_VERSION != RSTL_RM3E
+  const char* GetResNameById(CAssetId id) const; // Guessed name
+#endif
   const CResInfo* GetResInfo(CAssetId id) RSTL_PRIME1_CONST;
   const CResInfo* GetResInfoForLoadDirectionless(CAssetId id) RSTL_PAK_LOAD_CONST;
   const CResInfo* GetResInfoForLoadPreferForward(CAssetId id) RSTL_PAK_LOAD_CONST;
@@ -123,7 +129,7 @@ private:
   RSTL_ECHOES_CONST void* mpARAMHeader;
 #endif // !defined(TARGET_PC)
 
-  rstl::vector< rstl::pair< rstl::string, SObjectTag > > mNameList;
+  TNameList mNameList;
   rstl::vector< CAssetId > mDepList;
   ResListType mResInfoBuckets;
 #if !RSTL_PRIME1
