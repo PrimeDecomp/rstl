@@ -36,7 +36,6 @@ public:
   void StartSound(const CAssetSoundPOINode& poi, const CTransform4f& worldTransform,
                   const CAnimData& animData, int areaId, int index); // Guessed name
 
-private:
   // Guessed names throughout this native record.
   class SActiveSound {
   public:
@@ -72,6 +71,7 @@ private:
 #endif
   };
 
+private:
   typedef rstl::listpool< SActiveSound, 8 > CActiveSounds;
   typedef rstl::pair< CAssetId, TLockedToken< CAudioSoundEffect > > CPreloadedSound;
 
