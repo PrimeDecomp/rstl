@@ -351,7 +351,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheck_Cached(CCollisionCache& cache, co
         if (ConvexPolyCollision(planes, &surface.GetVert(0), clipped)) {
           const CVector3f normal = slot->mPlane.GetNormal();
           list.Add(CCollisionInfo(clipped, matList,
-                                  CMaterialList(material.GetValue() | iterator.GetMaterialFlags()),
+                                  material.Union(CMaterialList(iterator.GetMaterialFlags())),
                                   normal, -normal, iterator.GetObjectId()));
           ret = true;
         }
@@ -609,7 +609,7 @@ bool CMetroidAreaCollider::SphereCollisionCheck_Cached(CCollisionCache& cache, c
         CollisionUtil::TriSphereIntersection(sphere, surface.GetVert(0), surface.GetVert(1),
                                              surface.GetVert(2), point, normal)) {
       list.Add(CCollisionInfo(point, matList,
-                              CMaterialList(material.GetValue() | iterator.GetMaterialFlags()),
+                              material.Union(CMaterialList(iterator.GetMaterialFlags())),
                               normal, iterator.GetObjectId()));
       ret = true;
     }
@@ -979,7 +979,7 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Cached(
           d < dOut) {
         triRet = true;
         infoOut = CCollisionInfo(point, matList,
-                                 CMaterialList(triMat.GetValue() | iterator.GetMaterialFlags()),
+                                 triMat.Union(CMaterialList(iterator.GetMaterialFlags())),
                                  normal, iterator.GetObjectId());
         ret = true;
         dOut = d;
