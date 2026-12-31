@@ -64,7 +64,7 @@ public:
   }
   iterator end() {
     RSTL_PRECONDITION(mSize >= 0);
-    return iterator(mData.begin(), mSize, 0);
+    return iterator(mData.begin(), size(), 0);
   }
   void reserve(int count) { mData.reserve(get_data_size(count)); }
   // With push_back_unsafe, growth requires storage reserved beforehand.
