@@ -166,7 +166,7 @@ CAnimTreeEffectiveContribution
 CAnimTreeAnimReaderContainer::VGetContributionOfHighestInfluence() const {
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   return CAnimTreeEffectiveContribution(1.f, mPrimitive, mReader->GetSteadyStateAnimInfo(),
-                                        mReader->GetTimeRemaining());
+                                        mReader->VGetTimeRemaining());
 #else
   return CAnimTreeEffectiveContribution(1.f, mName, mReader->GetSteadyStateAnimInfo(),
                                         mReader->GetTimeRemaining(), mAnimDbIdx);

@@ -50,7 +50,9 @@ struct CAnimTreeEffectiveContribution {
   TContributingPrimitive mPrimitive;
   CSteadyStateAnimInfo mSsInfo;
   CCharAnimTime mRemTime;
+#if !RSTL_RETAIL_CORRUPTION
   u32 mDbIdx;
+#endif
 
 public:
   CAnimTreeEffectiveContribution(float cweight, const TContributingPrimitive& primitive,
@@ -79,12 +81,15 @@ public:
   const CSteadyStateAnimInfo& GetSteadyStateAnimInfo() const { return mSsInfo; }
   const CCharAnimTime& GetTimeRemaining() const { return mRemTime; }
 
+#if !RSTL_RETAIL_CORRUPTION
   u32 GetAnimDatabaseIndex() const { return mDbIdx; }
+#endif
   float GetPhase() const {
     return rstl::min_val(rstl::max_val(1.f - mRemTime / mSsInfo.GetDuration(), 0.f), 1.f);
   }
 };
-CHECK_SIZEOF(CAnimTreeEffectiveContribution, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x60 : 0x38)
+CHECK_SIZEOF(CAnimTreeEffectiveContribution,
+             RSTL_RETAIL_CORRUPTION ? 0x50 : (RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x60 : 0x38))
 
 class CSegId;
 class CSegIdList;

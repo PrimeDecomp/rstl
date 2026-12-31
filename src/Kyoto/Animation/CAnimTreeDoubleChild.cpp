@@ -157,8 +157,15 @@ CParticleData::EParentedMode CAnimTreeDoubleChild::VGetParticlePOIState(TPOIName
 CAnimTreeEffectiveContribution CAnimTreeDoubleChild::VGetContributionOfHighestInfluence() const {
   CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
   CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
+#if RSTL_RETAIL_CORRUPTION
+  const float weight = GetRightChildWeight();
+  const float inverseWeight = 1.f - weight;
+  const float leftWeight = inverseWeight * a.GetContributionWeight();
+  const float rightWeight = weight * b.GetContributionWeight();
+#else
   RSTL_ECHOES_CONST float leftWeight = a.GetContributionWeight() * GetLeftChildWeight();
   RSTL_ECHOES_CONST float rightWeight = b.GetContributionWeight() * GetRightChildWeight();
+#endif
   return leftWeight > rightWeight
              ? CAnimTreeEffectiveContribution(leftWeight, a.GetPrimitive(),
                                               a.GetSteadyStateAnimInfo(), a.GetTimeRemaining()
@@ -193,6 +200,9 @@ CAnimTreeNode::TDirectChild CAnimTreeDoubleChild::VGetDirectChild(uint index) co
 }
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+inline
+#endif
 CAnimTreeDoubleChild::CDoubleChildAdvancementResult::CDoubleChildAdvancementResult(
     const CCharAnimTime& time, const CAdvancementDeltas& left, const CAdvancementDeltas& right)
 : mTrueAdvancement(time)
@@ -202,18 +212,25 @@ CAnimTreeDoubleChild::CDoubleChildAdvancementResult::CDoubleChildAdvancementResu
 CAnimTreeDoubleChild::CDoubleChildAdvancementResult
 CAnimTreeDoubleChild::AdvanceViewBothChildren(const CCharAnimTime& time, bool runLeft,
                                               bool loopLeft) {
+#if RSTL_RETAIL_CORRUPTION
+  CCharAnimTime trueAdvancement = time;
+#endif
   CCharAnimTime leftRemaining = time;
   CCharAnimTime totalTime = !runLeft   ? CCharAnimTime::ZeroFlat()
                             : loopLeft ? CCharAnimTime::Infinity()
-                                       : mA->GetTimeRemaining();
+                                       : mA->VGetTimeRemaining();
   CVector3f leftOffset(0.f, 0.f, 0.f);
   CQuaternion leftRotation = CQuaternion::NoRotation();
   CCharAnimTime rightRemaining = time;
   CVector3f rightOffset(0.f, 0.f, 0.f);
   CQuaternion rightRotation = CQuaternion::NoRotation();
   if (time.GreaterThanZero()) {
-    while (leftRemaining.GreaterThanZero() && !close_enough(leftRemaining.GetSeconds(), 0.f) &&
-           totalTime.GreaterThanZero() &&
+#if RSTL_RETAIL_CORRUPTION
+    if (leftRemaining.GreaterThanZero() &&
+#else
+    while (leftRemaining.GreaterThanZero() &&
+#endif
+           !close_enough(leftRemaining.GetSeconds(), 0.f) && totalTime.GreaterThanZero() &&
            (loopLeft || !close_enough(totalTime.GetSeconds(), 0.f))) {
       SAdvancementResults result = mA->AdvanceView(leftRemaining);
 
@@ -222,14 +239,20 @@ CAnimTreeDoubleChild::AdvanceViewBothChildren(const CCharAnimTime& time, bool ru
       if (simplified.valid())
         mA = Cast(*simplified);
       CAdvancementDeltas deltas = result.GetAdvancementDeltas();
-      leftOffset += deltas.GetOffsetDelta();
+      CVector3f offset = deltas.GetOffsetDelta();
       CQuaternion rotation = deltas.GetOrientationDelta();
+      leftOffset += offset;
       leftRotation *= rotation;
       if (!loopLeft)
-        totalTime = mA->GetTimeRemaining();
+        totalTime = mA->VGetTimeRemaining();
       leftRemaining = result.GetRemainder();
     }
-    while (rightRemaining.GreaterThanZero() && !close_enough(rightRemaining.GetSeconds(), 0.f)) {
+#if RSTL_RETAIL_CORRUPTION
+    if (rightRemaining.GreaterThanZero() &&
+#else
+    while (rightRemaining.GreaterThanZero() &&
+#endif
+           !close_enough(rightRemaining.GetSeconds(), 0.f)) {
       SAdvancementResults result = mB->AdvanceView(rightRemaining);
 
       rstl::optional_object< rstl::ownership_transfer< IAnimReader > > simplified =
@@ -237,15 +260,37 @@ CAnimTreeDoubleChild::AdvanceViewBothChildren(const CCharAnimTime& time, bool ru
       if (simplified.valid())
         mB = Cast(*simplified);
       CAdvancementDeltas deltas = result.GetAdvancementDeltas();
-      rightOffset += deltas.GetOffsetDelta();
+      CVector3f offset = deltas.GetOffsetDelta();
       CQuaternion rotation = deltas.GetOrientationDelta();
+      rightOffset += offset;
       rightRotation *= rotation;
       rightRemaining = result.GetRemainder();
+#if RSTL_RETAIL_CORRUPTION
+      trueAdvancement = CCharAnimTime(
+          rstl::max_val(0.f, trueAdvancement.GetSeconds() - rightRemaining.GetSeconds()));
+#endif
     }
   }
-  return CDoubleChildAdvancementResult(time, CAdvancementDeltas(leftOffset, leftRotation),
-                                       CAdvancementDeltas(rightOffset, rightRotation));
+  return CDoubleChildAdvancementResult(
+#if RSTL_RETAIL_CORRUPTION
+      trueAdvancement,
+#else
+      time,
+#endif
+      CAdvancementDeltas(leftOffset, leftRotation), CAdvancementDeltas(rightOffset, rightRotation));
 }
+
+#if RSTL_RETAIL_CORRUPTION
+float CAnimTreeDoubleChild::VGetPhase() const {
+  const CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
+  const CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
+  const float weight = GetRightChildWeight();
+  const float inverseWeight = 1.f - weight;
+  const float leftWeight = inverseWeight * a.GetContributionWeight();
+  const float rightWeight = weight * b.GetContributionWeight();
+  return leftWeight > rightWeight ? mA->VGetPhase() : mB->VGetPhase();
+}
+#endif
 
 void CAnimTreeDoubleChild::VSetPhase(float phase) {
   mA->VSetPhase(phase);
@@ -288,14 +333,3 @@ void CAnimTreeDoubleChild::VGetWeightedReaders(
   mA->VGetWeightedReaders(weight, out);
   mB->VGetWeightedReaders(weight, out);
 }
-
-#if RSTL_RETAIL_CORRUPTION
-float CAnimTreeDoubleChild::VGetPhase() const {
-  const CAnimTreeEffectiveContribution a = mA->GetContributionOfHighestInfluence();
-  const CAnimTreeEffectiveContribution b = mB->GetContributionOfHighestInfluence();
-  const float weight = GetRightChildWeight();
-  return (1.f - weight) * a.GetContributionWeight() > weight * b.GetContributionWeight()
-             ? mA->VGetPhase()
-             : mB->VGetPhase();
-}
-#endif
