@@ -17,6 +17,11 @@ CSimplePool::~CSimplePool() {
   if (mResources.size() > 0) {
     RS_DEBUGGER_PRINT("Error: Object store %x still contains referenced objects:\n");
     DebugDumpPool();
+#if RSTL_RETAIL_CORRUPTION
+    for (AUTO(it, mResources.begin()); it != mResources.end(); ++it) {
+      it->second->DetachStore();
+    }
+#endif
   }
 }
 
@@ -44,8 +49,13 @@ CToken CSimplePool::GetObj(const SObjectTag& tag, const CVParamTransfer& xfer) {
                   CBasics::Stringize("Missing factory for type:%s\tID:%s",
                                      SObjectTag::Type2Text(tag.GetType()),
                                      ASSET_ID_TO_HEX_STRING(tag.GetId())));
+#if RSTL_RETAIL_CORRUPTION
+  CObjectReference* ref =
+      rs_new_line(97) CObjectReference(*this, rstl::auto_ptr< IObj >(nullptr), tag);
+#else
   CObjectReference* ref =
       rs_new_line(97) CObjectReference(*this, rstl::auto_ptr< IObj >(nullptr), tag, xfer);
+#endif
   RSTL_PRIME1_CONST ResourceMap::value_type item(tag, ref);
 
   mResources.insert(item);

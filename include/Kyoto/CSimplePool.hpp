@@ -53,7 +53,7 @@ public:
   void Flush() override;
   void ObjectUnreferenced(const SObjectTag& tag) override;
 #if RSTL_RETAIL_CORRUPTION
-  virtual const CVParamTransfer& GetDefaultParams() const { return mParamXfr; } // Guessed name
+  const CVParamTransfer& GetDefaultParams() const override { return mParamXfr; } // Guessed name
 #endif
 
   rstl::vector< SObjectTag > GetReferencedTags() const;

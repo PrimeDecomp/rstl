@@ -89,6 +89,9 @@ public:
   void AddCharacter(const CVector2i& offset, short chr, uint color);
 
   void AddImage(const CVector2i& offset, const CFontImageDef& image);
+#if RSTL_RETAIL_CORRUPTION
+  void AddImage(const CVector2i& offset, int imageIdx); // Guessed name
+#endif
 
   void* GetOutStream();
   size_t GetCurLen();

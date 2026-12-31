@@ -31,6 +31,9 @@ public:
 
   virtual void Flush() = 0;
   virtual void ObjectUnreferenced(const SObjectTag& tag) = 0;
+#if RSTL_RETAIL_CORRUPTION
+  virtual const CVParamTransfer& GetDefaultParams() const = 0; // Guessed name
+#endif
 };
 #if RSTL_KYOTO_OBJECT_STORE_VIRTUAL_DTOR
 inline IObjectStore::~IObjectStore() {}

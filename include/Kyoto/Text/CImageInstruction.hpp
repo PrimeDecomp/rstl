@@ -8,7 +8,12 @@
 
 class CImageInstruction : public CInstruction {
 public:
+#if RSTL_RETAIL_CORRUPTION
+  explicit CImageInstruction(const CFontImageDef& image, int imageIndex = -1)
+  : mImage(image), mImageIndex(imageIndex) {}
+#else
   explicit CImageInstruction(const CFontImageDef& image) : mImage(image) {}
+#endif
 
   // CInstruction
   void Invoke(CFontRenderState& state, CTextRenderBuffer* buf) const override;
@@ -18,8 +23,11 @@ public:
 
 private:
   CFontImageDef mImage;
+#if RSTL_RETAIL_CORRUPTION
+  int mImageIndex;
+#endif
 };
 
-CHECK_SIZEOF(CImageInstruction, 0x20)
+CHECK_SIZEOF(CImageInstruction, RSTL_RETAIL_CORRUPTION ? 0x2c : 0x20)
 
 #endif // _CIMAGEINSTRUCTION

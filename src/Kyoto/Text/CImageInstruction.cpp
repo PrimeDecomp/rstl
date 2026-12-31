@@ -6,11 +6,8 @@
 #include "Kyoto/Text/CLineInstruction.hpp"
 #include "Kyoto/Text/CTextRenderBuffer.hpp"
 
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_R32J
+#if (!RSTL_PRIME1 && RSTL_VERSION >= RSTL_R32J) || RSTL_RETAIL_CORRUPTION
 inline
-#endif
 #endif
 int CFontImageDef::CalculateHeight() const {
   return GetHeight() - (GetHeight() - CalculateBaseline());
@@ -20,7 +17,15 @@ void CImageInstruction::Invoke(CFontRenderState& state, CTextRenderBuffer* buf) 
   if (mImage.IsLoaded() && !mImage.GetImages().empty()) {
     if (state.GetBlock()->GetTextDirection() == kTD_Horizontal) {
       if (buf) {
-#if RSTL_KYOTO_ECHOES_JAPAN
+#if RSTL_RETAIL_CORRUPTION
+        const int x = state.GetX();
+        const int y = state.GetY() + state.GetLine()->GetBaseline() - mImage.CalculateBaseline();
+        if (mImageIndex == -1) {
+          buf->AddImage(CVector2i(x, y), mImage);
+        } else {
+          buf->AddImage(CVector2i(x, y), mImageIndex);
+        }
+#elif RSTL_KYOTO_ECHOES_JAPAN
         // NTSC-J centres the image on the line.
         buf->AddImage(
             CVector2i(state.GetX(),

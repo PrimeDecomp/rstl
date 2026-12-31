@@ -6,6 +6,9 @@
 #include "Kyoto/Graphics/CTexture.hpp"
 #include "Kyoto/Math/CVector2f.hpp"
 #include "Kyoto/TToken.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "rstl/optional_object.hpp"
+#endif
 #include "rstl/vector.hpp"
 
 class CTexture;
@@ -28,7 +31,7 @@ public:
     TToken< CTexture > tex = mTextures[0];
     return tex->GetHeight() * mCropFactor.GetY();
   }
-#if RSTL_VERSION < RSTL_GM8P_00 || RSTL_VERSION >= RSTL_R32J
+#if RSTL_VERSION < RSTL_GM8P_00 || RSTL_VERSION >= RSTL_R32J || RSTL_RETAIL_CORRUPTION
   int GetWidth() const { return GetMonoWidth(); }
   int GetHeight() const {
     TToken< CTexture > tex = mTextures[0];
@@ -46,8 +49,11 @@ private:
   float mFPS;
   rstl::vector< TToken< CTexture > > mTextures;
   CVector2f mCropFactor;
+#if RSTL_RETAIL_CORRUPTION
+  rstl::optional_object< TToken< CTexture > > mAlternateTexture;
+#endif
 };
 
-CHECK_SIZEOF(CFontImageDef, 0x1c)
+CHECK_SIZEOF(CFontImageDef, RSTL_RETAIL_CORRUPTION ? 0x24 : 0x1c)
 
 #endif // _CFONTIMAGEDEF

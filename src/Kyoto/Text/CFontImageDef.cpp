@@ -25,10 +25,23 @@ bool CFontImageDef::IsLoaded() const {
     }
   }
 
+#if RSTL_RETAIL_CORRUPTION
+  if (mAlternateTexture.valid() && !mAlternateTexture->IsLoaded()) {
+    return false;
+  }
+#endif
   return true;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+static float sBaselineScale = 0.7f;
+#endif
+
 int CFontImageDef::CalculateBaseline() const {
+#if RSTL_RETAIL_CORRUPTION
+  return sBaselineScale * GetHeight();
+#else
   return (2.5f * GetHeight()) / 3.f;
+#endif
 }
 
