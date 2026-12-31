@@ -46,6 +46,11 @@ public:
   const CUnitVector3f& GetNormalHint() const { return mData->mNormal; }
   uint GetMaterialIndex() const { return mData->mMaterialIndex; }
   CAABox GetBounds() const;
+#if RSTL_RETAIL_CORRUPTION
+  bool DoBoundsOverlap(const CAABox& bounds) const; // Guessed name
+  const CAABox& GetStoredBounds() const; // Guessed name
+  uchar GetSurfaceFlags() const; // Guessed name
+#endif
   uchar GetDrawMaskBitIndex() const; // Guessed name
   CCubeModel* GetParent() const { return mData->mParent; }
 #if !RSTL_PRIME1

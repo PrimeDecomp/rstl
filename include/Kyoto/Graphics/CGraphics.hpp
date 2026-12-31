@@ -183,6 +183,18 @@ typedef uchar TVideoModeFlag;
 typedef bool TVideoModeFlag;
 #endif
 
+#if RSTL_RETAIL_CORRUPTION
+namespace NGraphics {
+enum EAlphaBufferType {
+  kABT_0 = 0, // Guessed name
+  kABT_1 = 1, // Guessed name
+  kABT_Count = 6 // Guessed name
+};
+
+class CCompleteAlphaBufferStateResetter;
+} // namespace NGraphics
+#endif
+
 class CGraphics {
   friend class CCubeRenderer;
 
@@ -318,6 +330,9 @@ public:
     uchar mDstAlpha;
   };
 
+#if RSTL_RETAIL_CORRUPTION
+  typedef NGraphics::CCompleteAlphaBufferStateResetter CAlphaContextsGuard;
+#else
   // Guessed name
   class CAlphaContextGuard {
   public:
@@ -339,6 +354,7 @@ public:
     rstl::reserved_vector< SAlphaContextState, 3 > mStates;
     int mPreviousContext;
   };
+#endif
 
   // Guessed name
   struct SDrawSyncState {
@@ -560,7 +576,11 @@ public:
   // Guessed name
   static int GetAlphaContext();
   static SAlphaContextState& GetAlphaContextState(int context);
+#if RSTL_RETAIL_CORRUPTION
+  static void AlphaSetCurrentAlphaBufferType(NGraphics::EAlphaBufferType context);
+#else
   static void SelectAlphaContext(int context);
+#endif
   static void RestoreAlphaContextState(int context, const SAlphaContextState& state);
   static void DisableAlphaUpdate(int context);
   static void EnableDestinationAlpha(int context, uchar alpha);
@@ -711,5 +731,29 @@ private:
 };
 
 NESTED_CHECK_SIZEOF(CGraphics, CClippedScreenQuad, 0x3c)
+
+#if RSTL_RETAIL_CORRUPTION
+namespace NGraphics {
+class CAlphaBufferStateResetter {
+public:
+  explicit CAlphaBufferStateResetter(EAlphaBufferType context);
+  ~CAlphaBufferStateResetter();
+
+private:
+  CGraphics::SAlphaContextState mState;
+  EAlphaBufferType mContext;
+};
+
+class CCompleteAlphaBufferStateResetter {
+public:
+  CCompleteAlphaBufferStateResetter();
+  ~CCompleteAlphaBufferStateResetter();
+
+private:
+  rstl::reserved_vector< CGraphics::SAlphaContextState, kABT_Count > mStates;
+  EAlphaBufferType mPreviousContext;
+};
+} // namespace NGraphics
+#endif
 
 #endif // _CGRAPHICS

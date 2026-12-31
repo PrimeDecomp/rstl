@@ -318,7 +318,9 @@ static inline const ushort proxy_to_uint(const uchar* data) {
 
 void CCubeModel::DrawSurfaceWireframe(SurfaceArg surface) const {
   const MaterialRef material = GetMaterial(surface);
-#if RSTL_KYOTO_MATERIAL_RECORDS
+#if RSTL_RETAIL_CORRUPTION
+  NGraphics::CAlphaBufferStateResetter alphaGuard(NGraphics::kABT_0);
+#elif RSTL_KYOTO_MATERIAL_RECORDS
   CGraphics::CAlphaContextGuard alphaGuard(0);
 #endif
   uint vertexAttributes;
