@@ -11,7 +11,11 @@
 class CInputStream;
 
 class CMatrix3f {
+#if RSTL_RETAIL_CORRUPTION
+  static const float skIdentity[3][3];
+#else
   static const CMatrix3f sIdentity;
+#endif
 
 public:
   CMatrix3f(const float _m00, const float _m01, const float _m02, const float _m10,
@@ -47,7 +51,13 @@ public:
   const CVector3f operator*(const CVector3f&) const;
   const CMatrix3f operator*(const CMatrix3f&) const;
 
-  static const CMatrix3f& Identity() { return sIdentity; }
+  static const CMatrix3f& Identity() {
+#if RSTL_RETAIL_CORRUPTION
+    return *reinterpret_cast< const CMatrix3f* >(skIdentity);
+#else
+    return sIdentity;
+#endif
+  }
 
   CMatrix3f Orthonormalized() const;
   float Determinant() const;
