@@ -35,7 +35,7 @@ static void ShowNandFatalError(int result) {
     break;
   }
   if (message != nullptr) {
-    const GXColor foreground = {255, 255, 255, 0};
+    static const GXColor foreground = {255, 255, 255, 0};
     const GXColor background = {0, 0, 0, 0};
     OSFatal(foreground, background, message);
   }
@@ -154,16 +154,16 @@ void CNandFile::Read(void* data, uint length) {
   }
 }
 
+CNandFileRequest* CNandFile::ReadAsync(void* data, uint length) {
+  return QueueRequest(kNFO_Read, data, length, -1, 0);
+}
+
 void CNandFile::Read(void* data, uint length, int seekMode, int offset) {
   Wait();
   Seek(seekMode, offset);
   if (mResult == NAND_RESULT_OK) {
     Read(data, length);
   }
-}
-
-CNandFileRequest* CNandFile::ReadAsync(void* data, uint length) {
-  return QueueRequest(kNFO_Read, data, length, -1, 0);
 }
 
 CNandFileRequest* CNandFile::ReadAsync(void* data, uint length, int seekMode, int offset) {
@@ -180,16 +180,16 @@ void CNandFile::Write(const void* data, uint length) {
   }
 }
 
+CNandFileRequest* CNandFile::WriteAsync(const void* data, uint length) {
+  return QueueRequest(kNFO_Write, const_cast< void* >(data), length, -1, 0);
+}
+
 void CNandFile::Write(const void* data, uint length, int seekMode, int offset) {
   Wait();
   Seek(seekMode, offset);
   if (mResult == NAND_RESULT_OK) {
     Write(data, length);
   }
-}
-
-CNandFileRequest* CNandFile::WriteAsync(const void* data, uint length) {
-  return QueueRequest(kNFO_Write, const_cast< void* >(data), length, -1, 0);
 }
 
 CNandFileRequest* CNandFile::WriteAsync(const void* data, uint length, int seekMode, int offset) {
@@ -218,6 +218,10 @@ void CNandFile::Seek(int seekMode, int offset) {
   }
 }
 
+CNandFileRequest* CNandFile::SeekAsync(int seekMode, int offset) {
+  return QueueRequest(kNFO_Seek, nullptr, 0, seekMode, offset);
+}
+
 const rstl::string& CNandFile::GetPath() const { return mPath; }
 
 void CNandFile::Delete() {
@@ -229,6 +233,11 @@ void CNandFile::Delete() {
 }
 
 CNandFileRequest* CNandFile::DeleteAsync() { return QueueRequest(kNFO_Delete, nullptr, 0, -1, 0); }
+
+CNandFileRequest* CNandFile::CloseAsync() {
+  mSkipClose = true;
+  return QueueRequest(mSafe ? kNFO_SafeClose : kNFO_Close, nullptr, 0, -1, 0);
+}
 
 void CNandFile::Wait() {
   while (NANDGetUserData(&mCommand) != nullptr) {
@@ -244,6 +253,13 @@ int CNandFile::GetStatus(const char* path) {
   NANDStatus status;
   return CheckNandResult(file, NANDGetStatus(path, &status));
 }
+
+#if RSTL_RETAIL_CORRUPTION
+int ReadNandDirectory(const char* path, char* names, u32* count) {
+  const rstl::string file = rstl::string_l("");
+  return CheckNandResult(file, NANDReadDir(path, names, count));
+}
+#endif
 
 int CheckNandSpace(u32 blocks, u32 files, u32* flags) { // Guessed name
   const rstl::string file = rstl::string_l("");

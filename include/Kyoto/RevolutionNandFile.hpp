@@ -59,7 +59,7 @@ private:
   uint mLength;
   int mSeekMode;
   int mOffset;
-  bool mComplete : 1;
+  volatile bool mComplete : 1;
   bool mPositioned : 1;
 };
 
@@ -80,12 +80,15 @@ public:
   void Read(void* data, uint length);
   void Read(void* data, uint length, int seekMode, int offset);
   CNandFileRequest* ReadAsync(void* data, uint length); // Guessed name
-  CNandFileRequest* WriteAsync(const void* data, uint length); // Guessed name
   CNandFileRequest* ReadAsync(void* data, uint length, int seekMode, int offset);
+  void Write(const void* data, uint length);
   void Write(const void* data, uint length, int seekMode, int offset);
+  CNandFileRequest* WriteAsync(const void* data, uint length); // Guessed name
   CNandFileRequest* WriteAsync(const void* data, uint length, int seekMode, int offset);
+  CNandFileRequest* SeekAsync(int seekMode, int offset); // Guessed name
   void Delete();
   CNandFileRequest* DeleteAsync();
+  CNandFileRequest* CloseAsync(); // Guessed name
   int GetResult() const;
   bool IsFailed() const;
   static int GetStatus(const char* path);
@@ -93,7 +96,6 @@ public:
 private:
   enum { kScratchSize = 0x1000 };
 
-  void Write(const void* data, uint length);
   void Seek(int seekMode, int offset);
   const rstl::string& GetPath() const;
   void Wait();
@@ -115,7 +117,10 @@ private:
   bool mSafe : 1;
 };
 
-bool HasPendingNandRequests();                         // Guessed name
+bool HasPendingNandRequests(); // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+int ReadNandDirectory(const char* path, char* names, u32* count); // Guessed name
+#endif
 int CheckNandSpace(u32 blocks, u32 files, u32* flags); // Guessed name
 
 CHECK_SIZEOF(CNandFileRequest, 0x24)
