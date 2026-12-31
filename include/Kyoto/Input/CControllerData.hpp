@@ -46,6 +46,10 @@ public:
 
 #if RSTL_RETAIL_CORRUPTION
   void SetAxis(int index, CControllerAxis axis) { mAxes[index] = axis; } // Guessed name
+  const CControllerAxis& GetReservedAxis(int index) const { return mReservedAxes[index]; } // Guessed name
+  void SetReservedAxis(int index, CControllerAxis axis) { mReservedAxes[index] = axis; } // Guessed name
+  void SetMotionButton(int index, CControllerButton button) { mMotionButtons[index] = button; } // Guessed name
+  void SetSwingButton(int index, CControllerButton button) { mSwingButtons[index] = button; } // Guessed name
 #endif
   const CControllerAxis& GetAxis(int axis) const { return mAxes[axis]; }
 

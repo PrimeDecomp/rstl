@@ -7,9 +7,12 @@
 #include "rstl/RstlVersions.h"
 #include "rstl/construct.hpp"
 
+class CRelAngle;
+
 class CVector2f {
 #if RSTL_RETAIL_CORRUPTION
   static const float skZeroVector[2];
+  static const float skOneVector[2];
 #else
   static const CVector2f skZeroVector;
 #endif
@@ -48,6 +51,9 @@ public:
   const float& operator[](int idx) const { return reinterpret_cast< const float* >(this)[idx]; }
 
   static float GetAngleDiff(const CVector2f& a, const CVector2f& b);
+  static bool IsAngleLessThan(const CVector2f& a, const CVector2f& b, const CRelAngle& angle); // Guessed name
+  static bool IsAngleLessThanUsingCos(const CVector2f& a, const CVector2f& b, float cosAngle); // Guessed name
+  static float Cross(const CVector2f& a, const CVector2f& b); // Guessed name
   static float Dot(const CVector2f& a, const CVector2f& b);
 
   static const CVector2f& Zero() {

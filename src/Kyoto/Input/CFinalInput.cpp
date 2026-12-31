@@ -276,6 +276,76 @@ CVector2f CFinalInput::GetPointerPosition() const {
                    mControllerData.GetAxis(7).GetAbsoluteValue());
 }
 
+#if RSTL_RETAIL_CORRUPTION
+// Guessed name
+static void MergeButton(CControllerButton& button, const CControllerButton& input) {
+  if (button.GetIsPressed() == input.GetIsPressed()) {
+    return;
+  }
+  if (input.GetIsPressed()) {
+    if (!button.GetReleaseEvent()) {
+      button.SetPressEvent(true);
+    } else {
+      button.SetReleaseEvent(false);
+    }
+    button.SetIsPressed(true);
+  } else {
+    if (!button.GetPressEvent()) {
+      button.SetReleaseEvent(true);
+    } else {
+      button.SetPressEvent(false);
+    }
+    button.SetIsPressed(false);
+  }
+}
+
+void CFinalInput::MergeInput(const CFinalInput& input) {
+  mDt = input.mDt;
+  for (int i = 0; i < 16; ++i) {
+    mControllerData.SetAxis(i, input.mControllerData.GetAxis(i));
+  }
+  for (int i = 0; i < 2; ++i) {
+    mControllerData.SetReservedAxis(i, input.mControllerData.GetReservedAxis(i));
+  }
+  for (int i = 0; i < 64; ++i) {
+    CControllerButton button = mControllerData.GetButton(i);
+    MergeButton(button, input.mControllerData.GetButton(i));
+    mControllerData.SetButton(i, button);
+  }
+  for (int i = 0; i < 16; ++i) {
+    CControllerButton button = mControllerData.GetMotionButton(i);
+    MergeButton(button, input.mControllerData.GetMotionButton(i));
+    mControllerData.SetMotionButton(i, button);
+  }
+  for (int i = 0; i < 12; ++i) {
+    CControllerButton button = mControllerData.GetSwingButton(i);
+    MergeButton(button, input.mControllerData.GetSwingButton(i));
+    mControllerData.SetSwingButton(i, button);
+  }
+}
+
+void CFinalInput::ClearButtonEvents() {
+  for (int i = 0; i < 64; ++i) {
+    CControllerButton button = mControllerData.GetButton(i);
+    button.SetPressEvent(false);
+    button.SetReleaseEvent(false);
+    mControllerData.SetButton(i, button);
+  }
+  for (int i = 0; i < 16; ++i) {
+    CControllerButton button = mControllerData.GetMotionButton(i);
+    button.SetPressEvent(false);
+    button.SetReleaseEvent(false);
+    mControllerData.SetMotionButton(i, button);
+  }
+  for (int i = 0; i < 12; ++i) {
+    CControllerButton button = mControllerData.GetSwingButton(i);
+    button.SetPressEvent(false);
+    button.SetReleaseEvent(false);
+    mControllerData.SetSwingButton(i, button);
+  }
+}
+#endif
+
 #elif RSTL_FINAL_INPUT_PAD_SNAPSHOT
 
 #include "Kyoto/Input/CControllerGamepadData.hpp"
