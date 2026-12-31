@@ -50,7 +50,7 @@ void COutputStream::DoPut(const void* ptr, const size_t len)
   if (tempLen != 0) {
     mNumWrites += tempLen;
     if (tempLen + mUnwrittenLen <= mBufLen) {
-      memcpy(static_cast< uchar* >(mBufPtr) + mUnwrittenLen, ptr, tempLen);
+      memcpy(static_cast< uchar* >(mBufPtr) + mUnwrittenLen, ptr, len);
       mUnwrittenLen += tempLen;
       return;
     }
