@@ -153,6 +153,9 @@ public:
   void InitializeAnalog(float leftDiv, float rightDiv);
   CFinalInput ScaleAnalogueSticks(float leftDiv, float rightDiv) const;
   static CFinalInput NoInput(int channel, float dt);
+#if RSTL_VERSION == RSTL_GM8J_DD
+  bool IsIdle() const; // Guessed name
+#endif
 #endif
 
   float Time() const { return mDt; }
