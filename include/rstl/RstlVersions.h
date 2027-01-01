@@ -170,7 +170,7 @@
 // A non-inline declaration gives the single-element `destroy_impl` helpers weak linkage.
 #define RSTL_DESTROY_IMPL_EXTERN_DECL (RSTL_VERSION == RSTL_G2MEAB)
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
-#define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_R3IJ)
+#define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_RM3E)
 // `destroy(T*, T*)` is a separate overload over pointer ranges.
 #define RSTL_POINTER_RANGE_OVERLOADS (RSTL_VERSION >= RSTL_P2ME)
 // Range algorithms check `begin <= end` and `n >= 0`, and `uninitialized_copy` has an unchecked
