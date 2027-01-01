@@ -148,38 +148,6 @@ public:
               float rightDiv);
   CFinalInput(int channel, float dt, const COsContext& context);
   CFinalInput(int controllerIdx, float dt, const CControllerGamepadData& data);
-#if RSTL_FINAL_INPUT_ANALOG_THRESHOLDS && !RSTL_FINAL_INPUT_PAD_SNAPSHOT
-  CFinalInput(const CFinalInput& other)
-  : mDt(other.mDt)
-  , mControllerIdx(other.mControllerIdx)
-#if RSTL_FINAL_INPUT_CONTROLLER_DATA
-  , mInputType(other.mInputType)
-  , mControllerData(other.mControllerData)
-#else
-  , mAnaLeftX(other.mAnaLeftX)
-  , mAnaLeftY(other.mAnaLeftY)
-  , mAnaRightX(other.mAnaRightX)
-  , mAnaRightY(other.mAnaRightY)
-  , mAnaLeftTrigger(other.mAnaLeftTrigger)
-  , mAnaRightTrigger(other.mAnaRightTrigger)
-#if !RSTL_FINAL_INPUT_PACKED_FLAGS
-  , mEnableAnaLeftXP(other.mEnableAnaLeftXP)
-  , mEnableAnaLeftYP(other.mEnableAnaLeftYP)
-  , mEnableAnaRightXP(other.mEnableAnaRightXP)
-  , mEnableAnaRightYP(other.mEnableAnaRightYP)
-#endif
-  , mAnaLeftTriggerP(other.mAnaLeftTriggerP)
-  , mAnaRightTriggerP(other.mAnaRightTriggerP)
-  , btns1(other.btns1)
-  , btns2(other.btns2)
-  , btns3(other.btns3)
-#if RSTL_FINAL_INPUT_PACKED_FLAGS
-  , btns4(other.btns4)
-#endif
-#endif
-  {
-  }
-#endif
 
 #if !RSTL_FINAL_INPUT_PAD_SNAPSHOT
   void InitializeAnalog(float leftDiv, float rightDiv);
