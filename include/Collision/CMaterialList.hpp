@@ -165,7 +165,9 @@ public:
   }
   bool HasMaterials() const { return mValue != 0ull; } // Guessed name
   // GetField__13CMaterialListCFUxUx weak
-  // Intersection__13CMaterialListCFRC13CMaterialList weak
+  CMaterialList Intersection(const CMaterialList& other) const {
+    return CMaterialList(mValue & other.mValue);
+  }
   static int BitPosition(u64 flags);
   // GetMaterialString__13CMaterialListCFv weak
   bool SharesMaterials(const CMaterialList& other) const {

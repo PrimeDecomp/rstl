@@ -113,7 +113,7 @@ public:
   bool empty() const { return mCount == 0; }
 
   T& front() { return *mStart->get_value(); }
-  T& back() { return *mEnd->get_prev()->get_value(); }
+  T& back() { return *mEnd->mPrev->get_value(); }
   const T& front() const { return *mStart->get_value(); }
 
   void pop_front() { erase(mStart); }
