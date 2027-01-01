@@ -212,8 +212,12 @@ void CAudioVoice::CChildVoice::SetMinimumMaximumDistance(float minimum, float ma
   mMinimumDistance = minimum;
 #endif
   mRolloffPoints = mDescription.BuildDistanceRolloffPoints(minimum, maximum);
+#if RSTL_RETAIL_CORRUPTION
+  mChannel.SetDistanceRolloffPoints(mRolloffPoints.data(), mRolloffPoints.size());
+#else
   mChannel.SetDistanceRolloffPoints(reinterpret_cast< FMOD_VECTOR* >(mRolloffPoints.data()),
                                     mRolloffPoints.size());
+#endif
 }
 
 #if RSTL_KYOTO_DEBUG_BUILD

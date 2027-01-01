@@ -4,6 +4,9 @@
 #include "Kyoto/CARAMManager.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include <dolphin/os.h>
+#endif
 
 CRealDvdRequest::~CRealDvdRequest() {
   if (!IsComplete()) {
@@ -15,6 +18,9 @@ CRealDvdRequest::~CRealDvdRequest() {
 
 void CRealDvdRequest::WaitUntilComplete() {
   while (!CRealDvdRequest::IsComplete()) {
+#if RSTL_RETAIL_CORRUPTION
+    OSYieldThread();
+#endif
   }
 }
 
@@ -39,7 +45,7 @@ int CRealDvdRequest::GetMediaType() const {
   return kMT_DVD;
 }
 
-#if !defined(TARGET_PC)
+#if !defined(TARGET_PC) && !RSTL_RETAIL_CORRUPTION
 void CARAMDvdRequest::WaitUntilComplete() {
   if (CARAMManager::GetInvalidDMAHandle() == mDmaReq) {
     return;

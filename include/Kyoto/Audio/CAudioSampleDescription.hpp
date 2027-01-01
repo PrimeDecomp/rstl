@@ -11,19 +11,21 @@ class CAudioSampleDescription { // Guessed name
 public:
 #if RSTL_RETAIL_CORRUPTION
   CAudioSampleDescription(CInputStream& in, IObjectStore& pool, int version);
+  typedef rstl::reserved_vector< FMOD_VECTOR, 5 > TRolloffPoints;
   // Guessed names
+  static TRolloffPoints
+  BuildDistanceRolloffPoints(float minimum, float maximum, float rolloff);
   bool UsesReverb() const;
   float GetStartDelay() const;
   float GetStartDelayVariation() const;
   bool HasLowPassCurve() const;
   int EvaluateLowPassCurve(float time) const;
 #else
+  typedef rstl::reserved_vector< CVector3f, 5 > TRolloffPoints;
   CAudioSampleDescription(CInputStream& in, IObjectStore& pool);
 #endif
   ~CAudioSampleDescription() {}
-  rstl::reserved_vector< CVector3f, 5 >
-  BuildDistanceRolloffPoints(float minimum,
-                             float maximum) const;                                   // Guessed name
+  TRolloffPoints BuildDistanceRolloffPoints(float minimum, float maximum) const; // Guessed name
   float GetFadeOutSeconds() const;                                                   // Guessed name
   void DecrementActiveVoiceCount();                                                  // Guessed name
   void IncrementActiveVoiceCount();                                                  // Guessed name

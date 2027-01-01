@@ -11,7 +11,12 @@ class CMethodPtrStore {
 public:
   typedef void (*DummyFunctor)();
   CMethodPtrStore() { memset(mFuncStorage, 0, sizeof(mFuncStorage)); }
-  CMethodPtrStore(const void* method, int size) { memcpy(mFuncStorage, method, size); }
+  CMethodPtrStore(const void* method, int size) {
+#if RSTL_RETAIL_CORRUPTION
+    memset(mFuncStorage, 0, sizeof(mFuncStorage));
+#endif
+    memcpy(mFuncStorage, method, size);
+  }
   bool IsNull() const {
     for (int i = 0; i < ARRAY_SIZE(mFuncStorage); ++i) {
       if (mFuncStorage[i] != 0) {
