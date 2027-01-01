@@ -5,6 +5,9 @@
 
 #include "rstl/types.h"
 
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Alloc/IAllocator.hpp"
+#endif
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/TToken.hpp"
@@ -24,7 +27,21 @@ typedef RSTL_PRIME1_CONST CFactoryFnReturn (*FMemFactoryFunc)(
     const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer, int size,
     const CVParamTransfer& xfer);
 
+#if RSTL_RETAIL_CORRUPTION
+// Guessed name
+struct SMemoryFactoryRegistration {
+  typedef CFactoryFnReturn (*Factory)(const SObjectTag& tag, const rstl::auto_ptr< uchar >* buffers,
+                                    const int* sizes, int count, const CVParamTransfer& xfer);
 
+  SMemoryFactoryRegistration(FourCC type, Factory factory, IAllocator::EHint hint)
+  : mType(type), mFactory(factory), mHint(hint) {}
+
+  FourCC mType;
+  Factory mFactory;
+  IAllocator::EHint mHint;
+};
+CHECK_SIZEOF(SMemoryFactoryRegistration, 0xc)
+#endif
 
 class CFactoryMgr {
 public:
