@@ -54,6 +54,7 @@ public:
   const CMaterialList& GetMaterial() const { return mMaterial; }
   RSTL_PRIME1_CONST bool IsValid() const { return mValid; }
   bool GetValid() const { return mValid; }
+  bool GetValid() { return mValid; }
   // TODO: figure out what's going on here
   bool IsInvalid() const { return mValid == kI_Invalid; }
   void Transform(const CTransform4f& xf);
