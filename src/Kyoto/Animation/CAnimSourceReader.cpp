@@ -57,8 +57,13 @@ SAdvancementResults CAnimSourceReader::VAdvanceView(const CCharAnimTime& dt) {
     const CMatrix3f inverseRotation = inverseNewRotation.BuildTransform();
     offset = inverseRotation * offset;
   }
+#if RSTL_RETAIL_CORRUPTION
+  const CQuaternion rotation = (newRotation * inverseOldRotation).BuildNormalized();
+  return SAdvancementResults(remainingTime, CAdvancementDeltas(offset, rotation));
+#else
   return SAdvancementResults(remainingTime,
                              CAdvancementDeltas(offset, newRotation * inverseOldRotation));
+#endif
 
 }
 
@@ -171,8 +176,13 @@ SAdvancementResults CAnimSourceReader::VReverseView(const CCharAnimTime& dt) {
     const CMatrix3f inverseRotation = inverseNewRotation.BuildTransform();
     offset = inverseRotation * offset;
   }
+#if RSTL_RETAIL_CORRUPTION
+  const CQuaternion rotation = (newRotation * inverseOldRotation).BuildNormalized();
+  return SAdvancementResults(remainingTime, CAdvancementDeltas(offset, rotation));
+#else
   return SAdvancementResults(remainingTime,
                              CAdvancementDeltas(offset, newRotation * inverseOldRotation));
+#endif
 
 }
 
@@ -227,8 +237,13 @@ CAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& dt,
     const CMatrix3f inverseRotation = inverseNewRotation.BuildTransform();
     offset = inverseRotation * offset;
   }
+#if RSTL_RETAIL_CORRUPTION
+  const CQuaternion rotation = (newRotation * inverseOldRotation).BuildNormalized();
+  return SAdvancementResults(remainingTime, CAdvancementDeltas(offset, rotation));
+#else
   return SAdvancementResults(remainingTime,
                              CAdvancementDeltas(offset, newRotation * inverseOldRotation));
+#endif
 
 }
 
