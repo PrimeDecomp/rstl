@@ -41,7 +41,11 @@ void CInputStream::Get(void* dest, unsigned long bufferSize) {
   RS_VERIFY_THROW(62, GetReadPosition() + bufferSize <= mBufferSize, false,
                   CBasics::Stringize("CInputStream: Get trying to overrun buffer of size %d by %d",
                                      mBufferSize, GetReadPosition()));
+#if RSTL_RETAIL_CORRUPTION
+  CBasics::CopyMemory(dest, mpBufferAt.p8, bufferSize);
+#else
   memcpy(dest, mpBufferAt.p8, bufferSize);
+#endif
   mpBufferAt.p8 += bufferSize;
 }
 
@@ -55,14 +59,18 @@ const void* CInputStream::Get(unsigned long bufferSize) {
 }
 
 size_t CInputStream::ReadBytes(void* dest, size_t len) {
-  size_t count = mBufferSize - (mpBufferAt.p8 - mpBufferStart);
+  size_t count = mBufferSize - GetReadPosition();
   if (len < count) {
     count = len;
   }
   count = rstl::max_val(size_t(0), count);
   if (count != 0) {
     if (dest != nullptr) {
+#if RSTL_RETAIL_CORRUPTION
+      CBasics::CopyMemory(dest, mpBufferAt.p8, count);
+#else
       memcpy(dest, mpBufferAt.p8, count);
+#endif
     }
     mpBufferAt.p8 += count;
   }
