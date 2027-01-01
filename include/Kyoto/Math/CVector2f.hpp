@@ -70,14 +70,8 @@ public:
   }
 
   void PutTo(COutputStream& out) const {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
-    out.Put(GetX());
-    out.Put(GetY());
-#else
     out.Put(mX);
     out.Put(mY);
-#endif
   }
 
 private:

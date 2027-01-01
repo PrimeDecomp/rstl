@@ -105,7 +105,7 @@ private:
   int mBottom;
   int mLeft;
   int mTop;
-#if RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
+#if RSTL_KYOTO_OS_CONTEXT_LANGUAGE
   // PAL Prime and Echoes retain the language and arena-reservation members.
   // Later contexts add virtual destruction, MEM1 storage and video allocations.
   int mConsoleType;
