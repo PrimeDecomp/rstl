@@ -51,7 +51,7 @@ struct scalar_reserved_vector_traits {
   typedef T fill_type;
   typedef T push_type;
   enum { trivial_destructor = true };
-  static void fill(T* dest, int count, T value) { uninitialized_fill_n(dest, count, value); }
+  static void fill(T* dest, int count, T value) { uninitialized_fill_elements(dest, count, value); }
 };
 
 template <>

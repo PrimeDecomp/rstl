@@ -133,6 +133,8 @@ inline void construct< TUniqueId >(void* dest, TUniqueId& src) {
 #if RSTL_RESERVED_VECTOR_TRAITS && RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
 struct reserved_vector_traits;
+template < typename T >
+static inline void uninitialized_fill_elements(T* dest, int count, const T& value);
 
 template <>
 struct reserved_vector_traits< TUniqueId > {
@@ -141,7 +143,7 @@ struct reserved_vector_traits< TUniqueId > {
   enum { trivial_destructor = false };
   static void fill(TUniqueId* dest, int count,
                    const TUniqueId& value) {
-    uninitialized_fill_n(dest, count, value);
+    uninitialized_fill_elements(dest, count, value);
   }
 };
 #endif

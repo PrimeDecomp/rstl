@@ -105,11 +105,23 @@ public:
     m_valid = false;
   }
 
-  T& operator*() { return data(); }
-  T* operator->() { return &data(); }
+  T& operator*() {
+    RSTL_PRECONDITION(m_valid);
+    return data();
+  }
+  T* operator->() {
+    RSTL_PRECONDITION(m_valid);
+    return &data();
+  }
 
-  const T& operator*() const { return data(); }
-  const T* operator->() const { return &data(); }
+  const T& operator*() const {
+    RSTL_PRECONDITION(m_valid);
+    return data();
+  }
+  const T* operator->() const {
+    RSTL_PRECONDITION(m_valid);
+    return &data();
+  }
 
 private:
 #if RSTL_OPTIONAL_OBJECT_PLAIN_STORAGE

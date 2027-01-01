@@ -9,22 +9,12 @@
 
 template < typename T >
 T GetAverageValue(const T* ptr, int count) {
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
   T ret = *ptr;
   for (const T* cur = ptr + 1; cur < ptr + count; ++cur) {
     ret += *cur;
   }
   const float scale = 1.f / count;
   return ret * scale;
-#else
-  const T* end = ptr + count;
-  T sum = *ptr++;
-  for (; ptr < end; ++ptr) {
-    sum = sum + *ptr;
-  }
-  return sum * (1.f / count);
-#endif
 }
 
 template < typename T >

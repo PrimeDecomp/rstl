@@ -746,7 +746,13 @@ static inline void uninitialized_fill_n(T** dest, int n, T* const& value) {
 
 #if RSTL_SCALAR_FILL_HELPERS || RSTL_BYTE_FILL_VALUE
 // Builtin values are filled by value with plain assignment.
-#define RSTL_FILL_BY_VALUE(T)                                                                        static inline void uninitialized_fill_n(T* dest, int n, T value) {                                   for (int i = 0; i < n; ++i, ++dest) {                                                                *dest = value;                                                                                   }                                                                                                }
+#define RSTL_FILL_BY_VALUE(T)                                                                      \
+  static inline void uninitialized_fill_n(T* dest, int n, T value) {                               \
+    T* cur = dest;                                                                                 \
+    for (int i = 0; i < n; ++i, ++cur) {                                                           \
+      *cur = value;                                                                                \
+    }                                                                                              \
+  }
 RSTL_FILL_BY_VALUE(signed char)
 #if !RSTL_SCALAR_FILL_HELPERS
 RSTL_FILL_BY_VALUE(char)
@@ -783,12 +789,8 @@ RSTL_FILL_BY_VALUE(double)
 #endif
 
 template < typename D, typename S >
-#if RSTL_COUNTED_FILL_LOOPS
-static inline void uninitialized_fill_n(D cur, int n, const S& value) {
-#else
 static inline void uninitialized_fill_n(D dest, int n, const S& value) {
   D cur = dest;
-#endif
   for (int i = 0; i < n; ++i, ++cur) {
 #if RSTL_FILL_USES_CONSTRUCT || RSTL_RESERVED_VECTOR_TRAITS
     construct(&*cur, value);
