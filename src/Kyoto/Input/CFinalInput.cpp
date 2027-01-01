@@ -883,4 +883,19 @@ CFinalInput::CFinalInput(const CFinalInputInfo& info, float leftDiv, float right
 }
 #endif
 
+#if RSTL_VERSION == RSTL_GM8J_DD
+// True when no stick, trigger or button is touched. The demo uses it to detect an idle player.
+bool CFinalInput::IsIdle() const {
+  if (mAnaLeftX != 0.f || mAnaLeftY != 0.f || mAnaRightX != 0.f || mAnaRightY != 0.f ||
+      mAnaLeftTrigger != 0.f || mAnaRightTrigger != 0.f || mEnableAnaLeftXP ||
+      mEnableAnaLeftYP || mEnableAnaRightXP || mEnableAnaRightYP || mAnaLeftTriggerP ||
+      mAnaRightTriggerP || mA || mB || mX || mY || mZ || mL || mR || mDPUp || mDPRight ||
+      mDPDown || mDPLeft || mStart || mPA || mPB || mPX || mPY || mPZ || mPL || mPR || mPDPUp ||
+      mPDPRight || mPDPDown || mPDPLeft || mPStart) {
+    return false;
+  }
+  return true;
+}
+#endif
+
 #endif
