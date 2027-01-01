@@ -28,6 +28,8 @@ const uint kVersion = RSTL_RETAIL_CORRUPTION ? 3 : (RSTL_CSTRINGTABLE_NAME_TABLE
 } // namespace
 
 #if RSTL_RETAIL_CORRUPTION
+const SMemoryFactoryRegistration skStringTableFactory('STRG', FStringTableFactory,
+                                                      IAllocator::kHI_MEM2);
 static const rstl::wstring skInvalidString = rstl::wstring_l(L"Invalid");
 #else
 static const wchar_t skInvalidString[] = L"Invalid";

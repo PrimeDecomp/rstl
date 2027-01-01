@@ -111,6 +111,9 @@ NESTED_CHECK_SIZEOF(CStringTable, SReloadData, 0x10)
 extern CStringTable* gpStringTable;
 
 #if RSTL_RETAIL_CORRUPTION
+struct SMemoryFactoryRegistration;
+extern const SMemoryFactoryRegistration skStringTableFactory; // Guessed name
+
 // Guessed name
 CFactoryFnReturn FStringTableFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >* buffers,
                                      const int* sizes, int count, const CVParamTransfer& xfer);
