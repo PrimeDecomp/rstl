@@ -66,20 +66,7 @@ public:
 
   static CVector2f Lerp(const CVector2f& a, const CVector2f& b, RSTL_PRIME1_CONST float t) {
     const float negT = 1.f - t;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_R3IJ
-    // Wii rounds each product before adding the two contributions.
-    return CVector2f(static_cast< float >(a.mX * negT) + static_cast< float >(b.mX * t),
-                     static_cast< float >(a.mY * negT) + static_cast< float >(b.mY * t));
-#elif RSTL_PRIME1
     return CVector2f(a.mX * negT + b.mX * t, a.mY * negT + b.mY * t);
-#else
-    const float aX = a.GetX();
-    const float bX = b.GetX();
-    const float aY = a.GetY();
-    const float bY = b.GetY();
-    return CVector2f(aX * negT + bX * t, aY * negT + bY * t);
-#endif
   }
 
   void PutTo(COutputStream& out) const {

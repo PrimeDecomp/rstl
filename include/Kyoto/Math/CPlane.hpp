@@ -41,7 +41,7 @@ public:
            mConstant;
   }
   bool IsFacing(const CVector3f& vec) const {
-    return CVector3f::Dot(mNormal, vec) >= GetConstant();
+    return CVector3f::Dot(mNormal, vec) >= mConstant;
   }
   CVector3f GetClosestPoint(const CVector3f& point) const;
   float ClipLineSegment(const CVector3f& start, const CVector3f& end) const;
