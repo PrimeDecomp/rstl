@@ -151,20 +151,20 @@ void CAudioHandle::SetPitchBend(float pitch) {
   }
 }
 
-#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
-void CAudioHandle::SetPaused(bool paused) {
-  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
-  if (voice != nullptr) {
-    voice->SetHandlePaused(paused);
-  }
-}
-#endif
-
 #if RSTL_RETAIL_CORRUPTION
 void CAudioHandle::SetMuted(bool muted) {
   CAudioVoice* voice = CAudioManager::LookupVoice(*this);
   if (voice != nullptr) {
     voice->SetHandleMuted(muted);
+  }
+}
+#endif
+
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+void CAudioHandle::SetPaused(bool paused) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetHandlePaused(paused);
   }
 }
 #endif
