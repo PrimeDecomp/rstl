@@ -31,7 +31,7 @@ public:
   CMaterialList& ExcludeList() { return mExclude; }
   EFilterType GetType() const { return mType; }
   static CMaterialFilter MakeInclude(const CMaterialList& include) {
-    return CMaterialFilter(include, CMaterialList(), kFT_Include);
+    return CMaterialFilter(include, CMaterialList(0ull), kFT_Include);
   }
   static CMaterialFilter MakeExclude(const CMaterialList& exclude) {
     return CMaterialFilter(CMaterialList(0x00000000FFFFFFFF), exclude, kFT_Exclude);

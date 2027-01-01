@@ -48,7 +48,6 @@ private:
 };
 CHECK_SIZEOF(CRelAngle, 0x4)
 
-#if RSTL_PRIME1
 inline CRelAngle operator-(const CRelAngle& a, const CRelAngle& b) {
   CRelAngle out(a);
   out -= b;
@@ -59,7 +58,6 @@ inline CRelAngle operator+(const CRelAngle& a, const CRelAngle& b) {
   out += b;
   return out;
 }
-#endif
 
 inline CRelAngle operator/(const CRelAngle& a, float b) {
   CRelAngle out(a);
