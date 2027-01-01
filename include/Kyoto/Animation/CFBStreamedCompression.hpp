@@ -348,18 +348,10 @@ public:
   float GetAverageVelocity() const { return mAverageVelocity; }
 #if RSTL_PRIME1
   bool HasPOIData() const { return !mEvntToken.null(); }
-  const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const {
-    return (*mEvntToken)->GetBoolPOIStream();
-  }
-  const rstl::vector< CInt32POINode >& GetInt32POIStream() const {
-    return (*mEvntToken)->GetInt32POIStream();
-  }
-  const rstl::vector< CParticlePOINode >& GetParticlePOIStream() const {
-    return (*mEvntToken)->GetParticlePOIStream();
-  }
-  const rstl::vector< CSoundPOINode >& GetSoundPOIStream() const {
-    return (*mEvntToken)->GetSoundPOIStream();
-  }
+  const rstl::vector< CBoolPOINode >& GetBoolPOIStream() const;
+  const rstl::vector< CInt32POINode >& GetInt32POIStream() const;
+  const rstl::vector< CParticlePOINode >& GetParticlePOIStream() const;
+  const rstl::vector< CSoundPOINode >& GetSoundPOIStream() const;
 #endif
   bool HasScaleData() const; // Guessed name
 
@@ -418,5 +410,25 @@ inline bool CFBStreamedPerChannelHeaderList::HasScaleData() const {
 inline bool CFBStreamedCompression::HasScaleData() const {
   return GetPerChannelHeaderList(TimeHeader(MainHeader())).HasScaleData();
 }
+
+#if RSTL_PRIME1
+// Defined after the class: this sets the order of the helpers that PAL and JPN keep out of line.
+inline const rstl::vector< CBoolPOINode >& CFBStreamedCompression::GetBoolPOIStream() const {
+  return (*mEvntToken)->GetBoolPOIStream();
+}
+
+inline const rstl::vector< CInt32POINode >& CFBStreamedCompression::GetInt32POIStream() const {
+  return (*mEvntToken)->GetInt32POIStream();
+}
+
+inline const rstl::vector< CParticlePOINode >&
+CFBStreamedCompression::GetParticlePOIStream() const {
+  return (*mEvntToken)->GetParticlePOIStream();
+}
+
+inline const rstl::vector< CSoundPOINode >& CFBStreamedCompression::GetSoundPOIStream() const {
+  return (*mEvntToken)->GetSoundPOIStream();
+}
+#endif
 
 #endif // _CFBSTREAMEDCOMPRESSION
