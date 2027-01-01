@@ -46,6 +46,7 @@ public:
   static CAudioHandle AllocateVoice();                                           // Guessed name
   static CAudioVoice* LookupVoice(const CAudioHandle& handle);                   // Guessed name
 #if RSTL_RETAIL_CORRUPTION
+  static void TrackAudioSampleForUnload(class CAudioSample* sample);
   // Guessed names
   static FMOD::ChannelGroup* GetChannelGroup(int group);
   static void StopOldestChild(const CAudioSampleDescription& description);
