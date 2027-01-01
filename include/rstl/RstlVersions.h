@@ -335,6 +335,8 @@
 
 // `reserved_vector_traits` skips trivial destructor loops, and the count constructor is explicit.
 #define RSTL_RESERVED_VECTOR_TRAITS (RSTL_VERSION >= RSTL_R3IJ)
+// StreamObjects copies its end iterator on the Wii; the GameCube versions compare with the argument.
+#define RSTL_STREAM_OBJECTS_COPY_END (RSTL_VERSION >= RSTL_R3IJ)
 // The count constructor exists.
 #define RSTL_RESERVED_VECTOR_COUNT_CTOR (RSTL_RESERVED_VECTOR_TRAITS || RSTL_CORRUPTION)
 // Echoes on Wii destroys the elements in `~reserved_vector` through `destroy_elements`.
@@ -877,6 +879,9 @@
 // COsContext stores OSGetLanguage() and reserves a graphics arena block.
 #define RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK                                                          \
   (!RSTL_PRIME1 || RSTL_VERSION == RSTL_GM8P_00 || RSTL_KYOTO_WII_OS_CONTEXT)
+// COsContext stores a language. The Japanese Prime builds always use Japanese and have no arena block.
+#define RSTL_KYOTO_OS_CONTEXT_LANGUAGE                                                             \
+  (RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK || RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00)
 // Echoes NTSC-J forces Japanese, shrinks the graphics arena block and FIFO, and centres inline
 // images.
 #define RSTL_KYOTO_ECHOES_JAPAN (RSTL_VERSION == RSTL_G2MJ)

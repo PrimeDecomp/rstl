@@ -54,7 +54,7 @@ extern const uint kJapanGraphicsReduction = 0x25800;
 #endif
 
 COsContext::COsContext(bool, bool)
-#if RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
+#if RSTL_KYOTO_OS_CONTEXT_LANGUAGE
 #if RSTL_KYOTO_WII_OS_CONTEXT
 : mLanguage((RSTL_VERSION >= RSTL_R3IJ && RSTL_VERSION < RSTL_R3ME_00) ? kLang_Japanese : GetSystemLanguage())
 #if RSTL_KYOTO_OS_CONTEXT_ASPECT_RATIO
@@ -66,7 +66,7 @@ COsContext::COsContext(bool, bool)
 , mMem1ArenaLo(nullptr)
 , mMem1ArenaHi(nullptr)
 , mMem1ArenaCurrent(nullptr)
-#elif RSTL_KYOTO_ECHOES_JAPAN
+#elif RSTL_KYOTO_ECHOES_JAPAN || !RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
 : mLanguage(kLang_Japanese)
 #else
 : mLanguage(OSGetLanguage())
@@ -74,11 +74,17 @@ COsContext::COsContext(bool, bool)
 , mArenaLo1(nullptr)
 , mArenaHi(nullptr)
 , mArenaLo2(nullptr)
+#if !RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
+, mFrameBuffer1(nullptr)
+, mFrameBuffer2(nullptr)
+, mFrameBufferSize(0)
+#else
 #if !RSTL_KYOTO_WII_OS_CONTEXT
 , mArenaBlock(nullptr)
 , x28_(nullptr)
 #endif
 , mArenaBlockSize(0)
+#endif
 #if RSTL_KYOTO_WII_OS_CONTEXT
 , mFifo(nullptr)
 , mFifoSize(0)
@@ -178,16 +184,22 @@ int COsContext::OpenWindow(const char* title, int x, int y, int w, int h, bool f
   switch (VIGetTvFormat()) {
   case VI_NTSC:
     rModeObj = IF_TARGET_PC_OR(metaforce::GetGXNtsc480IntDf(), &GXNtsc480IntDf);
+#if !RSTL_KYOTO_OS_CONTEXT_LANGUAGE
     mFormat = 1;
+#endif
     break;
 #if !defined(TARGET_PC)
   case VI_PAL:
     rModeObj = &GXPal528IntDf;
+#if !RSTL_KYOTO_OS_CONTEXT_LANGUAGE
     mFormat = 2;
+#endif
     break;
   case VI_MPAL:
     rModeObj = &GXMpal480IntDf;
+#if !RSTL_KYOTO_OS_CONTEXT_LANGUAGE
     mFormat = 3;
+#endif
     break;
 #endif
   }
@@ -261,7 +273,7 @@ void* COsContext::AllocFromArena(size_t sz) {
 #endif
 }
 
-#if RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK
+#if RSTL_KYOTO_OS_CONTEXT_LANGUAGE
 int COsContext::GetLanguage() const { return mLanguage; }
 
 void COsContext::SetLanguage(int language) { mLanguage = language; }
