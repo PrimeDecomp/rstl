@@ -879,6 +879,9 @@
 // COsContext stores OSGetLanguage() and reserves a graphics arena block.
 #define RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK                                                          \
   (!RSTL_PRIME1 || RSTL_VERSION == RSTL_GM8P_00 || RSTL_KYOTO_WII_OS_CONTEXT)
+// COsContext stores a language. The Japanese Prime builds always use Japanese and have no arena block.
+#define RSTL_KYOTO_OS_CONTEXT_LANGUAGE                                                             \
+  (RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK || RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00)
 // Echoes NTSC-J forces Japanese, shrinks the graphics arena block and FIFO, and centres inline
 // images.
 #define RSTL_KYOTO_ECHOES_JAPAN (RSTL_VERSION == RSTL_G2MJ)
