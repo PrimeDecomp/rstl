@@ -23,12 +23,7 @@ template < typename T, int N >
 inline void reserved_vector< T, N >::PutTo(COutputStream& out) const {
   const int count = size();
   out.Put(count);
-#if RSTL_PRIME1
-  const const_iterator last = end();
-  StreamObjects(out, begin(), last, count);
-#else
   StreamObjects(out, begin(), end(), count);
-#endif
 }
 
 } // namespace rstl

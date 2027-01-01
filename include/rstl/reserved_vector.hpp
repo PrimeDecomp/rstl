@@ -132,7 +132,7 @@ public:
   inline iterator begin() { return iterator(data()); }
   inline const_iterator begin() const { return const_iterator(data()); }
   inline iterator end() { return iterator(data() + mCount); }
-  inline const_iterator end() const { return const_iterator(data() + mCount); }
+  inline const const_iterator end() const { return const_iterator(data() + mCount); }
 
   reserved_vector() : mCount(0) {}
 #if RSTL_RESERVED_VECTOR_COUNT_CTOR
