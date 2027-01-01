@@ -54,6 +54,10 @@ class vector
 {
   typedef allocator_units_per_element< Alloc, T > allocation_units;
 
+  void append_from_stream(CInputStream& in, int count);
+  void append_from_stream_unsafe(CInputStream& in, int count);
+  void push_back_from_stream_unsafe(CInputStream& in);
+
   // Guessed name
   void Allocate(T*& out, int count) { Alloc::allocate(out, count * allocation_units::value); }
 
@@ -676,11 +680,11 @@ inline vector< T, Alloc >::vector(CInputStream& in, const Alloc& allocator)
 #else
   RS_ASSERT(count >= 0, "rstl precondition");
 #endif
+
 #if RSTL_VECTOR_STREAM_RESERVE_APPEND
-  reserve(count + mCount);
+  append_from_stream(in, count);
 #else
   reserve(count);
-#endif
   for (int i = 0; i < count; i++) {
 #if RSTL_VECTOR_PUSH_BACK_UNSAFE
     push_back_unsafe(in.Get< T >());
@@ -688,6 +692,25 @@ inline vector< T, Alloc >::vector(CInputStream& in, const Alloc& allocator)
     push_back(in.Get< T >());
 #endif
   }
+#endif
+}
+
+template < typename T, typename Alloc >
+inline void vector< T, Alloc >::append_from_stream(CInputStream& in, int count) {
+  reserve(count + mCount);
+  append_from_stream_unsafe(in, count);
+}
+
+template < typename T, typename Alloc >
+inline void vector< T, Alloc >::append_from_stream_unsafe(CInputStream& in, int count) {
+  for (int i = 0; i < count; ++i) {
+    push_back_from_stream_unsafe(in);
+  }
+}
+
+template < typename T, typename Alloc >
+inline void vector< T, Alloc >::push_back_from_stream_unsafe(CInputStream& in) {
+  RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in.Get< T >());
 }
 
 template < typename T, typename Alloc >

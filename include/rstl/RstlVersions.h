@@ -316,7 +316,7 @@
 // `vector(int)` keeps a positive-count check (retail Corruption profiles only).
 #define RSTL_VECTOR_COUNT_CTOR_POSITIVE_CHECK (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
 // The stream constructor reserves `count + mCount` elements.
-#define RSTL_VECTOR_STREAM_RESERVE_APPEND (RSTL_VERSION >= RSTL_R32J)
+#define RSTL_VECTOR_STREAM_RESERVE_APPEND (RSTL_VERSION >= RSTL_RM3E)
 // `assign` and CStringExtras fill with `push_back_unsafe`.
 #define RSTL_VECTOR_PUSH_BACK_UNSAFE (RSTL_VERSION >= RSTL_P2ME)
 // `push_back` appends without growing or checking capacity.
