@@ -882,6 +882,11 @@
 // COsContext stores a language. The Japanese Prime builds always use Japanese and have no arena block.
 #define RSTL_KYOTO_OS_CONTEXT_LANGUAGE                                                             \
   (RSTL_KYOTO_OS_CONTEXT_ARENA_BLOCK || RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00)
+// The PAL revision of Prime binds three values to their own locals in CCubeMaterial::SetCurrent. Two of
+// them are argument copies: each stays a neighbour of the material pointer while registers are assigned,
+// and with both the pointer is assigned first and gets r31. The third orders the texture list before the
+// loop counter. Any of them changes the registers of the NTSC versions.
+#define RSTL_KYOTO_MATERIAL_PAL_REVISION (RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00)
 // Echoes NTSC-J forces Japanese, shrinks the graphics arena block and FIFO, and centres inline
 // images.
 #define RSTL_KYOTO_ECHOES_JAPAN (RSTL_VERSION == RSTL_G2MJ)
