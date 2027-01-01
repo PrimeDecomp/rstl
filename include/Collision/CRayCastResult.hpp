@@ -53,7 +53,10 @@ public:
   const CPlane& GetPlane() const { return mPlane; }
   const CMaterialList& GetMaterial() const { return mMaterial; }
   RSTL_PRIME1_CONST bool IsValid() const { return mValid; }
-  bool GetValid() const { return mValid; }
+  RSTL_PRIME1_CONST bool GetValid() const { return mValid; }
+#if RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00
+  bool GetValid() { return mValid; }
+#endif
   // TODO: figure out what's going on here
   bool IsInvalid() const { return mValid == kI_Invalid; }
   void Transform(const CTransform4f& xf);
