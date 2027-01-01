@@ -76,6 +76,13 @@ public:
   void Update(float dt);                                                             // Guessed name
   bool HasAllocatedHandle() const;                                                   // Guessed name
 #if RSTL_RETAIL_CORRUPTION
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+  void SetHandlePaused(bool paused); // Guessed name
+#endif
+  void SetHandleMuted(bool muted); // Guessed name
+  void SetLowPassFrequency(int frequency); // Guessed name
+  void SetChannelGroup(int group); // Guessed name
+  void SetAreaId(int areaId); // Guessed name
   const CAudioHandle& GetHandle() const; // Guessed name
 #else
   CAudioHandle GetHandle() const;                                                    // Guessed name
@@ -94,6 +101,18 @@ public:
   void SetHandle(const CAudioHandle& handle); // Guessed name
 
 private:
+  bool IsPaused() const { // Guessed name
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+    return mHandlePaused || mPaused;
+#else
+    return mPaused;
+#endif
+  }
+
+#if RSTL_RETAIL_CORRUPTION
+  bool IsEffectivelyMuted() const { return mMuted || mHandleMuted; } // Guessed name
+#endif
+
   rstl::optional_object< TLockedToken< CAudioSoundEffect > > mSound;
   mutable CAudioHandle mHandle; // Guessed name
   float mElapsed;
@@ -121,9 +140,12 @@ private:
   rstl::list< CChildVoice > mChildren;
   bool mSpatial : 1;
   bool mPaused : 1;
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+  bool mHandlePaused : 1; // Guessed name
+#endif
   bool mMuted : 1;
 #if RSTL_RETAIL_CORRUPTION
-  bool x7C_3 : 1;
+  bool mHandleMuted : 1; // Guessed name
 #endif
   bool mStopping : 1;
 };

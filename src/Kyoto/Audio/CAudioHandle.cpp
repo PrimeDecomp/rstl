@@ -151,6 +151,24 @@ void CAudioHandle::SetPitchBend(float pitch) {
   }
 }
 
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+void CAudioHandle::SetPaused(bool paused) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetHandlePaused(paused);
+  }
+}
+#endif
+
+#if RSTL_RETAIL_CORRUPTION
+void CAudioHandle::SetMuted(bool muted) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetHandleMuted(muted);
+  }
+}
+#endif
+
 float CAudioHandle::GetElapsedSeconds() const {
   CAudioVoice* voice = CAudioManager::LookupVoice(*this);
   if (voice != nullptr) {
@@ -174,6 +192,16 @@ bool CAudioHandle::IsLooping() const {
   return false;
 }
 
+#if RSTL_RETAIL_CORRUPTION
+const CVector3f& CAudioHandle::GetTranslation() const {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    return voice->GetPosition();
+  }
+  return CVector3f::Zero();
+}
+#endif
+
 bool CAudioHandle::IsExclusiveCharacterSound() const {
   CAudioVoice* voice = CAudioManager::LookupVoice(*this);
   if (voice != nullptr) {
@@ -189,3 +217,26 @@ float CAudioHandle::GetCharacterSoundPriority() const {
   }
   return 0.f;
 }
+
+#if RSTL_RETAIL_CORRUPTION
+void CAudioHandle::SetLowPassFrequency(int frequency) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetLowPassFrequency(frequency);
+  }
+}
+
+void CAudioHandle::SetChannelGroup(int group) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetChannelGroup(group);
+  }
+}
+
+void CAudioHandle::SetAreaId(int areaId) {
+  CAudioVoice* voice = CAudioManager::LookupVoice(*this);
+  if (voice != nullptr) {
+    voice->SetAreaId(areaId);
+  }
+}
+#endif

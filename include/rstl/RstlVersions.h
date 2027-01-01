@@ -804,6 +804,8 @@
 // Kyoto/Audio
 // ============================================================================================
 
+// Later retail Corruption builds allow a handle to pause a voice independently of its context.
+#define RSTL_KYOTO_AUDIO_HANDLE_PAUSE (RSTL_CORRUPTION && RSTL_VERSION >= RSTL_RM3P)
 // The sound channel array and cleanup loop grow in the Wii ports of Prime and Echoes.
 #define RSTL_SFX_EXTRA_CHANNELS (RSTL_VERSION >= RSTL_R3IJ && (RSTL_PRIME1 || RSTL_ECHOES))
 // The MusyX audio system gates the console DMA callback while it is being replaced.
