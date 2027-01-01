@@ -35,21 +35,36 @@ struct SSkinningMatrices;
 
 // Reconstructed workspace grouping; the field offsets are established by G2ME01.
 struct SSkinningWorkspace {
-  SSkinningWorkspace(CTransform4f* transforms, int boneCount, bool transient)
+  SSkinningWorkspace(CTransform4f* transforms, int boneCount, bool transient
+#if RSTL_RETAIL_CORRUPTION
+                     ,
+                     uint drawFlags
+#endif
+                     )
   : mTransforms(transforms)
   , mMatrices(nullptr)
   , mBoneCount(boneCount)
+#if RSTL_RETAIL_CORRUPTION
+  , mDrawFlags(drawFlags)
+#endif
   , mOwned(true)
   , mTransient(transient)
   , mUniformScale(false) {}
   CTransform4f* mTransforms;
   SSkinningMatrices* mMatrices;
   int mBoneCount;
+#if RSTL_RETAIL_CORRUPTION
+  uint mDrawFlags; // Guessed name
+#endif
   mutable bool mOwned;
   bool mTransient;
   bool mUniformScale;
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(SSkinningWorkspace, 0x14)
+#else
 CHECK_SIZEOF(SSkinningWorkspace, 0x10)
+#endif
 
 class CSkinnedModelState : public SSkinningWorkspace {
   friend class CSkinnedModel;
@@ -59,6 +74,10 @@ public:
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
                      ,
                      const rstl::vector< uchar >* boneIndices
+#endif
+#if RSTL_RETAIL_CORRUPTION
+                     ,
+                     uint drawFlags
 #endif
   );
   CSkinnedModelState(const CSkinnedModelState& other);
@@ -81,7 +100,11 @@ private:
   rstl::reserved_vector< uchar, 256 > mBoneRemap;   // Guessed name
 #endif
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CSkinnedModelState, 0x620)
+#else
 CHECK_SIZEOF(CSkinnedModelState, RSTL_KYOTO_ANIMATION_ASSET_SETS ? 0x61c : 0x10)
+#endif
 class CCharLayoutInfo;
 
 class CSkinnedModel {
