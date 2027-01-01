@@ -48,7 +48,7 @@ public:
 
   static CRayCastResult MakeInvalid() { return CRayCastResult(); }
 
-  float GetTime() const { return mTime; }
+  const float GetTime() const { return mTime; }
   const CVector3f& GetPoint() const { return mPoint; }
   const CPlane& GetPlane() const { return mPlane; }
   const CMaterialList& GetMaterial() const { return mMaterial; }
