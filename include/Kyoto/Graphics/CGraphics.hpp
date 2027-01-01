@@ -603,7 +603,11 @@ public:
   static void* GetDolphinSpareBuffer() { return mpSpareBuffer; }
   static int GetSpareBufferSize() { return mSpareBufferSize; }
   static GXTexRegion* GetSpareTextureRegion() { return &mTexRegions[0]; }
+#if RSTL_VERSION >= RSTL_RM3E
   static void InvalidateSpareTexture();
+#else
+  static void InvalidateSpareTexture() { GXInvalidateTexRegion(GetSpareTextureRegion()); }
+#endif
 
   static void SetProgressiveMode(bool b);
 
