@@ -301,13 +301,7 @@ public:
     return pair< iterator, iterator >(lower_bound(key), upper_bound(key));
   }
   pair< const_iterator, const_iterator > equal_range(const T& key) const {
-#if RSTL_NAMED_SEARCH_LOCALS
-    const_iterator lower = lower_bound(key);
-    const_iterator upper = upper_bound(key);
-    return pair< const_iterator, const_iterator >(lower, upper);
-#else
     return pair< const_iterator, const_iterator >(lower_bound(key), upper_bound(key));
-#endif
   }
 
   int count(const T& key) const {
