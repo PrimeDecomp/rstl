@@ -567,7 +567,7 @@ RSTL_CONSTRUCT_DECL void destroy_impl(It begin, It end);
 
 template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy(It begin, It end) {
-#if RSTL_RANGE_PRECONDITIONS
+#if RSTL_RANGE_PRECONDITIONS && !RSTL_DESTROY_RANGE_GUARD
   destroy_impl(begin, end);
 #else
   if (is_trivially_destructible< typename iterator_traits< It >::value_type >::value) {
