@@ -63,7 +63,11 @@ CAudioSoundEffect::CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const
       recordSize = in.ReadInt32();
     }
     const int start = in.GetReadPosition();
+#if RSTL_RETAIL_CORRUPTION
+    mDescriptions.push_back(CAudioSampleDescription(in, pool, mVersion));
+#else
     mDescriptions.push_back(CAudioSampleDescription(in, pool));
+#endif
     if (mVersion > 1) {
       const int consumed = in.GetReadPosition() - start;
       for (int j = 0; j < recordSize - consumed; ++j) {
@@ -74,6 +78,10 @@ CAudioSoundEffect::CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const
 }
 
 #if RSTL_RETAIL_CORRUPTION
+bool CAudioSoundEffect::UsesPlaybackSettings() const { return x37_; }
+
+const rstl::vector< int >& CAudioSoundEffect::GetVolumeIndices() const { return mVolumeIndices; }
+
 CAudioHandle CAudioSoundEffect::PlaySound(int areaId, float volume, float pan) const {
   if (CAudioManager::GetRandom().Float() > mPlayProbability) {
     return CAudioHandle::NullHandle();

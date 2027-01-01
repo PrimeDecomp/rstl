@@ -16,6 +16,8 @@ class CAudioSoundEffect {
 public:
   CAudioSoundEffect(CInputStream& in, IObjectStore& pool, const SObjectTag& tag);
 #if RSTL_RETAIL_CORRUPTION
+  bool UsesPlaybackSettings() const; // Guessed name
+  const rstl::vector< int >& GetVolumeIndices() const; // Guessed name
   CAudioHandle PlaySound(int areaId, float volume, float pan) const;
   CAudioHandle PlaySound(int areaId, const CVector3f& position, float volume) const;
 #else
@@ -52,7 +54,7 @@ private:
   float mCharacterSoundPriority;
 #if RSTL_RETAIL_CORRUPTION
   float mPlayProbability; // Guessed name
-  rstl::vector< int > x40_;
+  rstl::vector< int > mVolumeIndices;
 #endif
   int mLastSelectedDescriptionIndex;
   CToken mSelfToken;

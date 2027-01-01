@@ -15,18 +15,18 @@ CAudioVoice::CAudioVoice()
 , mMinimumDistance(-1.f)
 , mMaximumDistance(-1.f)
 #if RSTL_RETAIL_CORRUPTION
-, x34_(1.f)
+, mPlaybackVolume(1.f)
 #endif
 , mPosition(CVector3f::Zero())
 , mVelocity(CVector3f::Zero())
 , mAreaId(-1)
 #if RSTL_RETAIL_CORRUPTION
-, x54_(32000)
-, x58_(32000)
+, mContextFrequency(32000)
+, mLowPassFrequency(32000)
 #endif
 , mContext(-1)
 #if RSTL_RETAIL_CORRUPTION
-, x60_(0)
+, mChannelGroup(0)
 , x50_(0.f)
 #endif
 , mChildren()
@@ -75,8 +75,9 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
   mPan = pan;
   mAreaId = areaId;
 #if RSTL_RETAIL_CORRUPTION
+  mPlaybackVolume = UsesPlaybackSettings() ? CAudioManager::GetPlaybackVolume() : 1.f;
   mContext = context == -1 ? CAudioManager::GetVoiceContext() : context;
-  x60_ = 0;
+  mChannelGroup = 0;
 #else
   mContext = CAudioManager::GetVoiceContext();
 #endif
@@ -95,9 +96,17 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
   mMinimumDistance = -1.f;
   mMaximumDistance = -1.f;
   x50_ = 0.f;
+#if RSTL_RETAIL_CORRUPTION
+  mContextFrequency = CAudioManager::HasContextFilter() && mContext == 1 && UsesPlaybackSettings()
+             ? CAudioManager::GetContextFrequency()
+             : 32000;
+  mLowPassFrequency = 32000;
+#endif
+#if RSTL_KYOTO_DEBUG_BUILD
   if (CAudioManager::GetDebugOption(1)) {
     RS_DEBUGGER_PRINT("Playing Sound %s\n", GetSoundName().data());
   }
+#endif
   if (mSound && (*mSound)->GetDuration() == 0.f) {
     rstl::vector< CAudioSampleDescription >& descriptions = (*mSound)->GetDescriptions();
     float totalWeight = 0.f;
@@ -126,28 +135,41 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
       (*mSound)->SetLastSelectedDescriptionIndex(selected);
     }
     if (mSpatial) {
-      CAudioChannel channel = descriptions[selected].CreateSpatialChannel(mPosition, mVolume);
+      CAudioSampleHandle channel = descriptions[selected].CreateSpatialChannel(mPosition, GetChildVolume());
       if (channel) {
         mChildren.push_back(CChildVoice(channel, descriptions[selected], false, 0.f));
-        mChildren.back().SetVolume(mVolume);
+        mChildren.back().SetVolume(GetChildVolume());
+#if RSTL_RETAIL_CORRUPTION
+        mChildren.back().SetChannelGroup(mChannelGroup);
+#endif
         mChildren.back().SetPitchBend(mPitchBend);
 #if RSTL_RETAIL_CORRUPTION
         mChildren.back().SetMuted(IsEffectivelyMuted());
+        ApplyReverb(descriptions[selected], 1.f);
 #endif
       }
     } else {
-      CAudioChannel channel = descriptions[selected].CreatePannedChannel(mVolume, mPan);
+      CAudioSampleHandle channel = descriptions[selected].CreatePannedChannel(GetChildVolume(), mPan);
       if (channel) {
         mChildren.push_back(CChildVoice(channel, descriptions[selected], true, 0.f));
-        mChildren.back().SetVolume(mVolume);
+        mChildren.back().SetVolume(GetChildVolume());
+#if RSTL_RETAIL_CORRUPTION
+        mChildren.back().SetChannelGroup(mChannelGroup);
+#endif
         mChildren.back().SetPitchBend(mPitchBend);
 #if RSTL_RETAIL_CORRUPTION
         mChildren.back().SetMuted(IsEffectivelyMuted());
 #endif
         mChildren.back().SetSpeakerMixSecondAxis(mSurroundPan);
         mChildren.back().SetPan(mPan);
+#if RSTL_RETAIL_CORRUPTION
+        ApplyReverb(descriptions[selected], 1.f);
+#endif
       }
     }
+#if RSTL_RETAIL_CORRUPTION
+    UpdateLowPassFrequency();
+#endif
   }
 }
 
@@ -194,29 +216,54 @@ void CAudioVoice::Update(float dt) {
             CRandom16& random = CAudioManager::GetRandom();
             if (random.Float() <= it->GetProbability()) {
               if (mSpatial) {
-                CAudioChannel channel = it->CreateSpatialChannel(mPosition, mVolume);
+                CAudioSampleHandle channel = it->CreateSpatialChannel(mPosition, GetChildVolume());
                 if (channel) {
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.push_back(CChildVoice(channel, *it, false, trigger->second));
+#else
                   mChildren.push_back(CChildVoice(channel, *it, false, 0.f));
-                  mChildren.back().SetVolume(mVolume);
+#endif
+                  mChildren.back().SetVolume(GetChildVolume());
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.back().SetChannelGroup(mChannelGroup);
+#endif
                   mChildren.back().SetPitchBend(mPitchBend);
 #if RSTL_RETAIL_CORRUPTION
                   mChildren.back().SetMuted(IsEffectivelyMuted());
+                  ApplyReverb(*it, 1.f);
+                  UpdateLowPassFrequency();
+                  if (mMinimumDistance != -1.f && mMaximumDistance != -1.f) {
+                    mChildren.back().SetMinimumMaximumDistance(mMinimumDistance, mMaximumDistance);
+                  }
 #endif
                 }
               } else {
-                CAudioChannel channel = it->CreatePannedChannel(mVolume, mPan);
+                CAudioSampleHandle channel = it->CreatePannedChannel(GetChildVolume(), mPan);
                 if (channel) {
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.push_back(CChildVoice(channel, *it, true, trigger->second));
+#else
                   mChildren.push_back(CChildVoice(channel, *it, true, 0.f));
-                  mChildren.back().SetVolume(mVolume);
+#endif
+                  mChildren.back().SetVolume(GetChildVolume());
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.back().SetChannelGroup(mChannelGroup);
+#endif
                   mChildren.back().SetPitchBend(mPitchBend);
 #if RSTL_RETAIL_CORRUPTION
                   mChildren.back().SetMuted(IsEffectivelyMuted());
 #endif
                   mChildren.back().SetSpeakerMixSecondAxis(mSurroundPan);
                   mChildren.back().SetPan(mPan);
+#if RSTL_RETAIL_CORRUPTION
+                  ApplyReverb(*it, 1.f);
+                  UpdateLowPassFrequency();
+#endif
+#if !RSTL_RETAIL_CORRUPTION
                   if (mMinimumDistance != -1.f && mMaximumDistance != -1.f) {
                     mChildren.back().SetMinimumMaximumDistance(mMinimumDistance, mMaximumDistance);
                   }
+#endif
                 }
               }
             }
@@ -224,10 +271,20 @@ void CAudioVoice::Update(float dt) {
         }
       }
     }
+#if RSTL_RETAIL_CORRUPTION
+    float scale = 1.f;
+    const rstl::vector< int >& indices = (*mSound)->GetVolumeIndices();
+    for (rstl::vector< int >::const_iterator index = indices.begin(); index != indices.end(); ++index) {
+      scale = CMath::Min(CAudioManager::GetVolumeScale(*index), scale);
+    }
+#endif
     rstl::list< CChildVoice >::iterator it = mChildren.begin();
     const rstl::list< CChildVoice >::iterator end = mChildren.end();
     for (; it != end;) {
       if (it->IsPlaying()) {
+#if RSTL_RETAIL_CORRUPTION
+        it->SetVolumeScale(scale);
+#endif
         it->Update(dt, mElapsed);
         ++it;
       } else {
@@ -254,7 +311,7 @@ void CAudioVoice::SetVolume(float volume) {
   mVolume = volume;
   for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
 #if RSTL_RETAIL_CORRUPTION
-    it->SetVolume(volume * x34_);
+    it->SetVolume(volume * mPlaybackVolume);
 #else
     it->SetVolume(volume);
 #endif
@@ -343,6 +400,7 @@ rstl::string CAudioVoice::GetSoundName() {
   return rstl::string_l("unknown");
 }
 
+#if RSTL_KYOTO_DEBUG_BUILD
 float CAudioVoice::GetMaximumChildAudibility() {
   float audibility = 0.f;
   for (rstl::list< CChildVoice >::const_iterator it = mChildren.begin(); it != mChildren.end();
@@ -351,6 +409,7 @@ float CAudioVoice::GetMaximumChildAudibility() {
   }
   return audibility;
 }
+#endif
 
 rstl::pair< float, float > CAudioVoice::GetMinimumMaximumDistance() {
   float minimum = mMinimumDistance;
@@ -398,3 +457,53 @@ void CAudioVoice::SetMuted(bool muted) {
 int CAudioVoice::GetContext() const { return mContext; }
 
 bool CAudioVoice::IsStopping() const { return mStopping; }
+
+#if RSTL_RETAIL_CORRUPTION
+rstl::list< CAudioVoice::CChildVoice >& CAudioVoice::GetChildren() { return mChildren; }
+
+void CAudioVoice::ApplyReverb(const CAudioSampleDescription& description, float amount) {
+  if (mAreaId != -1 && description.UsesReverb()) {
+    mChildren.back().SetReverb(CAudioManager::GetReverbBus(mAreaId), amount);
+  }
+}
+
+void CAudioVoice::SetAreaId(int areaId) {
+  if (areaId == mAreaId) {
+    return;
+  }
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    ApplyReverb(it->GetSampleDescription(), 0.f);
+  }
+  mAreaId = areaId;
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    ApplyReverb(it->GetSampleDescription(), 1.f);
+  }
+}
+
+void CAudioVoice::SetContextFrequency(int frequency) {
+  if (mContext == 1) {
+    mContextFrequency = frequency;
+    UpdateLowPassFrequency();
+  }
+}
+
+void CAudioVoice::SetLowPassFrequency(int frequency) {
+  mLowPassFrequency = frequency;
+  UpdateLowPassFrequency();
+}
+
+void CAudioVoice::UpdateLowPassFrequency() {
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    it->SetLowPassFrequency(CMath::Min(mContextFrequency, mLowPassFrequency));
+  }
+}
+
+bool CAudioVoice::UsesPlaybackSettings() const { return mSound && (*mSound)->UsesPlaybackSettings(); }
+
+void CAudioVoice::SetChannelGroup(int group) {
+  mChannelGroup = group;
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    it->SetChannelGroup(group);
+  }
+}
+#endif

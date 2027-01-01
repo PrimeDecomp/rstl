@@ -11,9 +11,11 @@
 
 namespace FMOD {
 class System;
+class ChannelGroup;
 }
 
 class CAudioVoice;
+class CAudioSampleDescription;
 class CRandom16;
 
 class CAudioManager {
@@ -43,6 +45,16 @@ public:
   static int GetChannelsPlaying();                                               // Guessed name
   static CAudioHandle AllocateVoice();                                           // Guessed name
   static CAudioVoice* LookupVoice(const CAudioHandle& handle);                   // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  static FMOD::ChannelGroup* GetChannelGroup(int group);
+  static void StopOldestChild(const CAudioSampleDescription& description);
+  static float GetPlaybackVolume();
+  static bool HasContextFilter();
+  static int GetContextFrequency();
+  static float GetVolumeScale(int index);
+  static int GetReverbBus(int areaId);
+#endif
   static CRandom16& GetRandom();                                                 // Guessed name
   static void SetSfxVolume(float volume);                                        // Guessed name
   static void SetSpeakerModeIndex(int mode);                                     // Guessed name
@@ -56,7 +68,9 @@ public:
                                 const rstl::reserved_vector< int, 16 >& visibleAreas,
                                 const rstl::reserved_vector< int, 16 >& otherAreas); // Guessed name
   static void SetMuted(bool muted);
+#if RSTL_KYOTO_DEBUG_BUILD
   static rstl::vector< rstl::string > BuildVoiceDebugStrings();             // Guessed name
+#endif
   static rstl::vector< SSoundDebugRecord > BuildSpatialVoiceDebugRecords(); // Guessed name
   static void SetDebugOption(int option, bool enabled);                     // Guessed name
   static bool GetDebugOption(int option);                                   // Guessed name
