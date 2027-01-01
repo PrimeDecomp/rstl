@@ -197,8 +197,6 @@
 #define RSTL_BYTE_FILL_VALUE (RSTL_VERSION >= RSTL_G2MEAB)
 // PAL and Japanese GameCube Prime place each fill value directly at the iterator.
 #define RSTL_FILL_DIRECT_PLACEMENT (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
-// `uninitialized_fill_n` advances `dest` itself.
-#define RSTL_COUNTED_FILL_LOOPS (RSTL_VERSION >= RSTL_R3ME_00)
 // Container fills, `resize`, `assign` and `push_back_unsafe` take builtin values and pointers by
 // value.
 #define RSTL_SCALAR_FILL_BY_VALUE (RSTL_VERSION >= RSTL_G2MEAB)

@@ -344,7 +344,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheck_Cached(CCollisionCache& cache, co
       continue;
     }
     SCachedCollisionSlot* slot = cache.NextTriangle(iterator);
-    const CCollisionSurface& surface = slot->mTriangle.GetSurface();
+    const CCollisionSurface& surface = slot->GetSurface();
     ++gTrianglesProcessed;
     if (CollisionUtil::TriBoxOverlap(center, halfExtent, surface.GetVert(0), surface.GetVert(1),
                                      surface.GetVert(2)) == true) {

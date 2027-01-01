@@ -32,8 +32,7 @@ private:
 
 // Guessed name. One packed cache slot: the triangle payload followed by a plane that is
 // filled in the first time the leaf is visited.
-struct SCachedCollisionSlot {
-  CCachedCollisionSurface mTriangle;
+struct SCachedCollisionSlot : public CCachedCollisionSurface {
   CPlane mPlane;
 };
 
@@ -166,7 +165,7 @@ public:
       iterator.mLeafExhausted = iterator.mTrianglesRemaining == 0;
       iterator.mOffset += sizeof(SCachedCollisionSlot) / sizeof(ushort);
       if (iterator.mLeafStatusZero) {
-        const CCollisionSurface& surface = slot->mTriangle.GetSurface();
+        const CCollisionSurface& surface = slot->GetSurface();
         slot->mPlane = CPlane(surface.GetVert(0), surface.GetVert(1), surface.GetVert(2));
         --iterator.mLeafTriangleCount;
         if (iterator.mLeafTriangleCount == 0) {
