@@ -19,6 +19,9 @@ char* Stringize(const char* fmt, ...);
 void ZeroMemory(void* dst, uint size);
 void CopyMemory(void* dst, const void* src, uint size);
 void CopyMemoryAndFlush(void* dst, const void* src, uint size); // Guessed name.
+#if RSTL_RETAIL_CORRUPTION
+void CopyMemoryAndStore(void* dst, const void* src, uint size); // Guessed name
+#endif
 #if RSTL_KYOTO_BLOCK_MEMORY_FILL
 void FillMemory(void* dst, uchar value, uint size); // Guessed name
 #endif

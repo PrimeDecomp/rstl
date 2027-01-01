@@ -30,7 +30,9 @@ constexpr borealis::Log Log{"CDvdFile"};
 } // namespace
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 static CDvdFile* sFirstARAM = nullptr;
+#endif
 // Guessed name. Never set in retail; when set, transfers are driven by polling
 // IsARAMFileLoaded instead of from interrupt callbacks.
 static RSTL_PRIME1_CONST bool sPollingMode = false;
@@ -38,6 +40,7 @@ static RSTL_PRIME1_CONST bool sPollingMode = false;
 bool gDvdActivity = false;
 #endif
 
+#if !RSTL_RETAIL_CORRUPTION
 struct CDvdFileARAM {
   CDvdFileARAM()
   : mGotARAMInterrupt(false)
@@ -72,15 +75,19 @@ struct CDvdFileARAM {
 };
 
 CHECK_SIZEOF(CDvdFileARAM, 0x94)
+#else
+static void DefaultDvdCallback(void*) {} // Guessed name
+#endif
 
 const char* DecodeARAMFile(const char* filename) {
-  if (!strncmp(filename, "aram:", 5)) {
+  if (!strncmp(filename, RSTL_RETAIL_CORRUPTION ? "nand:" : "aram:", 5)) {
     return filename + 5;
   }
 
   return filename;
 }
 
+#if !RSTL_RETAIL_CORRUPTION
 void CDvdFile::DVDARAMXferCallback(s32 result, DVDFileInfo* info) {
 #if !defined(TARGET_PC)
   CDvdFileARAM::SDvdInfo* ptr = reinterpret_cast< CDvdFileARAM::SDvdInfo* >(info);
@@ -310,15 +317,22 @@ void CDvdFile::StallForARAMFile() {
 #endif // !defined(TARGET_PC)
 }
 
+#endif
+
 CDvdFile::CDvdFile(const char* filename)
 : mFileEntry(-1)
+#if !RSTL_RETAIL_CORRUPTION
 , mARAMBuffer(0)
 , mARAMAllocated(false)
 , mARAMPopped(false)
 , mARAMFile(nullptr)
+#endif
 , mOffset(0)
 , mSize(0)
 , mFilename(filename, -1) {
+#if RSTL_RETAIL_CORRUPTION
+  mCallback = TFunctor1FromFunction< void* >::Make(DefaultDvdCallback);
+#endif
   const char* decodedName = DecodeARAMFile(filename);
   DVDFileInfo fileInfo IF_TARGET_PC({});
   BOOL openOk = FALSE;
@@ -339,9 +353,11 @@ CDvdFile::CDvdFile(const char* filename)
   mSize = fileInfo.length;
   DVDClose(&fileInfo);
 
+#if !RSTL_RETAIL_CORRUPTION
   if (filename != decodedName) {
     TryARAMFile();
   }
+#endif
 #endif
 }
 
@@ -353,8 +369,44 @@ CDvdRequest* CDvdFile::SyncRead(void* dest, uint len) {
   return AsyncSeekRead(dest, len, kSO_Cur, 0);
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CDvdRequest* CDvdFile::AsyncRead(void* dest, uint len, int priority) {
+  return AsyncSeekRead(dest, len, kSO_Cur, 0, priority);
+}
+
+void CDvdFile::SyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset, int priority) {
+  CalcFileOffset(offset, origin);
+  DVDFileInfo info;
+  if (!sPollingMode) {
+    DVDFastOpen(mFileEntry, &info);
+  } else {
+    DVDOpen(const_cast< char* >(DecodeARAMFile(mFilename.data())), &info);
+  }
+  DVDReadAsyncPrio(&info, dest, (len + 31) & ~31, mOffset, internalCallback, priority);
+  gDvdActivity = true;
+  while (DVDGetCommandBlockStatus(&info.cb) != DVD_STATE_END) {
+  }
+  DVDClose(&info);
+  UpdateFilePos(len);
+}
+
+CDvdRequest* CDvdFile::AsyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset,
+                                     int priority) {
+  CalcFileOffset(offset, origin);
+  CRealDvdRequest* request = rs_new_line(600) CRealDvdRequest();
+  DVDFileInfo* info = &request->FileInfo();
+  DVDFastOpen(mFileEntry, info);
+  DVDReadAsyncPrio(info, dest, (len + 31) & ~31, mOffset, internalCallback, priority);
+  gDvdActivity = true;
+  UpdateFilePos(len);
+  return request;
+}
+#endif
+
 void CDvdFile::SyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset) {
-#if defined(TARGET_PC)
+#if RSTL_RETAIL_CORRUPTION
+  SyncSeekRead(dest, len, origin, offset, 2);
+#elif defined(TARGET_PC)
   std::unique_ptr< CDvdRequest > request{AsyncSeekRead(dest, len, origin, offset)};
   request->WaitUntilComplete();
 #else
@@ -387,7 +439,9 @@ void CDvdFile::SyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset
 }
 
 CDvdRequest* CDvdFile::AsyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset) {
-#if defined(TARGET_PC)
+#if RSTL_RETAIL_CORRUPTION
+  return AsyncSeekRead(dest, len, origin, offset, 2);
+#elif defined(TARGET_PC)
   CalcFileOffset(offset, origin);
   auto request = std::make_unique< CRealDvdRequest >();
   DVDFileInfo* info = &request->FileInfo();
@@ -444,12 +498,14 @@ CDvdRequest* CDvdFile::AsyncSeekRead(void* dest, uint len, ESeekOrigin origin, i
 }
 
 void CDvdFile::CloseFile() {
+#if !RSTL_RETAIL_CORRUPTION
   if (!mARAMAllocated || IS_TARGET_PC) {
     return;
   }
 
   StallForARAMFile();
   IF_NOT_TARGET_PC(CARAMManager::Free(mARAMBuffer));
+#endif
 }
 
 bool CDvdFile::FileExists(const char* filename) {

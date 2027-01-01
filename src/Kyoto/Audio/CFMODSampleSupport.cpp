@@ -10,7 +10,11 @@ FMOD::Sound* CFMODSampleSupport::CreateSoundFromMemory(FMOD::System* system, con
   info.cbsize = sizeof(info);
   info.length = length;
   FMOD::Sound* sound = nullptr;
-  system->createSound(static_cast< const char* >(data), mode | FMOD_HARDWARE | FMOD_OPENMEMORY,
-                      &info, &sound);
+#if RSTL_RETAIL_CORRUPTION
+  mode |= FMOD_OPENMEMORY_POINT;
+#else
+  mode |= FMOD_OPENMEMORY;
+#endif
+  system->createSound(static_cast< const char* >(data), mode | FMOD_HARDWARE, &info, &sound);
   return sound;
 }
