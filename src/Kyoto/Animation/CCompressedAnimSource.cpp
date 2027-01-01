@@ -32,11 +32,14 @@ CCompressedAnimSource::CCompressedAnimSource(CInputStream& in)
 , x38_(in.Get< uint >())
 , x3c_(in.Get< uint >())
 , x40_(mHeader.GetVersion() > 1 ? in.Get< uint >() : 0)
+#if RSTL_RETAIL_CORRUPTION
+, x44_(mHeader.GetVersion() > 2 ? in.Get< uint >() : 0)
+#endif
 , mBuffer(ReadOwnedBuffer(in, mHeader.GetBufferSize()))
-, x48_(nullptr)
-, x4c_(nullptr)
-, x50_(nullptr)
-, x54_(nullptr) {
+, mKeyframeTimes(nullptr)
+, mChannelMask(nullptr)
+, mBaseFrame(nullptr)
+, mBitStream(nullptr) {
   RebaseSectionPointers();
   CalcAverageVelocity();
 }
@@ -48,17 +51,32 @@ CCompressedAnimSource::CCompressedAnimSource(const CCompressedAnimSource& other)
 , x38_(other.x38_)
 , x3c_(other.x3c_)
 , x40_(other.x40_)
+#if RSTL_RETAIL_CORRUPTION
+, x44_(other.x44_)
+#endif
 , mBuffer(rs_new_line(106) uchar[other.mHeader.GetBufferSize()])
-, x48_(nullptr)
-, x4c_(nullptr)
-, x50_(nullptr)
-, x54_(nullptr) {
+, mKeyframeTimes(nullptr)
+, mChannelMask(nullptr)
+, mBaseFrame(nullptr)
+, mBitStream(nullptr) {
   memcpy(mBuffer.get(), other.mBuffer.get(), mHeader.GetBufferSize());
   RebaseSectionPointers();
 }
 
+#if RSTL_RETAIL_CORRUPTION
+CCompressedAnimSource::~CCompressedAnimSource() {
+  if (mBuffer) {
+    mBuffer = nullptr;
+  }
+}
+#endif
+
 uchar* CCompressedAnimSource::ReadOwnedBuffer(CInputStream& in, uint size) {
+#if RSTL_RETAIL_CORRUPTION
+  uchar* buffer = static_cast< uchar* >(rs_aligned_new_mem2_line(size, 165));
+#else
   uchar* buffer = rs_new_line(165) uchar[size];
+#endif
   in.Get(buffer, size);
   return buffer;
 }
@@ -67,19 +85,25 @@ void CCompressedAnimSource::RebaseSectionPointers() {
   if (mBuffer.get() == nullptr) {
     return;
   }
-  x48_ = mBuffer.get();
+  mKeyframeTimes = mBuffer.get();
   uint offset = x30_;
-  x4c_ = mBuffer.get() + offset;
+  mChannelMask = mBuffer.get() + offset;
   offset += x34_;
-  x50_ = mBuffer.get() + offset;
+  mBaseFrame = mBuffer.get() + offset;
   offset += x38_;
-  x54_ = mBuffer.get() + offset;
+  mBitStream = mBuffer.get() + offset;
   offset += x3c_;
-  x58_ = mBuffer.get() + offset;
+  mVisibilityData = mBuffer.get() + offset;
+#if RSTL_RETAIL_CORRUPTION
+  offset += x40_;
+  if (mHeader.GetVersion() > 2) {
+    x60_ = mBuffer.get() + offset;
+  }
+#endif
 }
 
 bool CCompressedAnimSource::HasScaleData() const {
-  CAnimChannelMask channelMask(x4c_, x34_);
+  CAnimChannelMask channelMask(mChannelMask, x34_);
   const uchar* masks = channelMask.GetMasks();
   bool hasScale = false;
   const uint numChannels = channelMask.GetNumChannels();

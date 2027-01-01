@@ -15,6 +15,28 @@
 #include "Kyoto/Basics/CCast.hpp"
 #include "Kyoto/Math/CMath.hpp"
 #include "rstl/math.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Streams/CMemoryInStream.hpp"
+
+CCompressedAnimSourceReader::SJointMask::SJointMask(const uchar* data, uint size)
+: mOwnsData(false), mCount(0), mValues(nullptr) {
+  if (data != nullptr && size != 0) {
+    CMemoryInStream in(data, size, CMemoryInStream::kOS_NotOwned);
+    mCount = in.Get< uchar >();
+    mValues = data + in.GetReadPosition();
+  }
+}
+
+CCompressedAnimSourceReader::SJointMask::~SJointMask() {
+  if (mOwnsData) {
+    delete[] mValues;
+  }
+}
+
+bool CCompressedAnimSourceReader::SJointMask::IsEnabled(uint index) const {
+  return mValues == nullptr || index >= mCount || mValues[index] != 0;
+}
+#endif
 
 CCompressedAnimSourceReader::CCompressedAnimSourceReader(
     const TSubAnimTypeToken< CCompressedAnimSource >& source, CCharAnimTime time,
@@ -25,45 +47,94 @@ CCompressedAnimSourceReader::CCompressedAnimSourceReader(
 , mKeyframeTimes(source->GetKeyframeTimes(), source->GetHeader().GetNumKeyframes())
 , mChannelMask(source->GetChannelMaskData(), source->GetChannelMaskSize())
 , mBitStream(source->GetBitStreamData(), source->GetBitStreamSize())
+#if RSTL_RETAIL_CORRUPTION
+, mFrameBuffer(static_cast< short* >(CMemory::Alloc(2 * sizeof(short) * mBitStream.GetNumChannels())))
+, mFirstFrame(mFrameBuffer, mBitStream.GetNumChannels())
+, mSecondFrame(mFrameBuffer + mBitStream.GetNumChannels(), mBitStream.GetNumChannels())
+#else
 , mFirstFrameBuffer(rs_new_line(29) short[mBitStream.GetNumChannels()])
 , mSecondFrameBuffer(rs_new_line(30) short[mBitStream.GetNumChannels()])
 , mFirstFrame(mFirstFrameBuffer, mBitStream.GetNumChannels())
 , mSecondFrame(mSecondFrameBuffer, mBitStream.GetNumChannels())
+#endif
 , mSteadyStateInfo(false, CCharAnimTime(source->GetHeader().GetDuration()), CVector3f::Zero())
 , mDecodeTime(decodeTime)
+#if RSTL_RETAIL_CORRUPTION
+, mInterpolateRotation(InterpolatePackedRotation)
+#endif
 , mVisibilityData(source->GetVisibilityData(), source->GetVisibilitySize())
-, mOwnsFrameBuffers(true) {
+#if RSTL_RETAIL_CORRUPTION
+, mJointMask(source->GetJointMaskData(), source->GetJointMaskSize())
+#else
+, mOwnsFrameBuffers(true)
+#endif
+{
+#if RSTL_RETAIL_CORRUPTION
+  if (source->GetHeader().GetVersion() < 4) {
+    mInterpolateRotation = InterpolateLegacyRotation;
+  }
+#endif
   ResetDecodeState();
   mCurTime = time;
   SeekDecodeTime(time);
 }
 
 CCompressedAnimSourceReader::~CCompressedAnimSourceReader() {
+#if RSTL_RETAIL_CORRUPTION
+  CMemory::Free(mFrameBuffer);
+  mFrameBuffer = nullptr;
+#else
   if (mOwnsFrameBuffers) {
     delete[] mFirstFrameBuffer;
     delete[] mSecondFrameBuffer;
   }
+#endif
 }
 
 void CCompressedAnimSourceReader::SeekDecodeTime(const CCharAnimTime& time) {
+#if RSTL_RETAIL_CORRUPTION
+  SeekFrame< false >(time);
+}
+
+template < bool RootOnly >
+void CCompressedAnimSourceReader::SeekFrame(const CCharAnimTime& time) {
+#endif
   const float duration = mSource->GetHeader().GetDuration();
   const uint numKeys = mSource->GetHeader().GetNumKeyframes();
   const float clampedTime = rstl::min_val(time.GetSeconds(), duration);
   const float* times = mKeyframeTimes.GetTimes();
   if (clampedTime < times[rstl::max_val(0, int(mCurrentKey) - 1)]) {
-    ResetDecodeState();
-  }
-
-  float nextTime = times[mCurrentKey];
-  while (clampedTime >= nextTime && mCurrentKey < numKeys - 1) {
-    mSecondFrame.CopyPackedData(mFirstFrame);
 #if RSTL_RETAIL_CORRUPTION
-    if (mSource->GetHeader().GetVersion() >= 4) {
-      mSecondFrame.GetPackedFrame(mChannelMask, mBitStream);
+    if (RootOnly) {
+      ResetRootDecodeState();
     } else {
-      mSecondFrame.GetPackedData(mChannelMask, mBitStream);
+      ResetDecodeState();
     }
 #else
+    ResetDecodeState();
+#endif
+  }
+
+#if RSTL_RETAIL_CORRUPTION
+  const bool legacy = mSource->GetHeader().GetVersion() < 4;
+#endif
+  float nextTime = times[mCurrentKey];
+  while (clampedTime >= nextTime && mCurrentKey < numKeys - 1) {
+#if RSTL_RETAIL_CORRUPTION
+    if (RootOnly) {
+      mSecondFrame.CopyRootPackedData(mFirstFrame);
+    } else {
+      mSecondFrame.CopyPackedData(mFirstFrame);
+    }
+    if (legacy) {
+      mSecondFrame.GetPackedData(mChannelMask, mBitStream);
+    } else if (RootOnly) {
+      mSecondFrame.GetRootPackedData(mChannelMask, mBitStream);
+    } else {
+      mSecondFrame.GetPackedFrame(mChannelMask, mBitStream);
+    }
+#else
+    mSecondFrame.CopyPackedData(mFirstFrame);
     mSecondFrame.GetPackedData(mChannelMask, mBitStream);
 #endif
     ++mCurrentKey;
@@ -109,9 +180,32 @@ void CCompressedAnimSourceReader::GetSegStatement(CSegStatement& statement,
   }
 }
 
+#if RSTL_RETAIL_CORRUPTION
+// Guessed name
+static inline CQuaternion DecodePackedRotation(const short* data) {
+  static const float signs[] = {1.f, -1.f};
+  const float scale = 1.f / 32767.f;
+  const float x = scale * data[1];
+  const float y = scale * data[2];
+  const float z = scale * data[3];
+  const float w = CMath::SqrtF(CMath::Max(1.f - (x * x + y * y + z * z), 0.f));
+  return CQuaternion(w * signs[data[0] & 1] + data[0] * (1.f / 131072.f), x, y, z);
+}
+
+CQuaternion CCompressedAnimSourceReader::InterpolatePackedRotation(const short* first,
+                                                                  const short* second, float t) {
+  return CAnimMathUtils::Slerp(DecodePackedRotation(first), DecodePackedRotation(second), t);
+}
+
+CQuaternion CCompressedAnimSourceReader::InterpolateLegacyRotation(register const short* first,
+                                                                  register const short* second,
+                                                                  float t)
+#else
 CQuaternion CCompressedAnimSourceReader::InterpolateQuantizedRotation(register const short* first,
                                                                       register const short* second,
-                                                                      float t) const {
+                                                                      float t) const
+#endif
+{
   struct SDecodedRotation { // Guessed name
     float sign;
     CVector3f vector;
@@ -229,7 +323,12 @@ SAdvancementResults CCompressedAnimSourceReader::VAdvanceView(const CCharAnimTim
     const CQuaternion nextInverse = nextRotation.BuildInverted();
     offset = nextInverse.Transform(offset);
   }
+#if RSTL_RETAIL_CORRUPTION
+  const CQuaternion rotation = (nextRotation * priorInverse).BuildNormalized();
+  return SAdvancementResults(remainder, CAdvancementDeltas(offset, rotation));
+#else
   return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
+#endif
 }
 
 CCharAnimTime CCompressedAnimSourceReader::VGetTimeRemaining() const {
@@ -276,6 +375,19 @@ void CCompressedAnimSourceReader::VSetPhase(float phase) {
 SAdvancementResults
 CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
                                                     const CCharAnimTime& startOffset) const {
+#if RSTL_RETAIL_CORRUPTION
+  return SampleAdvancement< false >(time, startOffset);
+}
+
+SAdvancementResults CCompressedAnimSourceReader::VGetRootAdvancementResults(
+    const CCharAnimTime& time, const CCharAnimTime& startOffset) const {
+  return SampleAdvancement< true >(time, startOffset);
+}
+
+template < bool RootOnly >
+inline SAdvancementResults CCompressedAnimSourceReader::SampleAdvancement(
+    const CCharAnimTime& time, const CCharAnimTime& startOffset) const {
+#endif
   CCompressedAnimSourceReader* self = const_cast< CCompressedAnimSourceReader* >(this);
   const CCharAnimTime priorTime = mCurTime + startOffset;
   CCharAnimTime nextTime = mCurTime + startOffset;
@@ -288,7 +400,11 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     return SAdvancementResults(CCharAnimTime::ZeroFlat(),
                                CAdvancementDeltas(CVector3f::Zero(), CQuaternion::NoRotation()));
   }
+#if RSTL_RETAIL_CORRUPTION
+  self->SeekFrame< RootOnly >(priorTime);
+#else
   self->SeekDecodeTime(priorTime);
+#endif
   CSegStatement prior;
   GetSegStatement(prior, CSegId(0));
   nextTime += time;
@@ -297,7 +413,11 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     remainder = nextTime - duration;
     nextTime = duration;
   }
+#if RSTL_RETAIL_CORRUPTION
+  self->SeekFrame< RootOnly >(nextTime);
+#else
   self->SeekDecodeTime(nextTime);
+#endif
   CSegStatement next;
   GetSegStatement(next, CSegId(0));
   const CQuaternion priorRotation = prior.Orientation();
@@ -309,8 +429,14 @@ CCompressedAnimSourceReader::VGetAdvancementResults(const CCharAnimTime& time,
     const CQuaternion nextInverse = nextRotation.BuildInverted();
     offset = nextInverse.Transform(offset);
   }
+#if RSTL_RETAIL_CORRUPTION
+  self->SeekFrame< RootOnly >(mCurTime);
+  const CQuaternion rotation = (nextRotation * priorInverse).BuildNormalized();
+  return SAdvancementResults(remainder, CAdvancementDeltas(offset, rotation));
+#else
   self->SeekDecodeTime(mCurTime);
   return SAdvancementResults(remainder, CAdvancementDeltas(offset, nextRotation * priorInverse));
+#endif
 }
 
 void CCompressedAnimSourceReader::VGetSegStatementSet(const CSegIdList& list,
@@ -538,6 +664,16 @@ void CCompressedAnimSourceReader::ResetDecodeState() {
   mBitStream.ResetReadPosition();
   mCurrentKey = 0;
 }
+
+#if RSTL_RETAIL_CORRUPTION
+void CCompressedAnimSourceReader::ResetRootDecodeState() {
+  CQuantizedAnimFrame base(mSource->GetBaseFrameData(), 10);
+  base.CopyRootPackedData(mFirstFrame);
+  base.CopyRootPackedData(mSecondFrame);
+  mBitStream.ResetReadPosition();
+  mCurrentKey = 0;
+}
+#endif
 
 void CCompressedAnimSourceReader::SetDecodeGQR6() {
   // GQR6 (SPR 918) controls the paired-single quaternion loads above. Both halves

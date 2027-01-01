@@ -48,6 +48,10 @@ public:
   explicit CCompressedAnimSource(CInputStream& in);
   CCompressedAnimSource(const CCompressedAnimSource& other); // Guessed signature
 
+#if RSTL_RETAIL_CORRUPTION
+  ~CCompressedAnimSource();
+#endif
+
   // Guessed name
   CVector3f GetRootOffset() const;
   // Guessed name
@@ -59,14 +63,18 @@ public:
 
   // Guessed names
   const CCompressedAnimSourceHeader& GetHeader() const { return mHeader; }
-  const float* GetKeyframeTimes() const { return reinterpret_cast< const float* >(x48_); }
-  const void* GetChannelMaskData() const { return x4c_; }
+  const float* GetKeyframeTimes() const { return reinterpret_cast< const float* >(mKeyframeTimes); }
+  const void* GetChannelMaskData() const { return mChannelMask; }
   uint GetChannelMaskSize() const { return x34_; }
-  short* GetBaseFrameData() const { return reinterpret_cast< short* >(x50_); }
-  const void* GetBitStreamData() const { return x54_; }
+  short* GetBaseFrameData() const { return reinterpret_cast< short* >(mBaseFrame); }
+  const void* GetBitStreamData() const { return mBitStream; }
   uint GetBitStreamSize() const { return x3c_; }
-  const void* GetVisibilityData() const { return x58_; }
+  const void* GetVisibilityData() const { return mVisibilityData; }
   uint GetVisibilitySize() const { return x40_; }
+#if RSTL_RETAIL_CORRUPTION
+  const uchar* GetJointMaskData() const { return x44_ ? x60_ : nullptr; }
+  uint GetJointMaskSize() const { return x44_; }
+#endif
 
 private:
   // Guessed name
@@ -82,13 +90,20 @@ private:
   uint x38_;
   uint x3c_;
   uint x40_;
+#if RSTL_RETAIL_CORRUPTION
+  uint x44_;
+#endif
   rstl::single_ptr< uchar > mBuffer; // Guessed name
-  uchar* x48_;
-  uchar* x4c_;
-  uchar* x50_;
-  uchar* x54_;
-  uchar* x58_;
+  // Guessed names
+  uchar* mKeyframeTimes;
+  uchar* mChannelMask;
+  uchar* mBaseFrame;
+  uchar* mBitStream;
+  uchar* mVisibilityData;
+#if RSTL_RETAIL_CORRUPTION
+  uchar* x60_;
+#endif
 };
-CHECK_SIZEOF(CCompressedAnimSource, 0x5c)
+CHECK_SIZEOF(CCompressedAnimSource, RSTL_RETAIL_CORRUPTION ? 0x64 : 0x5c)
 
 #endif // _CCOMPRESSEDANIMSOURCE

@@ -55,8 +55,35 @@ private:
   // Guessed names
   void ResetDecodeState();
   void SeekDecodeTime(const CCharAnimTime& time);
+#if RSTL_RETAIL_CORRUPTION
+  struct SJointMask {
+    SJointMask(const uchar* data, uint size);
+    ~SJointMask();
+    bool IsEnabled(uint index) const;
+
+    bool mOwnsData;
+    uchar mCount;
+    const uchar* mValues;
+  };
+
+  typedef CQuaternion (*RotationInterpolator)(const short*, const short*, float);
+  static CQuaternion InterpolateLegacyRotation(const short* first, const short* second, float t);
+  static CQuaternion InterpolatePackedRotation(const short* first, const short* second, float t);
+  void ResetRootDecodeState();
+  template < bool RootOnly >
+  void SeekFrame(const CCharAnimTime& time);
+  template < bool RootOnly >
+  SAdvancementResults SampleAdvancement(const CCharAnimTime& time,
+                                        const CCharAnimTime& startOffset) const;
+#endif
   void GetSegStatement(CSegStatement& statement, const CSegId& seg) const;
+#if RSTL_RETAIL_CORRUPTION
+  CQuaternion InterpolateQuantizedRotation(const short* first, const short* second, float t) const {
+    return mInterpolateRotation(first, second, t);
+  }
+#else
   CQuaternion InterpolateQuantizedRotation(const short* first, const short* second, float t) const;
+#endif
   CVector3f InterpolateQuantizedVector(const short* first, const short* second, float t,
                                        float scale) const;
   static void SetDecodeGQR6();
@@ -68,15 +95,26 @@ private:
   CAnimKeyframeTimes mKeyframeTimes;                  // Guessed name
   CAnimChannelMask mChannelMask;                      // Guessed name
   CAnimBitStream mBitStream;                          // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  short* mFrameBuffer; // Guessed name
+#else
   short* mFirstFrameBuffer;                           // Guessed name
   short* mSecondFrameBuffer;                          // Guessed name
+#endif
   CQuantizedAnimFrame mFirstFrame;                    // Guessed name
   CQuantizedAnimFrame mSecondFrame;                   // Guessed name
   CSteadyStateAnimInfo mSteadyStateInfo;              // Guessed name
   float mDecodeTime;                                  // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  RotationInterpolator mInterpolateRotation; // Guessed name
+#endif
   CVisibilityAnimationDataList mVisibilityData;       // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+  SJointMask mJointMask; // Guessed name
+#else
   bool mOwnsFrameBuffers;                             // Guessed name
+#endif
 };
-CHECK_SIZEOF(CCompressedAnimSourceReader, 0xec)
+CHECK_SIZEOF(CCompressedAnimSourceReader, RSTL_RETAIL_CORRUPTION ? 0xd0 : 0xec)
 
 #endif // _CCOMPRESSEDANIMSOURCEREADER
