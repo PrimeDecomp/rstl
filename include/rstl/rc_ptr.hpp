@@ -37,7 +37,7 @@ public:
   CRefData(const void* ptr, int refCount) : mPtr(ptr), mRefCount(refCount) {}
   ~CRefData() {}
 
-  void* GetPtr() const { return const_cast< void* >(mPtr); }
+  const void* GetPtr() const { return mPtr; }
   int GetRefCount() const { return mRefCount; }
   int AddRef() { return ++mRefCount; }
   int DelRef() { return --mRefCount; }
@@ -256,7 +256,7 @@ template < typename T >
 inline
 #endif
 T* rc_ptr< T >::GetPtr() const {
-  return static_cast< T* >(mRefData->GetPtr());
+  return const_cast< T* >(static_cast< const T* >(mRefData->GetPtr()));
 }
 #endif
 
@@ -278,7 +278,7 @@ void rc_ptr< T >::ReleaseData() {
   }
 #else
   if (mRefData->DelRef() <= 0) {
-    T* const ptr = static_cast< T* >(mRefData->GetPtr());
+    T* const ptr = const_cast< T* >(static_cast< const T* >(mRefData->GetPtr()));
 #if defined(TARGET_PC)
     if constexpr (std::is_same_v< T, CInstruction >) {
       ptr->~T();
