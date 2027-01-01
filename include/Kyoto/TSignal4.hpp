@@ -60,8 +60,13 @@ public:
 
   bool HasListeners() const { return mSlots.size() != 0; }
   rstl::auto_ptr< IConnection > Connect(Functor functor) {
+#if RSTL_RETAIL_CORRUPTION
+    Connection* connection =
+        rs_new_line_in("TSignal4R.h", 62) Connection(mSlots.end(), this);
+#else
     Connection* connection =
         rs_new_line_in("TSignal4R.h", 62) Connection(mSlots.end(), this, &TSignal4::Disconnect);
+#endif
     connection->SetKey(mSlots.insert(mSlots.end(), SSlot(connection, functor)));
     return connection;
   }
@@ -116,8 +121,13 @@ public:
 
   bool HasListeners() const { return mSlots.size() != 0; }
   rstl::auto_ptr< IConnection > Connect(Functor functor) {
+#if RSTL_RETAIL_CORRUPTION
+    Connection* connection =
+        rs_new_line_in("TSignal4.h", 58) Connection(mSlots.end(), this);
+#else
     Connection* connection =
         rs_new_line_in("TSignal4.h", 58) Connection(mSlots.end(), this, &TSignal4::Disconnect);
+#endif
     connection->SetKey(mSlots.insert(mSlots.end(), SSlot(connection, functor)));
     return connection;
   }

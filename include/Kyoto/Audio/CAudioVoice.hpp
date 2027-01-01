@@ -57,7 +57,7 @@ public:
 #endif
     CAudioSampleHandle mChannel;
     CAudioSampleDescription& mDescription;
-    rstl::reserved_vector< CVector3f, 5 > mRolloffPoints;
+    CAudioSampleDescription::TRolloffPoints mRolloffPoints;
     float mDuration;
     float mElapsed;
     float mFadeElapsed;

@@ -114,7 +114,7 @@ CAudioSampleHandle CAudioSampleDescription::CreateSpatialChannel(const CVector3f
     CAudioSampleHandle channel =
         mSample->CreateSpatialChannel(position, mMinimumDistance, mMaximumDistance, true);
 #endif
-    rstl::reserved_vector< CVector3f, 5 > points =
+    TRolloffPoints points =
         BuildDistanceRolloffPoints(mMinimumDistance, mMaximumDistance);
     channel.SetVolume(volume * (mVolume * EvaluateVolumeCurve(0.f)));
 #if RSTL_RETAIL_CORRUPTION
@@ -159,20 +159,34 @@ void CAudioSampleDescription::DecrementActiveVoiceCount() { --mActiveVoiceCount;
 
 float CAudioSampleDescription::GetFadeOutSeconds() const { return mFadeOutMilliseconds / 1000.f; }
 
-rstl::reserved_vector< CVector3f, 5 >
+CAudioSampleDescription::TRolloffPoints
 CAudioSampleDescription::BuildDistanceRolloffPoints(float minimum, float maximum) const {
+#if RSTL_RETAIL_CORRUPTION
+  return BuildDistanceRolloffPoints(minimum, maximum, mRolloff);
+}
+
+CAudioSampleDescription::TRolloffPoints
+CAudioSampleDescription::BuildDistanceRolloffPoints(float minimum, float maximum, float rolloff) {
+#else
+  const float& rolloff = mRolloff;
+#endif
   const CVector2f* lower =
-      mRolloff < 0.f ? sDistanceRolloffProfiles[0] : sDistanceRolloffProfiles[1];
+      rolloff < 0.f ? sDistanceRolloffProfiles[0] : sDistanceRolloffProfiles[1];
   const CVector2f* upper =
-      mRolloff < 0.f ? sDistanceRolloffProfiles[1] : sDistanceRolloffProfiles[2];
-  const float factor = mRolloff < 0.f ? 1.f + mRolloff : mRolloff;
+      rolloff < 0.f ? sDistanceRolloffProfiles[1] : sDistanceRolloffProfiles[2];
+  const float factor = rolloff < 0.f ? 1.f + rolloff : rolloff;
   const float distanceRange = maximum - minimum;
-  rstl::reserved_vector< CVector3f, 5 > points;
+  TRolloffPoints points;
   for (int i = 0; i < 5; ++i) {
     const CVector2f& upperPoint = upper[i];
     const CVector2f& point = CVector2f::Lerp(lower[i], upperPoint, factor);
     const float gain = point.GetY();
+#if RSTL_RETAIL_CORRUPTION
+    const FMOD_VECTOR position = {distanceRange * point.GetX() + minimum, gain, 0.f};
+    points.push_back(position);
+#else
     points.push_back(CVector3f(distanceRange * point.GetX() + minimum, gain, 0.f));
+#endif
   }
   return points;
 }

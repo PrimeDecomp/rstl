@@ -17,7 +17,7 @@ class CResFactory;
 struct SMemoryFactoryRegistration;
 extern const SMemoryFactoryRegistration skAudioSampleFactory; // Guessed name
 namespace NAudioManager {
-enum EVolumeGroup { kVG_Default }; // Guessed enumerator
+enum EVolumeGroup { kVG_Default, kVG_Group1, kVG_Group2 }; // Guessed enumerators
 }
 #endif
 

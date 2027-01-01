@@ -35,8 +35,13 @@ public:
 
   // Guessed name
   rstl::auto_ptr< IConnection > Connect(Functor functor) {
+#if RSTL_RETAIL_CORRUPTION
+    Connection* connection =
+        rs_new_line_in("TSignal2.h", 55) Connection(mSlots.end(), this);
+#else
     Connection* connection =
         rs_new_line_in("TSignal2.h", 55) Connection(mSlots.end(), this, &TSignal2::Disconnect);
+#endif
     connection->SetKey(mSlots.insert(mSlots.end(), SSlot(connection, functor)));
     return connection;
   }
