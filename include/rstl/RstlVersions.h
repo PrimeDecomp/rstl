@@ -256,7 +256,7 @@
 // ============================================================================================
 
 // `distance`, `advance` and their tag-dispatch helpers are `inline`.
-#define RSTL_INLINE_ITERATOR_HELPERS (RSTL_VERSION >= RSTL_P2ME)
+#define RSTL_INLINE_ITERATOR_HELPERS (RSTL_VERSION >= RSTL_G2ME)
 // `advance_iterator` is `inline`.
 #define RSTL_INLINE_ADVANCE_ITERATOR                                                            \
   (RSTL_VERSION >= RSTL_P2ME && (!RSTL_CORRUPTION || RSTL_VERSION == RSTL_G2MEAB))
@@ -273,7 +273,7 @@
 // `__insertion_sort` computes `t1 = next - 1` (Wii steps `t1 = next; --t1;`).
 #define RSTL_INSERTION_SORT_NEXT_MINUS_ONE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `lower_bound` advances `start` itself with a loop-local iterator.
-#define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_P2ME)
+#define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_G2ME)
 // `lower_bound` declares `halfDist` before its loop.
 #define RSTL_LOWER_BOUND_HOISTED_HALF_DIST (!RSTL_PRIME1)
 // The comparator `lower_bound` follows the comparator `sort`, before `__sort3`.
