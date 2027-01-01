@@ -33,10 +33,6 @@ public:
   const CUnitVector3f& GetNormal() const { return mNormal; }
   float GetConstant() const { return mConstant; }
   float GetHeight(const CVector3f& pos) const {
-    return CVector3f::Dot(GetNormal(), pos) - GetConstant();
-  }
-  // Guessed name
-  float GetSignedDistance(const CVector3f& pos) const {
     return mNormal.GetX() * pos.GetX() + mNormal.GetY() * pos.GetY() + mNormal.GetZ() * pos.GetZ() -
            mConstant;
   }
