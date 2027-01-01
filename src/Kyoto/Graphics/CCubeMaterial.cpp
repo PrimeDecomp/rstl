@@ -52,6 +52,9 @@
 #include "string.h"
 #endif
 
+// The PAL revision of Prime binds a few values to their own locals in SetCurrent.
+#define RSTL_KYOTO_MATERIAL_PAL_REVISION (RSTL_PRIME1 && RSTL_VERSION >= RSTL_GM8P_00)
+
 // Material data is stored big-endian; these are no-ops on a big-endian host.
 #define ReadWord(word) BE_SWAP(*(word))
 #define ReadFloat(word) BE_SWAP(*(word))
@@ -729,15 +732,9 @@ static void HandleTransparency(uint& finalTevCount, uint& finalKColorCount,
     finalKColorCount += 1;
     finalTevCount += 2;
   } else {
-    uint alphaArgs = 0x380c7;
-    if (blendMode == 8) {
-      alphaArgs = 0x31ce7;
-    }
+    const int alphaArgs = blendMode == 8 ? 0x31ce7 : 0x380c7;
 
-    uint colorArgs = 0x781cf;
-    if (blendMode == 2) {
-      colorArgs = 0x7018f;
-    }
+    const int colorArgs = blendMode == 2 ? 0x7018f : 0x781cf;
 
     const GXTevStageID stage = static_cast< GXTevStageID >(finalTevCount);
     CGX::SetTevColorIn_Compressed(stage, colorArgs);
@@ -2741,11 +2738,10 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   materialDataCur.bytes = GetData();
 
   const uint matFlags = ReadWord(&materialDataCur.words[0]);
+  uint texCount = ReadWord(&materialDataCur.words[1]);
 
   uint numIndStages = 0;
-
   GXTexMapID indTexSlot = GX_TEXMAP0;
-  uint texCount = ReadWord(&materialDataCur.words[1]);
 
   const bool reflection =
       (matFlags & (kStateFlag_Reflection | kStateFlag_ReflectionSurfaceEye)) != 0;
@@ -2770,9 +2766,15 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #endif
 
   if ((flags.GetOtherFlags() & CModelFlags::kF_NoTextureLock) == 0) {
+    uint i = 0;
+#if RSTL_KYOTO_MATERIAL_PAL_REVISION
+    const rstl::vector< TCachedToken< CTexture > >& modelTextures = model.GetTextures();
+    const rstl::vector< TCachedToken< CTexture > >& textures = modelTextures;
+#else
     const rstl::vector< TCachedToken< CTexture > >& textures = model.GetTextures();
+#endif
     materialDataCur.words += 2;
-    for (uint i = 0; i < texCount; ++i) {
+    for (; i < texCount; ++i) {
       textures[ReadWord(materialDataCur.words)].GetObject()->Load(static_cast< GXTexMapID >(i),
 
                                                                   CTexture::kCM_Repeat);
@@ -2838,6 +2840,9 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   }
 #endif
 
+#if RSTL_PRIME1
+  uint matTevCount;
+#endif
   const uint blendFactors = ReadWord(materialDataCur.words);
 #if RSTL_PRIME1
   if (CUBE_RENDERER::That()->GetInAreaDraw()) {
@@ -2863,7 +2868,6 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   materialDataCur.words += chanCount + 1;
 
   const uint finalNumColorChans = HandleColorChannels(chanCount, firstChan);
-  uint matTevCount;
 
   uint firstTev = 0;
   if (sbRenderModelShadow) {
@@ -2873,6 +2877,7 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
 #if RSTL_PRIME1
   matTevCount = ReadWord(materialDataCur.words++);
   uint finalTevCount = matTevCount;
+  uint tcgCount;
   uint finalCCFlags = 0;
   uint finalACFlags = 0;
   scanner_t texMapTexCoordFlags;
@@ -2900,8 +2905,13 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   } else {
     finalTevCount = matTevCount + firstTev;
     for (uint i = firstTev; i < finalTevCount; ++i) {
+#if RSTL_KYOTO_MATERIAL_PAL_REVISION
+      const uint* const stageWords = materialDataCur.words;
+      HandleTev(i, stageWords, texMapTexCoordFlags.words, sbRenderModelShadow && i == firstTev);
+#else
       HandleTev(i, materialDataCur.words, texMapTexCoordFlags.words,
                 sbRenderModelShadow && i == firstTev);
+#endif
       if (DEBUG_TOOLS_GET_BOOL(kDO_FullBrightWorld, false) && model.GetModelIndex() != -1 &&
           !sbRenderModelShadow) {
         // In Prime's lightmapped world materials, texture slot zero contains the lightmap.
@@ -2920,7 +2930,6 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
   }
 
   materialDataCur = texMapTexCoordFlags;
-  uint tcgCount = 0;
   if (thermal) {
     const uint fullTcgCount = ReadWord(&materialDataCur.words[0]);
     tcgCount = fullTcgCount <= 2 ? fullTcgCount : 2;
@@ -2993,9 +3002,17 @@ void CCubeMaterial::SetCurrent(const CModelFlags& flags, const CCubeSurface& sur
       uint addedTevs = 0;
       if (indTex) {
 #if RSTL_PRIME1
+#if RSTL_KYOTO_MATERIAL_PAL_REVISION
+        const uint reflectionTevs =
+            HandleReflection(usesTevReg2, static_cast< GXTexMapID >(indTexSlot & 7), 0,
+                             finalTevCount, texCount, tcgCount, finalKColorCount, finalCCFlags,
+                             finalACFlags);
+        addedTevs = reflectionTevs;
+#else
         addedTevs = HandleReflection(usesTevReg2, static_cast< GXTexMapID >(indTexSlot & 7), 0,
                                      finalTevCount, texCount, tcgCount, finalKColorCount,
                                      finalCCFlags, finalACFlags);
+#endif
 #else
           addedTevs = HandleReflection(static_cast< GXTexMapID >(indTexSlot & 7), 0, finalTevCount,
                                        texCount, tcgCount, finalKColorCount);
