@@ -34,7 +34,8 @@
 #define GET_NORMAL_VIEW(ptr) (ptr)
 #endif
 
-#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION != RSTL_GM8J_00
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION != RSTL_GM8J_DD &&                             \
+    RSTL_VERSION != RSTL_GM8J_00
 #define HAS_SKINNING_DATA_SIZE 1
 #define SKINNING_DATA_SIZE sStaticSkinningDataSize
 #else
@@ -567,7 +568,7 @@ void* CSkinnedModel::EnsureAllocation(int size) {
       if (ptr == nullptr) {
         s32 currentTick = OSGetTick();
         if (OSTicksToMilliseconds(static_cast< uint >(currentTick - startTick)) > 60) {
-#if RSTL_VERSION == RSTL_GM8J_00
+#if RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00
           ushort token = CGX::ReadDrawSync();
           for (AUTO(it, Skinning::sAllocations.begin()); it != Skinning::sAllocations.end(); ++it) {
           }
