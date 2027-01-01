@@ -104,7 +104,12 @@ inline CQuaternion CQuaternion::BuildEquivalent() const { return CQuaternion(-w,
 
 #if !RSTL_PRIME1
 namespace rstl {
-RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(CQuaternion)
+RSTL_DECLARE_TRIVIALLY_DESTRUCTIBLE(CQuaternion)
+#if RSTL_RETAIL_CORRUPTION
+RSTL_DECLARE_BITWISE_CONSTRUCTION(CQuaternion)
+#else
+RSTL_DECLARE_ASSIGNMENT_CONSTRUCTION(CQuaternion)
+#endif
 } // namespace rstl
 #endif
 

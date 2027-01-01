@@ -4,6 +4,7 @@
 #include "rstl/RstlVersions.h"
 
 #include "Kyoto/Animation/CAnimPOIData.hpp"
+#include "Kyoto/Animation/CAnimMemoryAllocator.hpp"
 
 #include "Kyoto/Animation/CCharAnimTime.hpp"
 #include "Kyoto/Animation/CSegId.hpp"
@@ -178,13 +179,13 @@ private:
 
   CSegId mRoot;
 #if !RSTL_PRIME1
-  rstl::vector< schar > mSegmentChannels;
+  rstl::vector< schar, CAnimMemoryAllocator > mSegmentChannels;
 #endif
-  rstl::vector< schar > mRotationChannels;
-  rstl::vector< schar > mOffsetChannels;
+  rstl::vector< schar, CAnimMemoryAllocator > mRotationChannels;
+  rstl::vector< schar, CAnimMemoryAllocator > mOffsetChannels;
 #if !RSTL_PRIME1
-  rstl::vector< schar > mScaleChannels;
-  rstl::vector< CVector3f > mScales;
+  rstl::vector< schar, CAnimMemoryAllocator > mScaleChannels;
+  rstl::vector< CVector3f, CAnimMemoryAllocator > mScales;
   uint mScalesPerFrame;
 #endif
 

@@ -4,6 +4,7 @@
 
 #include "Kyoto/Math/CVector3f.hpp"
 #include "rstl/vector.hpp"
+#include "Kyoto/Animation/CAnimMemoryAllocator.hpp"
 
 class CAnimPerSegmentData {
 public:
@@ -11,8 +12,8 @@ public:
 
 private:
   CSegId mSegId;
-  rstl::vector< CQuaternion > mRotations;
-  rstl::vector< CVector3f > mTranslations;
+  rstl::vector< CQuaternion, CAnimMemoryAllocator > mRotations;
+  rstl::vector< CVector3f, CAnimMemoryAllocator > mTranslations;
 };
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
 
