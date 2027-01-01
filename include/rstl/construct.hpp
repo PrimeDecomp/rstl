@@ -520,7 +520,7 @@ RSTL_CONSTRUCT_INLINE void destroy(It begin, It end) {
 #else
 template < typename T >
 struct destruction_policy { // Guessed name
-  static void destroy(T* in) {
+  static void destroy(RSTL_DESTROY_PTR(T) in) {
     RSTL_PRECONDITION(in != nullptr);
     if (is_trivially_destructible< T >::value) {
       return;

@@ -159,7 +159,7 @@
 #define RSTL_SCALAR_TYPE_TRAITS (RSTL_CORRUPTION)
 // `range_destruction_checks` and the destruction loop that consults it exist.
 #define RSTL_RANGE_DESTRUCTION_CHECKS (!RSTL_PRIME1 && !RSTL_CORRUPTION)
-// The direct `destroy(T*)` takes a `T* const`.
+// The direct `destroy(T*)` and `destruction_policy::destroy` take a `T* const`.
 #define RSTL_DESTROY_CONST_PARAM (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // The direct `destroy(T*)` carries the (empty) null precondition.
 #define RSTL_DESTROY_PRECONDITION (RSTL_VERSION < RSTL_GM8P_00)
@@ -476,8 +476,6 @@
 #define RSTL_OPTIONAL_STORAGE_ALIGNED (!RSTL_CORRUPTION)
 // The destructor destroys the value directly instead of calling `clear()`.
 #define RSTL_OPTIONAL_DTOR_DESTROYS (RSTL_VERSION >= RSTL_GM8P_00)
-// ...with a direct destructor call instead of `destroy`.
-#define RSTL_OPTIONAL_DTOR_DIRECT_CALL (RSTL_VERSION >= RSTL_R32J)
 // `operator=(optional_object_null)` exists and calls `clear()`.
 #define RSTL_OPTIONAL_ASSIGN_NULL (RSTL_VERSION >= RSTL_R32J)
 // The copy constructor reads validity through the accessor call.
