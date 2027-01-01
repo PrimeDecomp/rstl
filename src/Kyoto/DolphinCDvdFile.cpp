@@ -4,6 +4,9 @@
 #include "Kyoto/CARAMManager.hpp"
 #include "Kyoto/CARAMToken.hpp"
 #include "Kyoto/CDvdFile.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Basics/CInterruptGuard.hpp"
+#endif
 #include "Kyoto/CDvdRequest.hpp"
 #include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Alloc/CMemory.hpp"
@@ -77,6 +80,44 @@ struct CDvdFileARAM {
 CHECK_SIZEOF(CDvdFileARAM, 0x94)
 #else
 static void DefaultDvdCallback(void*) {} // Guessed name
+
+// Guessed names
+struct SPendingDvdRead {
+  DVDFileInfo* file;
+  TFunctor1< void* > callback;
+  void* context;
+  SPendingDvdRead* next;
+
+  SPendingDvdRead(DVDFileInfo* file, const TFunctor1< void* >& callback, void* context,
+                  SPendingDvdRead* next)
+  : file(file), callback(callback), context(context), next(next) {}
+};
+CHECK_SIZEOF(SPendingDvdRead, 0x24)
+
+static SPendingDvdRead* sPendingReads = nullptr;
+
+static void RegisterDvdRead(DVDFileInfo* file, const TFunctor1< void* >& callback, void* context) {
+  CRestorableInterruptGuard guard;
+  sPendingReads = rs_new SPendingDvdRead(file, callback, context, sPendingReads);
+}
+
+static void CompleteDvdRead(DVDFileInfo* file) {
+  CRestorableInterruptGuard guard;
+  SPendingDvdRead* prev = nullptr;
+  for (SPendingDvdRead* it = sPendingReads; it != nullptr; it = it->next) {
+    if (it->file == file) {
+      it->callback(it->context);
+      if (prev == nullptr) {
+        sPendingReads = it->next;
+      } else {
+        prev->next = it->next;
+      }
+      delete it;
+      break;
+    }
+    prev = it;
+  }
+}
 #endif
 
 const char* DecodeARAMFile(const char* filename) {
@@ -401,6 +442,29 @@ CDvdRequest* CDvdFile::AsyncSeekRead(void* dest, uint len, ESeekOrigin origin, i
   UpdateFilePos(len);
   return request;
 }
+
+static void DvdReadCallback(s32 result, DVDFileInfo* info) {
+  CDvdFile::internalCallback(result, info);
+  CompleteDvdRead(info);
+}
+
+CDvdRequest* CDvdFile::AsyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset,
+                                     int priority, const TFunctor1< void* >& callback,
+                                     void* context) {
+  CalcFileOffset(offset, origin);
+  CRealDvdRequest* request = rs_new CRealDvdRequest();
+  DVDFileInfo* info = &request->FileInfo();
+  DVDFastOpen(mFileEntry, info);
+  RegisterDvdRead(info, callback, context);
+  DVDReadAsyncPrio(info, dest, (len + 31) & ~31, mOffset, DvdReadCallback, priority);
+  gDvdActivity = true;
+  UpdateFilePos(len);
+  return request;
+}
+
+void CDvdFile::Seek(ESeekOrigin origin, int offset) { CalcFileOffset(offset, origin); }
+
+void CDvdFile::SetCallback(const TFunctor1< void* >& callback) { mCallback = callback; }
 #endif
 
 void CDvdFile::SyncSeekRead(void* dest, uint len, ESeekOrigin origin, int offset) {

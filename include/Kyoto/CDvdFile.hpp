@@ -34,6 +34,11 @@ public:
 #if RSTL_RETAIL_CORRUPTION
   CDvdRequest* AsyncRead(void* buf, uint len, int priority); // Guessed name
   CDvdRequest* AsyncSeekRead(void* buf, uint len, ESeekOrigin, int offset, int priority);
+  // Guessed names
+  CDvdRequest* AsyncSeekRead(void* buf, uint len, ESeekOrigin, int offset, int priority,
+                             const TFunctor1< void* >& callback, void* context);
+  void Seek(ESeekOrigin origin, int offset);
+  void SetCallback(const TFunctor1< void* >& callback);
   void SyncSeekRead(void* buf, uint len, ESeekOrigin, int offset, int priority);
 #else
   void HandleDVDInterrupt();
