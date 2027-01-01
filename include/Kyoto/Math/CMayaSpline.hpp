@@ -215,6 +215,12 @@ public:
                                  float maxAmplitude);
 
   size_t GetKnotCount() const;
+  void SetClamp(EClampMode mode, float minimum, float maximum) { // Guessed name
+    mClampMode = mode;
+    mMinAmplitude = minimum;
+    mMaxAmplitude = maximum;
+  }
+
   const rstl::vector< CMayaSplineKnot >& GetKnots() const;
   float GetMaxTime() const;
   float GetDuration() const;
@@ -253,8 +259,13 @@ public:
 typedef CMayaSpline SLdrSpline;
 
 CHECK_SIZEOF(CMayaSplineKnot, 0x1c)
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CMayaSpline, 0x40)
+CHECK_SIZEOF(SLdrSpline, 0x40)
+#else
 CHECK_SIZEOF(CMayaSpline, 0x44)
 CHECK_SIZEOF(SLdrSpline, 0x44)
+#endif
 #endif
 
 #endif // _CMAYASPLINE

@@ -9,7 +9,17 @@
 
 class CAudioSampleDescription { // Guessed name
 public:
+#if RSTL_RETAIL_CORRUPTION
+  CAudioSampleDescription(CInputStream& in, IObjectStore& pool, int version);
+  // Guessed names
+  bool UsesReverb() const;
+  float GetStartDelay() const;
+  float GetStartDelayVariation() const;
+  bool HasLowPassCurve() const;
+  int EvaluateLowPassCurve(float time) const;
+#else
   CAudioSampleDescription(CInputStream& in, IObjectStore& pool);
+#endif
   ~CAudioSampleDescription() {}
   rstl::reserved_vector< CVector3f, 5 >
   BuildDistanceRolloffPoints(float minimum,
@@ -25,8 +35,8 @@ public:
   float EvaluatePitchCurve(float time) const;                                        // Guessed name
   float EvaluateVolumeCurve(float time) const;                                       // Guessed name
   bool IsSampleLoaded() const;                                                       // Guessed name
-  CAudioChannel CreateSpatialChannel(const CVector3f& position, float volume) const; // Guessed name
-  CAudioChannel CreatePannedChannel(float volume, float pan) const;                  // Guessed name
+  CAudioSampleHandle CreateSpatialChannel(const CVector3f& position, float volume) const; // Guessed name
+  CAudioSampleHandle CreatePannedChannel(float volume, float pan) const;                  // Guessed name
   float GetVolume() const { return mVolume; }                                        // Guessed name
   int GetPitch() const { return mPitch; }                                            // Guessed name
   int GetPitchVariation() const { return mPitchVariation; }                          // Guessed name
@@ -48,19 +58,34 @@ private:
   int mPitchVariation;
   int mPitchBendRange;
   float mProbability;
+#if RSTL_RETAIL_CORRUPTION
+  float mStartDelay;
+  float mStartDelayVariation;
+#endif
   uint mUseVelocity : 1;
   uint x38_1_ : 1;
   uint x38_2_ : 1;
   uint x38_3_ : 1;
   uint x38_4_ : 1;
-  uint x38_5_ : 1;
+  uint mUseReverb : 1;
   int mActiveVoiceCount;
   CMayaSpline mVolumeCurve;
   CMayaSpline mPitchCurve;
   CMayaSpline mPanCurve;
   CMayaSpline mSurroundPanCurve;
   rstl::vector< rstl::pair< float, float > > mTriggers;
+#if RSTL_RETAIL_CORRUPTION
+  int mPriority;
+  float mDopplerLevel;
+  uint mStealVoice : 1;
+  uint mSpeaker : 1;
+  CMayaSpline mLowPassCurve;
+#endif
 };
+#if RSTL_RETAIL_CORRUPTION
+CHECK_SIZEOF(CAudioSampleDescription, 0x1a0)
+#else
 CHECK_SIZEOF(CAudioSampleDescription, 0x160)
+#endif
 
 #endif // _CAUDIOSAMPLEDESCRIPTION

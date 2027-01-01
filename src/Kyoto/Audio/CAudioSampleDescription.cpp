@@ -1,5 +1,8 @@
 #include "Kyoto/Audio/CAudioSampleDescription.hpp"
 
+#if RSTL_RETAIL_CORRUPTION
+#include "Kyoto/Audio/CAudioManager.hpp"
+#endif
 #include "Kyoto/IObjectStore.hpp"
 #include "Kyoto/SObjectTag.hpp"
 #include "Kyoto/Streams/CInputStream.hpp"
@@ -12,7 +15,11 @@ static CVector2f sDistanceRolloffProfiles[3][5] = {
     {CVector2f(0.f, 1.f), CVector2f(0.03f, 0.1f), CVector2f(0.05f, 0.05f), CVector2f(0.1f, 0.03f),
      CVector2f(1.f, 0.f)}};
 
+#if RSTL_RETAIL_CORRUPTION
+CAudioSampleDescription::CAudioSampleDescription(CInputStream& in, IObjectStore& pool, int version)
+#else
 CAudioSampleDescription::CAudioSampleDescription(CInputStream& in, IObjectStore& pool)
+#endif
 : mSample(pool.GetObj(SObjectTag('CSMP', CAssetId(in))))
 , mRolloff(in.ReadFloat())
 , mMaximumVoices(in.ReadInt32())
@@ -25,47 +32,98 @@ CAudioSampleDescription::CAudioSampleDescription(CInputStream& in, IObjectStore&
 , mPitchVariation(in.ReadInt32())
 , mPitchBendRange(in.ReadInt32())
 , mProbability(in.ReadFloat())
+#if RSTL_RETAIL_CORRUPTION
+, mStartDelay(version >= 5 ? in.ReadFloat() : 0.f)
+, mStartDelayVariation(version >= 5 ? in.ReadFloat() : 0.f)
+#endif
 , mUseVelocity(in.ReadBool())
 , x38_1_(in.ReadBool())
 , x38_2_(in.ReadBool())
 , x38_3_(in.ReadBool())
 , x38_4_(in.ReadBool())
-, x38_5_(in.ReadBool())
+, mUseReverb(in.ReadBool())
 , mActiveVoiceCount(0)
 , mVolumeCurve(in)
 , mPitchCurve(in)
 , mPanCurve(in)
 , mSurroundPanCurve(in)
-, mTriggers(in) {}
+, mTriggers(in)
+#if RSTL_RETAIL_CORRUPTION
+, mPriority(version >= 3 ? in.ReadInt32() : 127)
+, mDopplerLevel(version >= 4 ? in.ReadFloat() : 1.f)
+, mStealVoice(version >= 5 ? in.ReadBool() : true)
+, mSpeaker(version >= 6 ? in.ReadBool() : false)
+, mLowPassCurve(version >= 7 ? CMayaSpline(in) : CMayaSpline())
+#endif
+{
+#if RSTL_RETAIL_CORRUPTION
+  mLowPassCurve.SetClamp(CMayaSpline::kCM_Clamp, 0.f, 32000.f);
+#endif
+}
 
-CAudioChannel CAudioSampleDescription::CreatePannedChannel(float volume, float pan) const {
+CAudioSampleHandle CAudioSampleDescription::CreatePannedChannel(float volume, float pan) const {
   if (mMaximumVoices != 0 && mActiveVoiceCount >= mMaximumVoices) {
-    return CAudioChannel(nullptr);
+#if RSTL_RETAIL_CORRUPTION
+    if (mStealVoice) {
+      CAudioManager::StopOldestChild(*this);
+    } else {
+      return CAudioSampleHandle(nullptr);
+    }
+#else
+    return CAudioSampleHandle(nullptr);
+#endif
   }
   if (IsSampleLoaded()) {
-    CAudioChannel channel = mSample->CreatePannedChannel(true);
+#if RSTL_RETAIL_CORRUPTION
+    CAudioSampleHandle channel = mSample->PlaySound(
+        CAudioSample::kPS_Paused, mSpeaker ? CAudioSample::kSS_Speaker : CAudioSample::kSS_Default,
+        NAudioManager::kVG_Default, CAudioSample::kLM_Default);
+#else
+    CAudioSampleHandle channel = mSample->CreatePannedChannel(true);
+#endif
     channel.SetVolume(volume * (mVolume * EvaluateVolumeCurve(0.f)));
     channel.SetSpeakerMixCoordinates(pan + EvaluatePanCurve(0.f),
                                      EvaluateSpeakerMixSecondAxisCurve(0.f));
+#if RSTL_RETAIL_CORRUPTION
+    channel.SetPriority(mPriority);
+#endif
     return channel;
   }
-  return CAudioChannel(nullptr);
+  return CAudioSampleHandle(nullptr);
 }
 
-CAudioChannel CAudioSampleDescription::CreateSpatialChannel(const CVector3f& position,
+CAudioSampleHandle CAudioSampleDescription::CreateSpatialChannel(const CVector3f& position,
                                                             float volume) const {
   if (mMaximumVoices != 0 && mActiveVoiceCount >= mMaximumVoices) {
-    return CAudioChannel(nullptr);
+#if RSTL_RETAIL_CORRUPTION
+    if (mStealVoice) {
+      CAudioManager::StopOldestChild(*this);
+    } else {
+      return CAudioSampleHandle(nullptr);
+    }
+#else
+    return CAudioSampleHandle(nullptr);
+#endif
   }
   if (IsSampleLoaded()) {
-    CAudioChannel channel =
+#if RSTL_RETAIL_CORRUPTION
+    CAudioSampleHandle channel = mSample->PlaySpatial(
+        position, mMinimumDistance, mMaximumDistance, CAudioSample::kPS_Paused,
+        NAudioManager::kVG_Default);
+#else
+    CAudioSampleHandle channel =
         mSample->CreateSpatialChannel(position, mMinimumDistance, mMaximumDistance, true);
+#endif
     rstl::reserved_vector< CVector3f, 5 > points =
         BuildDistanceRolloffPoints(mMinimumDistance, mMaximumDistance);
     channel.SetVolume(volume * (mVolume * EvaluateVolumeCurve(0.f)));
+#if RSTL_RETAIL_CORRUPTION
+    channel.SetPriority(mPriority);
+    channel.SetDopplerLevel(mUseVelocity ? mDopplerLevel : 0.f);
+#endif
     return channel;
   }
-  return CAudioChannel(nullptr);
+  return CAudioSampleHandle(nullptr);
 }
 
 bool CAudioSampleDescription::IsSampleLoaded() const { return mSample.IsLoaded(); }
@@ -118,3 +176,17 @@ CAudioSampleDescription::BuildDistanceRolloffPoints(float minimum, float maximum
   }
   return points;
 }
+
+#if RSTL_RETAIL_CORRUPTION
+bool CAudioSampleDescription::UsesReverb() const { return mUseReverb; }
+
+float CAudioSampleDescription::GetStartDelay() const { return mStartDelay; }
+
+float CAudioSampleDescription::GetStartDelayVariation() const { return mStartDelayVariation; }
+
+bool CAudioSampleDescription::HasLowPassCurve() const { return mLowPassCurve.GetKnotCount() != 0; }
+
+int CAudioSampleDescription::EvaluateLowPassCurve(float time) const {
+  return mLowPassCurve.EvaluateAt(time);
+}
+#endif

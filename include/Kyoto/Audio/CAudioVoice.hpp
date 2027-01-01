@@ -11,14 +11,16 @@ class CAudioVoice { // Guessed name
 public:
   class CChildVoice { // Guessed name
   public:
-    CChildVoice(const CAudioChannel& channel, CAudioSampleDescription& description, bool panned,
+    CChildVoice(const CAudioSampleHandle& channel, CAudioSampleDescription& description, bool panned,
                 float duration);
     CChildVoice(const CChildVoice& other);
     ~CChildVoice();
     void Stop();                                                  // Guessed name
     void SetMuted(bool muted);                                    // Guessed name
     const CAudioSampleDescription& GetSampleDescription() const;  // Guessed name
+#if RSTL_KYOTO_DEBUG_BUILD
     float GetAudibility() const;                                  // Guessed name
+#endif
     void SetMinimumMaximumDistance(float minimum, float maximum); // Guessed name
     void SetPaused(bool paused);                                  // Guessed name
     void SetPositionAndVelocity(const CVector3f& position,
@@ -28,12 +30,32 @@ public:
     void SetPan(float pan);                                 // Guessed name
     void SetVolume(float volume);                           // Guessed name
     void SetPitchBend(float pitch);                         // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+    // Guessed names
+    float GetElapsedSeconds() const;
+    bool IsStopping() const;
+    void SetReverb(int bus, float amount);
+    void SetLowPassFrequency(int frequency);
+    float GetTimeSinceAttenuationUpdate() const;
+    void SetAttenuation(int frequency, float gain);
+    void SetVolumeScale(float scale);
+    float GetAttenuationGain() const;
+    int GetAttenuationFrequency() const;
+    void SetChannelGroup(int group);
+#endif
     void StopWithFade();                                    // Guessed name
     void Update(float dt, float voiceElapsed);              // Guessed name
     int CalculatePlaybackFrequency(float pitchBend) const;  // Guessed name
 
   private:
-    CAudioChannel mChannel;
+#if RSTL_RETAIL_CORRUPTION
+    int GetLowPassLimit() const { // Guessed name
+      return mDescription.HasLowPassCurve()
+                 ? CMath::Min(mDescription.EvaluateLowPassCurve(mElapsed), mLowPassFrequency)
+                 : mLowPassFrequency;
+    }
+#endif
+    CAudioSampleHandle mChannel;
     CAudioSampleDescription& mDescription;
     rstl::reserved_vector< CVector3f, 5 > mRolloffPoints;
     float mDuration;
@@ -44,6 +66,18 @@ public:
     float mPitchBend;
     float mPan;
     float mSurroundPan;
+#if RSTL_RETAIL_CORRUPTION
+    float mStartDelay;
+    float mMinimumDistance;
+    float mVolumeScale;
+    float mTimeSinceAttenuationUpdate;
+    float mStartGain;
+    float mTargetGain;
+    int mStartFrequency;
+    int mTargetFrequency;
+    float mBlendRemaining;
+    int mLowPassFrequency;
+#endif
     bool mPanned : 1;
     bool mPendingUnpause : 1;
     bool mPaused : 1;
@@ -57,7 +91,9 @@ public:
   bool IsMuted() const;                                                              // Guessed name
   int GetAreaId() const;                                                             // Guessed name
   rstl::pair< float, float > GetMinimumMaximumDistance();                            // Guessed name
+#if RSTL_KYOTO_DEBUG_BUILD
   float GetMaximumChildAudibility();                                                 // Guessed name
+#endif
   rstl::string GetSoundName();                                                       // Guessed name
   void SetMinimumMaximumDistance(float minimum, float maximum);                      // Guessed name
   const CVector3f& GetPosition() const;                                              // Guessed name
@@ -79,6 +115,8 @@ public:
 #if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
   void SetHandlePaused(bool paused); // Guessed name
 #endif
+  rstl::list< CChildVoice >& GetChildren(); // Guessed name
+  void SetContextFrequency(int frequency); // Guessed name
   void SetHandleMuted(bool muted); // Guessed name
   void SetLowPassFrequency(int frequency); // Guessed name
   void SetChannelGroup(int group); // Guessed name
@@ -101,6 +139,14 @@ public:
   void SetHandle(const CAudioHandle& handle); // Guessed name
 
 private:
+  float GetChildVolume() const { // Guessed name
+#if RSTL_RETAIL_CORRUPTION
+    return mVolume * mPlaybackVolume;
+#else
+    return mVolume;
+#endif
+  }
+
   bool IsPaused() const { // Guessed name
 #if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
     return mHandlePaused || mPaused;
@@ -110,6 +156,9 @@ private:
   }
 
 #if RSTL_RETAIL_CORRUPTION
+  bool UsesPlaybackSettings() const; // Guessed name
+  void UpdateLowPassFrequency(); // Guessed name
+  void ApplyReverb(const CAudioSampleDescription& description, float amount); // Guessed name
   bool IsEffectivelyMuted() const { return mMuted || mHandleMuted; } // Guessed name
 #endif
 
@@ -123,18 +172,18 @@ private:
   float mMinimumDistance;
   float mMaximumDistance;
 #if RSTL_RETAIL_CORRUPTION
-  float x34_;
+  float mPlaybackVolume;
 #endif
   CVector3f mPosition;
   CVector3f mVelocity;
   int mAreaId;
 #if RSTL_RETAIL_CORRUPTION
-  int x54_;
-  int x58_;
+  int mContextFrequency;
+  int mLowPassFrequency;
 #endif
   int mContext;
 #if RSTL_RETAIL_CORRUPTION
-  int x60_;
+  int mChannelGroup;
 #endif
   float x50_;
   rstl::list< CChildVoice > mChildren;
@@ -154,6 +203,10 @@ CHECK_SIZEOF(CAudioVoice, 0x80)
 #else
 CHECK_SIZEOF(CAudioVoice, 0x70)
 #endif
+#if RSTL_RETAIL_CORRUPTION
+NESTED_CHECK_SIZEOF(CAudioVoice, CChildVoice, 0x94)
+#else
 NESTED_CHECK_SIZEOF(CAudioVoice, CChildVoice, 0x6c)
+#endif
 
 #endif // _CAUDIOVOICE

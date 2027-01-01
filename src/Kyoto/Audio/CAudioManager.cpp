@@ -291,6 +291,7 @@ void CAudioManager::UpdateVoiceIdSets(int currentArea,
 
 void CAudioManager::SetMuted(bool muted) {}
 
+#if RSTL_KYOTO_DEBUG_BUILD
 rstl::vector< rstl::string > CAudioManager::BuildVoiceDebugStrings() {
   rstl::vector< rstl::string > result;
   result.reserve(mVoices.size());
@@ -306,6 +307,7 @@ rstl::vector< rstl::string > CAudioManager::BuildVoiceDebugStrings() {
   }
   return result;
 }
+#endif
 
 rstl::vector< CAudioManager::SSoundDebugRecord > CAudioManager::BuildSpatialVoiceDebugRecords() {
   rstl::vector< SSoundDebugRecord > result;
@@ -332,3 +334,28 @@ int CAudioManager::AddLowPassAreaFilter(int frequency, float duration) { return 
 int CAudioManager::AddCameraLowPassFilter(int frequency, float duration) { return 0; }
 
 void CAudioManager::RemoveCameraLowPassFilter(int id) {}
+
+#if RSTL_RETAIL_CORRUPTION
+void CAudioManager::StopOldestChild(const CAudioSampleDescription& description) {
+  CAudioVoice::CChildVoice* oldest = nullptr;
+  float elapsed = 0.f;
+  for (rstl::reserved_vector< CAudioVoice, 96 >::iterator it = mVoices.begin(); it != mVoices.end();
+       ++it) {
+    if (!it->HasAllocatedHandle()) {
+      continue;
+    }
+    rstl::list< CAudioVoice::CChildVoice >& children = it->GetChildren();
+    for (rstl::list< CAudioVoice::CChildVoice >::iterator child = children.begin();
+         child != children.end(); ++child) {
+      if (&child->GetSampleDescription() == &description && !child->IsStopping() &&
+          child->GetElapsedSeconds() > elapsed) {
+        oldest = &*child;
+        elapsed = oldest->GetElapsedSeconds();
+      }
+    }
+  }
+  if (oldest != nullptr) {
+    oldest->StopWithFade();
+  }
+}
+#endif
