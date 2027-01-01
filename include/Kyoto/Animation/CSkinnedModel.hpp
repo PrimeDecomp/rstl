@@ -180,7 +180,8 @@ public:
 
   static void SetPointGeneratorFunc(void*,
                                     void (*)(void*, const CVector3f*, const CVector3f*, int));
-#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION != RSTL_GM8J_00
+#if RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION != RSTL_GM8J_DD &&                             \
+    RSTL_VERSION != RSTL_GM8J_00
   static void SetSkinningBuffer(void* buffer, int size);
 #endif
   static void AddDummySkinnedModelRef();
