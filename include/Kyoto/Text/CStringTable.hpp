@@ -8,6 +8,9 @@
 #include "rstl/auto_ptr.hpp"
 #include "rstl/single_ptr.hpp"
 #include "rstl/static_assert.hpp"
+#if RSTL_RETAIL_CORRUPTION
+#include "rstl/string.hpp"
+#endif
 #include "rstl/types.h"
 #include "rstl/vector.hpp"
 
@@ -44,8 +47,14 @@ public:
   void TryFinishReload();
   bool IsReloading() const;
 
-  const wchar_t* GetString(int idx) const;
-  const wchar_t* GetStringByName(const char* name) const;
+#if RSTL_RETAIL_CORRUPTION
+  typedef rstl::wstring StringResult;
+  const char* GetStringNameByIndex(uint index) const;
+#else
+  typedef const wchar_t* StringResult;
+#endif
+  StringResult GetString(int idx) const;
+  StringResult GetStringByName(const char* name) const;
   int GetStringIndexByName(const char* name) const;
 
   int GetStringCount() const { return mStringCount; }
@@ -58,30 +67,54 @@ private:
     int mIndex;
   };
 
+#if RSTL_RETAIL_CORRUPTION
+  // Guessed names
+  void LoadLegacy(CInputStream& in, int numLanguages);
+  void LoadPooled(CInputStream& in, int numLanguages);
+  void FixupNames();
+  int mVersion;
+#endif
   int mStringCount;
 #if RSTL_CSTRINGTABLE_NAME_TABLES
   int mNameCount;
 #endif
   rstl::single_ptr< uchar > mData;
 #if RSTL_CSTRINGTABLE_NAME_TABLES
+#if RSTL_RETAIL_CORRUPTION
+  typedef void StringUnit;
+  rstl::single_ptr< uchar > mNameData;
+#else
+  typedef wchar_t StringUnit;
+#endif
   SStringName* mNames;
-  const wchar_t** mStrings;
+#if RSTL_RETAIL_CORRUPTION
+  rstl::single_ptr< uchar > mStringData;
+#endif
+  const StringUnit** mStrings;
 #endif
 #if RSTL_CSTRINGTABLE_RELOAD_SUPPORT
   mutable rstl::single_ptr< SReloadData > mReloadData;
 #endif
 #if STRINGTABLE_NONMATCHING
+#if RSTL_RETAIL_CORRUPTION
+  rstl::vector< rstl::string > mNativeUtf8Strings;
+#endif
   rstl::vector< SStringName > mNativeNames;
   rstl::vector< rstl::vector< wchar_t > > mNativeStrings;
 #endif
 };
 
-CHECK_SIZEOF(CStringTable, RSTL_PRIME1 ? (RSTL_CSTRINGTABLE_RELOAD_SUPPORT ? 0xc : 0x8) : 0x18)
+CHECK_SIZEOF(CStringTable, RSTL_PRIME1 ? (RSTL_CSTRINGTABLE_RELOAD_SUPPORT ? 0xc : 0x8)
+                                       : (RSTL_RETAIL_CORRUPTION ? 0x24 : 0x18))
 NESTED_CHECK_SIZEOF(CStringTable, SReloadData, 0x10)
 
 extern CStringTable* gpStringTable;
 
-#if RSTL_KYOTO_BUFFER_FACTORIES
+#if RSTL_RETAIL_CORRUPTION
+// Guessed name
+CFactoryFnReturn FStringTableFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >* buffers,
+                                     const int* sizes, int count, const CVParamTransfer& xfer);
+#elif RSTL_KYOTO_BUFFER_FACTORIES
 CFactoryFnReturn FStringTableFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
                                      int size, const CVParamTransfer& xfer);
 #else

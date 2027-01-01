@@ -27,6 +27,9 @@ public:
 #endif
   static rstl::string ConvertToANSI(const rstl::wstring& str);
   static rstl::wstring ConvertToUNICODE(const rstl::string& str);
+#if RSTL_RETAIL_CORRUPTION
+  static rstl::wstring ConvertUTF8ToUNICODE(const rstl::string& str);
+#endif
   static rstl::string ReadString(CInputStream& in);
   static rstl::string Format(const char* fmt, ...);  // Guessed name
   static rstl::vector< rstl::string > TokenizeString(const rstl::string&, const char*, int);

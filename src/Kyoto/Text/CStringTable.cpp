@@ -12,6 +12,9 @@
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Streams/CMemoryInStream.hpp"
 #include "rstl/RstlVersions.h"
+#if RSTL_RETAIL_CORRUPTION
+#include "rstl/StringExtras.hpp"
+#endif
 #include "rstl/algorithm.hpp"
 #include "rstl/pair.hpp"
 #include "rstl/reserved_vector.hpp"
@@ -21,10 +24,14 @@
 namespace {
 const uint kCookie = 0x87654321;
 const uint kMinSupportedVersion = 0;
-const uint kVersion = RSTL_CSTRINGTABLE_NAME_TABLES ? 1 : 0;
+const uint kVersion = RSTL_RETAIL_CORRUPTION ? 3 : (RSTL_CSTRINGTABLE_NAME_TABLES ? 1 : 0);
 } // namespace
 
+#if RSTL_RETAIL_CORRUPTION
+static const rstl::wstring skInvalidString = rstl::wstring_l(L"Invalid");
+#else
 static const wchar_t skInvalidString[] = L"Invalid";
+#endif
 #if RSTL_CSTRINGTABLE_RELOAD_SUPPORT || NONMATCHING
 const FourCC skLanguages[] = {'ENGL', 'GERM', 'FREN', 'SPAN', 'ITAL', 'DUTC', 'JAPN'};
 static FourCC mCurrentLanguage = skLanguages[0];
@@ -57,7 +64,11 @@ static inline It LowerBoundName(It begin, It end, const T& key) {
 void CStringTable::SetLanguage(int language) { mCurrentLanguage = skLanguages[language]; }
 
 CStringTable::CStringTable(CInputStream& in)
+#if RSTL_RETAIL_CORRUPTION
+: mVersion(0), mStringCount(0)
+#else
 : mStringCount(0)
+#endif
 #if RSTL_PRIME1
 , mData(NULL)
 #else
@@ -71,14 +82,31 @@ CStringTable::CStringTable(CInputStream& in)
   Load(in);
 }
 
-CStringTable::~CStringTable() {}
+CStringTable::~CStringTable() {
+#if RSTL_RETAIL_CORRUPTION
+  if (!mData.null()) {
+    mData = nullptr;
+  }
+  if (!mNameData.null()) {
+    mNameData = nullptr;
+  }
+  if (!mStringData.null()) {
+    mStringData = nullptr;
+  }
+#endif
+}
 
 void CStringTable::Load(CInputStream& in)
 #endif
 {
   const uint header = in.ReadInt32();
   RS_VERIFY_THROW_DIRECT(84, header == kCookie, false, "Bad header for string table");
+#if RSTL_RETAIL_CORRUPTION
+  mVersion = in.ReadInt32();
+  const uint version = mVersion;
+#else
   const uint version = in.Get< uint >();
+#endif
   RS_VERIFY_THROW_DIRECT(
       88, version >= kMinSupportedVersion && version <= kVersion, false,
       CBasics::Stringize("Bad version for string table: expected %d, got %d", kVersion, version));
@@ -89,6 +117,17 @@ void CStringTable::Load(CInputStream& in)
   RS_VERIFY_THROW_DIRECT(94, numLanguages < COsContext::kLang_Count, false,
                          "Too many languages in string table!\n");
 
+#if RSTL_RETAIL_CORRUPTION
+  if (mVersion < 3) {
+    LoadLegacy(in, numLanguages);
+  } else {
+    LoadPooled(in, numLanguages);
+  }
+}
+
+void CStringTable::LoadLegacy(CInputStream& in, int numLanguages) {
+  const int version = mVersion;
+#endif
   // Language Definitions
 #if RSTL_PRIME1
   rstl::vector< rstl::pair< FourCC, uint > > langOffsets(numLanguages);
@@ -101,7 +140,7 @@ void CStringTable::Load(CInputStream& in)
   for (int i = 0; i < numLanguages; ++i) {
     FourCC language = in.Get< FourCC >();
     uint offset = in.ReadUint32();
-    uint size = version != 0 ? in.Get< uint >() : 0;
+    uint size = version > 0 ? in.Get< uint >() : 0;
     SLanguageInfo info = {language, offset, size};
     languages.push_back(info);
   }
@@ -120,12 +159,19 @@ void CStringTable::Load(CInputStream& in)
 
   // Name table
 #if RSTL_CSTRINGTABLE_NAME_TABLES
-  if (version != 0) {
+  if (version > 0) {
     mNameCount = in.Get(TType< int >());
     uint namesSize = in.Get(TType< uint >());
+#if RSTL_RETAIL_CORRUPTION
+    mData = static_cast< uchar* >(rs_aligned_new_mem2_line(namesSize + size, 136));
+#else
     mData = rs_new_line(136) uchar[namesSize + size];
+#endif
 
 #if STRINGTABLE_NONMATCHING
+#if RSTL_RETAIL_CORRUPTION
+    mNativeNames.clear();
+#endif
     in.ReadBytes(mData.get(), namesSize);
     CMemoryInStream names(mData.get(), namesSize);
     for (int i = 0; i < mNameCount; ++i) {
@@ -137,7 +183,7 @@ void CStringTable::Load(CInputStream& in)
     mNames = mNativeNames.data();
 #else
     mNames = reinterpret_cast< SStringName* >(mData.get());
-    mStrings = reinterpret_cast< const wchar_t** >(mData.get() + namesSize);
+    mStrings = reinterpret_cast< const StringUnit** >(mData.get() + namesSize);
     in.ReadBytes(mNames, namesSize);
 #endif
   }
@@ -157,16 +203,24 @@ void CStringTable::Load(CInputStream& in)
 #else
   if (version == 0) {
     size = in.Get(TType< uint >());
+#if RSTL_RETAIL_CORRUPTION
+    mData = static_cast< uchar* >(rs_aligned_new_mem2_line(size, 157));
+#else
     mData = rs_new_line(157) uchar[size];
-    mStrings = reinterpret_cast< const wchar_t** >(mData.get());
+#endif
+    mStrings = reinterpret_cast< const StringUnit** >(mData.get());
   }
   in.ReadBytes(mStrings, size);
 
-  if (version != 0) {
+  if (version > 0) {
+#if RSTL_RETAIL_CORRUPTION
+    FixupNames();
+#else
     SStringName* entry = mNames;
     for (int i = 0; i < mNameCount; ++i, ++entry) {
       entry->mName += reinterpret_cast< uint >(mNames);
     }
+#endif
   }
 
   uint* entry = reinterpret_cast< uint* >(mStrings);
@@ -176,9 +230,83 @@ void CStringTable::Load(CInputStream& in)
 #endif
 }
 
+#if RSTL_RETAIL_CORRUPTION
+void CStringTable::LoadPooled(CInputStream& in, int numLanguages) {
+  mNameCount = in.ReadInt32();
+  uint namesSize = in.ReadUint32();
+  mNameData = static_cast< uchar* >(rs_aligned_new_mem2_line(namesSize, -1));
+  mNames = reinterpret_cast< SStringName* >(mNameData.get());
+  in.ReadBytes(mNames, namesSize);
+
+  int language = 0;
+  for (int i = 0; i < numLanguages; ++i) {
+    if (in.Get< FourCC >() == mCurrentLanguage) {
+      language = i;
+    }
+  }
+
+  uint dataOffset = mStringCount * sizeof(uint);
+  uint recordSize = sizeof(uint) + dataOffset;
+  in.ReadBytes(nullptr, language * recordSize);
+  uint size = in.ReadUint32();
+  mStringData = static_cast< uchar* >(rs_aligned_new_mem2_line(dataOffset + size, -1));
+  mStrings = reinterpret_cast< const void** >(mStringData.get());
+  in.ReadBytes(mStrings, dataOffset);
+  in.ReadBytes(nullptr, (numLanguages - language - 1) * recordSize);
+
+  uint position = 0;
+#if STRINGTABLE_NONMATCHING
+  mNativeUtf8Strings.clear();
+  CMemoryInStream offsets(mStringData.get(), dataOffset);
+#else
+  uint* offsets = reinterpret_cast< uint* >(mStrings);
+#endif
+  for (int i = 0; i < mStringCount; ++i) {
+#if STRINGTABLE_NONMATCHING
+    uint offset = offsets.ReadUint32();
+#else
+    uint offset = offsets[i];
+#endif
+    in.ReadBytes(nullptr, offset - position);
+    uint length = in.ReadUint32();
+    uchar* data = mStringData.get() + dataOffset;
+    in.ReadBytes(data, length);
+    position = offset + sizeof(uint) + length;
+#if STRINGTABLE_NONMATCHING
+    mNativeUtf8Strings.push_back(rstl::string(reinterpret_cast< const char* >(data)));
+#else
+    offsets[i] = reinterpret_cast< uint >(data);
+#endif
+    dataOffset += length;
+  }
+  FixupNames();
+}
+
+void CStringTable::FixupNames() {
+#if STRINGTABLE_NONMATCHING
+  mNativeNames.clear();
+  CMemoryInStream names(mNameData.get(), mNameCount * 8);
+  for (int i = 0; i < mNameCount; ++i) {
+    const char* name = reinterpret_cast< const char* >(mNameData.get()) + names.ReadUint32();
+    SStringName entry = {name, names.ReadInt32()};
+    mNativeNames.push_back(entry);
+  }
+  mNames = mNativeNames.data();
+#else
+  SStringName* entry = mNames;
+  for (int i = 0; i < mNameCount; ++i, ++entry) {
+    entry->mName += reinterpret_cast< uint >(mNames);
+  }
+#endif
+}
+#endif
+
 #if STRINGTABLE_NONMATCHING
 void CStringTable::LoadStringsNative(CInputStream& in, uint size, uint version) {
   mNativeStrings.clear();
+#if RSTL_RETAIL_CORRUPTION
+  mNativeUtf8Strings.clear();
+#endif
 
   if (version == 0) {
     size = in.Get< uint >();
@@ -195,6 +323,18 @@ void CStringTable::LoadStringsNative(CInputStream& in, uint size, uint version) 
   mNativeStrings.reserve(mStringCount);
   for (int i = 0; i < mStringCount; ++i) {
     uint pos = offsets.ReadLong();
+#if RSTL_RETAIL_CORRUPTION
+    if (version == 2) {
+      uint end = pos;
+      while (end < size && data[end] != 0) {
+        ++end;
+      }
+      mNativeUtf8Strings.push_back(end < size
+          ? rstl::string(reinterpret_cast< const char* >(data.data() + pos), end - pos)
+          : rstl::string_l("Invalid"));
+      continue;
+    }
+#endif
     rstl::vector< wchar_t > text;
     bool terminated = false;
     while (pos <= size && size - pos >= sizeof(ushort)) {
@@ -222,7 +362,7 @@ void CStringTable::LoadStringsNative(CInputStream& in, uint size, uint version) 
     }
     if (!terminated) {
       text.clear();
-      for (const wchar_t* c = skInvalidString; *c; ++c) {
+      for (const wchar_t* c = L"Invalid"; *c; ++c) {
         text.push_back(*c);
       }
     }
@@ -232,11 +372,23 @@ void CStringTable::LoadStringsNative(CInputStream& in, uint size, uint version) 
 }
 #endif
 
-const wchar_t* CStringTable::GetString(int idx) const {
+CStringTable::StringResult CStringTable::GetString(int idx) const {
   if (idx < 0 || idx >= mStringCount) {
     return skInvalidString;
   }
-#if STRINGTABLE_NONMATCHING
+#if RSTL_RETAIL_CORRUPTION && !STRINGTABLE_NONMATCHING
+  const void** strings = mStrings;
+  if (mVersion > 1) {
+    return CStringExtras::ConvertUTF8ToUNICODE(
+        rstl::string_l(static_cast< const char* >(strings[idx])));
+  }
+  return static_cast< const wchar_t* >(strings[idx]);
+#elif STRINGTABLE_NONMATCHING
+#if RSTL_RETAIL_CORRUPTION
+  if (mVersion > 1) {
+    return CStringExtras::ConvertUTF8ToUNICODE(mNativeUtf8Strings[idx]);
+  }
+#endif
   return mNativeStrings[idx].data();
 #elif RSTL_PRIME1
   int offset = *(reinterpret_cast< const int* >(mData.get()) + idx);
@@ -260,7 +412,19 @@ int CStringTable::GetStringIndexByName(const char* name) const {
   return -1;
 }
 
-const wchar_t* CStringTable::GetStringByName(const char* name) const {
+#if RSTL_RETAIL_CORRUPTION
+const char* CStringTable::GetStringNameByIndex(uint index) const {
+  const SStringName* name = mNames;
+  for (int i = 0; i < mNameCount; ++i, ++name) {
+    if (name->mIndex == index) {
+      return mNames[i].mName;
+    }
+  }
+  return nullptr;
+}
+#endif
+
+CStringTable::StringResult CStringTable::GetStringByName(const char* name) const {
   return GetString(GetStringIndexByName(name));
 }
 #endif
@@ -293,7 +457,13 @@ CStringTable::SReloadData::SReloadData(CAssetId id, CResFactory& factory) : mReq
 CStringTable::SReloadData::~SReloadData() {}
 #endif // RSTL_CSTRINGTABLE_RELOAD_SUPPORT
 
-#if RSTL_KYOTO_BUFFER_FACTORIES
+#if RSTL_RETAIL_CORRUPTION
+CFactoryFnReturn FStringTableFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >* buffers,
+                                     const int* sizes, int count, const CVParamTransfer& xfer) {
+  CMemoryInStream in(buffers[0].get(), sizes[0]);
+  return rs_new_line(313) CStringTable(in);
+}
+#elif RSTL_KYOTO_BUFFER_FACTORIES
 CFactoryFnReturn FStringTableFactory(const SObjectTag& tag, const rstl::auto_ptr< uchar >& buffer,
                                      int size, const CVParamTransfer& xfer) {
   CMemoryInStream in(buffer.get(), size);
