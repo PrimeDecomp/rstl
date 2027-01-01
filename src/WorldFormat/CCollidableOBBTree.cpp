@@ -108,7 +108,7 @@ bool CCollidableOBBTree::AABoxCollideWithLeaf(const COBBTree::CLeafData& leaf,
                                               const CMaterialFilter& filter, const CPlane* planes,
                                               CCollisionInfoList& infoList) const {
   CVector3f center = aabb.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = aabb.GetHalfExtent();
 #else
   CVector3f extent = (aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f;
@@ -243,7 +243,7 @@ bool CCollidableOBBTree::AABoxCollisionBoolean(const COBBTree::CNode& node, cons
                                                const CAABox& aabb, const COBBox& obb,
                                                const CMaterialFilter& filter) const {
   CVector3f center = aabb.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = aabb.GetHalfExtent();
 #else
   CVector3f extent = (aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f;
@@ -423,7 +423,7 @@ bool CCollidableOBBTree::AABoxCollideWithLeafMoving(
 
   CVector3f center = movedAABB.GetCenterPoint();
   bool ret = false;
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = movedAABB.GetHalfExtent();
 #else
   CVector3f extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
@@ -705,7 +705,7 @@ bool CCollidableOBBTree::SphereCollideWithLeafMoving(const COBBTree::CLeafData& 
 
   CVector3f boxCenter = moveAABB.GetCenterPoint();
   bool ret = false;
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = moveAABB.GetHalfExtent();
 #else
   CVector3f extent = (moveAABB.GetMaxPoint() - moveAABB.GetMinPoint()) * 0.5f;
@@ -951,7 +951,7 @@ CRayCastResult CCollidableOBBTree::LineIntersectsTree(const CMRay& ray,
 #endif
                           info.GetMaterial());
   }
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   return CRayCastResult();
 #else
   return CRayCastResult::MakeInvalid();

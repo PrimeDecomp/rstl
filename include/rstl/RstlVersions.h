@@ -859,6 +859,8 @@
 #define RSTL_KYOTO_ERROR_HANDLER_NEW_CONTEXT (RSTL_VERSION >= RSTL_GM8E_01)
 // Echoes' fatal error handler: halts audio and DVD, resets when idle, names REL addresses.
 #define RSTL_KYOTO_REL_ERROR_HANDLER (!RSTL_PRIME1)
+// A "SKIP<n>" prefix of a fatal message leaves n stack frames out of the backtrace.
+#define RSTL_KYOTO_FATAL_SKIP_FRAMES (RSTL_VERSION >= RSTL_GM8P_00)
 // The GameCube error renderer remains compiled independently of the debug assertion macros.
 #define RSTL_KYOTO_FATAL_GRAPHICS (RSTL_VERSION < RSTL_RM3E)
 // The fatal print entry reports through a stored OSContext when one is set, and only saves the
@@ -901,6 +903,9 @@
 // Corruption's CGraphics: lighting modes, draw-sync tokens, alpha contexts, a uchar light mask
 // and a blue clear color.
 #define RSTL_KYOTO_GRAPHICS_CORRUPTION (RSTL_CORRUPTION)
+// CGraphics aborts a stalled GX frame and sets the graphics hardware up again (JPN Prime and
+// later).
+#define RSTL_KYOTO_GRAPHICS_HANG_RECOVERY (!RSTL_PRIME1 || RSTL_VERSION >= RSTL_GM8J_DD)
 // Retraces with an unchanged FIFO overflow count before aborting a stalled frame.
 #if RSTL_KYOTO_GRAPHICS_CORRUPTION
 #define RSTL_KYOTO_GRAPHICS_STALLED_RETRACE_LIMIT 60

@@ -42,20 +42,26 @@ static TRAssertDebuggerPrintCallback gpUserDebugMsgFunc; // Name from Prime's ma
 
 #if RSTL_KYOTO_REL_ERROR_HANDLER
 static char* rs_debugger_buffer = nullptr;
-// Stack frames to leave out of the backtrace, from a "SKIP<n>" message prefix.
-static int rs_debugger_size = 0;
-#if RSTL_KYOTO_FATAL_STORED_CONTEXT
-static OSContext* sFatalContext = nullptr; // Guessed name
-#endif
-#define FATAL_MESSAGE buffer
-#define BACKTRACE_FRAMES (rs_debugger_size + 16)
 #else
 static bool CallFatal = false;
 static char rs_debugger_buffer[1024];
 static int rs_debugger_buffer_size;
+#endif
+#if RSTL_KYOTO_FATAL_SKIP_FRAMES
+// Stack frames to leave out of the backtrace, from a "SKIP<n>" message prefix.
+static int rs_debugger_size = 0;
+#define BACKTRACE_FRAMES (rs_debugger_size + 16)
+#else
+#define BACKTRACE_FRAMES 16
+#endif
+#if RSTL_KYOTO_REL_ERROR_HANDLER
+#if RSTL_KYOTO_FATAL_STORED_CONTEXT
+static OSContext* sFatalContext = nullptr; // Guessed name
+#endif
+#define FATAL_MESSAGE buffer
+#else
 #define SkipFatal CallFatal
 #define FATAL_MESSAGE rs_debugger_buffer
-#define BACKTRACE_FRAMES 16
 #endif
 static const GXColor bg = {128, 0, 0, 0};
 static const GXColor fg = {255, 255, 255, 0};
@@ -213,7 +219,9 @@ void ErrorHandler(OSError code, OSContext* context, int dsisr, ErrorDataAddress 
   char buffer[1024];
 #endif
   OSContext newContext;
+#if RSTL_KYOTO_REL_ERROR_HANDLER
   uint loopExitCriteria;
+#endif
   PADStatus pads[4];
   uchar exitButtons[4];
 #if RSTL_KYOTO_REL_ERROR_HANDLER
@@ -223,6 +231,7 @@ void ErrorHandler(OSError code, OSContext* context, int dsisr, ErrorDataAddress 
 #else
   u32* gpr;
   uint i;
+  uint loopExitCriteria;
   uint len;
 #endif
 
@@ -379,8 +388,13 @@ void ErrorHandler(OSError code, OSContext* context, int dsisr, ErrorDataAddress 
         }
       }
 #else
-      OSReport("0x%08x:   0x%08x    0x%08x\n", gpr, *gpr, gpr[1]);
-      len += sprintf(rs_debugger_buffer + len, "0x%08x: 0x%08x 0x%08x\n", gpr, *gpr, gpr[1]);
+#if RSTL_KYOTO_FATAL_SKIP_FRAMES
+      if (i >= rs_debugger_size)
+#endif
+      {
+        OSReport("0x%08x:   0x%08x    0x%08x\n", gpr, *gpr, gpr[1]);
+        len += sprintf(rs_debugger_buffer + len, "0x%08x: 0x%08x 0x%08x\n", gpr, *gpr, gpr[1]);
+      }
 #endif
     } else {
       OSReport("0x%08x:   BAD PTR\n", gpr);
@@ -413,13 +427,17 @@ void rs_reallyfatal_printf(const char* format, ...) {
 
 #if RSTL_KYOTO_REL_ERROR_HANDLER
   OSProtectRange(3, 0, 0, 3);
+#endif
+#if RSTL_KYOTO_FATAL_SKIP_FRAMES
   rs_debugger_size = 0;
   if (strncmp(format, "SKIP", 4) == 0) {
     const char* s = format + 4;
     format += 5;
     rs_debugger_size = *s - 0x30;
   }
+#endif
 
+#if RSTL_KYOTO_REL_ERROR_HANDLER
   char buffer[0x400];
 #endif
 

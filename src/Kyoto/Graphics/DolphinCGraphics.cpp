@@ -36,7 +36,7 @@
 #include "Metaforce/Display.hpp"
 #endif
 
-#if !RSTL_PRIME1
+#if RSTL_KYOTO_GRAPHICS_HANG_RECOVERY
 static bool sGXAborted;
 #endif
 
@@ -44,17 +44,8 @@ bool CGraphicsSys::mGraphicsInitialized;
 #if !RSTL_KYOTO_GRAPHICS_CORRUPTION
 static CStopwatch sFPSTimer;
 #endif
-#if RSTL_PRIME1
-bool sIs50Hz = RSTL_VERSION == RSTL_GM8P_00;
-#endif
 #if RSTL_KYOTO_GRAPHICS_ARENA
-#if RSTL_PRIME1
-static uchar* sGraphicsArena;
-static int sTotalSize;
-static uint sAlloced;
-static void* sSpareFrameBuffer;
-static int sSpareFrameBufferSize;
-#elif !RSTL_KYOTO_GRAPHICS_CORRUPTION
+#if !RSTL_KYOTO_GRAPHICS_CORRUPTION
 static int sSpareFrameBufferSize;
 static void* sSpareFrameBuffer;
 #endif
@@ -348,19 +339,18 @@ void* CGraphics::mpSpareBuffer;
 int CGraphics::mSpareBufferTexCacheSize;
 GXTexRegionCallback CGraphics::mGXDefaultTexRegionCallback;
 void* CGraphics::mpFifo;
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
 uint CGraphics::mFifoSize = 0;
-#if RSTL_VERSION != RSTL_G2MP
-bool CGraphics::sIs50Hz;
 #endif
+#if RSTL_PRIME1
+#if RSTL_VERSION != RSTL_GM8P_00
+bool sIs50Hz = false;
+#endif
+#elif RSTL_VERSION != RSTL_G2MP
+bool CGraphics::sIs50Hz;
 #endif
 
 GXFifoObj* CGraphics::mpFifoObj;
-#if RSTL_PRIME1
-#if RSTL_VERSION >= RSTL_GM8J_00
-uint CGraphics::mFifoSize = 0;
-#endif
-#endif
 
 uint CGraphics::mRenderTimings;
 float CGraphics::mSecondsMod900;
@@ -368,10 +358,10 @@ CTimeProvider* CGraphics::mpExternalTimeProvider;
 int CGraphics::mScreenStretch;
 int CGraphics::mScreenPositionX;
 int CGraphics::mScreenPositionY;
-#if !RSTL_PRIME1
-#if RSTL_KYOTO_GRAPHICS_STREAM_VERTEX_DELAY
+#if !RSTL_PRIME1 && RSTL_KYOTO_GRAPHICS_STREAM_VERTEX_DELAY
 static bool sUseStreamVertexDelay;
 #endif
+#if RSTL_KYOTO_GRAPHICS_ARENA
 static int sTotalSize;
 static int sAlloced;
 static uchar* sGraphicsArena;
@@ -397,6 +387,9 @@ ERglPrimitive CGraphics::mCurrentPrimitive = kP_Points;
 float CGraphics::mDepthFar = 1.f;
 u32 CGraphics::mClearDepthValue = GX_MAX_Z24;
 #if RSTL_PRIME1
+#if RSTL_VERSION == RSTL_GM8P_00
+bool sIs50Hz = true;
+#endif
 #if RSTL_VERSION >= RSTL_GM8E_02
 float CGraphics::mPixelAspectRatio = 1.f;
 #endif
@@ -421,7 +414,7 @@ const GXTexMapID CGraphics::kSpareBufferTexMapID = GX_TEXMAP7;
 static void DispatchDrawSyncCallbacks(u16) { sDrawDoneSignal.Emit(); }
 #endif
 
-#if RSTL_VERSION >= RSTL_GM8J_00
+#if RSTL_VERSION >= RSTL_GM8J_DD
 void CGraphics::InitGraphicsFifo(GXFifoObj* obj, void* fifo, uint fifoSize) {
   GXFifoObj fifoObj;
   CGX::InitFifoBase(&fifoObj, fifo, fifoSize);
@@ -445,7 +438,7 @@ static void SetProgressiveFilter(GXRenderModeObj& mode) {
 #endif
 
 #if RSTL_KYOTO_GRAPHICS_ARENA
-static RSTL_PRIME1_INLINE void InitializeGraphicsArena(void* base, int size) {
+static void InitializeGraphicsArena(void* base, int size) {
   sGraphicsArena = static_cast< uchar* >(base);
   sTotalSize = size;
   sAlloced = 0;
@@ -462,7 +455,7 @@ static void* AllocateGraphicsArena(int size) {
   return ret;
 }
 
-static RSTL_PRIME1_INLINE void ResetGraphicsArena() { sAlloced = 0; }
+static void ResetGraphicsArena() { sAlloced = 0; }
 
 static inline void SetGraphicsBuffer(void* buffer, int size) {
 #if RSTL_PRIME1
@@ -516,6 +509,63 @@ bool CGraphics::Startup(const COsContext& osContext IF_NOT_TARGET_PC(, bool prog
 }
 #endif
 
+#if RSTL_PRIME1
+#if RSTL_KYOTO_GRAPHICS_ARENA
+bool CGraphics::Startup(const COsContext& osContext, bool progressive) {
+  InitializeGraphicsArena(osContext.GetArenaBlock(), osContext.GetArenaBlockSize());
+  VIInit();
+  VISetBlack(TRUE);
+  ConfigureVideoMode(true, progressive);
+  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
+  CGX::SetDither(GX_FALSE);
+#else
+bool CGraphics::Startup(const COsContext& osContext, uint fifoSize, void* fifoBase) {
+  mpFifo = fifoBase;
+  mpFifoObj = CGX::Init(fifoBase, fifoSize);
+#if RSTL_VERSION >= RSTL_GM8J_DD
+  mFifoSize = fifoSize;
+  InitGraphicsFifo(mpFifoObj, mpFifo, fifoSize);
+#else
+  GXFifoObj fifoObj;
+  CGX::InitFifoBase(&fifoObj, mpFifo, fifoSize);
+  CGX::SetCPUFifo(&fifoObj);
+  CGX::SetGPFifo(&fifoObj);
+  CGX::InitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
+  CGX::SetCPUFifo(mpFifoObj);
+  CGX::SetGPFifo(mpFifoObj);
+  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
+  CGX::SetDither(GX_FALSE);
+#endif
+#endif
+
+  CGX::ResetGXStates();
+  InitGraphicsVariables();
+#if RSTL_KYOTO_GRAPHICS_ARENA
+  ConfigureFrameBuffer();
+#else
+  ConfigureFrameBuffer(osContext);
+#endif
+  for (int i = 0; i < ARRAY_SIZE(mTexRegions); ++i) {
+    CGX::InitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K,
+                            0x80000 + 0x8000 * i, GX_TEXCACHE_32K);
+  }
+  for (int i = 0; i < ARRAY_SIZE(mTexRegionsCI); ++i) {
+    CGX::InitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
+                            (9 + 2 * i) << 15, GX_TEXCACHE_32K);
+  }
+  mGXDefaultTexRegionCallback = CGX::SetTexRegionCallback(TexRegionCallback);
+#if RSTL_KYOTO_GRAPHICS_ARENA
+  mSpareBufferSize = sSpareFrameBufferSize;
+#else
+  mSpareBufferSize = ARRAY_SIZE(sSpareFrameBuffer);
+#endif
+  mpSpareBuffer = sSpareFrameBuffer;
+
+  mSpareBufferTexCacheSize = 0x10000;
+  return true;
+}
+#endif
+
 #if RSTL_KYOTO_ECHOES_JAPAN
 extern const uint kJapanGraphicsReduction; // Guessed name.
 #endif
@@ -553,21 +603,12 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
 #endif
   case VI_PAL:
   case VI_EURGB60:
-#if RSTL_PRIME1
-    if (progressive) {
-      mode = &GXEurgb60Hz480IntDf;
-    } else {
-      mode = &GXPal528IntDf;
-      is60Hz = false;
-    }
-#else
     if (!progressive) {
       is60Hz = false;
       mode = &GXPal528IntDf;
     } else {
       mode = &GXEurgb60Hz480IntDf;
     }
-#endif
     break;
   }
   CGX::AdjustForOverscan(mode, &mRenderModeObj, 0, is60Hz ? 16 : 0);
@@ -624,9 +665,9 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
   mpFrameBuf2 = AllocateGraphicsArena(frameBufferSize);
 #if RSTL_PRIME1
   sSpareFrameBufferSize = is60Hz ? 0x46000 : 0x52800;
-  uint fifoSize = is60Hz ? 0x60000 : 0x3d800;
-  int skinningSize = is60Hz ? 0x80000 : 0x64000;
-  mpFifo = AllocateGraphicsArena(fifoSize);
+  mFifoSize = is60Hz ? 0x60000 : 0x3d800;
+  const int skinningSize = is60Hz ? 0x80000 : 0x64000;
+  mpFifo = AllocateGraphicsArena(mFifoSize);
   sSpareFrameBuffer = AllocateGraphicsArena(sSpareFrameBufferSize);
   SetGraphicsBuffer(AllocateGraphicsArena(skinningSize), skinningSize);
 #elif RSTL_VERSION == RSTL_G2MP
@@ -652,29 +693,23 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
     mRenderModeObj.viWidth += mScreenStretch * 2;
     mRenderModeObj.viXOrigin += mScreenPositionX - mScreenStretch;
     mRenderModeObj.viYOrigin += mScreenPositionY;
-#if RSTL_PRIME1
-    VIWaitForRetrace();
-    VIWaitForRetrace();
-#endif
   }
-#if !RSTL_PRIME1
   if (!initial) {
     VIWaitForRetrace();
     VIWaitForRetrace();
   }
-#endif
   VIConfigure(&mRenderModeObj);
   VIFlush();
 #if RSTL_PRIME1
   if (initial) {
-    mpFifoObj = CGX::Init(mpFifo, fifoSize);
+    mpFifoObj = CGX::Init(mpFifo, mFifoSize);
   }
   GXFifoObj fifoObj;
-  CGX::InitFifoBase(&fifoObj, mpFifo, fifoSize);
+  CGX::InitFifoBase(&fifoObj, mpFifo, mFifoSize);
   CGX::SetCPUFifo(&fifoObj);
   CGX::SetGPFifo(&fifoObj);
-  CGX::InitFifoBase(mpFifoObj, mpFifo, fifoSize);
-  CGX::InitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
+  CGX::InitFifoBase(mpFifoObj, mpFifo, mFifoSize);
+  CGX::InitFifoLimits(mpFifoObj, mFifoSize - 0x4000, mFifoSize - 0x10000);
   CGX::SetCPUFifo(mpFifoObj);
   CGX::SetGPFifo(mpFifoObj);
 #else
@@ -685,65 +720,6 @@ void CGraphics::ConfigureVideoMode(bool initial, TVideoModeFlag progressive) {
 #endif
   CGX::SetCopyFilter(mRenderModeObj.aa, mRenderModeObj.sample_pattern, GX_TRUE,
                   mRenderModeObj.vfilter);
-}
-#endif
-
-#if RSTL_PRIME1
-#if RSTL_KYOTO_GRAPHICS_ARENA
-bool CGraphics::Startup(const COsContext& osContext, bool progressive) {
-  sGraphicsArena = static_cast< uchar* >(osContext.GetArenaBlock());
-  sTotalSize = osContext.GetArenaBlockSize();
-  sAlloced = 0;
-  VIInit();
-  VISetBlack(TRUE);
-  ConfigureVideoMode(true, progressive);
-  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
-  CGX::SetDither(GX_FALSE);
-#else
-bool CGraphics::Startup(const COsContext& osContext, uint fifoSize, void* fifoBase) {
-  mpFifo = fifoBase;
-  mpFifoObj = CGX::Init(fifoBase, fifoSize);
-#if RSTL_VERSION >= RSTL_GM8J_00
-  mFifoSize = fifoSize;
-  InitGraphicsFifo(mpFifoObj, mpFifo, fifoSize);
-#else
-  GXFifoObj fifoObj;
-  CGX::InitFifoBase(&fifoObj, mpFifo, fifoSize);
-  CGX::SetCPUFifo(&fifoObj);
-  CGX::SetGPFifo(&fifoObj);
-  CGX::InitFifoLimits(mpFifoObj, fifoSize - 0x4000, fifoSize - 0x10000);
-  CGX::SetCPUFifo(mpFifoObj);
-  CGX::SetGPFifo(mpFifoObj);
-  CGX::SetMisc(GX_MT_XF_FLUSH, 8);
-  CGX::SetDither(GX_FALSE);
-#endif
-#endif
-
-  CGX::ResetGXStates();
-  InitGraphicsVariables();
-#if RSTL_KYOTO_GRAPHICS_ARENA
-  ConfigureFrameBuffer();
-#else
-  ConfigureFrameBuffer(osContext);
-#endif
-  for (int i = 0; i < ARRAY_SIZE(mTexRegions); ++i) {
-    CGX::InitTexCacheRegion(&mTexRegions[i], false, 0x8000 * i, GX_TEXCACHE_32K, 0x80000 + 0x8000 * i,
-                         GX_TEXCACHE_32K);
-  }
-  for (int i = 0; i < ARRAY_SIZE(mTexRegionsCI); ++i) {
-    CGX::InitTexCacheRegion(&mTexRegionsCI[i], false, (8 + 2 * i) << 15, GX_TEXCACHE_32K,
-                         (9 + 2 * i) << 15, GX_TEXCACHE_32K);
-  }
-  mGXDefaultTexRegionCallback = CGX::SetTexRegionCallback(TexRegionCallback);
-#if RSTL_KYOTO_GRAPHICS_ARENA
-  mSpareBufferSize = sSpareFrameBufferSize;
-#else
-  mSpareBufferSize = ARRAY_SIZE(sSpareFrameBuffer);
-#endif
-  mpSpareBuffer = sSpareFrameBuffer;
-
-  mSpareBufferTexCacheSize = 0x10000;
-  return true;
 }
 #endif
 
@@ -1002,7 +978,7 @@ void CGraphics::EnableLight(ERglLight light) {
 #endif
 
 static inline GXLightID get_hw_light_index(ERglLight light) {
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
 #if NONMATCHING
   // one instruction, no branches
   return static_cast< GXLightID >((1u << light) & (GX_MAX_LIGHT - 1));
@@ -1548,7 +1524,7 @@ void CGraphics::VideoPreCallback(u32 retraceCount) {
     mpCurrenFrameBuf = frameBuf;
 #endif
   }
-#if !RSTL_PRIME1 && !IS_TARGET_PC
+#if RSTL_KYOTO_GRAPHICS_HANG_RECOVERY && !IS_TARGET_PC
   static int stalledRetraces = 0;
   static u32 lastOverflowCount = 0;
   GXBool overHighWaterMark;
@@ -1638,7 +1614,7 @@ void CGraphics::EndScene() {
 #endif
 
   volatile int& numBreakPt = const_cast< volatile int& >(mNumBreakpointsWaiting);
-#if RSTL_PRIME1
+#if !RSTL_KYOTO_GRAPHICS_HANG_RECOVERY
   while (numBreakPt > 0) {
     OSYieldThread();
   }
@@ -1650,7 +1626,9 @@ void CGraphics::EndScene() {
     CGX::AbortFrame();
     RS_DEBUGGER_PRINT("*** GFX HANG *** Hang outside of EndScene\n");
   } else {
+#if !RSTL_PRIME1
     CStopwatch waitTimer;
+#endif
     while (numBreakPt > 0 && !aborted) {
       OSYieldThread();
       if (OSTicksToMilliseconds(OSGetTime() - start) > 250) {
@@ -1661,10 +1639,12 @@ void CGraphics::EndScene() {
         OSRestoreInterrupts(interrupts);
       }
     }
+#if !RSTL_PRIME1
     const float elapsedMs = static_cast< float >(waitTimer.GetElapsedMicros() / 1000);
     const float framePeriod = sIs50Hz ? 20.f : (50.f / 3.f);
     sPreviousFrameWaitFraction = sFrameWaitFraction;
     sFrameWaitFraction = (framePeriod - elapsedMs) / framePeriod;
+#endif
   }
   if (aborted) {
     RS_DEBUGGER_PRINT("*** GFX HANG *** Hang working around!\n");

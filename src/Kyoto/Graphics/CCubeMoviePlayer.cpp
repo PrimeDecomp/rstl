@@ -194,7 +194,7 @@ static void MyTHPYuv2RgbTextureSetup(void* y, void* u, void* v, ushort width, us
   CTexture::InvalidateTexmap(GX_TEXMAP2);
 }
 
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
 static rstl::string SelectMoviePath(const char* path) {
   rstl::string name(path);
   if (CGraphics::Is50Hz()) {
@@ -206,7 +206,9 @@ static rstl::string SelectMoviePath(const char* path) {
   }
   return name;
 }
+#endif
 
+#if !RSTL_PRIME1
 static bool ShouldEnableLockedCache() { return LCGetBase() != GetLockedCacheAllocationBase(); }
 #endif
 
@@ -214,7 +216,11 @@ CMoviePlayer::CMoviePlayer(const char* path, const float preLoadSeconds,
                            RSTL_KYOTO_SCALAR_PARAM_CONST bool loop,
                            RSTL_KYOTO_SCALAR_PARAM_CONST bool deinterlace)
 #if RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
+: mDvdFile(SelectMoviePath(path).data())
+#else
 : mDvdFile(path)
+#endif
 , mHeader()
 , mThpComponents()
 , mVideoInfo()
@@ -319,10 +325,12 @@ bool CMoviePlayer::ContinueLoading() {
       BE_SWAP_INPLACE(mHeader.offsetDataOffsets);
       BE_SWAP_INPLACE(mHeader.movieDataOffsets);
       BE_SWAP_INPLACE(mHeader.finalFrameDataOffsets);
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
       if (close_enough(mHeader.frameRate, 29.97f)) {
         mHeader.frameRate = 30.f;
       }
+#endif
+#if !RSTL_PRIME1
       if (close_enough(mHeader.frameRate, 59.94f)) {
         mHeader.frameRate = 60.f;
       }
@@ -753,7 +761,7 @@ void CMoviePlayer::Update(RSTL_PRIME1_CONST float dt) {
   }
 }
 
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
 void CMoviePlayer::DrawFrame(int left, int right, int bottom, int top) {
   const float l = left;
   const float r = right;
@@ -795,7 +803,15 @@ void CMoviePlayer::DrawFrame(const CVector3f& v1, const CVector3f& v2, const CVe
   CGX::End();
   MyTHPGXRestore();
   // On PC, `field` is always false, causing it to never flip and audio to stagger.
-  if (!IS_TARGET_PC && mFieldIndex == 0 && IF_RSTL_PRIME1_ELSE(field, !field && !mIs60Hz)) {
+  if (!IS_TARGET_PC && mFieldIndex == 0 &&
+#if !RSTL_PRIME1
+      !field && !mIs60Hz
+#elif RSTL_VERSION >= RSTL_GM8P_00
+      !field
+#else
+      field
+#endif
+  ) {
     mFieldFlip = true;
   }
   ++mFieldIndex;

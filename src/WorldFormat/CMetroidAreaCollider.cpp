@@ -61,6 +61,9 @@ uchar* CMetroidAreaCollider::spDupTriangleList;
 
 static void FlagVertexIndicesForFace(uint face, bool* vertFlags);
 static void FlagEdgeIndicesForFace(uint face, bool* edgeFlags);
+#endif
+
+#if RSTL_VERSION >= RSTL_GM8P_00
 static float PlaneIntersectionFraction(const CVector3f& start, const CVector3f& end,
                                        const CPlane& plane); // Guessed name
 
@@ -99,7 +102,7 @@ bool CMetroidAreaCollider::ConvexPolyCollision(const CPlane* planes, const CVect
       }
       bool nextInFrontOf = plane.GetHeight(b) >= 0.f;
       if (nextInFrontOf ^ inFrontOf) {
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
         float f = -(CVector3f::Dot(vec[j], plane.GetNormal()) - plane.GetConstant()) /
                   CVector3f::Dot(b - vec[j], plane.GetNormal());
 #else
@@ -257,7 +260,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheck_Cached(const COctreeLeafCache& le
 
   ResetInternalCounters();
   CVector3f center = aabb.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f halfExtent = aabb.GetHalfExtent();
 #else
   CVector3f halfExtent = (aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f;
@@ -371,7 +374,7 @@ CAABoxAreaCache::CAABoxAreaCache(const CAABox& aabb, const CPlane* pl,
 , mMaterial(material)
 , mCollisionList(collisionList)
 , mCenter(aabb.GetCenterPoint())
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
 , mHalfExtent(aabb.GetHalfExtent()) {}
 #else
 , mHalfExtent((aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f) {}
@@ -429,7 +432,7 @@ bool CMetroidAreaCollider::AABoxCollisionCheckBoolean_Cached(const COctreeLeafCa
                                                              const CAABox& aabb,
                                                              const CMaterialFilter& filter) {
   CVector3f center = aabb.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f halfExtent = aabb.GetHalfExtent();
 #else
   CVector3f halfExtent = (aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f;
@@ -486,7 +489,7 @@ CBooleanAABoxAreaCache::CBooleanAABoxAreaCache(const CAABox& aabb, const CMateri
 : mAabb(aabb)
 , mFilter(filter)
 , mCenter(aabb.GetCenterPoint())
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
 , mHalfExtent(aabb.GetHalfExtent()) {}
 #else
 , mHalfExtent((aabb.GetMaxPoint() - aabb.GetMinPoint()) * 0.5f) {}
@@ -713,7 +716,7 @@ bool CMetroidAreaCollider::SphereCollisionCheckBoolean(const CAreaOctTree& octTr
   return SphereCollisionCheckBoolean_Internal(octTree.GetRootNode(), cache);
 }
 
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
 static inline CVector3f TriangleEdgeNormal(const CVector3f& lhs, const CVector3f& rhs) {
   const float lX = lhs.GetX();
   const float lY = lhs.GetY();
@@ -741,7 +744,7 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
   movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
 
   CVector3f center = movedAABB.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = movedAABB.GetHalfExtent();
 #else
   CVector3f extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
@@ -908,7 +911,7 @@ bool CMetroidAreaCollider::MovingSphereCollisionCheck_Cached(
                   movedAABB.AccumulateBounds(aabb.GetMinPoint() + moveVec);
                   movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
                   center = movedAABB.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
                   extent = movedAABB.GetHalfExtent();
 #else
                   extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
@@ -1058,7 +1061,7 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Cached(
   movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
 
   CVector3f center = movedAABB.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CVector3f extent = movedAABB.GetHalfExtent();
 #else
   CVector3f extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;
@@ -1163,7 +1166,7 @@ bool CMetroidAreaCollider::MovingAABoxCollisionCheck_Cached(
                 movedAABB.AccumulateBounds(aabb.GetMinPoint() + moveVec);
                 movedAABB.AccumulateBounds(aabb.GetMaxPoint() + moveVec);
                 center = movedAABB.GetCenterPoint();
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
                 extent = movedAABB.GetHalfExtent();
 #else
                 extent = (movedAABB.GetMaxPoint() - movedAABB.GetMinPoint()) * 0.5f;

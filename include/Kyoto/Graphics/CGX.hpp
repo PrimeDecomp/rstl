@@ -605,7 +605,7 @@ public:
   }
 #endif
 
-#if !defined(TARGET_PC) && SDK_VERSION > SDK_VERSION_DOLPHIN_2003_02
+#if !defined(TARGET_PC)
   static inline struct OSThread* GetCurrentGXThread() { return GXGetCurrentGXThread(); }
   static inline u32 GetOverflowCount() { return GXGetOverflowCount(); }
 #endif

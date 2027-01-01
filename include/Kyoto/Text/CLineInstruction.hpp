@@ -8,8 +8,7 @@
 
 class CLineInstruction : public CInstruction {
 public:
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   CLineInstruction(int words, int width, int height, EJustification justification,
                    EVerticalJustification verticalJustification, const bool imageBaseline)
   : mWordCount(words)
@@ -31,7 +30,7 @@ public:
 
   void Invoke(CFontRenderState& state, CTextRenderBuffer* buf) const override;
   void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const override;
-#if !RSTL_PRIME1 || RSTL_VERSION >= RSTL_GM8P_00
+#if RSTL_VERSION >= RSTL_GM8P_00
   bool IsLineInstruction() const override { return true; }
 #endif
   void InvokeTTB(CFontRenderState& state) const;
