@@ -97,7 +97,18 @@ CAudioGrpSetLoc::CAudioGrpSetLoc(const rstl::auto_ptr< uchar >& data, int length
   mAramSize = view.assets.samples.size;
 #else
   uint readPosition;
+#if RSTL_VERSION >= RSTL_GM8P_00
+  uint poolSize;
+  {
+    CMemoryInStream in(data.get(), length);
+    mBaseDirName = rstl::string(in);
+    mGroupSetName = rstl::string(in);
+    poolSize = in.Get< uint >();
+    readPosition = in.GetReadPosition();
+  }
+#else
   const uint poolSize = ReadHeader(data.get(), length, readPosition);
+#endif
   CAudioSys::GetVerbose();
 
   uint projectSize;

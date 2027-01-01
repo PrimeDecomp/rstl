@@ -294,7 +294,6 @@ CGX_INLINE void CGX::SetAlphaCompare(GXCompare comp0, uchar ref0, GXAlphaOp op, 
 }
 #endif
 
-#if CGX_IMPL_SETTERS || !RSTL_PRIME1
 CGX_INLINE void
 CGX::SetTevIndirect(RSTL_PRIME1_CONST GXTevStageID stageId,
                     RSTL_PRIME1_CONST GXIndTexStageID indStage,
@@ -314,7 +313,6 @@ CGX::SetTevIndirect(RSTL_PRIME1_CONST GXTevStageID stageId,
                      alphaSel);
   }
 }
-#endif
 
 CGX_INLINE void CGX::SetTevDirect(GXTevStageID stageId) {
   STevState& state = CGX_STATE.mTevStates[stageId];

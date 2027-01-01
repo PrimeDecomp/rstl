@@ -86,8 +86,7 @@ void CTextExecuteBuffer::BeginBlock(int x, int y, int width, int height, bool im
 void CTextExecuteBuffer::EndBlock() {
   if (mCurLine) {
     TerminateLine(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
         true
 #endif
     );
@@ -268,8 +267,7 @@ void CTextExecuteBuffer::AddPopState() {
 }
 
 void CTextExecuteBuffer::TerminateLineLTR(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
     bool lastLine
 #endif
 ) {
@@ -278,8 +276,7 @@ void CTextExecuteBuffer::TerminateLineLTR(
         rstl::max_val((*mState.GetFont())->GetCarriageAdvance(), mCurLine->GetHeight()));
   }
   mCurBlock->AddHeight(mCurBlock->GetVerticalJustification() == kVerticalJustification_Full
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
                                || lastLine
 #endif
                            ? mCurLine->GetY()
@@ -354,15 +351,13 @@ void CTextExecuteBuffer::TerminateLineLTR(
 }
 
 void CTextExecuteBuffer::TerminateLine(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
     bool lastLine
 #endif
 ) {
   if (mCurBlock->GetTextDirection() == kTD_Horizontal) {
     TerminateLineLTR(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
         lastLine
 #endif
     );
@@ -382,8 +377,7 @@ void CTextExecuteBuffer::StartNewWord() {
 void CTextExecuteBuffer::StartNewLine() {
   if (mCurLine) {
     TerminateLine(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
         false
 #endif
     );
@@ -398,7 +392,7 @@ void CTextExecuteBuffer::StartNewLine() {
   mCurBlock->IncLines();
 }
 
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
 CLineInstruction::CLineInstruction(int words, int width, int height, EJustification justification,
                                    EVerticalJustification verticalJustification,
                                    RSTL_KYOTO_SCALAR_PARAM_CONST bool imageBaseline)
@@ -424,8 +418,7 @@ void CTextExecuteBuffer::MoveWordLTR() {
   mSpaceDistance = 0;
   mCurLine->DecWords();
   TerminateLineLTR(
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+#if RSTL_VERSION >= RSTL_GM8P_00
       false
 #endif
   );
@@ -439,22 +432,21 @@ void CTextExecuteBuffer::MoveWordLTR() {
 }
 
 int CTextExecuteBuffer::WrapOneLTR(const wchar_t* str, int len) {
+  int width, height;
   int rem = len;
   if (mState.IsFinishedLoading()) {
-    int width, height;
-    (*mState.GetFont())->GetSize(mState.GetOptions(), width, height, str, len);
+    (*mState.GetFont())->GetSize(mState.GetOptions(), width, height, str, rem);
     if (mState.IsWordWrapping()) {
       if (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth() &&
           mCurLine->GetWordCount() > 1 && mCurX + width < mCurBlock->GetOutputWidth()) {
         MoveWordLTR();
       }
-      if (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth() && len > 1) {
-// TODO: verify that this Prime/Echoes difference is real
-#if !RSTL_PRIME1
+      if (width + mCurLine->GetWidth() > mCurBlock->GetOutputWidth() && rem > 1) {
+#if RSTL_VERSION >= RSTL_GM8P_00
         const int lineWidth = mCurLine->GetWidth();
         const int outputWidth = mCurBlock->GetOutputWidth();
-        rem = rstl::max_val(1, rstl::min_val(len, 2 * ((outputWidth - lineWidth) /
-                                                       mState.GetFont()->GetMonoWidth())));
+        rem = rstl::max_val(1, rstl::min_val(rem, 2 * ((outputWidth - lineWidth) /
+                                                       (*mState.GetFont())->GetMonoWidth())));
 #endif
 #if RSTL_TEXT_WORD_BREAK_RANKS
         int rank = 5;
@@ -646,7 +638,7 @@ CTextExecuteBuffer::BuildRenderBufferPages(const CVector2i& extent) const {
         instruction->PageInvoke(state, &buffer);
       } else {
         instruction->Invoke(state, &buffer);
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
         if (!buffer.HasSpaceAvailable(CVector2i(0, 0), extent)) {
           break;
         }

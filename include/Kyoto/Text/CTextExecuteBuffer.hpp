@@ -83,8 +83,7 @@ private:
 
   void StartNewLine();
   void StartNewWord();
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   void TerminateLine();
   void TerminateLineLTR();
 #else

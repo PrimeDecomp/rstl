@@ -85,8 +85,7 @@ private:
   int mCurX;
   int mCurY;
   const CLineInstruction* mCurrentLineInst;
-// TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_VERSION < RSTL_GM8P_00
   uint xe0_;
   uint xe4_;
   rstl::vector< uint > xe8_;
