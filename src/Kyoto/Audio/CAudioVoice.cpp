@@ -33,8 +33,11 @@ CAudioVoice::CAudioVoice()
 #if RSTL_RETAIL_CORRUPTION
 , mSpatial(false)
 , mPaused(false)
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+, mHandlePaused(false)
+#endif
 , mMuted(false)
-, x7C_3(false)
+, mHandleMuted(false)
 #endif
 , mStopping(false) {}
 
@@ -78,9 +81,12 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
   mContext = CAudioManager::GetVoiceContext();
 #endif
   mPaused = false;
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+  mHandlePaused = false;
+#endif
 #if RSTL_RETAIL_CORRUPTION
   mMuted = false;
-  x7C_3 = false;
+  mHandleMuted = false;
 #endif
   mStopping = false;
   mElapsed = 0.f;
@@ -125,6 +131,9 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
         mChildren.push_back(CChildVoice(channel, descriptions[selected], false, 0.f));
         mChildren.back().SetVolume(mVolume);
         mChildren.back().SetPitchBend(mPitchBend);
+#if RSTL_RETAIL_CORRUPTION
+        mChildren.back().SetMuted(IsEffectivelyMuted());
+#endif
       }
     } else {
       CAudioChannel channel = descriptions[selected].CreatePannedChannel(mVolume, mPan);
@@ -132,6 +141,9 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
         mChildren.push_back(CChildVoice(channel, descriptions[selected], true, 0.f));
         mChildren.back().SetVolume(mVolume);
         mChildren.back().SetPitchBend(mPitchBend);
+#if RSTL_RETAIL_CORRUPTION
+        mChildren.back().SetMuted(IsEffectivelyMuted());
+#endif
         mChildren.back().SetSpeakerMixSecondAxis(mSurroundPan);
         mChildren.back().SetPan(mPan);
       }
@@ -165,7 +177,7 @@ void CAudioVoice::Update(float dt) {
     mSound.clear();
     return;
   }
-  if (!mPaused) {
+  if (!IsPaused()) {
     const float previousElapsed = mElapsed;
     mElapsed += dt;
     if (mSound && mElapsed <= (*mSound)->GetDuration() && !mStopping) {
@@ -187,6 +199,9 @@ void CAudioVoice::Update(float dt) {
                   mChildren.push_back(CChildVoice(channel, *it, false, 0.f));
                   mChildren.back().SetVolume(mVolume);
                   mChildren.back().SetPitchBend(mPitchBend);
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.back().SetMuted(IsEffectivelyMuted());
+#endif
                 }
               } else {
                 CAudioChannel channel = it->CreatePannedChannel(mVolume, mPan);
@@ -194,6 +209,9 @@ void CAudioVoice::Update(float dt) {
                   mChildren.push_back(CChildVoice(channel, *it, true, 0.f));
                   mChildren.back().SetVolume(mVolume);
                   mChildren.back().SetPitchBend(mPitchBend);
+#if RSTL_RETAIL_CORRUPTION
+                  mChildren.back().SetMuted(IsEffectivelyMuted());
+#endif
                   mChildren.back().SetSpeakerMixSecondAxis(mSurroundPan);
                   mChildren.back().SetPan(mPan);
                   if (mMinimumDistance != -1.f && mMaximumDistance != -1.f) {
@@ -284,10 +302,23 @@ float CAudioVoice::GetCharacterSoundPriority() const {
   return mSound ? (*mSound)->GetCharacterSoundPriority() : 0.f;
 }
 
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+void CAudioVoice::SetHandlePaused(bool paused) {
+  mHandlePaused = paused;
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    it->SetPaused(IsPaused());
+  }
+}
+#endif
+
 void CAudioVoice::SetPaused(bool paused) {
   mPaused = paused;
   for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+    it->SetPaused(IsPaused());
+#else
     it->SetPaused(paused);
+#endif
   }
 }
 
@@ -342,12 +373,25 @@ rstl::pair< float, float > CAudioVoice::GetMinimumMaximumDistance() {
 
 int CAudioVoice::GetAreaId() const { return mAreaId; }
 
+#if RSTL_RETAIL_CORRUPTION
+void CAudioVoice::SetHandleMuted(bool muted) {
+  mHandleMuted = muted;
+  for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+    it->SetMuted(IsEffectivelyMuted());
+  }
+}
+#endif
+
 bool CAudioVoice::IsMuted() const { return mMuted; }
 
 void CAudioVoice::SetMuted(bool muted) {
   mMuted = muted;
   for (rstl::list< CChildVoice >::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+#if RSTL_RETAIL_CORRUPTION
+    it->SetMuted(IsEffectivelyMuted());
+#else
     it->SetMuted(muted);
+#endif
   }
 }
 

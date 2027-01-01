@@ -57,6 +57,14 @@ public:
   void SetPan(float pan);                                                            // Guessed name
 #if RSTL_RETAIL_CORRUPTION
   bool IsPlaying() const;
+  const CVector3f& GetTranslation() const; // Guessed name
+#if RSTL_KYOTO_AUDIO_HANDLE_PAUSE
+  void SetPaused(bool paused); // Guessed name
+#endif
+  void SetMuted(bool muted); // Guessed name
+  void SetLowPassFrequency(int frequency); // Guessed name
+  void SetChannelGroup(int group); // Guessed name
+  void SetAreaId(int areaId); // Guessed name
 #else
   bool IsActiveAndNotStopping() const;                                               // Guessed name
 #endif
