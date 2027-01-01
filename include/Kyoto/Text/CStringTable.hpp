@@ -71,6 +71,7 @@ private:
   // Guessed names
   void LoadLegacy(CInputStream& in, int numLanguages);
   void LoadPooled(CInputStream& in, int numLanguages);
+  void OnStringDataSize(uint size);
   void FixupNames();
   int mVersion;
 #endif
