@@ -454,11 +454,11 @@ void CStringTable::Reload(CAssetId id, CResFactory& factory) {
   mReloadData = rs_new_line(267) SReloadData(id, factory);
 }
 
-void CStringTable::TryFinishReload() {
+void CStringTable::TryFinishReload() const {
   SReloadData* data = mReloadData.get();
   if (data != nullptr && data->mRequest->IsComplete()) {
     CMemoryInStream in(data->mBuffer.get(), data->mSize);
-    Load(in);
+    const_cast< CStringTable* >(this)->Load(in);
     mReloadData = nullptr;
   }
 }

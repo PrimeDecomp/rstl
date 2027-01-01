@@ -44,7 +44,7 @@ public:
 
   static void SetLanguage(int language);
   void Reload(CAssetId id, CResFactory& factory);
-  void TryFinishReload();
+  void TryFinishReload() const;
   bool IsReloading() const;
 
 #if RSTL_RETAIL_CORRUPTION
