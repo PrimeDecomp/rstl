@@ -457,12 +457,6 @@
 #define RSTL_RBTREE_PROTO_OUT_OF_LINE (RSTL_CORRUPTION)
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
 #define RSTL_RBTREE_STATIC_ROTATIONS RSTL_PRIME1
-// Members are declared in the class and defined outside it.
-#define RSTL_SET_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
-// The copy constructor is `inline`.
-#define RSTL_SET_INLINE_COPY_CTOR (RSTL_VERSION < RSTL_GM8P_00 || RSTL_PRIME1)
-// `set` wraps a `red_black_tree` member (`inner`) instead of deriving from it.
-#define RSTL_SET_INNER_TREE (RSTL_CORRUPTION)
 
 // ============================================================================================
 // rstl: optional_object and optional_storage
