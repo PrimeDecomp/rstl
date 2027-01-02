@@ -307,21 +307,6 @@ inline void construct(void* dest, T* const& src) {
 RSTL_DEFINE_DIRECT_CONSTRUCT(bool, const bool&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(float, const float&)
 
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-// Mutable range inputs use the same scalar stores without converting to const references.
-RSTL_DEFINE_DIRECT_CONSTRUCT(int, int&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(uint, uint&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long, unsigned long&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(short, short&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(ushort, ushort&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(bool, bool&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(float, float&)
-
-template < typename T >
-inline void construct(void* dest, T*& src) {
-  *static_cast< T** >(dest) = src;
-}
-#endif
 #endif
 
 #if !RSTL_PRIME1
@@ -333,15 +318,7 @@ RSTL_DEFINE_DIRECT_CONSTRUCT(short, const short&)
 // Copies of T assign through `construction_policy< T, true >` even where `construct` would
 // otherwise use the null-checked placement new, for the const and (where it exists) the mutable
 // reference overload.
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-#define RSTL_DECLARE_DIRECT_CONSTRUCTION_MUTABLE(...)                                              \
-  template <>                                                                                      \
-  inline void construct< __VA_ARGS__ >(void* dest, __VA_ARGS__& src) {                             \
-    construction_policy< __VA_ARGS__, true >::construct(dest, src);                                \
-  }
-#else
 #define RSTL_DECLARE_DIRECT_CONSTRUCTION_MUTABLE(...)
-#endif
 #define RSTL_DECLARE_DIRECT_CONSTRUCTION(...)                                                      \
   template <>                                                                                      \
   inline void construct< __VA_ARGS__ >(void* dest, const __VA_ARGS__& src) {                       \
