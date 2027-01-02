@@ -101,11 +101,7 @@ struct case_insensitive_char_traits {
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
   static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
 
-#if RSTL_STRING_TRAITS_VALUE_PARAM
-  static void assign(_CharTp* out, int count, _CharTp value) {
-#else
   static void assign(_CharTp* out, int count, const _CharTp& value) {
-#endif
     for (int i = 0; i < count; ++i) {
       out[i] = value;
     }
