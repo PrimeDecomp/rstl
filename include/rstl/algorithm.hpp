@@ -130,12 +130,8 @@ void __insertion_sort(It first, It last, Cmp cmp) {
   for (++next; next < last; ++next) {
     typename iterator_traits< It >::value_type value = *next;
 
-#if RSTL_INSERTION_SORT_NEXT_MINUS_ONE
-    It t1 = next - 1;
-#else
     It t1 = next;
     --t1;
-#endif
     It t2 = next;
     bool less;
     while (first < t2 && (less = cmp(value, *t1))) {
