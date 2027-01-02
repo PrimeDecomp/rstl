@@ -28,9 +28,7 @@ struct char_traits {
   }
 
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
-#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
   static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
-#endif
 
 #if RSTL_STRING_TRAITS_VALUE_PARAM
   static void assign(_CharTp* out, int count, _CharTp value) {
@@ -64,11 +62,9 @@ struct char_traits< char > {
   }
 
   static void assign(char& out, const char& value) { out = value; }
-#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
   static void assign_range(char& out, const char& value) {
     reinterpret_cast< unsigned char& >(out) = reinterpret_cast< const unsigned char& >(value);
   }
-#endif
 
 #if RSTL_STRING_TRAITS_VALUE_PARAM
   static void assign(char* out, int count, char value) {
@@ -103,15 +99,9 @@ struct case_insensitive_char_traits {
   }
 
   static void assign(_CharTp& out, const _CharTp& value) { out = value; }
-#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
   static void assign_range(_CharTp& out, const _CharTp& value) { out = value; }
-#endif
 
-#if RSTL_STRING_TRAITS_VALUE_PARAM
-  static void assign(_CharTp* out, int count, _CharTp value) {
-#else
   static void assign(_CharTp* out, int count, const _CharTp& value) {
-#endif
     for (int i = 0; i < count; ++i) {
       out[i] = value;
     }
@@ -132,25 +122,11 @@ struct case_insensitive_char_traits {
 
 template < typename It >
 class reverse_iterator {
-#if RSTL_STRING_REVERSE_ITERATOR_REF
-  typedef const It& IteratorArgument;
-#else
-  typedef It IteratorArgument;
-#endif
-
 public:
   typedef typename iterator_traits< It >::value_type value_type;
 
-  explicit reverse_iterator(IteratorArgument it)
-#if RSTL_STRING_REVERSE_ITERATOR_REF
-  : mIt(it)
-#else
-  : mIt(it - 1)
-#endif
-  {
-#if RSTL_STRING_REVERSE_ITERATOR_REF
+  explicit reverse_iterator(const It& it) : mIt(it) {
     mIt -= 1;
-#endif
   }
 
   const value_type& operator*() const { return *mIt; }
@@ -195,9 +171,7 @@ class basic_string
     return pair< It, int >(end, len);
   }
 
-#if RSTL_STRING_MUTABLE_NULL
-  static _CharTp mNull;
-#elif RSTL_STRING_INCLASS_NULL
+#if RSTL_STRING_INCLASS_NULL
   static const _CharTp mNull = 0;
 #else
   static const _CharTp mNull;
@@ -210,29 +184,17 @@ public:
 
   struct literal_t {};
 
-#if RSTL_STRING_DEFAULT_CTOR_PRECONDITION
   basic_string() : mPtr(&mNull), mCow(nullptr), mSize(0) { RSTL_PRECONDITION(mPtr != nullptr); }
-#else
-  basic_string() : mPtr(&mNull), mCow(nullptr), mSize(0) {}
-#endif
 
   basic_string(literal_t, const _CharTp* data) {
     mPtr = data;
     mCow = nullptr;
-#if RSTL_STRING_SIMPLE_LITERAL_CTOR
-    const _CharTp* end = data;
-    while (*end) {
-      ++end;
-    }
-    mSize = end - data;
-#else
 
     const _CharTp* it = data;
     while (*it)
       ++it;
 
     mSize = static_cast< uint >(it - data);
-#endif
   }
 
   basic_string(CInputStream& in, const Alloc& = rmemory_allocator());
@@ -255,17 +217,9 @@ public:
     internal_allocate(len + 1);
     int i = 0;
     for (It it = first; it != last; ++it) {
-#if RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY
       Traits::assign_range(const_cast< _CharTp& >(mPtr[i++]), *it);
-#else
-      Traits::assign(const_cast< _CharTp& >(mPtr[i++]), *it);
-#endif
     }
-#if RSTL_PRIME1
-    Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());
-#else
     const_cast< _CharTp& >(mPtr[i]) = RSTL_STRING_RANGE_CTOR_EOS;
-#endif
     mSize = len;
   }
 
@@ -453,17 +407,6 @@ template < typename _CharTp, typename Traits, typename Alloc >
 const _CharTp basic_string< _CharTp, Traits, Alloc >::mNull;
 #elif !defined(__MWERKS__)
 
-#if RSTL_STRING_MUTABLE_NULL
-template <>
-char basic_string< char >::mNull;
-template <>
-wchar_t basic_string< wchar_t >::mNull;
-template <>
-char basic_string< char, case_insensitive_char_traits< char > >::mNull;
-template <>
-wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull;
-
-#else
 template <>
 const char basic_string< char >::mNull;
 template <>
@@ -472,8 +415,6 @@ template <>
 const char basic_string< char, case_insensitive_char_traits< char > >::mNull;
 template <>
 const wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull;
-
-#endif
 
 #endif
 
@@ -668,9 +609,6 @@ inline int basic_string< _CharTp, Traits, Alloc >::internal_search(It first, It 
 
 #endif
 template < typename _CharTp, typename Traits, typename Alloc >
-#if !RSTL_STRING_OUT_OF_CLASS
-inline
-#endif
 int basic_string< _CharTp, Traits, Alloc >::find(const basic_string& other, int pos) const {
   pos = get_real_pos_for_begin(pos);
   const int found = internal_search(begin() + pos, end(), other.begin(), other.end());
@@ -692,7 +630,6 @@ int basic_string< _CharTp, Traits, Alloc >::find(const _CharTp* other, int pos, 
   }
   return result;
 }
-
 
 template < typename _CharTp, typename Traits, typename Alloc >
 int basic_string< _CharTp, Traits, Alloc >::find(_CharTp ch, int pos) const {
@@ -787,21 +724,6 @@ template < typename _CharTp, typename Traits, typename Alloc >
 inline bool basic_string< _CharTp, Traits, Alloc >::operator!=(const basic_string& other) const {
   return compare(other) != 0;
 }
-
-#if RSTL_CORRUPTION
-typedef istring case_insensitive_string;
-
-template <>
-inline wstring::basic_string(wstring::literal_t, const wchar_t* data) {
-  mPtr = data;
-  mCow = 0;
-  const wchar_t* end = data;
-  while (*end) {
-    ++end;
-  }
-  mSize = end - data;
-}
-#endif
 
 #if RSTL_STRING_OUT_OF_CLASS
 istring istring_l(const char* data);

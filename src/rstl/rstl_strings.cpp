@@ -10,28 +10,21 @@
 #include "Kyoto/Streams/CInputStream.hpp"
 #include "Kyoto/Streams/COutputStream.hpp"
 
-#if RSTL_STRING_MUTABLE_NULL
-#define MUTABLE_NULL_PREFIX
-#else
-#define MUTABLE_NULL_PREFIX const
-#endif
-
 namespace rstl {
 
 #if !RSTL_STRING_INCLASS_NULL
 template <>
-MUTABLE_NULL_PREFIX char basic_string< char >::mNull = char_traits< char >::eos();
+const char basic_string< char >::mNull = char_traits< char >::eos();
 
 template <>
-MUTABLE_NULL_PREFIX wchar_t basic_string< wchar_t >::mNull = char_traits< wchar_t >::eos();
+const wchar_t basic_string< wchar_t >::mNull = char_traits< wchar_t >::eos();
 
 template <>
-MUTABLE_NULL_PREFIX char basic_string< char, case_insensitive_char_traits< char > >::mNull =
+const char basic_string< char, case_insensitive_char_traits< char > >::mNull =
     case_insensitive_char_traits< char >::eos();
 
 template <>
-MUTABLE_NULL_PREFIX wchar_t
-    basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull =
+const wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull =
         case_insensitive_char_traits< wchar_t >::eos();
 #endif
 

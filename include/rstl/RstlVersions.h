@@ -450,32 +450,22 @@
 #define RSTL_STRING_OUT_OF_CLASS (RSTL_VERSION >= RSTL_P2ME)
 // `mNull` is a `const` static initialized in the class instead of explicit specializations.
 #define RSTL_STRING_INCLASS_NULL (RSTL_VERSION >= RSTL_RM3E)
-// `mNull` is a non-const static.
-#define RSTL_STRING_MUTABLE_NULL (RSTL_VERSION >= RSTL_P2ME && !RSTL_STRING_INCLASS_NULL)
 // The copy-on-write buffer is released with `CMemory::Free`.
 #define RSTL_STRING_FREE_WITH_CMEMORY (RSTL_VERSION >= RSTL_P2ME)
 // `char_traits::assign(T*, int, T)` takes its value by value.
 #define RSTL_STRING_TRAITS_VALUE_PARAM (RSTL_CORRUPTION)
 // The single-character constructor accepts an allocator argument, except in the Wii Echoes builds.
 #define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_VERSION < RSTL_R32J || RSTL_CORRUPTION)
-// The `literal_t` constructor measures with a plain `end` pointer loop.
-#define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()
 #else
 #define RSTL_STRING_RANGE_CTOR_EOS 0
 #endif
-// The iterator-range constructor copies each byte as unsigned.
-#define RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY (RSTL_CORRUPTION)
-// The default constructor carries the (empty) pointer precondition.
-#define RSTL_STRING_DEFAULT_CTOR_PRECONDITION (RSTL_CORRUPTION)
 // `internal_search` is declared `static inline` in the class.
 #define RSTL_STRING_INLINE_SEARCH_DECL (RSTL_STRING_OUT_OF_CLASS && !RSTL_CORRUPTION)
 // `internal_search` walks `match` and `search` iterators in step (supports `rfind`).
 #define RSTL_STRING_MATCH_LOOP_SEARCH (RSTL_CORRUPTION)
-// Reverse iterators copy from a const reference and decrement the stored iterator.
-#define RSTL_STRING_REVERSE_ITERATOR_REF RSTL_CORRUPTION
 
 // ============================================================================================
 // rstl: StringExtras and CStringExtras.cpp
