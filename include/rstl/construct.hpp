@@ -161,10 +161,8 @@ struct construction_policy {
   static void construct(void* dest, const T& src) {
     new (dest) T(src);
   }
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
   // Keep mutable range inputs mutable when selecting the copy constructor.
   static void construct(void* dest, T& src) { new (dest) T(src); }
-#endif
 };
 
 template < typename T >
@@ -260,10 +258,8 @@ RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(s64)
 #if RSTL_CONSTRUCT_EXTERN_DECL
 template < typename T >
 RSTL_CONSTRUCT_DECL void construct(void* dest, const T& src);
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
 RSTL_CONSTRUCT_DECL void construct(void* dest, T& src);
-#endif
 #endif
 
 template < typename T >
@@ -284,11 +280,7 @@ RSTL_CONSTRUCT_INLINE void construct(void* dest, const T& src) {
 #if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
 RSTL_CONSTRUCT_INLINE void construct(void* dest, T& src) {
-#if RSTL_CONSTRUCTION_POLICY
   construction_policy< T, use_assignment_for_construction< T >::value >::construct(dest, src);
-#else
-  new (dest) T(src);
-#endif
 }
 #endif
 
