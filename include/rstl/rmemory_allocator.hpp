@@ -131,11 +131,9 @@ struct aligned_allocator {
   aligned_allocator() {}
   aligned_allocator(const aligned_allocator&) {}
 
-#if !RSTL_ALIGNED_ALLOCATE_INLINE
   static void* allocate(int size) {
     return size == 0 ? nullptr : CMemory::Alloc(size, IAllocator::kHI_RoundUpLen);
   }
-#endif
 
 #if defined(TARGET_PC)
   template < typename T >
