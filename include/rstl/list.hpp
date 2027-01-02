@@ -124,31 +124,14 @@ public:
   const_iterator end() const { return const_iterator(mEnd); }
 
   iterator erase(const iterator& item) { return do_erase(item.get_node()); }
-#if RSTL_LIST_OUT_OF_CLASS
   iterator erase(const iterator& start, const iterator& end);
-#else
-  iterator erase(const iterator& start, const iterator& end) {
-    RS_ASSERT(start.get_node() != nullptr, "rstl precondition");
-    iterator it = start;
-    while (it != end) {
-      it = erase(it);
-    }
-    return it;
-  }
-#endif
 
   struct node {
     node* mPrev;
     node* mNext;
-#if RSTL_LIST_NODE_PLAIN
-    uchar mItem[sizeof(T)];
-#else
     ALIGNAS(T) uchar mItem[sizeof(T)];
-#endif
 
-#if !RSTL_LIST_CREATE_NODE_SETTERS
     node(node* prev, node* next) : mPrev(prev), mNext(next) {}
-#endif
 
     node* get_prev() const { return mPrev; }
     node* get_next() const { return mNext; }
@@ -158,7 +141,6 @@ public:
     const T* get_value() const { return reinterpret_cast< const T* >(&mItem); }
   };
 
-#if RSTL_ALLOCATOR_SOURCE_POSITION
   static void allocate_node(rmemory_allocator&, node*& n) {
     n = static_cast< node* >(rmemory_allocator::allocate(sizeof(node)));
   }
@@ -167,20 +149,15 @@ public:
   static void allocate_node(A& allocator, node*& n) {
     allocator.allocate(n, 1);
   }
-#endif
 
   node* create_node(node* prev, node* next, insert_param val) {
     node* n;
 #if RSTL_ALLOCATOR_SOURCE_POSITION
     allocate_node(GetAllocator(), n);
-#elif RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().allocate(n, 1);
 #else
     Alloc::allocate(n, 1);
 #endif
-#if RSTL_ALLOCATOR_INSTANCE
     RSTL_PRECONDITION(n != nullptr);
-#endif
 
 #if RSTL_LIST_CREATE_NODE_SETTERS
     n->set_prev(prev);
@@ -201,11 +178,7 @@ public:
   }
 
   node* do_insert_before(node* n, insert_param val) {
-#if RSTL_LIST_NODE_PLAIN
     node* const nn = create_node(n->mPrev, n, val);
-#else
-    node* const nn = create_node(n->get_prev(), n, val);
-#endif
     if (n == mStart) {
       mStart = nn;
     }
@@ -216,7 +189,6 @@ public:
     return nn;
   }
 
-#if RSTL_LIST_OUT_OF_CLASS
   iterator insert(const iterator& pos, insert_param val) {
     node* const result = do_insert_before(pos.get_node(), val);
     return iterator(result);
@@ -224,12 +196,6 @@ public:
 
   template < typename InputIterator >
   inline void insert(const iterator& pos, InputIterator first, InputIterator last);
-#else
-  iterator insert(const iterator& pos, insert_param val);
-
-  template < typename InputIterator >
-  inline void insert(const iterator& pos, InputIterator first, InputIterator last);
-#endif
 
   void destroy() {
 #if RSTL_LIST_DESTROY_CALLS_CLEAR
@@ -308,28 +274,20 @@ public:
       this->current = this->current->mNext;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     const_iterator operator++(int) {
       const_iterator old = *this;
       ++*this;
       return old;
     }
-#else
-    const_iterator operator++(int) const { return const_iterator(this->current->mNext); }
-#endif
     const_iterator& operator--() {
       this->current = this->current->mPrev;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     const_iterator operator--(int) {
       const_iterator old = *this;
       --*this;
       return old;
     }
-#else
-    const_iterator operator--(int) const { return const_iterator(this->current->mPrev); }
-#endif
     const T* get_pointer() const { return current->get_value(); }
     const T& operator*() const { return *current->get_value(); }
     const T* operator->() const { return current->get_value(); }
@@ -361,15 +319,11 @@ public:
       this->current = this->current->mPrev;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     iterator operator--(int) {
       iterator old = *this;
       --*this;
       return old;
     }
-#else
-    iterator operator--(int) { return iterator(this->curent->mPrev); }
-#endif
     T* get_pointer() const { return this->current->get_value(); }
     T& operator*() const { return *this->current->get_value(); }
     T* operator->() const { return this->current->get_value(); }
@@ -391,16 +345,11 @@ private:
 #endif
   node* mStart;
   node* mEnd;
-#if RSTL_LIST_PLAIN_SENTINEL
   node* mEmpty_prev;
-#else
-  ALIGNAS(node) node* mEmpty_prev;
-#endif
   node* mEmpty_next;
   int mCount;
 };
 
-#if RSTL_LIST_OUT_OF_CLASS
 template < typename T, typename Alloc >
 template < typename InputIterator >
 inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, InputIterator last) {
@@ -408,24 +357,6 @@ inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, I
     insert(pos, *it);
   }
 }
-
-#else
-template < typename T, typename Alloc >
-inline typename list< T, Alloc >::iterator list< T, Alloc >::insert(const iterator& pos,
-                                                                    insert_param val) {
-  node* const result = do_insert_before(pos.get_node(), val);
-  return iterator(result);
-}
-
-template < typename T, typename Alloc >
-template < typename InputIterator >
-inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, InputIterator last) {
-  for (InputIterator it = first; it != last; ++it) {
-    insert(pos, *it);
-  }
-}
-
-#endif
 
 template < typename T, typename Alloc >
 #if RSTL_PRIME1_DEMO // later versions call it
@@ -490,27 +421,6 @@ void list< T, Alloc >::exchange(node* nodeA, node* nodeB) {
   node* nodeBNext = nodeB->mNext;
   node* nodeBPrev = nodeB->mPrev;
 
-#if RSTL_LIST_EXCHANGE_DIRECT
-  if (nodeBNext != nodeA) {
-    nodeBNext->mPrev = nodeA;
-    nodeA->mNext = nodeBNext;
-    nodeAPrev->mNext = nodeB;
-    nodeB->mPrev = nodeAPrev;
-  } else {
-    nodeA->mNext = nodeB;
-    nodeB->mPrev = nodeA;
-  }
-
-  if (nodeBPrev != nodeA) {
-    nodeBPrev->mNext = nodeA;
-    nodeA->mPrev = nodeBPrev;
-    nodeANext->mPrev = nodeB;
-    nodeB->mNext = nodeANext;
-  } else {
-    nodeB->mNext = nodeA;
-    nodeA->mPrev = nodeB;
-  }
-#else
   if (nodeBNext != nodeA) {
     nodeBNext->set_prev(nodeA);
     nodeA->set_next(nodeBNext);
@@ -530,10 +440,8 @@ void list< T, Alloc >::exchange(node* nodeA, node* nodeB) {
     nodeB->set_next(nodeA);
     nodeA->set_prev(nodeB);
   }
-#endif
 }
 
-#if RSTL_LIST_OUT_OF_CLASS
 template < typename T, typename Alloc >
 inline typename list< T, Alloc >::iterator list< T, Alloc >::erase(const iterator& start,
                                                                    const iterator& end) {
@@ -544,7 +452,6 @@ inline typename list< T, Alloc >::iterator list< T, Alloc >::erase(const iterato
   }
   return it;
 }
-#endif
 
 } // namespace rstl
 

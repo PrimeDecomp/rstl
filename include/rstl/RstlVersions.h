@@ -368,26 +368,16 @@
 // rstl: list and listpool
 // ============================================================================================
 
-// Members are declared in the class and defined outside it.
-#define RSTL_LIST_OUT_OF_CLASS (RSTL_VERSION >= RSTL_P2ME)
 // The copy constructor guards the partial copy with a `destroy_helper`.
 #define RSTL_LIST_COPY_DESTROY_GUARD (RSTL_VERSION < RSTL_P2ME)
 // `destroy` calls `clear()` instead of erasing the range.
 #define RSTL_LIST_DESTROY_CALLS_CLEAR (RSTL_VERSION >= RSTL_GM8P_00)
-// Iterators have real postfix `++` / `--`.
-#define RSTL_LIST_POSTFIX_ITERATORS (RSTL_VERSION >= RSTL_P2ME)
-// The sentinel `mEmpty_prev` is a plain, unaligned pointer.
-#define RSTL_LIST_PLAIN_SENTINEL (RSTL_VERSION >= RSTL_P2ME)
-// `node` is a plain `uchar` item array, and `do_insert_before` reads `n->mPrev` directly.
-#define RSTL_LIST_NODE_PLAIN (RSTL_VERSION >= RSTL_G2MEAB)
 // Node construction sets the links through their setters.
 #define RSTL_LIST_CREATE_NODE_SETTERS (RSTL_VERSION == RSTL_G2MEAB)
 // GameCube Echoes directly assigns the links instead of constructing the node in place.
 #define RSTL_LIST_CREATE_NODE_DIRECT RSTL_ECHOES_GC
 // Insertion helpers take pointer elements by value.
 #define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_VERSION >= RSTL_G2MEAB)
-// `exchange` links nodes through `mPrev` / `mNext`.
-#define RSTL_LIST_EXCHANGE_DIRECT (RSTL_CORRUPTION)
 // `sort` uses node cursors for both loops.
 #define RSTL_LIST_SORT_NODE_CURSOR (RSTL_VERSION >= RSTL_G2MEAB)
 // `listpool` holds an `Alloc mAllocator` member instead of deriving from `Alloc`.
