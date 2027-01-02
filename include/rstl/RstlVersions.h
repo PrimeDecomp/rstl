@@ -167,8 +167,6 @@
 #define RSTL_DESTROY_VIA_IMPL (RSTL_VERSION == RSTL_G2MEAB)
 // Some item types destroy raw-pointer ranges by passing each item as a `T* const`.
 #define RSTL_DESTROY_CONST_ITEM (RSTL_VERSION == RSTL_G2MEAB)
-// A non-inline declaration gives the single-element `destroy_impl` helpers weak linkage.
-#define RSTL_DESTROY_IMPL_EXTERN_DECL (RSTL_VERSION == RSTL_G2MEAB)
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
 #define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_RM3E)
 // `destroy(T*, T*)` is a separate overload over pointer ranges.
