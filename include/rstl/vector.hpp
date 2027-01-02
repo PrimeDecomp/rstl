@@ -5,10 +5,8 @@
 
 #include "rstl/types.h"
 
-#if RSTL_CORRUPTION
 #include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Basics/CBasics.hpp"
-#endif
 
 #include "rstl/allocator_auto_ptr.hpp"
 #include "rstl/iterator.hpp"
@@ -111,11 +109,7 @@ public:
 #if RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR
   // The count elements are uninitialized until the caller fills the storage.
   vector(int count) : mCount(0), mCapacity(0), mItems(0) {
-#if RSTL_VECTOR_COUNT_CTOR_POSITIVE_CHECK
-    if (count > 0)
-#else
     if (count > mCount)
-#endif
       reserve(count);
     mCount = count;
   }
@@ -139,11 +133,7 @@ public:
 #endif
   mCount(count)
   , mCapacity(count) {
-#if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(mItems, size() * allocation_units::value);
-#else
-    Allocate(mItems, size());
-#endif
 #if RSTL_VECTOR_FILL_CTOR_PRECONDITION
     RSTL_PRECONDITION(mItems != nullptr);
 #endif
@@ -165,13 +155,8 @@ public:
     mAllocator(alloc),
 #endif
     mCount(count), mCapacity(count) {
-#if RSTL_VECTOR_FILL_ACCESSORS
     Alloc::allocate(mItems, size());
     uninitialized_fill_n(data(), count, v);
-#else
-    Alloc::allocate(mItems, mCount);
-    uninitialized_fill_n(mItems, count, v);
-#endif
   }
 #endif
 
@@ -212,11 +197,7 @@ public:
 #endif
     mCount(0), mCapacity(0) {
     mCount = mCapacity = rstl::distance(first, last);
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().allocate(mItems, mCount * allocation_units::value);
-#else
     Allocate(mItems, mCount);
-#endif
     rstl::uninitialized_copy(first, last, mItems);
   }
 #if RSTL_VECTOR_OUT_OF_CLASS
@@ -241,14 +222,9 @@ public:
   inline void resize(int size, typename type_traits< T >::vector_resize_type in = T());
   // Guessed name. Sets the count without constructing the new elements; the caller fills them.
   void resize_uninitialized(int size) {
-#if RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK
     if (size > mCount) {
       reserve(size);
     }
-#else
-    if (size > mCapacity)
-      reserve(size);
-#endif
     mCount = size;
   }
 #if RSTL_VECTOR_INLINE_DECLS || RSTL_VERSION == RSTL_G2MEAB
@@ -272,13 +248,9 @@ public:
   inline iterator insert(iterator it, typename type_traits< T >::vector_insert_type value);
 
   template < typename from_iterator >
-#if RSTL_VECTOR_OUT_OF_CLASS
   void insert(iterator it, from_iterator begin, from_iterator end) {
     insert_into(it, rstl::distance(begin, end), begin);
   }
-#else
-  inline void insert(iterator it, from_iterator begin, from_iterator end);
-#endif
 
   // iterator erase(iterator it);
   // iterator erase(iterator first, iterator last);
@@ -286,57 +258,46 @@ public:
   iterator erase(iterator it);
   iterator erase(iterator first, iterator last);
 
+  // What push_back does when the storage is full. The GameCube games grow it; Corruption and the
+  // Wii versions expect a reserve() beforehand, which only the prototype verifies.
+  enum { kGrows = RSTL_VECTOR_GROWS, kVerifiesCapacity = RSTL_VECTOR_VERIFIES_CAPACITY };
+
   void push_back(typename type_traits< T >::vector_push_type in) {
-#if RSTL_VECTOR_VERIFIED_PUSH_BACK
-    if (mCount >= mCapacity) {
-      verify_capacity_failed();
+    if (kGrows) {
+      if (mCount >= mCapacity) {
+        reserve(mCapacity != 0 ? mCapacity * 2 : 4);
+      }
+      RSTL_VECTOR_CONSTRUCT(mItems + mCount, in);
+      ++mCount;
+    } else {
+      if (kVerifiesCapacity && mCount >= mCapacity) {
+        verify_capacity_failed();
+      }
+      RSTL_PRECONDITION(mItems != nullptr);
+      RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
     }
-    RSTL_PRECONDITION(mItems != nullptr);
-    RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
-#elif RSTL_VECTOR_UNCHECKED_PUSH_BACK
-    RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
-#else
-    if (mCount >= mCapacity) {
-      reserve(mCapacity != 0 ? mCapacity * 2 : 4);
-    }
-    RSTL_VECTOR_CONSTRUCT(mItems + mCount, in);
-    ++mCount;
-#endif
   }
-
-#if RSTL_VECTOR_VERIFIED_PUSH_BACK
-  void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
-    if (!(mCount < mCapacity)) {
-      verify_capacity_failed();
-    }
-    T* items = mItems;
-    RSTL_PRECONDITION(items != nullptr);
-    RSTL_VECTOR_CONSTRUCT(items + mCount++, in);
-  }
-
-  void push_back_checked(const T& in) {
-    if (mCount >= mCapacity) {
-      verify_capacity_failed();
-    }
-    push_back_unsafe(in);
-  }
-#elif RSTL_VECTOR_GROWING_PUSH_BACK
-  void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
-    RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
-  }
-#endif
 
   void pop_back() {
     destroy(mItems + mCount - 1);
     --mCount;
   }
 
-#if !RSTL_VECTOR_PUSH_BACK_UNSAFE
-  void push_back_unsafe(typename type_traits< T >::vector_push_type in) { push_back(in); }
-#elif !RSTL_VECTOR_VERIFIED_PUSH_BACK && !RSTL_VECTOR_GROWING_PUSH_BACK
+#if RSTL_VECTOR_PUSH_BACK_UNSAFE
   void push_back_unsafe(typename type_traits< T >::vector_fill_type in) {
+#if RSTL_VECTOR_VERIFIES_CAPACITY
+    if (!(mCount < mCapacity)) {
+      verify_capacity_failed();
+    }
+    T* items = mItems;
+    RSTL_PRECONDITION(items != nullptr);
+    RSTL_VECTOR_CONSTRUCT(items + mCount++, in);
+#else
     RSTL_VECTOR_CONSTRUCT(mItems + mCount++, in);
+#endif
   }
+#else
+  void push_back_unsafe(typename type_traits< T >::vector_push_type in) { push_back(in); }
 #endif
 
   inline vector& operator=(const vector& other);
@@ -381,7 +342,6 @@ protected:
   template < typename In >
   inline void insert_into(iterator at, int n, In in);
 
-#if RSTL_VECTOR_VERIFIED_PUSH_BACK
   // Dolphin vector.h (line 482): no auto resize, asserts when the capacity is exhausted.
   void verify_capacity_failed() const {
     RS_VERIFY_FAILURE_IN("vector.h", 482, "mSize < mCapacity", "false",
@@ -389,7 +349,6 @@ protected:
                                             "call reserve() yourself (capacity: %d)",
                                             mCapacity));
   }
-#endif
 };
 
 #if RSTL_VECTOR_OUT_OF_CLASS
@@ -551,19 +510,11 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     }
 
     T* newData;
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().allocate(newData, newCapacity * allocation_units::value);
-#else
     Allocate(newData, newCapacity);
-#endif
     long atIdx = at - begin();
     T* const newItems = newData;
     int newIdx = 0;
-#if RSTL_VECTOR_LONG_INSERT_INDEX
     for (long i = 0; i < atIdx; ++newIdx, ++i) {
-#else
-    for (int i = 0; i < atIdx; ++newIdx, ++i) {
-#endif
       RSTL_VECTOR_CONSTRUCT(newItems + newIdx, data()[i]);
     }
     for (int i = 0; i < n; ++input, ++newIdx, ++i) {
@@ -575,11 +526,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     }
 
     destroy(oldData, oldData + size());
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().deallocate(mItems);
-#else
     Alloc::deallocate(mItems);
-#endif
     mItems = newData;
     mCapacity = newCapacity;
     mCount += n;
@@ -675,11 +622,7 @@ inline vector< T, Alloc >::vector(CInputStream& in, const Alloc& allocator)
 #else
   int count = in.Get(TGetType(0));
 #endif
-#if RSTL_PRECONDITION_MACRO
   RSTL_PRECONDITION(count >= 0);
-#else
-  RS_ASSERT(count >= 0, "rstl precondition");
-#endif
 
 #if RSTL_VECTOR_STREAM_RESERVE_APPEND
   append_from_stream(in, count);

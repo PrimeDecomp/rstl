@@ -299,33 +299,22 @@
 #define RSTL_VECTOR_CONST_LOCALS (RSTL_VERSION >= RSTL_GM8P_00)
 // `insert_into` destroys the moved-from element through a `T* const item` local.
 #define RSTL_VECTOR_INSERT_CONST_ITEM (RSTL_VERSION < RSTL_P2ME)
-// `insert_into` indexes the leading elements with a `long`.
-#define RSTL_VECTOR_LONG_INSERT_INDEX (RSTL_VERSION >= RSTL_P2ME)
 // `vector(int, const T&)` is one constructor with a defaulted allocator argument.
 #define RSTL_VECTOR_DEFAULT_ALLOC_FILL_CTOR (RSTL_VERSION >= RSTL_P2ME)
 // ...which carries the (empty) allocation precondition after allocating.
 #define RSTL_VECTOR_FILL_CTOR_PRECONDITION (RSTL_CORRUPTION)
-// The allocator-taking vector constructor uses size() and data() for the fill.
-#define RSTL_VECTOR_FILL_ACCESSORS (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
 // `vector(int)` sets the count and leaves the elements uninitialized.
 #define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `vector(int)` only reserves, assigning `mCount` in the body.
 #define RSTL_VECTOR_RESERVE_CTOR (RSTL_VERSION >= RSTL_R3ME_00)
-// `vector(int)` keeps a positive-count check (retail Corruption profiles only).
-#define RSTL_VECTOR_COUNT_CTOR_POSITIVE_CHECK (RSTL_CORRUPTION && RSTL_VERSION != RSTL_G2MEAB)
 // The stream constructor reserves `count + mCount` elements.
 #define RSTL_VECTOR_STREAM_RESERVE_APPEND (RSTL_VERSION >= RSTL_RM3E)
 // `assign` and CStringExtras fill with `push_back_unsafe`.
 #define RSTL_VECTOR_PUSH_BACK_UNSAFE (RSTL_VERSION >= RSTL_P2ME)
-// `push_back` appends without growing or checking capacity.
-#define RSTL_VECTOR_UNCHECKED_PUSH_BACK (RSTL_VERSION >= RSTL_RM3E)
-// `push_back` grows the storage, followed by `push_back_unsafe` and `pop_back`.
-#define RSTL_VECTOR_GROWING_PUSH_BACK                                                              \
-  (RSTL_VERSION >= RSTL_P2ME && !RSTL_VECTOR_UNCHECKED_PUSH_BACK)
-// `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
-#define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
-// `resize_uninitialized` compares against `mCount` in a braced block.
-#define RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK (RSTL_CORRUPTION || RSTL_ECHOES)
+// `push_back` grows full storage. Corruption and the Wii versions rely on `reserve`.
+#define RSTL_VECTOR_GROWS (RSTL_VERSION < RSTL_G2MEAB)
+// `push_back` and `push_back_unsafe` verify that there is free capacity.
+#define RSTL_VECTOR_VERIFIES_CAPACITY (RSTL_VERSION == RSTL_G2MEAB)
 // The `erase` move loop declares its destination iterator before the source.
 #define RSTL_VECTOR_ERASE_DEST_FIRST (RSTL_VERSION >= RSTL_R32J)
 
