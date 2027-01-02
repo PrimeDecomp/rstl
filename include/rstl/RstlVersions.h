@@ -319,9 +319,6 @@
 #define RSTL_VECTOR_PUSH_BACK_UNSAFE (RSTL_VERSION >= RSTL_P2ME)
 // `push_back` appends without growing or checking capacity.
 #define RSTL_VECTOR_UNCHECKED_PUSH_BACK (RSTL_VERSION >= RSTL_RM3E)
-// `push_back` grows the storage, followed by `push_back_unsafe` and `pop_back`.
-#define RSTL_VECTOR_GROWING_PUSH_BACK                                                              \
-  (RSTL_VERSION >= RSTL_P2ME && !RSTL_VECTOR_UNCHECKED_PUSH_BACK)
 // `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
 #define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
 // `resize_uninitialized` compares against `mCount` in a braced block.
