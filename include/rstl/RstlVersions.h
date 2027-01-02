@@ -211,8 +211,6 @@
 
 // Pairs (except of auto_ptr or rc_ptr) are copied without the policy's precondition statement.
 #define RSTL_PAIR_CONSTRUCTION_POLICY (RSTL_CONSTRUCTION_POLICY && !RSTL_CONSTRUCT_MUTABLE_OVERLOAD)
-// Copy an optional `pair< int, float >` with placement construction.
-#define RSTL_OPTIONAL_PAIR_INT_FLOAT_PLACEMENT_COPY RSTL_CORRUPTION
 // `pair` also accepts a mutable second argument by reference.
 #define RSTL_PAIR_MUTABLE_SECOND (!RSTL_PRIME1)
 // The `auto_ptr` pointer constructor defaults to null.
@@ -468,18 +466,10 @@
 // rstl: optional_object and optional_storage
 // ============================================================================================
 
-// Storage is an aligned `uchar` array and an aligned `bool` (otherwise a `uint` array).
-#define RSTL_OPTIONAL_OBJECT_ALIGNED_STORAGE RSTL_ECHOES_GC
-// Storage is a plain `uchar` array followed by `bool m_valid ATTRIBUTE_ALIGN(4)`.
-#define RSTL_OPTIONAL_OBJECT_PLAIN_STORAGE (RSTL_VERSION == RSTL_G2MEAB)
-// `optional_storage::m_data` carries `ALIGNAS(T)`.
-#define RSTL_OPTIONAL_STORAGE_ALIGNED (!RSTL_CORRUPTION)
 // The destructor destroys the value directly instead of calling `clear()`.
 #define RSTL_OPTIONAL_DTOR_DESTROYS (RSTL_VERSION >= RSTL_GM8P_00)
 // `operator=(optional_object_null)` exists and calls `clear()`.
 #define RSTL_OPTIONAL_ASSIGN_NULL (RSTL_VERSION >= RSTL_R32J)
-// The copy constructor reads validity through the accessor call.
-#define RSTL_OPTIONAL_COPY_READS_VALID_CALL (RSTL_CORRUPTION)
 // The copy constructor and `assign` carry (empty) precondition statements.
 #define RSTL_OPTIONAL_PRECONDITIONS (RSTL_CORRUPTION)
 
