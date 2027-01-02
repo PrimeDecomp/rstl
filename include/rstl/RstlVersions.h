@@ -468,8 +468,6 @@
 // rstl: optional_object and optional_storage
 // ============================================================================================
 
-// `optional_storage::m_data` carries `ALIGNAS(T)`.
-#define RSTL_OPTIONAL_STORAGE_ALIGNED (!RSTL_CORRUPTION)
 // The destructor destroys the value directly instead of calling `clear()`.
 #define RSTL_OPTIONAL_DTOR_DESTROYS (RSTL_VERSION >= RSTL_GM8P_00)
 // `operator=(optional_object_null)` exists and calls `clear()`.

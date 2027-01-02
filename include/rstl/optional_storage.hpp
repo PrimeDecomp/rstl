@@ -37,11 +37,7 @@ public:
   operator bool() const { return m_valid; }
 
 private:
-#if RSTL_OPTIONAL_STORAGE_ALIGNED
   ALIGNAS(T) uchar m_data[sizeof(T)];
-#else
-  uchar m_data[sizeof(T)];
-#endif
   bool m_valid : 1;
 };
 } // namespace rstl
