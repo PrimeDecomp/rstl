@@ -435,16 +435,6 @@ inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserve
 //   uninitialized_fill_n(data(), count, value);
 // }
 
-#if RSTL_RESERVED_VECTOR_TRAITS
-// Registered fixed-storage types retain their explicit construction policy.
-template < typename T, int N >
-inline typename construction_result<
-    use_assignment_for_construction< reserved_vector< T, N > >::value >::type
-construct(reserved_vector< T, N >* dest, const reserved_vector< T, N >& src) {
-  construction_policy< reserved_vector< T, N >, true >::construct(dest, src);
-}
-#endif
-
 } // namespace rstl
 
 #endif // _RSTL_RESERVED_VECTOR
