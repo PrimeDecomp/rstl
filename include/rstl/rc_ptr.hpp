@@ -100,17 +100,9 @@ public:
     mRefCount = &rc_ptr_private::sNull;
     ++*mRefCount;
   }
-#if RSTL_RC_PTR_GET_PTR_ACCESS
   T* operator->() const { return GetPtr(); }
-#else
-  T* operator->() const { return const_cast< T* >(mPtr); }
-#endif
   T& operator*() const { return *const_cast< T* >(mPtr); }
-#if RSTL_RC_PTR_GET_PTR_ACCESS
   operator bool() const { return GetPtr() != nullptr; }
-#else
-  operator bool() const { return mPtr != nullptr; }
-#endif
 
   // Public so that conversions from rc_ptr< U > can read them; the GameCube compiler rejects
   // template friend declarations.
