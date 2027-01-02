@@ -301,13 +301,11 @@ class ncrc_ptr : public rc_ptr< T > {
 public:
   ncrc_ptr() {}
   ncrc_ptr(T* ptr) : rc_ptr< T >(ptr) {}
-#if RSTL_NCRC_PTR_COPY_CTOR
   // Explicit copy ctor; its size keeps list<ncrc_ptr<T>>::create_node out of line.
   ncrc_ptr(const ncrc_ptr& other) : rc_ptr< T >(other) {
     RSTL_PRECONDITION(this->mRefCount != nullptr);
     RSTL_PRECONDITION(*this->mRefCount > 0);
   }
-#endif
   ncrc_ptr(const rc_ptr< T >& other) : rc_ptr< T >(other) {}
   template < typename U >
   ncrc_ptr(const rc_ptr< U >& other) : rc_ptr< T >(other) {}
