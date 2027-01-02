@@ -111,11 +111,7 @@ public:
 #if RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR
   // The count elements are uninitialized until the caller fills the storage.
   vector(int count) : mCount(0), mCapacity(0), mItems(0) {
-#if RSTL_VECTOR_COUNT_CTOR_POSITIVE_CHECK
-    if (count > 0)
-#else
     if (count > mCount)
-#endif
       reserve(count);
     mCount = count;
   }
