@@ -221,12 +221,10 @@ public:
     mRefData->AddRef();
 #endif
   }
-#if RSTL_RC_PTR_INLINE_COUNT
   template < typename U >
   rc_ptr< U > Cast() const {
     return rc_ptr< U >(*this);
   }
-#endif
   T* operator->() const { return GetPtr(); }
   T& operator*() const { return *GetPtr(); }
   operator bool() const { return GetPtr() != nullptr; }
