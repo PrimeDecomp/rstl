@@ -237,14 +237,9 @@ public:
   inline void resize(int size, typename type_traits< T >::vector_resize_type in = T());
   // Guessed name. Sets the count without constructing the new elements; the caller fills them.
   void resize_uninitialized(int size) {
-#if RSTL_VECTOR_RESIZE_UNINITIALIZED_COUNT_CHECK
     if (size > mCount) {
       reserve(size);
     }
-#else
-    if (size > mCapacity)
-      reserve(size);
-#endif
     mCount = size;
   }
 #if RSTL_VECTOR_INLINE_DECLS || RSTL_VERSION == RSTL_G2MEAB
