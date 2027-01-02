@@ -440,8 +440,6 @@
 #define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // `find_node` returns the selected node directly, without a `result` local.
 #define RSTL_RBTREE_DIRECT_FIND_RETURN (RSTL_CORRUPTION)
-// `find_lower_bound` / `find_upper_bound` start with the (empty) root precondition.
-#define RSTL_RBTREE_BOUND_PRECONDITION (RSTL_CORRUPTION)
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
 #define RSTL_RBTREE_STATIC_ROTATIONS RSTL_PRIME1
 // Members are declared in the class and defined outside it.
