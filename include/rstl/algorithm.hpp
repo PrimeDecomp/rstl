@@ -224,7 +224,7 @@ void sort(It first, It last, Cmp cmp) {
   sort(it, last, cmp);
 }
 
-#if !RSTL_LOWER_BOUND_ADVANCES_START || RSTL_LOWER_BOUND_CMP_BEFORE_SORT3
+#if !RSTL_LOWER_BOUND_ADVANCES_START
 template < typename It, typename T, typename Cmp >
 It lower_bound(It start, It end, const T& value, Cmp cmp) {
   int dist = distance(start, end);
@@ -277,7 +277,7 @@ It lower_bound(It start, It end, const T& value) {
   return start;
 }
 
-#if RSTL_LOWER_BOUND_ADVANCES_START && !RSTL_LOWER_BOUND_CMP_BEFORE_SORT3
+#if RSTL_LOWER_BOUND_ADVANCES_START
 template < typename It, typename T, typename Cmp >
 It lower_bound(It start, It end, const T& value, Cmp cmp) {
   int dist = distance(start, end);

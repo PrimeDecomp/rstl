@@ -274,8 +274,6 @@
 #define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_G2ME)
 // `lower_bound` declares `halfDist` before its loop.
 #define RSTL_LOWER_BOUND_HOISTED_HALF_DIST (!RSTL_PRIME1)
-// The comparator `lower_bound` follows the comparator `sort`, before `__sort3`.
-#define RSTL_LOWER_BOUND_CMP_BEFORE_SORT3 (RSTL_CORRUPTION)
 // `binary_find` keeps a named `found` local.
 #define RSTL_NAMED_SEARCH_LOCALS (RSTL_VERSION >= RSTL_R3IJ)
 // `find_if` takes its predicate by value.
