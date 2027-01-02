@@ -434,13 +434,6 @@
 #else
 #define RSTL_RBTREE_KEY_ARGUMENT const T&
 #endif
-// Iterators take a third `bool` ctor argument, and `iterator::operator->` / `*` are non-const.
-#define RSTL_RBTREE_PROTO_ITERATORS (RSTL_CORRUPTION)
-#if RSTL_RBTREE_PROTO_ITERATORS
-#define RSTL_RBTREE_ITERATOR_FLAG , false
-#else
-#define RSTL_RBTREE_ITERATOR_FLAG
-#endif
 // `iterator` has a non-const `get_node()` that hides the `const_iterator` one.
 #define RSTL_RBTREE_ITERATOR_MUTABLE_GET_NODE (!RSTL_PRIME1)
 // `node::mValue` carries `ALIGNAS`.
@@ -453,8 +446,6 @@
 #define RSTL_RBTREE_DIRECT_FIND_RETURN (RSTL_CORRUPTION)
 // `find_lower_bound` / `find_upper_bound` start with the (empty) root precondition.
 #define RSTL_RBTREE_BOUND_PRECONDITION (RSTL_CORRUPTION)
-// Out-of-line members in the prototype's order, using `get_left()` / `get_right()`.
-#define RSTL_RBTREE_PROTO_OUT_OF_LINE (RSTL_CORRUPTION)
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
 #define RSTL_RBTREE_STATIC_ROTATIONS RSTL_PRIME1
 // Members are declared in the class and defined outside it.

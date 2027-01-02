@@ -146,14 +146,12 @@
 | `RSTL_LISTPOOL_OUT_OF_LINE` | 0 | 0 | 1 |
 | `RSTL_BIT_VECTOR_COUNTED_INSERT` | 1 | 1 | 1 |
 | `RSTL_RBTREE_KEY_ARGUMENT_TRAITS` | 0 | 0 | 1 |
-| `RSTL_RBTREE_PROTO_ITERATORS` | 0 | 0 | 1 |
 | `RSTL_RBTREE_ITERATOR_MUTABLE_GET_NODE` | 1 | 1 | 1 |
 | `RSTL_RBTREE_NODE_ALIGNED` | 1 | 1 | 0 |
 | `RSTL_RBTREE_DESTROY_HELPER` | 0 | 0 | 0 |
 | `RSTL_RBTREE_TERNARY_FIND` | 1 | 1 | 1 |
 | `RSTL_RBTREE_DIRECT_FIND_RETURN` | 0 | 0 | 1 |
 | `RSTL_RBTREE_BOUND_PRECONDITION` | 0 | 0 | 1 |
-| `RSTL_RBTREE_PROTO_OUT_OF_LINE` | 0 | 0 | 1 |
 | `RSTL_RBTREE_STATIC_ROTATIONS` | 0 | 0 | 0 |
 | `RSTL_SET_OUT_OF_CLASS` | 1 | 1 | 1 |
 | `RSTL_SET_INLINE_COPY_CTOR` | 0 | 0 | 0 |
@@ -406,7 +404,6 @@
 | `RSTL_PARTICLE_SWOOSH_ACTIVE_CONST` | `const` | `const` | (empty) |
 | `RSTL_PRIME1_CONST` | (empty) | (empty) | (empty) |
 | `RSTL_PRIME1_INLINE` | (empty) | (empty) | (empty) |
-| `RSTL_RBTREE_ITERATOR_FLAG` | (empty) | (empty) | `, false` |
 | `RSTL_RBTREE_KEY_ARGUMENT` | `const T&` | `const T&` | `typename tree_key_argument< T >::type` |
 | `RSTL_RBTREE_MULTI_TYPE` | `int` | `int` | `int` |
 | `RSTL_STRING_RANGE_CTOR_EOS` | `0` | `0` | `Traits::eos()` |
