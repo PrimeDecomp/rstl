@@ -70,11 +70,7 @@ public:
   // With push_back_unsafe, growth requires storage reserved beforehand.
   void push_back(bool value) {
     if (mSize % 32 == 0) {
-#if RSTL_VECTOR_PUSH_BACK_UNSAFE
       mData.push_back_unsafe(0u);
-#else
-      mData.push_back(0u);
-#endif
     }
     set_bit(mSize++, value);
   }
@@ -120,11 +116,7 @@ private:
   void make_room(int bit, int count) {
     int available = mData.size() * 32 - mSize;
     while (available < count) {
-#if RSTL_VECTOR_PUSH_BACK_UNSAFE
       mData.push_back_unsafe(0u);
-#else
-      mData.push_back(0u);
-#endif
       available += 32;
     }
     for (int i = mSize - 1; i >= bit; --i) {
