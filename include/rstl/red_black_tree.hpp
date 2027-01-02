@@ -105,10 +105,8 @@ public:
     const header* mHeader;
     const_iterator(node* node, const header* header, bool = false) : mNode(node), mHeader(header) {}
 
-#if RSTL_PRIME1
     node* get_node() const { return mNode; }
 
-#endif
     const P* operator->() const { return mNode->get_value(); }
     const P& operator*() const { return *mNode->get_value(); }
     bool operator==(const const_iterator& other) const {
