@@ -513,8 +513,6 @@
 #define RSTL_STRING_INLINE_SEARCH_DECL (RSTL_STRING_OUT_OF_CLASS && !RSTL_CORRUPTION)
 // `internal_search` walks `match` and `search` iterators in step (supports `rfind`).
 #define RSTL_STRING_MATCH_LOOP_SEARCH (RSTL_CORRUPTION)
-// Reverse iterators copy from a const reference and decrement the stored iterator.
-#define RSTL_STRING_REVERSE_ITERATOR_REF RSTL_CORRUPTION
 
 // ============================================================================================
 // rstl: StringExtras and CStringExtras.cpp

@@ -132,25 +132,11 @@ struct case_insensitive_char_traits {
 
 template < typename It >
 class reverse_iterator {
-#if RSTL_STRING_REVERSE_ITERATOR_REF
-  typedef const It& IteratorArgument;
-#else
-  typedef It IteratorArgument;
-#endif
-
 public:
   typedef typename iterator_traits< It >::value_type value_type;
 
-  explicit reverse_iterator(IteratorArgument it)
-#if RSTL_STRING_REVERSE_ITERATOR_REF
-  : mIt(it)
-#else
-  : mIt(it - 1)
-#endif
-  {
-#if RSTL_STRING_REVERSE_ITERATOR_REF
+  explicit reverse_iterator(const It& it) : mIt(it) {
     mIt -= 1;
-#endif
   }
 
   const value_type& operator*() const { return *mIt; }
