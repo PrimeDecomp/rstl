@@ -665,11 +665,7 @@ static inline D uninitialized_copy_n(S src, int n, D dest) {
 #else
   for (int i = 0; i < n; ++cur, ++i, ++it) {
 #endif
-#if RSTL_COPY_N_CONST_SOURCE
-    construct(&*cur, static_cast< const typename iterator_traits< S >::value_type& >(*it));
-#else
     construct(&*cur, *it);
-#endif
   }
 
   return cur;
