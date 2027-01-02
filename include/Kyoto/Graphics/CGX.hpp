@@ -690,7 +690,16 @@ public:
     GXWGFifo.f32 = position[1];
 #endif
   }
-  static inline void TexCoord2f32Fifo(const f32& s, const f32& t) {
+  // Guessed name.
+  static inline void TexCoord2f32(const f32* texCoord) {
+#ifdef TARGET_PC
+    TexCoord2f32(texCoord[0], texCoord[1]);
+#else
+    GXWGFifo.f32 = texCoord[0];
+    GXWGFifo.f32 = texCoord[1];
+#endif
+  }
+  static inline void TexCoord2f32Fifo(f32 s, f32 t) {
 #ifdef TARGET_PC
     TexCoord2f32(s, t);
 #else
