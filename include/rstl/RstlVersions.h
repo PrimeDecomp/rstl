@@ -507,8 +507,6 @@
 #endif
 // The iterator-range constructor copies each byte as unsigned.
 #define RSTL_STRING_RANGE_CTOR_UNSIGNED_COPY (RSTL_CORRUPTION)
-// The default constructor carries the (empty) pointer precondition.
-#define RSTL_STRING_DEFAULT_CTOR_PRECONDITION (RSTL_CORRUPTION)
 // `internal_search` is declared `static inline` in the class.
 #define RSTL_STRING_INLINE_SEARCH_DECL (RSTL_STRING_OUT_OF_CLASS && !RSTL_CORRUPTION)
 // `internal_search` walks `match` and `search` iterators in step (supports `rfind`).
