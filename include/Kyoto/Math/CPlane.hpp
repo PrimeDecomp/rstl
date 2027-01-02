@@ -63,7 +63,6 @@ public:
     mConstant = d;
   }
 
-private:
   CUnitVector3f mNormal;
   float mConstant;
 };
