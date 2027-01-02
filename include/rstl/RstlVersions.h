@@ -366,8 +366,6 @@
 // rstl: list and listpool
 // ============================================================================================
 
-// Members are declared in the class and defined outside it.
-#define RSTL_LIST_OUT_OF_CLASS (RSTL_VERSION >= RSTL_P2ME)
 // The copy constructor guards the partial copy with a `destroy_helper`.
 #define RSTL_LIST_COPY_DESTROY_GUARD (RSTL_VERSION < RSTL_P2ME)
 // `destroy` calls `clear()` instead of erasing the range.

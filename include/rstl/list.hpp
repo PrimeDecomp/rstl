@@ -124,18 +124,7 @@ public:
   const_iterator end() const { return const_iterator(mEnd); }
 
   iterator erase(const iterator& item) { return do_erase(item.get_node()); }
-#if RSTL_LIST_OUT_OF_CLASS
   iterator erase(const iterator& start, const iterator& end);
-#else
-  iterator erase(const iterator& start, const iterator& end) {
-    RS_ASSERT(start.get_node() != nullptr, "rstl precondition");
-    iterator it = start;
-    while (it != end) {
-      it = erase(it);
-    }
-    return it;
-  }
-#endif
 
   struct node {
     node* mPrev;
@@ -216,7 +205,6 @@ public:
     return nn;
   }
 
-#if RSTL_LIST_OUT_OF_CLASS
   iterator insert(const iterator& pos, insert_param val) {
     node* const result = do_insert_before(pos.get_node(), val);
     return iterator(result);
@@ -224,12 +212,6 @@ public:
 
   template < typename InputIterator >
   inline void insert(const iterator& pos, InputIterator first, InputIterator last);
-#else
-  iterator insert(const iterator& pos, insert_param val);
-
-  template < typename InputIterator >
-  inline void insert(const iterator& pos, InputIterator first, InputIterator last);
-#endif
 
   void destroy() {
 #if RSTL_LIST_DESTROY_CALLS_CLEAR
@@ -384,7 +366,6 @@ private:
   int mCount;
 };
 
-#if RSTL_LIST_OUT_OF_CLASS
 template < typename T, typename Alloc >
 template < typename InputIterator >
 inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, InputIterator last) {
@@ -392,24 +373,6 @@ inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, I
     insert(pos, *it);
   }
 }
-
-#else
-template < typename T, typename Alloc >
-inline typename list< T, Alloc >::iterator list< T, Alloc >::insert(const iterator& pos,
-                                                                    insert_param val) {
-  node* const result = do_insert_before(pos.get_node(), val);
-  return iterator(result);
-}
-
-template < typename T, typename Alloc >
-template < typename InputIterator >
-inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, InputIterator last) {
-  for (InputIterator it = first; it != last; ++it) {
-    insert(pos, *it);
-  }
-}
-
-#endif
 
 template < typename T, typename Alloc >
 list< T, Alloc >::~list() {
@@ -489,7 +452,6 @@ void list< T, Alloc >::exchange(node* nodeA, node* nodeB) {
   }
 }
 
-#if RSTL_LIST_OUT_OF_CLASS
 template < typename T, typename Alloc >
 inline typename list< T, Alloc >::iterator list< T, Alloc >::erase(const iterator& start,
                                                                    const iterator& end) {
@@ -500,7 +462,6 @@ inline typename list< T, Alloc >::iterator list< T, Alloc >::erase(const iterato
   }
   return it;
 }
-#endif
 
 } // namespace rstl
 
