@@ -254,7 +254,7 @@ void CSfxManager::CSfxEmitterWrapper::Play() {
   if (mEmitterHandle != SND_ID_ERROR) {
     SetPlaying(true);
   }
-#if RSTL_PRIME1_DEMO
+#if RSTL_PRIME1_DEMO_MESSAGES
   else if (CAudioSys::GetVerbose()) {
     RS_DEBUGGER_PRINT("unable to start 3d sound: %d\n", mEmitterData.mSfxId);
   }
@@ -273,7 +273,7 @@ bool CSfxManager::CSfxEmitterWrapper::IsSilent() const { return GetEmitter().mMa
 
 void CSfxManager::CSfxEmitterWrapper::Stop() {
   if (mEmitterHandle != SND_ID_ERROR) {
-#if RSTL_PRIME1_DEMO
+#if RSTL_PRIME1_DEMO_MESSAGES
     if (CAudioSys::GetVerbose()) {
       RS_DEBUGGER_PRINT("stopping 3d sound: %d\n", mEmitterData.mSfxId);
     }
@@ -447,7 +447,7 @@ ushort CSfxManager::CSfxWrapper::GetSfxId() { return mSfxId; }
 
 void CSfxManager::CSfxWrapper::Stop() {
   if (mVoiceHandle != SND_ID_ERROR) {
-#if RSTL_PRIME1_DEMO
+#if RSTL_PRIME1_DEMO_MESSAGES
     if (CAudioSys::GetVerbose()) {
       RS_DEBUGGER_PRINT("stopping ambient sound: %d\n", mSfxId);
     }

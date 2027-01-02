@@ -491,6 +491,11 @@
 // Debug build: asserts, debugger prints, source-line allocation tags and freed-block fills.
 #define RSTL_KYOTO_DEBUG_BUILD (RSTL_VERSION == RSTL_G2MEAB)
 #endif
+// Code that exists only to print a message of the Prime demo; debug builds of Prime keep it.
+#define RSTL_PRIME1_DEMO_MESSAGES (RSTL_PRIME1 && (RSTL_PRIME1_DEMO || RSTL_KYOTO_DEBUG_BUILD))
+// The assert popup, pointer checks and call stack frames of Prime's own debug build, known from its
+// map. The prototype no longer has them.
+#define RSTL_KYOTO_ASSERT_POPUP (RSTL_PRIME1 && RSTL_KYOTO_DEBUG_BUILD)
 
 // By-value scalar returns are `const` (CBasics::SwapBytes, SObjectTag::GetType, CRandom16).
 #define RSTL_KYOTO_CONST_SCALAR_RETURNS RSTL_PRIME1

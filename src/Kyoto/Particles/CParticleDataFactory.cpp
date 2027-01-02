@@ -3,6 +3,7 @@
 #include "Kyoto/Particles/CParticleDataFactory.hpp"
 
 #include "Kyoto/Alloc/Assert.hpp"
+#include "Kyoto/Basics/CBasics.hpp"
 #include "Kyoto/CFactoryFnReturn.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 
@@ -159,7 +160,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (element != nullptr) {
         RS_WARNING_DEBUGGER_PRINT(
             "BUG THIS!:PSIV - Particle system initial velocity has been depreciated %s.\n",
-            resources.back().ToHexString().c_str());
+            ASSET_ID_TO_HEX_STRING(resources.back()));
       }
       delete element;
       break;
@@ -169,7 +170,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (element != nullptr) {
         RS_WARNING_DEBUGGER_PRINT(
             "BUG THIS!:PSVM - Particle system velocity modifier has been depreciated %s.\n",
-            resources.back().ToHexString().c_str());
+            ASSET_ID_TO_HEX_STRING(resources.back()));
       }
       delete element;
       break;
@@ -179,7 +180,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (element != nullptr) {
         RS_WARNING_DEBUGGER_PRINT(
             "BUG THIS!:PSOV - Particle system orientation velocity has been depreciated %s.\n",
-            resources.back().ToHexString().c_str());
+            ASSET_ID_TO_HEX_STRING(resources.back()));
       }
       delete element;
       break;
@@ -208,7 +209,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
 #else
       RS_WARNING_DEBUGGER_PRINT(
           "BUG THIS!:AAPH - Particle system additive alpha has been depreciated %s.\n",
-          resources.back().ToHexString().c_str());
+          ASSET_ID_TO_HEX_STRING(resources.back()));
       additiveAlpha = GetBool(in);
 #endif
       break;
@@ -245,7 +246,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (element != nullptr) {
         RS_WARNING_DEBUGGER_PRINT(
             "BUG THIS!:ILOC - Particle initial location has been depreciated %s.\n",
-            resources.back().ToHexString().c_str());
+            ASSET_ID_TO_HEX_STRING(resources.back()));
       }
       delete element;
       break;
@@ -255,7 +256,7 @@ bool CParticleDataFactory::CreateGPSM(CGenDescription* desc, CInputStream& in,
       if (element != nullptr) {
         RS_WARNING_DEBUGGER_PRINT(
             "BUG THIS!:IVEC - Particle initial velocity has been depreciated %s.\n",
-            resources.back().ToHexString().c_str());
+            ASSET_ID_TO_HEX_STRING(resources.back()));
       }
       delete element;
       break;

@@ -38,6 +38,16 @@ void rs_reallyfatal_printf(const char* format, ...);
 void rs_log_assert_failure(const CCallStack* stack, const char* source, int line, const char* kind,
                            const char* condition, const char* message);
 
+#if RSTL_KYOTO_ASSERT_POPUP
+// Shows the failed check in a popup. True when the program should halt.
+bool rs_query_to_halt_program(const CCallStack& stack, const char* source, unsigned long line,
+                              const char* kind, const char* condition, const char* message);
+// The popup of the console builds, which have nothing to ask with.
+bool rs_default_popup_function(const char* message);
+bool rs_is_valid_read_ptr(const void* ptr, unsigned long size);
+bool rs_is_valid_code_ptr(const void* ptr, unsigned long size);
+#endif
+
 #if RSTL_KYOTO_DEBUG_BUILD
 // Guessed name
 typedef int (*TRAssertDebuggerPrintCallback)(const char* message);
