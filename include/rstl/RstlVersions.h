@@ -237,8 +237,6 @@
 #define RSTL_RC_PTR_INLINE_COUNT (RSTL_VERSION >= RSTL_R3IJ)
 // rc_ptr equality is inline from the Echoes bonus disc onward.
 #define RSTL_RC_PTR_INLINE_EQUALITY (RSTL_VERSION >= RSTL_P2ME)
-// `~rc_ptr` carries the (empty) count precondition.
-#define RSTL_RC_PTR_DTOR_PRECONDITION (!RSTL_CORRUPTION)
 // `rc_ptr` accessors go through `GetPtr()` and `ReleaseData` deletes `mRefCount` directly.
 #define RSTL_RC_PTR_GET_PTR_ACCESS (RSTL_PRIME1 || RSTL_CORRUPTION)
 // `ownership_transfer::take_ownership` returns null when it does not own the object.

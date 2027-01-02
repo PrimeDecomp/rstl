@@ -120,9 +120,7 @@ public:
 
 template < typename T >
 void rc_ptr< T >::ReleaseData() {
-#if RSTL_RC_PTR_DTOR_PRECONDITION
   RSTL_PRECONDITION(mRefCount != nullptr);
-#endif
   if (--*mRefCount <= 0) {
 #if defined(TARGET_PC)
     if constexpr (std::is_same_v< T, CInstruction >) {
