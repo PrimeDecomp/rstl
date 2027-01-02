@@ -65,11 +65,7 @@ private:
 #endif
     }
     ~node() {
-#if RSTL_CORRUPTION
       rstl::destroy(reinterpret_cast< P* >(mValue));
-#else
-      reinterpret_cast< P* >(mValue)->~P();
-#endif
     }
 
     P* get_value() { return reinterpret_cast< P* >(&mValue); }
