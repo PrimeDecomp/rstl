@@ -176,8 +176,6 @@
 // Range algorithms check `begin <= end` and `n >= 0`, and `uninitialized_copy` has an unchecked
 // pointer overload.
 #define RSTL_RANGE_PRECONDITIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
-// The pointer overload of `uninitialized_copy` also checks `begin <= end`.
-#define RSTL_POINTER_COPY_PRECONDITION (RSTL_CORRUPTION)
 // `uninitialized_copy` steps `++cur, ++tmp` and `uninitialized_copy_n` pre-increments.
 #define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `uninitialized_copy_n` counts down a `remaining` variable.
