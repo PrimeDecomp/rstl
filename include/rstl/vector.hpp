@@ -248,13 +248,9 @@ public:
   inline iterator insert(iterator it, typename type_traits< T >::vector_insert_type value);
 
   template < typename from_iterator >
-#if RSTL_VECTOR_OUT_OF_CLASS
   void insert(iterator it, from_iterator begin, from_iterator end) {
     insert_into(it, rstl::distance(begin, end), begin);
   }
-#else
-  inline void insert(iterator it, from_iterator begin, from_iterator end);
-#endif
 
   // iterator erase(iterator it);
   // iterator erase(iterator first, iterator last);
