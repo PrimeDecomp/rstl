@@ -15,7 +15,6 @@
 
 namespace rstl {
 
-#if RSTL_RBTREE_KEY_ARGUMENT_TRAITS
 template < typename T >
 struct tree_key_argument { // Guessed name
   typedef const T& type;
@@ -31,7 +30,6 @@ struct tree_key_argument< uint > {
   typedef uint type;
 };
 
-#endif
 enum node_color {
   kNC_Black,
   kNC_Red,
