@@ -155,9 +155,6 @@ public:
 #if !RSTL_PRECONDITION_MACRO
     RS_ASSERT(count <= N, "rstl precondition");
 #endif
-#if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
-    RSTL_PRECONDITION(count <= N);
-#endif
     T* dest = data();
     uninitialized_fill_n(dest, count, value);
   };
