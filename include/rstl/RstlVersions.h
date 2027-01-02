@@ -272,8 +272,6 @@
 #define RSTL_INSERTION_SORT_NEXT_MINUS_ONE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `lower_bound` advances `start` itself with a loop-local iterator.
 #define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_G2ME)
-// `lower_bound` declares `halfDist` before its loop.
-#define RSTL_LOWER_BOUND_HOISTED_HALF_DIST (!RSTL_PRIME1)
 // `binary_find` keeps a named `found` local.
 #define RSTL_NAMED_SEARCH_LOCALS (RSTL_VERSION >= RSTL_R3IJ)
 // `find_if` takes its predicate by value.
