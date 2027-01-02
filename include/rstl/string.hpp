@@ -609,9 +609,6 @@ inline int basic_string< _CharTp, Traits, Alloc >::internal_search(It first, It 
 
 #endif
 template < typename _CharTp, typename Traits, typename Alloc >
-#if !RSTL_STRING_OUT_OF_CLASS
-inline
-#endif
 int basic_string< _CharTp, Traits, Alloc >::find(const basic_string& other, int pos) const {
   pos = get_real_pos_for_begin(pos);
   const int found = internal_search(begin() + pos, end(), other.begin(), other.end());
