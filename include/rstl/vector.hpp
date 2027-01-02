@@ -622,11 +622,7 @@ inline vector< T, Alloc >::vector(CInputStream& in, const Alloc& allocator)
 #else
   int count = in.Get(TGetType(0));
 #endif
-#if RSTL_PRECONDITION_MACRO
   RSTL_PRECONDITION(count >= 0);
-#else
-  RS_ASSERT(count >= 0, "rstl precondition");
-#endif
 
 #if RSTL_VECTOR_STREAM_RESERVE_APPEND
   append_from_stream(in, count);
