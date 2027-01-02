@@ -381,9 +381,14 @@ CARAMManager::SPoolStatistics CARAMManager::GetPoolAllocationStatistics(int pool
   return mPools[pool]->GetAllocationStatistics();
 }
 
+#endif
+
+#if !RSTL_PRIME1 || RSTL_KYOTO_DEBUG_BUILD
 bool CARAMManager::IsValidAlloc(const void* ptr) {
   return reinterpret_cast< const void* >(-1) != ptr;
 }
+#endif
 
+#if !RSTL_PRIME1
 const void* CARAMManager::GetInvalidAlloc() { return reinterpret_cast< const void* >(-1); }
 #endif

@@ -14,6 +14,32 @@ public:
   CCallStack(int depth, const char* source, const char* type);
 #endif
 
+#if RSTL_KYOTO_ASSERT_POPUP
+  // One stack frame. The console builds record none.
+  class CFrame {
+  public:
+    CFrame(uint instrPtr, uint framePtr, uint stackPtr) // Guessed order
+    : mInstrPtr(instrPtr), mFramePtr(framePtr), mStackPtr(stackPtr) {}
+
+    uint GetInstrPtr() const { return mInstrPtr; }
+    uint GetFramePtr() const { return mFramePtr; }
+    uint GetStackPtr() const { return mStackPtr; }
+
+  private:
+    uint mInstrPtr;
+    uint mFramePtr;
+    uint mStackPtr;
+  };
+
+  // Symbol lookup, which does nothing on the console.
+  static bool LoadSymbols(const char* fileName);
+  static void GetSymbolText(char* buffer, int size, uint address);
+  static void GetFileAndLine(char* buffer, int& line, uint address);
+
+  uint GetNumFrames() const;
+  const CFrame& GetFrame(uint index) const;
+#endif
+
   const char* GetFileAndLineText() const;
   const char* GetTypeText() const;
 

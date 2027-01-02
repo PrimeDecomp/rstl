@@ -59,13 +59,23 @@ extern void (*rs_console_printf)(const char* format, ...);
 #define RS_VERIFY_FAILURE(line, conditionText, exceptionText, message)                             \
   RS_VERIFY_FAILURE_IN(__FILE__, line, conditionText, exceptionText, message)
 
+#if RSTL_KYOTO_ASSERT_POPUP
+// Prime's debug build asks whether to halt.
+#define RS_HALT_AFTER_FAILURE(stack, file, line, conditionText, message)                           \
+  if (rs_query_to_halt_program(stack, file, line, "Verify", conditionText, message)) {             \
+    rs_halt_cpu();                                                                                 \
+  }
+#else
+#define RS_HALT_AFTER_FAILURE(stack, file, line, conditionText, message) rs_halt_cpu();
+#endif
+
 // Same, for sources whose original file name differs from ours (Main.cpp, TOneStatic.h).
 #define RS_VERIFY_FAILURE_IN(file, line, conditionText, exceptionText, message)                    \
   {                                                                                                \
     CCallStack stack(0, RS_SOURCE_POSITION(file, line), gkUnknownType);                            \
     rs_log_assert_failure(&stack, file, RS_SOURCE_LINE(line), "Verify", conditionText, message);   \
     rs_debugger_printf("Would have thrown exception: %s\n", exceptionText);                        \
-    rs_halt_cpu();                                                                                 \
+    RS_HALT_AFTER_FAILURE(stack, file, RS_SOURCE_LINE(line), conditionText, message)               \
   }
 
 // Variant that tests the condition directly (a compare and branch, no materialized bool),

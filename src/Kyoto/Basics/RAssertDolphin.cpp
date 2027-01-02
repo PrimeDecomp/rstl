@@ -123,6 +123,29 @@ void rs_debugger_printf(const char* format, ...) {
   }
 }
 
+#if RSTL_KYOTO_ASSERT_POPUP
+// Names and arguments are from the map of Prime's debug build; the bodies are reconstructed.
+bool rs_default_popup_function(const char*) { return true; }
+
+// The whole range lies in cached main memory.
+static bool is_in_main_memory(const void* ptr, unsigned long size) { // Guessed name
+  const uintptr_t start = reinterpret_cast< uintptr_t >(ptr);
+  const uintptr_t base = reinterpret_cast< uintptr_t >(OSPhysicalToCached(0));
+#if RSTL_KYOTO_WII_OS_CONTEXT
+  const unsigned long memorySize = OSGetPhysicalMem1Size();
+#else
+  const unsigned long memorySize = OSGetPhysicalMemSize();
+#endif
+  return start >= base && size <= memorySize && start - base <= memorySize - size;
+}
+
+bool rs_is_valid_read_ptr(const void* ptr, unsigned long size) { return is_in_main_memory(ptr, size); }
+
+bool rs_is_valid_code_ptr(const void* ptr, unsigned long size) {
+  return (reinterpret_cast< uintptr_t >(ptr) & 3) == 0 && is_in_main_memory(ptr, size);
+}
+#endif
+
 #ifdef __MWERKS__
 void rs_halt_cpu() {
   SkipFatal = true;

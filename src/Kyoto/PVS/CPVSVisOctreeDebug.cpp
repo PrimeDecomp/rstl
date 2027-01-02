@@ -1,6 +1,6 @@
 #include "Kyoto/PVS/CPVSVisOctree.hpp"
 
-#if defined(ENABLE_DEBUG_TOOLS) && !RSTL_KYOTO_PVS_PROTO_TRAVERSAL
+#if defined(ENABLE_DEBUG_TOOLS) && !RSTL_KYOTO_PVS_PROTO_TRAVERSAL && !RSTL_PRIME1_DEMO
 
 namespace {
 void TraversePVSNode(const CPVSVisOctree& tree, const uchar* node, const CAABox& bounds,

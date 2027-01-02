@@ -53,7 +53,14 @@ CModel::SShader* CModel::sTwoFrameList = nullptr;
 #endif
 
 static uint sFrameCounter = 0;
+// Model file version each game's data has.
+#if RSTL_PRIME1
+static const uint skVersion = 2;
+#elif RSTL_CORRUPTION
 static const uint skVersion = 5;
+#else
+static const uint skVersion = 4;
+#endif
 namespace {
 
 // GX matrix arrays must be 32-byte aligned.

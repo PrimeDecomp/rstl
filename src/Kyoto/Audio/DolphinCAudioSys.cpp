@@ -498,7 +498,7 @@ uint CAudioSys::S3dAddEmitterParaEx(const C3DEmitterParmData& params, ushort gro
   _dir.y = params.mDir.GetY();
   _dir.z = params.mDir.GetZ();
 
-#if RSTL_PRIME1_DEMO
+#if RSTL_PRIME1_DEMO_MESSAGES
   if (mVerbose) {
     int active = 0;
     for (int i = 0; i < mMaxNumEmitters; ++i) {
