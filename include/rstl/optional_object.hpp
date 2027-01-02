@@ -124,13 +124,6 @@ public:
   }
 
 private:
-#if RSTL_OPTIONAL_OBJECT_PLAIN_STORAGE
-  uchar m_data[sizeof(T)];
-  bool m_valid ATTRIBUTE_ALIGN(4);
-#elif RSTL_OPTIONAL_OBJECT_ALIGNED_STORAGE
-  ALIGNAS(T) uchar m_data[sizeof(T)];
-  ATTRIBUTE_ALIGN_DECL(4, bool m_valid);
-#else
 #if defined(__MWERKS__) || CLANGD
   // MWCC 1.3.2 does not support template-dependent alignment, so it's assumed
   // that Retro used a uint array here to get 4-byte alignment. Clever!
@@ -139,7 +132,6 @@ private:
   ALIGNAS(T) uchar m_data[sizeof(T)];
 #endif
   bool m_valid;
-#endif
 
   void assign(const T& item) {
 #if RSTL_OPTIONAL_PRECONDITIONS

@@ -468,10 +468,6 @@
 // rstl: optional_object and optional_storage
 // ============================================================================================
 
-// Storage is an aligned `uchar` array and an aligned `bool` (otherwise a `uint` array).
-#define RSTL_OPTIONAL_OBJECT_ALIGNED_STORAGE RSTL_ECHOES_GC
-// Storage is a plain `uchar` array followed by `bool m_valid ATTRIBUTE_ALIGN(4)`.
-#define RSTL_OPTIONAL_OBJECT_PLAIN_STORAGE (RSTL_VERSION == RSTL_G2MEAB)
 // `optional_storage::m_data` carries `ALIGNAS(T)`.
 #define RSTL_OPTIONAL_STORAGE_ALIGNED (!RSTL_CORRUPTION)
 // The destructor destroys the value directly instead of calling `clear()`.
