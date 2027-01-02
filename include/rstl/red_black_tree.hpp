@@ -54,11 +54,7 @@ private:
     node* mRight;
     node* mParent;
     node_color mColor;
-#if RSTL_RBTREE_NODE_ALIGNED
     ALIGNAS(P) uchar mValue[sizeof(P)];
-#else
-    uchar mValue[sizeof(P)];
-#endif
 
     node(node* left, node* right, node* parent, node_color color, const P& value)
     : mLeft(left), mRight(right), mParent(parent), mColor(color) {
