@@ -384,8 +384,6 @@
 #define RSTL_LIST_CREATE_NODE_DIRECT RSTL_ECHOES_GC
 // Insertion helpers take pointer elements by value.
 #define RSTL_LIST_POINTER_VALUE_PARAM (RSTL_VERSION >= RSTL_G2MEAB)
-// `exchange` links nodes through `mPrev` / `mNext`.
-#define RSTL_LIST_EXCHANGE_DIRECT (RSTL_CORRUPTION)
 // `sort` uses node cursors for both loops.
 #define RSTL_LIST_SORT_NODE_CURSOR (RSTL_VERSION >= RSTL_G2MEAB)
 // `listpool` holds an `Alloc mAllocator` member instead of deriving from `Alloc`.

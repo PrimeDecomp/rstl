@@ -484,27 +484,6 @@ void list< T, Alloc >::exchange(node* nodeA, node* nodeB) {
   node* nodeBNext = nodeB->mNext;
   node* nodeBPrev = nodeB->mPrev;
 
-#if RSTL_LIST_EXCHANGE_DIRECT
-  if (nodeBNext != nodeA) {
-    nodeBNext->mPrev = nodeA;
-    nodeA->mNext = nodeBNext;
-    nodeAPrev->mNext = nodeB;
-    nodeB->mPrev = nodeAPrev;
-  } else {
-    nodeA->mNext = nodeB;
-    nodeB->mPrev = nodeA;
-  }
-
-  if (nodeBPrev != nodeA) {
-    nodeBPrev->mNext = nodeA;
-    nodeA->mPrev = nodeBPrev;
-    nodeANext->mPrev = nodeB;
-    nodeB->mNext = nodeANext;
-  } else {
-    nodeB->mNext = nodeA;
-    nodeA->mPrev = nodeB;
-  }
-#else
   if (nodeBNext != nodeA) {
     nodeBNext->set_prev(nodeA);
     nodeA->set_next(nodeBNext);
@@ -524,7 +503,6 @@ void list< T, Alloc >::exchange(node* nodeA, node* nodeB) {
     nodeB->set_next(nodeA);
     nodeA->set_prev(nodeB);
   }
-#endif
 }
 
 #if RSTL_LIST_OUT_OF_CLASS
