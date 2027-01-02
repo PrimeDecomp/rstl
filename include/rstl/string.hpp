@@ -725,21 +725,6 @@ inline bool basic_string< _CharTp, Traits, Alloc >::operator!=(const basic_strin
   return compare(other) != 0;
 }
 
-#if RSTL_CORRUPTION
-typedef istring case_insensitive_string;
-
-template <>
-inline wstring::basic_string(wstring::literal_t, const wchar_t* data) {
-  mPtr = data;
-  mCow = 0;
-  const wchar_t* end = data;
-  while (*end) {
-    ++end;
-  }
-  mSize = end - data;
-}
-#endif
-
 #if RSTL_STRING_OUT_OF_CLASS
 istring istring_l(const char* data);
 wstring wstring_l(const wchar_t* data);
