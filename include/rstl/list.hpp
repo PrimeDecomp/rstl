@@ -178,11 +178,7 @@ public:
   }
 
   node* do_insert_before(node* n, insert_param val) {
-#if RSTL_LIST_NODE_PLAIN
     node* const nn = create_node(n->mPrev, n, val);
-#else
-    node* const nn = create_node(n->get_prev(), n, val);
-#endif
     if (n == mStart) {
       mStart = nn;
     }

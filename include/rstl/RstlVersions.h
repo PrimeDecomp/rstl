@@ -370,8 +370,6 @@
 #define RSTL_LIST_COPY_DESTROY_GUARD (RSTL_VERSION < RSTL_P2ME)
 // `destroy` calls `clear()` instead of erasing the range.
 #define RSTL_LIST_DESTROY_CALLS_CLEAR (RSTL_VERSION >= RSTL_GM8P_00)
-// `node` is a plain `uchar` item array, and `do_insert_before` reads `n->mPrev` directly.
-#define RSTL_LIST_NODE_PLAIN (RSTL_VERSION >= RSTL_G2MEAB)
 // Node construction sets the links through their setters.
 #define RSTL_LIST_CREATE_NODE_SETTERS (RSTL_VERSION == RSTL_G2MEAB)
 // GameCube Echoes directly assigns the links instead of constructing the node in place.
