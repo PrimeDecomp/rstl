@@ -219,20 +219,12 @@ public:
   basic_string(literal_t, const _CharTp* data) {
     mPtr = data;
     mCow = nullptr;
-#if RSTL_STRING_SIMPLE_LITERAL_CTOR
-    const _CharTp* end = data;
-    while (*end) {
-      ++end;
-    }
-    mSize = end - data;
-#else
 
     const _CharTp* it = data;
     while (*it)
       ++it;
 
     mSize = static_cast< uint >(it - data);
-#endif
   }
 
   basic_string(CInputStream& in, const Alloc& = rmemory_allocator());

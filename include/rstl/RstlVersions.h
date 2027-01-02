@@ -499,8 +499,6 @@
 #define RSTL_STRING_TRAITS_VALUE_PARAM (RSTL_CORRUPTION)
 // The single-character constructor accepts an allocator argument, except in the Wii Echoes builds.
 #define RSTL_STRING_CHAR_CTOR_ALLOCATOR (RSTL_VERSION < RSTL_R32J || RSTL_CORRUPTION)
-// The `literal_t` constructor measures with a plain `end` pointer loop.
-#define RSTL_STRING_SIMPLE_LITERAL_CTOR (RSTL_CORRUPTION)
 // The iterator-range constructor terminates with `Traits::eos()` instead of `0`.
 #if RSTL_CORRUPTION
 #define RSTL_STRING_RANGE_CTOR_EOS Traits::eos()
