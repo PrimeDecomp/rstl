@@ -131,9 +131,7 @@ public:
     node* mNext;
     ALIGNAS(T) uchar mItem[sizeof(T)];
 
-#if !RSTL_LIST_CREATE_NODE_SETTERS
     node(node* prev, node* next) : mPrev(prev), mNext(next) {}
-#endif
 
     node* get_prev() const { return mPrev; }
     node* get_next() const { return mNext; }
