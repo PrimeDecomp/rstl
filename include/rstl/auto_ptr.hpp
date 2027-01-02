@@ -70,7 +70,6 @@ public:
   }
 };
 
-#if RSTL_PAIR_CONSTRUCTION_POLICY
 // Guessed reconstruction: pairs holding an auto_ptr keep the generic copy policy.
 template < typename L, typename R >
 struct construction_policy< pair< L, auto_ptr< R > >, false > {
@@ -88,7 +87,6 @@ struct construction_policy< pair< auto_ptr< L >, R >, false > {
     new (dest) pair< auto_ptr< L >, R >(src);
   }
 };
-#endif
 } // namespace rstl
 
 #endif // _RSTL_AUTO_PTR
