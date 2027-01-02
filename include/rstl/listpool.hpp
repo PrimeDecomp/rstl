@@ -27,12 +27,8 @@ class listpool
     T& get_value(int index) { return data()[index]; }
     int size() const { return mCount; }
 
-#if RSTL_LISTPOOL_DESTROY_ITEM
     // Guessed name
     static void destroy_item(T* const item) { item->~T(); }
-#else
-    static void destroy_item(T* item) { destroy(item); }
-#endif
 
     void clear() {
       T* it = data();
