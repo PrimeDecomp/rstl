@@ -321,7 +321,6 @@ bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
   return left.GetPtr() == right.GetPtr();
 }
 
-#if RSTL_PAIR_CONSTRUCTION_POLICY
 // Guessed reconstruction: pairs holding an rc_ptr keep the generic copy policy.
 template < typename L, typename R >
 struct construction_policy< pair< L, rc_ptr< R > >, false > {
@@ -339,7 +338,6 @@ struct construction_policy< pair< rc_ptr< L >, R >, false > {
     new (dest) pair< rc_ptr< L >, R >(src);
   }
 };
-#endif
 
 } // namespace rstl
 
