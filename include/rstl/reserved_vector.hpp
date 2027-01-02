@@ -423,14 +423,7 @@ static inline T* copy_reserved_vector_elements(const T* first, const T* last, T*
 #endif
 
 template < typename T, int N >
-#if RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION
-#ifndef RSTL_DONT_INLINE_RESERVED_VECTOR
-inline
-#endif
-    reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserved_vector& other) {
-#else
 inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserved_vector& other) {
-#endif
   if (this != &other) {
     destroy_elements();
 #if RSTL_RESERVED_VECTOR_POLICY_COPY

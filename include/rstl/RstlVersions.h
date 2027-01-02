@@ -343,8 +343,6 @@
 #define RSTL_RESERVED_VECTOR_DTOR_HELPER (RSTL_VERSION >= RSTL_R32J && RSTL_ECHOES)
 // Destroys through `destroy_elements` and defines `operator=` out of class.
 #define RSTL_RESERVED_VECTOR_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
-// The out-of-line `operator=` is `inline` unless `RSTL_DONT_INLINE_RESERVED_VECTOR` is defined.
-#define RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION (RSTL_CORRUPTION)
 // The copy constructor copies through raw pointers.
 #define RSTL_RESERVED_VECTOR_RAW_COPY (RSTL_VERSION >= RSTL_P2ME)
 // Copies use the fixed-storage element construction policy.
