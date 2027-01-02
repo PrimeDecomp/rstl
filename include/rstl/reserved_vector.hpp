@@ -311,14 +311,10 @@ public:
 #else
   inline T& operator[](int idx) { return data()[idx]; }
 #endif
-#if RSTL_RESERVED_VECTOR_CONST_INDEX_PRECONDITION
   inline const T& operator[](int idx) const {
     RSTL_PRECONDITION(idx >= 0 && idx < mCount);
     return data()[idx];
   }
-#else
-  inline const T& operator[](int idx) const { return data()[idx]; }
-#endif
   inline T& at(int idx) { return data()[idx]; }
   inline const T& at(int idx) const { return data()[idx]; }
   iterator erase(const iterator it) {

@@ -355,8 +355,6 @@
 #define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R32J)
 // `destroy_elements` takes a plain `T*` and destroys `&ptr[i]`.
 #define RSTL_RESERVED_VECTOR_DESTROY_INDEXED (RSTL_CORRUPTION)
-// The const `operator[]` carries the index precondition.
-#define RSTL_RESERVED_VECTOR_CONST_INDEX_PRECONDITION (RSTL_PRECONDITION_MACRO)
 // `destroy_elements` and `reserved_vector(int, fill_type)` carry (empty) precondition statements.
 #define RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS (RSTL_CORRUPTION)
 
