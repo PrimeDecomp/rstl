@@ -133,11 +133,7 @@ public:
 #endif
   mCount(count)
   , mCapacity(count) {
-#if RSTL_ALLOCATOR_INSTANCE
     GetAllocator().allocate(mItems, size() * allocation_units::value);
-#else
-    Allocate(mItems, size());
-#endif
 #if RSTL_VECTOR_FILL_CTOR_PRECONDITION
     RSTL_PRECONDITION(mItems != nullptr);
 #endif
@@ -201,11 +197,7 @@ public:
 #endif
     mCount(0), mCapacity(0) {
     mCount = mCapacity = rstl::distance(first, last);
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().allocate(mItems, mCount * allocation_units::value);
-#else
     Allocate(mItems, mCount);
-#endif
     rstl::uninitialized_copy(first, last, mItems);
   }
 #if RSTL_VECTOR_OUT_OF_CLASS
@@ -522,11 +514,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     }
 
     T* newData;
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().allocate(newData, newCapacity * allocation_units::value);
-#else
     Allocate(newData, newCapacity);
-#endif
     long atIdx = at - begin();
     T* const newItems = newData;
     int newIdx = 0;
@@ -542,11 +530,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     }
 
     destroy(oldData, oldData + size());
-#if RSTL_ALLOCATOR_INSTANCE
-    GetAllocator().deallocate(mItems);
-#else
     Alloc::deallocate(mItems);
-#endif
     mItems = newData;
     mCapacity = newCapacity;
     mCount += n;
