@@ -58,7 +58,6 @@ inline pair< L, R > make_pair(L first, R second) {
   return pair< L, R >(first, second);
 }
 
-#if RSTL_CONSTRUCTION_POLICY || RSTL_RESERVED_VECTOR_TRAITS
 template < typename L, typename R >
 struct is_trivially_destructible< pair< L, R > > {
   enum {
@@ -69,9 +68,7 @@ struct is_trivially_destructible< pair< L, R > > {
     (is_trivially_destructible< L >::value && is_trivially_destructible< R >::value)
   };
 };
-#endif
 
-#if RSTL_CONSTRUCTION_POLICY
 template < typename L, typename R >
 struct use_assignment_for_construction< pair< L, R > > {
   enum {
@@ -79,8 +76,6 @@ struct use_assignment_for_construction< pair< L, R > > {
     use_assignment_for_construction< R >::value
   };
 };
-
-#endif
 
 #if RSTL_PAIR_CONSTRUCTION_POLICY
 // Guessed reconstruction: pairs are copy-constructed without the generic policy's
