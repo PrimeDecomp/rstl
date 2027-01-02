@@ -24,11 +24,7 @@ public:
       rstl::construct< T >(m_data, item);
     }
   }
-#if RSTL_OPTIONAL_COPY_READS_VALID_CALL
-  optional_object(const optional_object& other) : m_valid(other.valid()) {
-#else
   optional_object(const optional_object& other) : m_valid(other.m_valid) {
-#endif
 #if RSTL_OPTIONAL_PRECONDITIONS
     RSTL_PRECONDITION(this != &other);
     RSTL_PRECONDITION(m_data != nullptr);

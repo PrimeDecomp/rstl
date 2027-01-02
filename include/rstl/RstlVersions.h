@@ -474,8 +474,6 @@
 #define RSTL_OPTIONAL_DTOR_DESTROYS (RSTL_VERSION >= RSTL_GM8P_00)
 // `operator=(optional_object_null)` exists and calls `clear()`.
 #define RSTL_OPTIONAL_ASSIGN_NULL (RSTL_VERSION >= RSTL_R32J)
-// The copy constructor reads validity through the accessor call.
-#define RSTL_OPTIONAL_COPY_READS_VALID_CALL (RSTL_CORRUPTION)
 // The copy constructor and `assign` carry (empty) precondition statements.
 #define RSTL_OPTIONAL_PRECONDITIONS (RSTL_CORRUPTION)
 
