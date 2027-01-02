@@ -564,11 +564,9 @@ struct range_uses_pointers< T* > { enum { value = true }; };
 
 template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
-#if RSTL_RANGE_PRECONDITIONS
   if (!range_uses_pointers< It >::value) {
     RSTL_PRECONDITION(begin <= end);
   }
-#endif
 #if RSTL_RANGE_DESTRUCTION_CHECKS
   if (range_destruction_checks< typename iterator_traits< It >::value_type >::value) {
     // Retain the two release statements; the original checks are unknown.
@@ -612,9 +610,6 @@ RSTL_CONSTRUCT_INLINE void destroy_item(T* const in) {
 
 template < typename It, typename T >
 static inline T uninitialized_copy(It begin, It end, T out) {
-#if RSTL_RANGE_PRECONDITIONS
-  RSTL_PRECONDITION(begin <= end);
-#endif
   RSTL_PRECONDITION(begin == end || out != nullptr);
   T tmp = out;
   It cur = begin;
