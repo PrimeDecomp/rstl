@@ -122,11 +122,7 @@ struct use_assignment_for_construction< T* > {
 // Builtin value types that use assignment construction.
 template < typename T >
 struct is_scalar_type {
-#if RSTL_TRIVIAL_ENUMS
-  enum { value = is_enum< T >::value };
-#else
   enum { value = false };
-#endif
 };
 
 template < typename T >
