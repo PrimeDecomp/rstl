@@ -20,11 +20,17 @@ CARAMToken::CARAMToken() {
   mDmaHandle = CARAMManager::GetInvalidDMAHandle();
   mPrev = nullptr;
   mNext = nullptr;
+#if !RSTL_PRIME1_DEMO
   x1c_24_ = false;
+#endif
   InitiallyMoveToList();
 }
 
+#if RSTL_PRIME1_DEMO
+CARAMToken::CARAMToken(void* ptr, uint len) {
+#else
 CARAMToken::CARAMToken(void* ptr, uint len, int unk) {
+#endif
   mStatus = kS_One;
   mMramPtr = ptr;
   mAramPtr = CARAMManager::GetInvalidAlloc();
@@ -32,9 +38,12 @@ CARAMToken::CARAMToken(void* ptr, uint len, int unk) {
   mDmaHandle = CARAMManager::GetInvalidDMAHandle();
   mPrev = nullptr;
   mNext = nullptr;
+#if !RSTL_PRIME1_DEMO
   x1c_24_ = !unk;
+#endif
 
   InitiallyMoveToList();
+#if !RSTL_PRIME1_DEMO
   if (x1c_24_) {
     mAramPtr = CARAMManager::Alloc(mDataLen);
 #if !RSTL_PRIME1
@@ -47,6 +56,7 @@ CARAMToken::CARAMToken(void* ptr, uint len, int unk) {
     CARAMManager::WaitForDMACompletion(mDmaHandle);
     mDmaHandle = CARAMManager::GetInvalidDMAHandle();
   }
+#endif
 }
 
 CARAMToken::CARAMToken(const CARAMToken& other)
@@ -57,7 +67,10 @@ CARAMToken::CARAMToken(const CARAMToken& other)
 , mDmaHandle(other.mDmaHandle)
 , mPrev(nullptr)
 , mNext(nullptr)
-, x1c_24_(other.x1c_24_) {
+#if !RSTL_PRIME1_DEMO
+, x1c_24_(other.x1c_24_)
+#endif
+{
   const_cast< CARAMToken& >(other).MakeInvalid();
   InitiallyMoveToList();
 }
@@ -72,13 +85,19 @@ CARAMToken::~CARAMToken() {
   CARAMManager::Free(mAramPtr);
 }
 
+#if RSTL_PRIME1_DEMO
+void CARAMToken::PostConstruct(void* ptr, uint len) {
+#else
 void CARAMToken::PostConstruct(void* ptr, uint len, int unk) {
+#endif
   RS_VERIFY_THROW(89, mStatus == kStatus_Unowned, false,
                   "Post construction must be from invalid state");
   MoveToList(kS_One);
   mMramPtr = ptr;
   mDataLen = len;
+#if !RSTL_PRIME1_DEMO
   x1c_24_ = unk == 0;
+#endif
 }
 
 CARAMToken& CARAMToken::operator=(const CARAMToken& other) {
@@ -144,7 +163,10 @@ bool CARAMToken::LoadToARAM() {
     break;
   }
   case kS_One: {
-    if (!x1c_24_) {
+#if !RSTL_PRIME1_DEMO
+    if (!x1c_24_)
+#endif
+    {
       mAramPtr = CARAMManager::Alloc(mDataLen);
       if (
 #if RSTL_PRIME1
@@ -182,7 +204,10 @@ bool CARAMToken::RefreshStatus() {
   switch (mStatus) {
   case kS_Three:
   case kS_Four: {
-    if (!x1c_24_) {
+#if !RSTL_PRIME1_DEMO
+    if (!x1c_24_)
+#endif
+    {
       CARAMManager::Free(mAramPtr);
       mAramPtr = CARAMManager::GetInvalidAlloc();
     }

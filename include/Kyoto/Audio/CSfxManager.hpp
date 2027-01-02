@@ -113,15 +113,23 @@ public:
     virtual short GetAudible(const CVector3f& position) = 0;
     virtual RSTL_PRIME1_CONST SND_VOICEID GetVoice() const = 0;
 // TODO: verify that this Prime/Echoes difference is real
-#if RSTL_PRIME1
+#if RSTL_PRIME1_DEMO
+    // Added after the Prime demo; its own form of the callers is not known yet.
+    const SND_FXID GetSfxId();
+    void UpdateEmitterSilent();
+    void UpdateEmitter();
+    void SetReverb(const char reverb);
+#elif RSTL_PRIME1
     virtual const SND_FXID GetSfxId() = 0;
 #else
     virtual ushort GetSfxId() = 0;
 #endif
 
+#if !RSTL_PRIME1_DEMO
     virtual void UpdateEmitterSilent() = 0;
     virtual void UpdateEmitter() = 0;
     virtual void SetReverb(RSTL_PRIME1_CONST char reverb) = 0;
+#endif
     RSTL_PRIME1_CONST bool Available() const;
 
     void Release();

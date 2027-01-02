@@ -36,7 +36,7 @@ CAudioSample::CAudioSample(const rstl::auto_ptr< uchar >& data, int size, const 
   FMOD::System* system = CAudioManager::mpFMODSystem;
   CMemoryInStream in(bytes.get(), size);
   if (in.ReadUint32() != 'CSMP') {
-    RS_WARNING_PRINT("Invalid audio type\n");
+    RS_WARNING_PRINT_ADDED("Invalid audio type\n");
     return;
   }
   in.ReadInt32();

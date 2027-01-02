@@ -1,6 +1,7 @@
 #ifndef _TGAMETYPES
 #define _TGAMETYPES
 
+#include "rstl/RstlVersions.h"
 #include "rstl/static_assert.hpp"
 #include "Kyoto/TAreaId.hpp"
 
@@ -23,9 +24,16 @@ struct TEditorId {
 
   TEditorId(uint value) : value(value) {}
   TEditorId(CInputStream& in);
+#if RSTL_PRIME1_DEMO
+  // The demo has no layers; the area takes all the bits above the id but the sign.
+  uint Value() const { return value; }
+  uint Id() const { return value & 0xffff; }
+  int AreaNum() const { return (value & 0x7FFF0000) >> 16; }
+#else
   uint Value() const { return value & 0x3FFFFFF; }
   uint Id() const { return value & 0xffff; }
   int AreaNum() const { return (value & 0x3FF0000) >> 16; }
+#endif
   int LayerNum() const { return (value >> 26) & 0x3f; }
   void SetAreaNum(int areaNum) { value = (value & ~0x3FF0000) | ((areaNum << 16) & 0x3FF0000); }
 

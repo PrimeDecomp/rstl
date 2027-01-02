@@ -7,6 +7,17 @@
 
 class CSfxHandle {
 public:
+#if RSTL_PRIME1_DEMO
+  CSfxHandle();
+  CSfxHandle(const CSfxHandle& other);
+  CSfxHandle(uint value);
+
+  uint GetIndex() const;
+  static CSfxHandle NullHandle();
+  CSfxHandle& operator=(const CSfxHandle& other);
+  bool operator==(const CSfxHandle& other) const;
+  bool operator!=(const CSfxHandle& other) const;
+#else
   CSfxHandle() : mID(0) {}
   CSfxHandle(uint value);
 
@@ -24,6 +35,7 @@ public:
   bool operator==(const CSfxHandle& other) const { return mID == other.mID; }
   bool operator!=(const CSfxHandle& other) const { return mID != other.mID; }
 #endif
+#endif // RSTL_PRIME1_DEMO
   operator bool() const { return mID != 0; }
   void Clear() { mID = 0; }
 

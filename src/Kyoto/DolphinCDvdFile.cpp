@@ -349,7 +349,7 @@ void CDvdFile::StartARAMFileLoad() {
 void CDvdFile::StallForARAMFile() {
 #if !defined(TARGET_PC)
   if (mARAMFile.get() != nullptr) {
-    RS_DEBUGGER_PRINT("Stalling for ARAM file load %s - BUG\n", mFilename.data());
+    RS_DEBUGGER_PRINT_ADDED("Stalling for ARAM file load %s - BUG\n", mFilename.data());
   }
 
   while (mARAMFile.get() != nullptr) {

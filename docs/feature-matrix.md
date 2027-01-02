@@ -1,6 +1,7 @@
 | Feature | G2ME | G2MP | G2MEAB |
 | --- | --- | --- | --- |
 | `RSTL_PRIME1` | 0 | 0 | 0 |
+| `RSTL_PRIME1_DEMO` | 0 | 0 | 0 |
 | `RSTL_ECHOES_DEMO` | 0 | 0 | 0 |
 | `RSTL_KYOTO_OCTREE_DOUBLE_ABS` | 0 | 0 | 0 |
 | `RSTL_ECHOES_GC` | 1 | 1 | 0 |

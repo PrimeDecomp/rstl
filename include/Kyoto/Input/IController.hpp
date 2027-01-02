@@ -71,7 +71,9 @@ public:
   CControllerGamepadData& GetGamepadData(int controller);
 #else
   virtual CControllerGamepadData& GetGamepadData(int controller) = 0;
+#if !RSTL_PRIME1_DEMO
   virtual uint GetControllerType(int) const = 0;
+#endif
   virtual void SetMotorState(EIOPort port, EMotorState state) = 0;
 #if RSTL_KYOTO_WPAD_EMU_CONTROLLER
   virtual int GetPointerState(int controller) const = 0;

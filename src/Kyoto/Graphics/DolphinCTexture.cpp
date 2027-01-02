@@ -357,8 +357,9 @@ void CTexture::UnloadBitmapData(CAssetId textureId) const {
   }
 #ifdef ENABLE_BBA_TOOLS
   if (kInvalidAssetId != CBBASupport::FindNetworkAsset(textureId).mTag.GetId()) {
-    RS_DEBUGGER_PRINT("Warning: Texture Asset id %s not unloaded because it is a network asset.\n",
-                      textureId.ToHexString().c_str());
+    RS_DEBUGGER_PRINT_ADDED(
+        "Warning: Texture Asset id %s not unloaded because it is a network asset.\n",
+        textureId.ToHexString().c_str());
     return;
   }
 #endif

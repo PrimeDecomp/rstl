@@ -190,7 +190,7 @@ void CManagedParticleGen::CreateGenerator() {
     break;
   }
   default:
-    RS_WARNING_PRINT("Unsupported spawned particle asset type %d\n", mAssetTag.type);
+    RS_WARNING_PRINT_ADDED("Unsupported spawned particle asset type %d\n", mAssetTag.type);
     return;
   }
   mGenerator = gen;

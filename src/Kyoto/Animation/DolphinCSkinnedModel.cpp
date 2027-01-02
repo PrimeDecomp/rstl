@@ -1,3 +1,4 @@
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Animation/CSkinnedModel.hpp"
 #include "rstl/macros.hpp"
 
@@ -551,6 +552,13 @@ void CSkinnedModel::TickAllocations() {
   }
 }
 
+// Milliseconds to wait for the graphics processor before the draw sync token is skipped.
+#if RSTL_PRIME1_DEMO
+static const uint kMaxDrawSyncWait = 30;
+#else
+static const uint kMaxDrawSyncWait = 60;
+#endif
+
 void* CSkinnedModel::EnsureAllocation(int size) {
   if (IS_TARGET_PC) {
     return rs_new uchar[size];
@@ -558,7 +566,9 @@ void* CSkinnedModel::EnsureAllocation(int size) {
     size = (size + 31) & ~31;
     void* ptr = Skinning::sSkinningBuffer->Alloc(size);
     if (ptr == nullptr && !Skinning::sbDumpedSpinLockMessage) {
-      Skinning::sSkinningBuffer->GetAllocatedAmount();
+      const int allocated = Skinning::sSkinningBuffer->GetAllocatedAmount();
+      RS_DEBUGGER_PRINT("Skinning Warning: Spin-locking while allocating, size:%d, allocated:%d\n",
+                        size, allocated);
       Skinning::sbDumpedSpinLockMessage = true;
     }
     s32 startTick = OSGetTick();
@@ -567,8 +577,16 @@ void* CSkinnedModel::EnsureAllocation(int size) {
       ptr = Skinning::sSkinningBuffer->Alloc(size);
       if (ptr == nullptr) {
         s32 currentTick = OSGetTick();
-        if (OSTicksToMilliseconds(static_cast< uint >(currentTick - startTick)) > 60) {
-#if RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00
+        if (OSTicksToMilliseconds(static_cast< uint >(currentTick - startTick)) >
+            kMaxDrawSyncWait) {
+#if RSTL_PRIME1_DEMO
+          startTick = currentTick;
+          GXSetDrawSync(Skinning::skCurrentToken);
+          ++Skinning::skCurrentToken;
+          RS_DEBUGGER_PRINT("******************************\n");
+          RS_DEBUGGER_PRINT("Warning: Hit the hacked break!\n");
+          RS_DEBUGGER_PRINT("******************************\n");
+#elif RSTL_VERSION == RSTL_GM8J_DD || RSTL_VERSION == RSTL_GM8J_00
           ushort token = CGX::ReadDrawSync();
           for (AUTO(it, Skinning::sAllocations.begin()); it != Skinning::sAllocations.end(); ++it) {
           }

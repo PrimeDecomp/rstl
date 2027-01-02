@@ -1,3 +1,4 @@
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Audio/CAudioSys.hpp"
 #include "rstl/macros.hpp"
 
@@ -74,6 +75,7 @@ CAudioSys::CAudioSys(const uchar numVoices, const uchar numMusic, const uchar nu
   mInitialized = true;
   SND_HOOKS hooks = {DoMalloc, DoFree};
   AIInit(nullptr);
+  RS_DEBUGGER_PRINT("Audio...  ");
 
   sndSetHooks(&hooks);
 #if defined(TARGET_PC)
@@ -85,6 +87,7 @@ CAudioSys::CAudioSys(const uchar numVoices, const uchar numMusic, const uchar nu
     sndInit(numVoices, numMusic, numSfx, kProLogic2Studios, 0, aramSize);
   }
 #endif
+  RS_DEBUGGER_PRINT("MusyX...  ");
 #if !RSTL_PRIME1
   for (int i = 1; i < 3; ++i) {
     if (mProLogic2) {
@@ -101,6 +104,7 @@ CAudioSys::CAudioSys(const uchar numVoices, const uchar numMusic, const uchar nu
 #endif
 
   DTKInit();
+  RS_DEBUGGER_PRINT("DVD Streaming...  All initialized.\n");
 
 #if RSTL_PRIME1
   mpGroupSetDB = rs_new rstl::map< rstl::string, rstl::ncrc_ptr< CAudioGroupSet > >();
@@ -120,6 +124,7 @@ CAudioSys::CAudioSys(const uchar numVoices, const uchar numMusic, const uchar nu
   mMaxNumEmitters = maxNumEmitters;
 
   if (OSGetSoundMode() == OS_SOUND_MODE_MONO) {
+    RS_DEBUGGER_PRINT("WARNING: Mono sound\n");
     sndOutputMode(SND_OUTPUTMODE_MONO);
     mSurroundMode = kSM_Mono;
   } else {
@@ -151,6 +156,7 @@ CAudioSys::~CAudioSys() {
   delete mpListener;
   mpListener = nullptr;
   mInitialized = false;
+  RS_DEBUGGER_PRINT("CAudioSys destroyed\n");
 }
 
 void CAudioSys::SysSetVolume(const uchar volume, const ushort time, const uchar group) {
@@ -178,6 +184,7 @@ bool CAudioSys::SysLoadGroupSet(CSimplePool* pool, const uint id) {
 #if !defined(TARGET_PC)
     int aramUsage = mCurrentAramUsage + group->AramUsage();
     if (aramUsage > mMaxAramUsage) {
+      RS_WARNING_PRINT("Out of aram for sound group\n");
       return true;
     }
     mCurrentAramUsage = aramUsage;
@@ -307,6 +314,9 @@ rstl::ncrc_ptr< CAudioGroupSet > CAudioSys::FindGroupSet(const rstl::string& nam
 
 SND_VOICEID CAudioSys::SfxStart(const SND_FXID sfxId, const uchar vol, const uchar pan,
                                 const uchar prio) {
+  if (mVerbose) {
+    RS_DEBUGGER_PRINT("Adding sound effect. fxid: %d volume %d\n", sfxId, vol);
+  }
   const uchar scaledVol = (mVolumeScale * (vol > 0x7f ? 0x7f : vol)) / 0x7f;
   return sndFXStartEx(sfxId, scaledVol, pan, prio);
 }
@@ -487,6 +497,19 @@ uint CAudioSys::S3dAddEmitterParaEx(const C3DEmitterParmData& params, ushort gro
   _dir.x = params.mDir.GetX();
   _dir.y = params.mDir.GetY();
   _dir.z = params.mDir.GetZ();
+
+#if RSTL_PRIME1_DEMO
+  if (mVerbose) {
+    int active = 0;
+    for (int i = 0; i < mMaxNumEmitters; ++i) {
+      if ((*mpEmitterDB)[i].mUsed) {
+        ++active;
+      }
+    }
+    RS_DEBUGGER_PRINT("Adding 3D sound effect. fxid: %d, %d emitters active\n", params.mSfxId,
+                      active);
+  }
+#endif
 
 #if RSTL_PRIME1
   const uchar scaledMaxVol =

@@ -35,7 +35,9 @@ public:
 #endif
 #else
   CControllerGamepadData& GetGamepadData(int controller) override;
+#if !RSTL_PRIME1_DEMO
   uint GetControllerType(int) const override;
+#endif
   void SetMotorState(EIOPort port, EMotorState state) override;
 #endif
 

@@ -1,3 +1,4 @@
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/Audio/CAudioGroupSet.hpp"
 
 #include "Kyoto/Alloc/CMemory.hpp"
@@ -109,22 +110,30 @@ CAudioGrpSetLoc::CAudioGrpSetLoc(const rstl::auto_ptr< uchar >& data, int length
 #else
   const uint poolSize = ReadHeader(data.get(), length, readPosition);
 #endif
-  CAudioSys::GetVerbose();
+  if (CAudioSys::GetVerbose()) {
+    RS_DEBUGGER_PRINT("Group: %s, Pool Size: %d\n", mGroupSetName.data(), poolSize);
+  }
 
   uint projectSize;
   const uint projectOffset = readPosition + poolSize;
   projectSize = BE_SWAP(*reinterpret_cast< uint* >(data.get() + projectOffset));
-  CAudioSys::GetVerbose();
+  if (CAudioSys::GetVerbose()) {
+    RS_DEBUGGER_PRINT("Group: %s, Project Size: %d\n", mGroupSetName.data(), projectSize);
+  }
 
   const uint sampOffset = 4 + projectOffset + projectSize;
   const uint sampSize = BE_SWAP(*reinterpret_cast< uint* >(data.get() + sampOffset));
-  CAudioSys::GetVerbose();
+  if (CAudioSys::GetVerbose()) {
+    RS_DEBUGGER_PRINT("Group: %s, Sample Size: %d\n", mGroupSetName.data(), sampSize);
+  }
   mAramSize = sampSize;
 
   uint sdirSize;
   const uint sdirOffset = 4 + sampOffset + sampSize;
   sdirSize = BE_SWAP(*reinterpret_cast< uint* >(data.get() + sdirOffset));
-  CAudioSys::GetVerbose();
+  if (CAudioSys::GetVerbose()) {
+    RS_DEBUGGER_PRINT("Group: %s, Sample Directory Size: %d\n", mGroupSetName.data(), sdirSize);
+  }
 
   mGroupData = rstl::auto_ptr< uchar >(static_cast< uchar* >(
       CMemory::Alloc(poolSize + projectSize + sdirSize + 8, IAllocator::kHI_RoundUpLen)));

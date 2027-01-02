@@ -1624,7 +1624,7 @@ void CGraphics::EndScene() {
   const OSTime start = OSGetTime();
   if (sGXAborted) {
     CGX::AbortFrame();
-    RS_DEBUGGER_PRINT("*** GFX HANG *** Hang outside of EndScene\n");
+    RS_DEBUGGER_PRINT_ADDED("*** GFX HANG *** Hang outside of EndScene\n");
   } else {
 #if !RSTL_PRIME1
     CStopwatch waitTimer;
@@ -1635,7 +1635,7 @@ void CGraphics::EndScene() {
         const bool interrupts = OSDisableInterrupts();
         CGX::AbortFrame();
         aborted = true;
-        RS_DEBUGGER_PRINT("*** GFX HANG *** Hang inside EndScene\n");
+        RS_DEBUGGER_PRINT_ADDED("*** GFX HANG *** Hang inside EndScene\n");
         OSRestoreInterrupts(interrupts);
       }
     }
@@ -1647,7 +1647,7 @@ void CGraphics::EndScene() {
 #endif
   }
   if (aborted) {
-    RS_DEBUGGER_PRINT("*** GFX HANG *** Hang working around!\n");
+    RS_DEBUGGER_PRINT_ADDED("*** GFX HANG *** Hang working around!\n");
     mNumBreakpointsWaiting = 0;
     aborted = false;
     mpFifoObj = CGX::Init(mpFifo, mFifoSize);
@@ -1655,7 +1655,7 @@ void CGraphics::EndScene() {
     SetDefaultVtxAttrFmt();
     CGX::ResetGXStatesFull();
     InitGraphicsVariables();
-    RS_DEBUGGER_PRINT("*** GFX HANG *** Hang worked around!\n");
+    RS_DEBUGGER_PRINT_ADDED("*** GFX HANG *** Hang worked around!\n");
   }
   ++mNumBreakpointsWaiting;
 #endif
@@ -2861,6 +2861,9 @@ void CGraphics::SetProgressiveMode(bool progressive) {
   VIWaitForRetrace();
 #else
   if (progressive) {
+#if RSTL_PRIME1
+    RS_DEBUGGER_PRINT("Turning on progressive mode\n");
+#endif
     mRenderModeObj.viTVmode = VI_TVMODE_NTSC_PROG;
     mRenderModeObj.xFBmode = VI_XFBMODE_SF;
 #if RSTL_PRIME1
@@ -2870,6 +2873,9 @@ void CGraphics::SetProgressiveMode(bool progressive) {
     SetProgressiveFilter(mRenderModeObj);
 #endif
   } else {
+#if RSTL_PRIME1
+    RS_DEBUGGER_PRINT("Turning off progressive mode\n");
+#endif
     mRenderModeObj.viTVmode = VI_TVMODE_NTSC_INT;
     mRenderModeObj.xFBmode = VI_XFBMODE_DF;
     memcpy(mRenderModeObj.vfilter, IF_TARGET_PC_OR(metaforce::GetGXNtsc480IntDf()->vfilter, GXNtsc480IntDf.vfilter), 7);
@@ -3029,8 +3035,8 @@ u64 CGraphics::SDrawSyncState::IssueToken() {
       CInterruptGuard guard;
       ushort gotten = CGX::ReadDrawSync();
       RS_DEBUGGER_PRINT("******************************\n");
-      RS_DEBUGGER_PRINT("** HACKED BREAK At token: %u, Last gotten: %u last issued: %u\n", gotten,
-                        mGotten, mIssued);
+      RS_DEBUGGER_PRINT_ADDED("** HACKED BREAK At token: %u, Last gotten: %u last issued: %u\n",
+                              gotten, mGotten, mIssued);
       RS_DEBUGGER_PRINT("******************************\n");
       mBase += 0x10000;
       start = now;

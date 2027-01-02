@@ -1,4 +1,5 @@
 #include "Kyoto/Animation/CCharacterInfo.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "rstl/macros.hpp"
 
 #include "Kyoto/Streams/CInputStream.hpp"
@@ -30,6 +31,13 @@ CCharacterInfo::CCharacterInfo(CInputStream& in)
 , mUnk(in.Get< uint >()) {
   if (mTableCount > 1) {
     mAabbs = rstl::vector< rstl::pair< rstl::string, CAABox > >(in);
+  } else {
+    RS_WARNING_PRINT("WARNING: Animation bounding boxes not found for '%s' (Model Asset ID = "
+                     "0x%x).  Must be old version of ANCS resource.\n",
+                     mName.data(), mCmdl);
+    RS_DEBUGGER_PRINT("WARNING: Animation bounding boxes not found for '%s' (Model Asset ID = "
+                      "0x%x).  Must be old version of ANCS resource.\n",
+                      mName.data(), mCmdl);
   }
   if (mTableCount > 2) {
     mEffects =

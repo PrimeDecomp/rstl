@@ -44,7 +44,9 @@ public:
   virtual void SetLocalScale(const CVector3f& scale) = 0;
   virtual void SetParticleEmission(bool emission) = 0;
   virtual void SetModulationColor(const CColor& col) = 0;
+#if !RSTL_PRIME1_DEMO
   virtual void SetGeneratorRate(const float rate) {}
+#endif
 #if !RSTL_PRIME1
   // Names of the draw-flag methods are hypotheses based on the sDrawFlags/sDrawMask Wii exports.
   virtual void SetDrawFlags(uint flags) { mDrawFlags = flags; }
@@ -57,7 +59,9 @@ public:
   virtual const CVector3f& GetGlobalScale() const = 0;
   virtual bool GetParticleEmission() const = 0;
   virtual const CColor& GetModulationColor() const = 0;
+#if !RSTL_PRIME1_DEMO
   virtual float GetGeneratorRate() const { return 1.f; }
+#endif
 #if !RSTL_PRIME1
   virtual int GetEmitterTime() const = 0;
   virtual uint GetDrawFlags() const { return mDrawFlags; }
@@ -74,7 +78,14 @@ public:
   virtual CLight GetLight() const = 0;
   virtual void DestroyParticles() = 0;
   virtual void AddModifier(CWarp*);
+#if RSTL_PRIME1_DEMO
+  // Added after the Prime demo; its own form of the callers is not known yet.
+  void SetGeneratorRate(const float rate);
+  float GetGeneratorRate() const;
+  uint Get4CharId() const;
+#else
   virtual uint Get4CharId() const = 0;
+#endif
 
 #if !RSTL_PRIME1
   static uint sDrawFlags;

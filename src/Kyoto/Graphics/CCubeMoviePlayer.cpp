@@ -47,7 +47,14 @@
 
 static const uint skTHPVersion = RSTL_PRIME1 ? 0x10000 : 0x11000;
 static int sNumReferences = 0;
+#if RSTL_PRIME1_DEMO
+// The demo chains the sound library's callback itself and also mixes the static audio here.
+static AIDCallback sPreviousDMACallback;
+#endif
 static CMoviePlayer* sAudioPlayer;
+#if RSTL_PRIME1_DEMO
+static const void* sStaticAudio;
+#endif
 #if !defined(TARGET_PC)
 static const short* curAudioBuffer;
 static int soundBufferIndex;
@@ -508,7 +515,7 @@ void CMoviePlayer::PostDVDReadRequestIfNeeded() {
         }
         usedPrefetch = true;
       } else {
-        RS_WARNING_PRINT("Movie warning: Mispredicted read!\n");
+        RS_WARNING_PRINT_ADDED("Movie warning: Mispredicted read!\n");
         mPrefetchRequest = nullptr;
         mPrefetchBuffer = nullptr;
         mPrefetchFrame = mHeader.numFrames;
@@ -646,9 +653,13 @@ void CMoviePlayer::DecodeFromRead(const void* ptr) {
 
 #if RSTL_KYOTO_MOVIE_FRAME_SIZE_WARNINGS
   if (mIs60Hz && offset > 33 * 1024) {
-    RS_WARNING_PRINT("BUG: 60fps Movie frame size > 33k (%d bytes)!\n", offset);
+    RS_WARNING_PRINT_ADDED("BUG: 60fps Movie frame size > 33k (%d bytes)!\n", offset);
   } else if (offset > 60 * 1024) {
-    RS_WARNING_PRINT("BUG: Movie frame size > 60k (%d bytes)!\n", offset);
+    RS_WARNING_PRINT_ADDED("BUG: Movie frame size > 60k (%d bytes)!\n", offset);
+  }
+#elif RSTL_PRIME1_DEMO
+  if (offset > 55 * 1024) {
+    RS_WARNING_PRINT("WARNING: Movie frame size > 55k (%d bytes)!\n", offset);
   }
 #else
   MOVIE_DEBUG_WARN(offset > 55 * 1024, "WARNING: Movie frame size > 55k! %d\n", offset);
@@ -1046,12 +1057,25 @@ void CMoviePlayer::MixAudio(short* out, const short* in, unsigned long samples) 
 }
 
 void CMoviePlayer::VerifyCallbackStatus() {
+#if RSTL_PRIME1_DEMO
+  const BOOL interrupts = OSDisableInterrupts();
+  const bool needed = sNumReferences > 0 || sStaticAudio != nullptr;
+  if (needed && sPreviousDMACallback == nullptr) {
+    RS_DEBUGGER_PRINT("Registering audio callback...\n");
+    sPreviousDMACallback = AIRegisterDMACallback(StaticMyAudioCallback);
+  } else if (!needed && sPreviousDMACallback != nullptr) {
+    AIRegisterDMACallback(sPreviousDMACallback);
+    sPreviousDMACallback = nullptr;
+  }
+  OSRestoreInterrupts(interrupts);
+#else
   if (sNumReferences > 0) {
     CAIInterruptManager::RunDMACallback(StaticMyAudioCallback);
 
   } else {
     CAIInterruptManager::CancelDMACallback(StaticMyAudioCallback);
   }
+#endif
 }
 
 uint CMoviePlayer::GetWidth() const {
