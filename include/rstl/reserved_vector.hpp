@@ -77,7 +77,6 @@ template <>
 struct reserved_vector_traits< float > : scalar_reserved_vector_traits< float > {};
 #endif
 
-#if RSTL_RESERVED_VECTOR_POLICY_COPY
 // Guessed copy policy name.
 template < typename T >
 struct reserved_vector_copy_policy {
@@ -111,7 +110,6 @@ static inline T* uninitialized_construct(const T* first, const T* last, T* dest)
   }
   return out;
 }
-#endif
 
 template < typename T, int N >
 class reserved_vector {
@@ -365,17 +363,14 @@ public:
 #endif
 
   void PutTo(COutputStream& out) const;
-#if RSTL_RESERVED_VECTOR_OUT_OF_CLASS || RSTL_RESERVED_VECTOR_POLICY_COPY
 
 private:
-#if RSTL_RESERVED_VECTOR_DTOR_HELPER
   void destroy_nontrivial() {
     T* ptr = data();
     for (int i = 0; i < mCount; ++i) {
       destroy(&ptr[i]);
     }
   }
-#endif
 
   void destroy_elements() {
 #if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
@@ -398,11 +393,9 @@ private:
     }
 #endif
   }
-#endif
 };
 
 #if RSTL_RESERVED_VECTOR_OUT_OF_CLASS
-#if RSTL_RESERVED_VECTOR_POLICY_COPY
 template < typename T >
 void construct_reserved_vector_element(void* dest, const T& src); // Guessed name
 
@@ -420,7 +413,6 @@ static inline T* copy_reserved_vector_elements(const T* first, const T* last, T*
   }
   return dest;
 }
-#endif
 
 template < typename T, int N >
 inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserved_vector& other) {
