@@ -181,9 +181,7 @@ class basic_string
     return pair< It, int >(end, len);
   }
 
-#if RSTL_STRING_MUTABLE_NULL
-  static _CharTp mNull;
-#elif RSTL_STRING_INCLASS_NULL
+#if RSTL_STRING_INCLASS_NULL
   static const _CharTp mNull = 0;
 #else
   static const _CharTp mNull;
@@ -427,17 +425,6 @@ template < typename _CharTp, typename Traits, typename Alloc >
 const _CharTp basic_string< _CharTp, Traits, Alloc >::mNull;
 #elif !defined(__MWERKS__)
 
-#if RSTL_STRING_MUTABLE_NULL
-template <>
-char basic_string< char >::mNull;
-template <>
-wchar_t basic_string< wchar_t >::mNull;
-template <>
-char basic_string< char, case_insensitive_char_traits< char > >::mNull;
-template <>
-wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull;
-
-#else
 template <>
 const char basic_string< char >::mNull;
 template <>
@@ -446,8 +433,6 @@ template <>
 const char basic_string< char, case_insensitive_char_traits< char > >::mNull;
 template <>
 const wchar_t basic_string< wchar_t, case_insensitive_char_traits< wchar_t > >::mNull;
-
-#endif
 
 #endif
 
@@ -666,7 +651,6 @@ int basic_string< _CharTp, Traits, Alloc >::find(const _CharTp* other, int pos, 
   }
   return result;
 }
-
 
 template < typename _CharTp, typename Traits, typename Alloc >
 int basic_string< _CharTp, Traits, Alloc >::find(_CharTp ch, int pos) const {

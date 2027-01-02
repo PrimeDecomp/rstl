@@ -491,8 +491,6 @@
 #define RSTL_STRING_OUT_OF_CLASS (RSTL_VERSION >= RSTL_P2ME)
 // `mNull` is a `const` static initialized in the class instead of explicit specializations.
 #define RSTL_STRING_INCLASS_NULL (RSTL_VERSION >= RSTL_RM3E)
-// `mNull` is a non-const static.
-#define RSTL_STRING_MUTABLE_NULL (RSTL_VERSION >= RSTL_P2ME && !RSTL_STRING_INCLASS_NULL)
 // The copy-on-write buffer is released with `CMemory::Free`.
 #define RSTL_STRING_FREE_WITH_CMEMORY (RSTL_VERSION >= RSTL_P2ME)
 // `char_traits::assign(T*, int, T)` takes its value by value.
