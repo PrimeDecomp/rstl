@@ -116,11 +116,7 @@ static inline T* uninitialized_construct(const T* first, const T* last, T* dest)
 template < typename T, int N >
 class reserved_vector {
   int mCount;
-#if RSTL_RESERVED_VECTOR_ALIGNED_DATA
   ALIGNAS(T) uchar mData[N * sizeof(T)];
-#else
-  uchar mData[N * sizeof(T)];
-#endif
 
 public:
   // typedef pointer_iterator< T, reserved_vector< T, N >, void > iterator;
