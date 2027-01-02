@@ -307,11 +307,9 @@ public:
     return *this;
   }
 
-#if !RSTL_RC_PTR_PRIVATE_COUNT
   T* operator->() const { return rc_ptr< T >::operator->(); }
   T& operator*() const { return rc_ptr< T >::operator*(); }
   operator bool() const { return rc_ptr< T >::operator bool(); }
-#endif
 };
 
 template < typename T >
