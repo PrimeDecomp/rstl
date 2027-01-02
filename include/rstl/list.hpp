@@ -379,11 +379,7 @@ private:
 #endif
   node* mStart;
   node* mEnd;
-#if RSTL_LIST_PLAIN_SENTINEL
   node* mEmpty_prev;
-#else
-  ALIGNAS(node) node* mEmpty_prev;
-#endif
   node* mEmpty_next;
   int mCount;
 };
