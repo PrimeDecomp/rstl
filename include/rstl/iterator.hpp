@@ -102,6 +102,13 @@ It advance_iterator(It it, S count) {
   return result;
 }
 
+template < typename It >
+inline It next(const It& it) {
+  It result = it;
+  ++result;
+  return result;
+}
+
 } // namespace rstl
 
 #endif // _RSTL_ITERATOR

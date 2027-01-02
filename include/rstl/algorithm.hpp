@@ -167,7 +167,7 @@ void sort(It first, It last) {
   It end = last - 1;
   __sort3(*first, *mid, *end);
   typename iterator_traits< It >::value_type pivot = *mid;
-  It it = first + 1;
+  It it = rstl::next(first);
   --end;
   while (true) {
     while (*it < pivot) {
@@ -203,7 +203,7 @@ void sort(It first, It last, Cmp cmp) {
   __sort3(*first, *mid, *end, cmp);
 
   typename iterator_traits< It >::value_type pivot = *mid;
-  It it = first + 1;
+  It it = rstl::next(first);
   --end;
 
   bool less;
