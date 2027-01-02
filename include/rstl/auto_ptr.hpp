@@ -8,7 +8,6 @@
 #include "rstl/type_traits.hpp"
 #include "rstl/types.h"
 
-
 namespace rstl {
 template < typename T >
 class auto_ptr {
@@ -16,12 +15,8 @@ class auto_ptr {
   T* mItem;
 
 public:
-#if RSTL_AUTO_PTR_CONSTRUCT_NULL
-  auto_ptr(T* ptr = nullptr) : mHas(ptr != nullptr), mItem(ptr) {}
-#else
   auto_ptr() : mHas(false), mItem(nullptr) {}
   auto_ptr(T* ptr) : mHas(ptr != nullptr), mItem(ptr) {}
-#endif
   auto_ptr(const auto_ptr& other) : mHas(other.mHas), mItem(other.mItem) { other.mHas = false; }
   
 #if RSTL_AUTO_PTR_CONVERSION
