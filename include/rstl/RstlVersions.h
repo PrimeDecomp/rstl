@@ -246,8 +246,6 @@
 // `ownership_transfer::take_ownership` returns null when it does not own the object.
 #define RSTL_OWNERSHIP_TRANSFER_CHECKED_TAKE                                                       \
   (RSTL_CORRUPTION || RSTL_VERSION >= RSTL_R3IJ)
-// The copy owner allocates and clones in a separate member helper.
-#define RSTL_COPY_OBJECT_CLONE_HELPER (RSTL_CORRUPTION)
 
 // ============================================================================================
 // rstl: iterators, math, functional and algorithm
