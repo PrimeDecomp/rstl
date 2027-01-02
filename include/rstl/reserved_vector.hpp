@@ -77,7 +77,6 @@ template <>
 struct reserved_vector_traits< float > : scalar_reserved_vector_traits< float > {};
 #endif
 
-#if RSTL_RESERVED_VECTOR_POLICY_COPY
 // Guessed copy policy name.
 template < typename T >
 struct reserved_vector_copy_policy {
@@ -111,16 +110,11 @@ static inline T* uninitialized_construct(const T* first, const T* last, T* dest)
   }
   return out;
 }
-#endif
 
 template < typename T, int N >
 class reserved_vector {
   int mCount;
-#if RSTL_RESERVED_VECTOR_ALIGNED_DATA
   ALIGNAS(T) uchar mData[N * sizeof(T)];
-#else
-  uchar mData[N * sizeof(T)];
-#endif
 
 public:
   // typedef pointer_iterator< T, reserved_vector< T, N >, void > iterator;
@@ -160,9 +154,6 @@ public:
   : mCount(count) {
 #if !RSTL_PRECONDITION_MACRO
     RS_ASSERT(count <= N, "rstl precondition");
-#endif
-#if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
-    RSTL_PRECONDITION(count <= N);
 #endif
     T* dest = data();
     uninitialized_fill_n(dest, count, value);
@@ -315,14 +306,10 @@ public:
 #else
   inline T& operator[](int idx) { return data()[idx]; }
 #endif
-#if RSTL_RESERVED_VECTOR_CONST_INDEX_PRECONDITION
   inline const T& operator[](int idx) const {
     RSTL_PRECONDITION(idx >= 0 && idx < mCount);
     return data()[idx];
   }
-#else
-  inline const T& operator[](int idx) const { return data()[idx]; }
-#endif
   inline T& at(int idx) { return data()[idx]; }
   inline const T& at(int idx) const { return data()[idx]; }
   iterator erase(const iterator it) {
@@ -373,17 +360,14 @@ public:
 #endif
 
   void PutTo(COutputStream& out) const;
-#if RSTL_RESERVED_VECTOR_OUT_OF_CLASS || RSTL_RESERVED_VECTOR_POLICY_COPY
 
 private:
-#if RSTL_RESERVED_VECTOR_DTOR_HELPER
   void destroy_nontrivial() {
     T* ptr = data();
     for (int i = 0; i < mCount; ++i) {
       destroy(&ptr[i]);
     }
   }
-#endif
 
   void destroy_elements() {
 #if RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS
@@ -406,11 +390,9 @@ private:
     }
 #endif
   }
-#endif
 };
 
 #if RSTL_RESERVED_VECTOR_OUT_OF_CLASS
-#if RSTL_RESERVED_VECTOR_POLICY_COPY
 template < typename T >
 void construct_reserved_vector_element(void* dest, const T& src); // Guessed name
 
@@ -428,17 +410,9 @@ static inline T* copy_reserved_vector_elements(const T* first, const T* last, T*
   }
   return dest;
 }
-#endif
 
 template < typename T, int N >
-#if RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION
-#ifndef RSTL_DONT_INLINE_RESERVED_VECTOR
-inline
-#endif
-    reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserved_vector& other) {
-#else
 inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserved_vector& other) {
-#endif
   if (this != &other) {
     destroy_elements();
 #if RSTL_RESERVED_VECTOR_POLICY_COPY
@@ -460,16 +434,6 @@ inline reserved_vector< T, N >& reserved_vector< T, N >::operator=(const reserve
 // reserved_vector< T, N >::reserved_vector(int count, const T& value) : x0_count(count) {
 //   uninitialized_fill_n(data(), count, value);
 // }
-
-#if RSTL_RESERVED_VECTOR_TRAITS
-// Registered fixed-storage types retain their explicit construction policy.
-template < typename T, int N >
-inline typename construction_result<
-    use_assignment_for_construction< reserved_vector< T, N > >::value >::type
-construct(reserved_vector< T, N >* dest, const reserved_vector< T, N >& src) {
-  construction_policy< reserved_vector< T, N >, true >::construct(dest, src);
-}
-#endif
 
 } // namespace rstl
 

@@ -202,8 +202,6 @@
 // Container fills, `resize`, `assign` and `push_back_unsafe` take builtin values and pointers by
 // value.
 #define RSTL_SCALAR_FILL_BY_VALUE (RSTL_VERSION >= RSTL_G2MEAB)
-// Fixed-capacity containers take signed long fill values by const reference.
-#define RSTL_RESERVED_VECTOR_LONG_FILL_BY_REFERENCE (RSTL_CORRUPTION)
 // Single-element vector insertion takes builtin values and pointers by value.
 #define RSTL_VECTOR_INSERT_SCALAR_BY_VALUE (RSTL_CORRUPTION)
 
@@ -345,10 +343,6 @@
 #define RSTL_RESERVED_VECTOR_DTOR_HELPER (RSTL_VERSION >= RSTL_R32J && RSTL_ECHOES)
 // Destroys through `destroy_elements` and defines `operator=` out of class.
 #define RSTL_RESERVED_VECTOR_OUT_OF_CLASS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
-// The out-of-line `operator=` is `inline` unless `RSTL_DONT_INLINE_RESERVED_VECTOR` is defined.
-#define RSTL_RESERVED_VECTOR_DONT_INLINE_OPTION (RSTL_CORRUPTION)
-// Storage is an aligned `uchar` array (the prototype's is unaligned).
-#define RSTL_RESERVED_VECTOR_ALIGNED_DATA (!RSTL_CORRUPTION)
 // The copy constructor copies through raw pointers.
 #define RSTL_RESERVED_VECTOR_RAW_COPY (RSTL_VERSION >= RSTL_P2ME)
 // Copies use the fixed-storage element construction policy.
@@ -359,8 +353,6 @@
 #define RSTL_RESERVED_VECTOR_ERASE_CONSTRUCT (RSTL_VERSION >= RSTL_R32J)
 // `destroy_elements` takes a plain `T*` and destroys `&ptr[i]`.
 #define RSTL_RESERVED_VECTOR_DESTROY_INDEXED (RSTL_CORRUPTION)
-// The const `operator[]` carries the index precondition.
-#define RSTL_RESERVED_VECTOR_CONST_INDEX_PRECONDITION (RSTL_PRECONDITION_MACRO)
 // `destroy_elements` and `reserved_vector(int, fill_type)` carry (empty) precondition statements.
 #define RSTL_RESERVED_VECTOR_PROTO_PRECONDITIONS (RSTL_CORRUPTION)
 
