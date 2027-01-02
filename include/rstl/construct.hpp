@@ -639,15 +639,6 @@ static inline T uninitialized_copy(S* begin, S* end, T out) {
 #endif
 
 // Match the scalar-assignment path already selected by construct(float).
-#if RSTL_TRIVIAL_SCALARS && !RSTL_SCALAR_TRAITS
-inline float* uninitialized_copy_n(float* src, int n, float* dest) {
-  float* cur = dest;
-  for (int remaining = n; remaining != 0; --remaining, ++src, ++cur) {
-    *cur = *src;
-  }
-  return cur;
-}
-#endif
 
 #if RSTL_COUNTED_COPY_N_LOOP && RSTL_COPY_N_CONST_SOURCE
 inline uchar* uninitialized_copy_n(const uchar* src, int n, uchar* dest) {
