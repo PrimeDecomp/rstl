@@ -311,10 +311,10 @@
 #define RSTL_VECTOR_STREAM_RESERVE_APPEND (RSTL_VERSION >= RSTL_RM3E)
 // `assign` and CStringExtras fill with `push_back_unsafe`.
 #define RSTL_VECTOR_PUSH_BACK_UNSAFE (RSTL_VERSION >= RSTL_P2ME)
-// `push_back` appends without growing or checking capacity.
-#define RSTL_VECTOR_UNCHECKED_PUSH_BACK (RSTL_VERSION >= RSTL_RM3E)
-// `push_back` asserts through `verify_capacity_failed`, with a `push_back_checked` wrapper.
-#define RSTL_VECTOR_VERIFIED_PUSH_BACK (RSTL_VERSION == RSTL_G2MEAB)
+// `push_back` grows full storage. Corruption and the Wii versions rely on `reserve`.
+#define RSTL_VECTOR_GROWS (RSTL_VERSION < RSTL_G2MEAB)
+// `push_back` and `push_back_unsafe` verify that there is free capacity.
+#define RSTL_VECTOR_VERIFIES_CAPACITY (RSTL_VERSION == RSTL_G2MEAB)
 // The `erase` move loop declares its destination iterator before the source.
 #define RSTL_VECTOR_ERASE_DEST_FIRST (RSTL_VERSION >= RSTL_R32J)
 
