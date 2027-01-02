@@ -248,13 +248,10 @@ public:
     }
 #if RSTL_RBTREE_DIRECT_FIND_RETURN
     return (needle == nullptr || mCmp(key, mSelector(*needle->get_value()))) ? nullptr : needle;
-#elif RSTL_RBTREE_TERNARY_FIND
+#else
     node* const result =
         (needle == nullptr || mCmp(key, mSelector(*needle->get_value()))) ? nullptr : needle;
     return result;
-#else
-    bool noResult = needle == nullptr || mCmp(key, mSelector(*needle->get_value()));
-    return noResult ? nullptr : needle;
 #endif
   }
 
