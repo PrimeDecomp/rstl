@@ -308,28 +308,20 @@ public:
       this->current = this->current->mNext;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     const_iterator operator++(int) {
       const_iterator old = *this;
       ++*this;
       return old;
     }
-#else
-    const_iterator operator++(int) const { return const_iterator(this->current->mNext); }
-#endif
     const_iterator& operator--() {
       this->current = this->current->mPrev;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     const_iterator operator--(int) {
       const_iterator old = *this;
       --*this;
       return old;
     }
-#else
-    const_iterator operator--(int) const { return const_iterator(this->current->mPrev); }
-#endif
     const T* get_pointer() const { return current->get_value(); }
     const T& operator*() const { return *current->get_value(); }
     const T* operator->() const { return current->get_value(); }
@@ -361,15 +353,11 @@ public:
       this->current = this->current->mPrev;
       return *this;
     }
-#if RSTL_LIST_POSTFIX_ITERATORS
     iterator operator--(int) {
       iterator old = *this;
       --*this;
       return old;
     }
-#else
-    iterator operator--(int) { return iterator(this->curent->mPrev); }
-#endif
     T* get_pointer() const { return this->current->get_value(); }
     T& operator*() const { return *this->current->get_value(); }
     T* operator->() const { return this->current->get_value(); }
