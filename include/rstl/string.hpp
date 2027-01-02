@@ -219,11 +219,7 @@ public:
     for (It it = first; it != last; ++it) {
       Traits::assign_range(const_cast< _CharTp& >(mPtr[i++]), *it);
     }
-#if RSTL_PRIME1
-    Traits::assign(const_cast< _CharTp& >(mPtr[i]), Traits::eos());
-#else
     const_cast< _CharTp& >(mPtr[i]) = RSTL_STRING_RANGE_CTOR_EOS;
-#endif
     mSize = len;
   }
 
