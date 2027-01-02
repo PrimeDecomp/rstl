@@ -125,11 +125,7 @@ void __insertion_sort(It first, It last) {
 }
 
 template < typename It, class Cmp >
-#if RSTL_SORT_ECHOES_LOOPS
 void __insertion_sort(It first, It last, Cmp cmp) {
-#else
-void __insertion_sort(const It first, It last, Cmp cmp) {
-#endif
   It next = first;
   for (++next; next < last; ++next) {
     typename iterator_traits< It >::value_type value = *next;
