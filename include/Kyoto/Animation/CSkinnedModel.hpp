@@ -23,6 +23,8 @@ class CVertexMorphEffect; // This must be a forward declaration for GC matching
 #include "rstl/reserved_vector.hpp"
 #include "rstl/vector.hpp"
 
+#include <stdint.h>
+
 class CModel;
 class CSkinRules;
 class CModelFlags;
@@ -122,7 +124,7 @@ public:
     kDO_Owned,
   };
   typedef void (*TPointGenFunc)(void*, const CVector3f*, const CVector3f*, int);
-  typedef void (*TDrawFunc)(TModelPositions, TModelNormals, const void*);
+  typedef void (*TDrawFunc)(TModelPositions, TModelNormals, uintptr_t);
 
   CSkinnedModel(const CSkinnedModel&);
   CSkinnedModel(const TLockedToken< CModel >&, const TLockedToken< CSkinRules >&,
@@ -154,23 +156,23 @@ public:
                    : TModelNormals{};
   }
 #endif
-  void Draw(TDrawFunc func, void* data);
+  void Draw(TDrawFunc func, uintptr_t data) const;
   template < typename T >
-  void Draw(void (*func)(TModelPositions, TModelNormals, T*), void* data) {
+  void Draw(void (*func)(TModelPositions, TModelNormals, T*), uintptr_t data) const {
 #if defined(TARGET_PC)
     struct SDrawContext {
       void (*func)(TModelPositions, TModelNormals, T*);
       T* data;
     } context{
         .func = func,
-        .data = static_cast< T* >(data),
+        .data = reinterpret_cast< T* >(data),
     };
     Draw(
-        [](TModelPositions positions, TModelNormals normals, const void* data) {
-          const auto& context = *static_cast< const SDrawContext* >(data);
+        [](TModelPositions positions, TModelNormals normals, uintptr_t data) {
+          const auto& context = *reinterpret_cast< const SDrawContext* >(data);
           context.func(positions, normals, context.data);
         },
-        &context);
+        reinterpret_cast< uintptr_t >(&context));
 #else
     Draw(reinterpret_cast< TDrawFunc >(func), data);
 #endif
@@ -193,7 +195,7 @@ public:
   static void* EnsureAllocation(int size);
 
   static void Draw(const TDrawFunc func, TModelPositions positions, TModelNormals normals,
-                   void* data) {
+                   uintptr_t data) {
     func(positions, normals, data);
   }
 #else

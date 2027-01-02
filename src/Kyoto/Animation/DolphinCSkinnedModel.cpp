@@ -427,7 +427,7 @@ void CSkinnedModel::Draw(const CModelFlags& flags) const {
   }
 }
 
-void CSkinnedModel::Draw(const TDrawFunc func, void* data) {
+void CSkinnedModel::Draw(const TDrawFunc func, uintptr_t data) const {
   if (mDisableWorkspaces) {
     CTransform4f saved(CGraphics::GetModelMatrix());
     CGraphics::SetModelMatrix(saved * mSkinRules->GetVirtualBones()[0].GetTransform());
