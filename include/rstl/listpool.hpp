@@ -52,19 +52,12 @@ class listpool
     }
 
     void insert(int index, const T& value) {
-#if RSTL_LISTPOOL_INSERT_DECLS_FIRST
       T* it;
       T* pos;
       int remaining = mCount - index - 1;
       pos = data() + index;
       it = pos + remaining;
       for (; remaining >= 0; --it, --remaining) {
-#else
-      int remaining = mCount - index - 1;
-      T* pos = data() + index;
-      T* it = pos + remaining;
-      for (; remaining >= 0; --remaining, --it) {
-#endif
         construct(it + 1, *it);
         destroy_item(it);
       }
