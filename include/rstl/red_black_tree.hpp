@@ -189,11 +189,7 @@ public:
     return *this;
   }
 
-#if !RSTL_RBTREE_DESTROY_HELPER
-  ~red_black_tree() { clear(); }
-#else
   ~red_black_tree() { destroy(); }
-#endif
 
 #if RSTL_SCALAR_TRAITS || RSTL_RETAIL_CORRUPTION
   typedef typename fill_argument< P >::type insert_argument;
@@ -386,10 +382,8 @@ private:
   node* rebalance_for_erase(node* n) {
     return static_cast< node* >(rbtree_rebalance_for_erase(&mHeader, n));
   }
-#if RSTL_RBTREE_DESTROY_HELPER
 
   void destroy() { clear(); }
-#endif
 };
 
 template < typename T, typename P, RSTL_RBTREE_MULTI_TYPE IsMulti, typename S, typename Cmp, typename Alloc >

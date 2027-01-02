@@ -436,8 +436,6 @@
 #endif
 // `iterator` has a non-const `get_node()` that hides the `const_iterator` one.
 #define RSTL_RBTREE_ITERATOR_MUTABLE_GET_NODE (!RSTL_PRIME1)
-// The tree has `destroy()` and a destroy-based destructor instead of going through `clear()`.
-#define RSTL_RBTREE_DESTROY_HELPER (!RSTL_ECHOES_GC && !RSTL_STANDALONE_CORRUPTION)
 // `find_node` returns the selected node directly, without a `result` local.
 #define RSTL_RBTREE_DIRECT_FIND_RETURN (RSTL_CORRUPTION)
 // `rbtree_rotate_left` / `rbtree_rotate_right` are `static` in rstl_map.cpp.
