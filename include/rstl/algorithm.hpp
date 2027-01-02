@@ -44,9 +44,7 @@ inline It find_if(It first, It last, const Pred& pred) {
 
 template < typename T >
 inline void swap(T& a, T& b) {
-#if RSTL_SWAP_PRECONDITION
   RSTL_PRECONDITION(&a != &b);
-#endif
   T tmp(a);
   a = b;
   b = tmp;

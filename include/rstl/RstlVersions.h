@@ -280,8 +280,6 @@
 #define RSTL_NAMED_SEARCH_LOCALS (RSTL_VERSION >= RSTL_R3IJ)
 // `find_if` takes its predicate by value.
 #define RSTL_FIND_IF_PRED_BY_VALUE (RSTL_CORRUPTION)
-// Check that swap receives two distinct objects.
-#define RSTL_SWAP_PRECONDITION (RSTL_VERSION != RSTL_G2MEAB)
 
 // ============================================================================================
 // rstl: vector
