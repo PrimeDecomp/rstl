@@ -44,9 +44,7 @@ inline It find_if(It first, It last, const Pred& pred) {
 
 template < typename T >
 inline void swap(T& a, T& b) {
-#if RSTL_SWAP_PRECONDITION
   RSTL_PRECONDITION(&a != &b);
-#endif
   T tmp(a);
   a = b;
   b = tmp;
@@ -127,21 +125,13 @@ void __insertion_sort(It first, It last) {
 }
 
 template < typename It, class Cmp >
-#if RSTL_SORT_ECHOES_LOOPS
 void __insertion_sort(It first, It last, Cmp cmp) {
-#else
-void __insertion_sort(const It first, It last, Cmp cmp) {
-#endif
   It next = first;
   for (++next; next < last; ++next) {
     typename iterator_traits< It >::value_type value = *next;
 
-#if RSTL_INSERTION_SORT_NEXT_MINUS_ONE
-    It t1 = next - 1;
-#else
     It t1 = next;
     --t1;
-#endif
     It t2 = next;
     bool less;
     while (first < t2 && (less = cmp(value, *t1))) {
@@ -226,7 +216,7 @@ void sort(It first, It last, Cmp cmp) {
   sort(it, last, cmp);
 }
 
-#if !RSTL_LOWER_BOUND_ADVANCES_START || RSTL_LOWER_BOUND_CMP_BEFORE_SORT3
+#if !RSTL_LOWER_BOUND_ADVANCES_START
 template < typename It, typename T, typename Cmp >
 It lower_bound(It start, It end, const T& value, Cmp cmp) {
   int dist = distance(start, end);
@@ -256,16 +246,10 @@ It lower_bound(It start, It end, const T& value, Cmp cmp) {
 template < typename It, typename T >
 It lower_bound(It start, It end, const T& value) {
   int dist = distance(start, end);
-#if RSTL_LOWER_BOUND_HOISTED_HALF_DIST
   int halfDist;
-#endif
   It it = start;
   while (dist > 0) {
-#if RSTL_LOWER_BOUND_HOISTED_HALF_DIST
     halfDist = dist / 2;
-#else
-    int halfDist = dist / 2;
-#endif
     it = start;
     advance(it, halfDist);
     if (*it < value) {
@@ -279,7 +263,7 @@ It lower_bound(It start, It end, const T& value) {
   return start;
 }
 
-#if RSTL_LOWER_BOUND_ADVANCES_START && !RSTL_LOWER_BOUND_CMP_BEFORE_SORT3
+#if RSTL_LOWER_BOUND_ADVANCES_START
 template < typename It, typename T, typename Cmp >
 It lower_bound(It start, It end, const T& value, Cmp cmp) {
   int dist = distance(start, end);

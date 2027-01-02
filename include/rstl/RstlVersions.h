@@ -266,22 +266,12 @@
 #define RSTL_MIN_MAX_VAL (RSTL_VERSION >= RSTL_P2ME)
 // `less` declares its own typedefs instead of deriving `binary_function`; `less< uint >` exists.
 #define RSTL_LESS_WITHOUT_BASE (RSTL_VERSION >= RSTL_R3ME_00)
-// `__insertion_sort` takes a non-const `first` and the partition loop is `for (;;)`.
-#define RSTL_SORT_ECHOES_LOOPS (RSTL_VERSION >= RSTL_P2ME)
-// `__insertion_sort` computes `t1 = next - 1` (Wii steps `t1 = next; --t1;`).
-#define RSTL_INSERTION_SORT_NEXT_MINUS_ONE (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `lower_bound` advances `start` itself with a loop-local iterator.
 #define RSTL_LOWER_BOUND_ADVANCES_START (RSTL_VERSION >= RSTL_G2ME)
-// `lower_bound` declares `halfDist` before its loop.
-#define RSTL_LOWER_BOUND_HOISTED_HALF_DIST (!RSTL_PRIME1)
-// The comparator `lower_bound` follows the comparator `sort`, before `__sort3`.
-#define RSTL_LOWER_BOUND_CMP_BEFORE_SORT3 (RSTL_CORRUPTION)
 // `binary_find` keeps a named `found` local.
 #define RSTL_NAMED_SEARCH_LOCALS (RSTL_VERSION >= RSTL_R3IJ)
 // `find_if` takes its predicate by value.
 #define RSTL_FIND_IF_PRED_BY_VALUE (RSTL_CORRUPTION)
-// Check that swap receives two distinct objects.
-#define RSTL_SWAP_PRECONDITION (RSTL_VERSION != RSTL_G2MEAB)
 
 // ============================================================================================
 // rstl: vector
