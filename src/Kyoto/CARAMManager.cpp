@@ -27,8 +27,8 @@ public:
       mpBookKeepingMemory[i] = kFreeChunk;
     }
     CMemory::OffsetFakeStatics(mNumChunks * 4);
-    RS_DEBUGGER_PRINT("ARAM Pool Initialized - 0x%x start, %d chunks, %d size, %d total\n",
-                      mpARAMStart, mNumChunks, mChunkSize, mChunkSize * mNumChunks);
+    RS_DEBUGGER_PRINT_ADDED("ARAM Pool Initialized - 0x%x start, %d chunks, %d size, %d total\n",
+                            mpARAMStart, mNumChunks, mChunkSize, mChunkSize * mNumChunks);
   }
   ~CAramPool();
 
@@ -80,6 +80,8 @@ bool CARAMManager::Initialize(uint chunkSize) {
   mChunkSize = chunkSize;
   mNumChunks = numChunks;
   mpARAMStart = ARAlloc(chunkSize * numChunks);
+  RS_DEBUGGER_PRINT("ARAM Manager Initialized - 0x%x start, %d chunks, %d size, %d total\n",
+                    mpARAMStart, numChunks, chunkSize, chunkSize * numChunks);
   mpBookKeepingMemory = (uint*)CMemory::Alloc(numChunks * 4, IAllocator::kHI_None,
                                               IAllocator::kSC_Unk1, IAllocator::kTP_Heap,
                                               CCallStack(-1, "\?\?(\?\?)"));

@@ -160,7 +160,7 @@ private:
   mutable CARAMToken mARAMToken;
   mutable uint mFrameAllocated;
 };
-CHECK_SIZEOF(CTexture, RSTL_KYOTO_TEXTURE_SECONDARY_MEMORY ? 0x6c : 0x68)
+CHECK_SIZEOF(CTexture, RSTL_PRIME1_DEMO ? 0x64 : RSTL_KYOTO_TEXTURE_SECONDARY_MEMORY ? 0x6c : 0x68)
 NESTED_CHECK_SIZEOF(CTexture, CDumpedBitmapDataReloader, RSTL_KYOTO_ASSET_ID_CLASS ? 0x28 : 0x1c)
 
 #if !defined(TARGET_PC)

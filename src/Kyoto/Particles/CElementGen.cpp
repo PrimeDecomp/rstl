@@ -511,7 +511,12 @@ void CElementGen::Initialize() {
   sStaticListInitialized = true;
 }
 
-void CElementGen::ShutDown() { sStaticListInitialized = false; }
+void CElementGen::ShutDown() {
+#if RSTL_PRIME1
+  RS_DEBUGGER_PRINT("Shutdown - Static Particle List\n");
+#endif
+  sStaticListInitialized = false;
+}
 
 void CElementGen::SetTranslation(const CVector3f& translation) {
   mTranslation = translation;
@@ -1512,7 +1517,7 @@ CParticleGen* CElementGen::ConstructChildParticleSystem(
     break;
   }
   default:
-    RS_WARNING_PRINT("Unsupported spawned particle asset type %d\n", type);
+    RS_WARNING_PRINT_ADDED("Unsupported spawned particle asset type %d\n", type);
     return nullptr;
   }
 

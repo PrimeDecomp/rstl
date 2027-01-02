@@ -41,6 +41,10 @@ extern void (*rs_console_printf)(const char* format, ...);
 // Guessed name. Only the debugger, with a format and optional arguments.
 #define RS_DEBUGGER_PRINT(...) rs_debugger_printf(__VA_ARGS__)
 
+// The same two for messages that were added after the Prime demo, which prints the others.
+#define RS_WARNING_PRINT_ADDED(...) rs_console_printf(__VA_ARGS__)
+#define RS_DEBUGGER_PRINT_ADDED(...) rs_debugger_printf(__VA_ARGS__)
+
 // Guessed name. Debugger first, with the argument also passed to the warning callback.
 #define RS_DEBUGGER_WARNING_ARG(message, arg)                                                      \
   do {                                                                                             \
@@ -101,14 +105,25 @@ extern void (*rs_console_printf)(const char* format, ...);
   if (!(condition))                                                                                \
   RS_VERIFY_FAILURE_IN(file, line, #condition, #exception, message)
 #else
+#if RSTL_PRIME1_DEMO
+// The demo still prints, through a second function for the warnings. It has none of the messages
+// that go to both.
+void rs_console_printf(const char* format, ...);
+#define RS_WARNING_PRINT(...) rs_console_printf(__VA_ARGS__)
+#define RS_DEBUGGER_PRINT(...) rs_debugger_printf(__VA_ARGS__)
+#else
+#define RS_WARNING_PRINT(...) (void)(0)
+#define RS_DEBUGGER_PRINT(...) (void)(0)
+#endif
+
 // Builds without asserts keep every assert in the source; each one compiles to nothing and does
 // not evaluate its arguments.
+#define RS_WARNING_PRINT_ADDED(...) (void)(0)
+#define RS_DEBUGGER_PRINT_ADDED(...) (void)(0)
 #define RS_DEBUGGER_WARNING(...) (void)(0)
 #define RS_WARNING_DEBUGGER_PRINT(...) (void)(0)
 #define RS_WARNING_DEBUGGER_STRINGIZE(...) (void)(0)
 #define RS_DEBUGGER_WARNING_ARG(message, arg) (void)(0)
-#define RS_WARNING_PRINT(...) (void)(0)
-#define RS_DEBUGGER_PRINT(...) (void)(0)
 #define RS_VERIFY_FAILURE(line, conditionText, exceptionText, message) (void)(0)
 #define RS_VERIFY_FAILURE_IN(file, line, conditionText, exceptionText, message) (void)(0)
 #define RS_VERIFY_THROW_DIRECT(line, condition, exception, message) (void)(0)

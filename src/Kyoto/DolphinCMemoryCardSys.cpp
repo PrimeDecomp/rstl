@@ -173,8 +173,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::Open() {
     CardStat stat;
     ECardResult statResult = CMemoryCardSys::GetStatus(GetPort(), GetFileNo(), stat);
     if (statResult != kCR_READY) {
-      RS_DEBUGGER_PRINT("Could not get file status: error code %d.  Possible programmer error?\n",
-                        statResult);
+      RS_DEBUGGER_PRINT_ADDED(
+          "Could not get file status: error code %d.  Possible programmer error?\n", statResult);
       return statResult;
     }
     const int blocks = stat.GetFileLength() / kSupportedSectorSize;
@@ -215,8 +215,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::FileRead() {
   CardStat stat;
   ECardResult result = CMemoryCardSys::GetStatus(GetPort(), GetFileNo(), stat);
   if (result != kCR_READY) {
-    RS_DEBUGGER_PRINT("Could not get file status: error code %d.  Possible programmer error?\n",
-                      result);
+    RS_DEBUGGER_PRINT_ADDED(
+        "Could not get file status: error code %d.  Possible programmer error?\n", result);
     return result;
   }
 
@@ -262,8 +262,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::ReadSelfAsync() {
   CardStat stat;
   ECardResult result = CMemoryCardSys::GetStatus(GetPort(), GetFileNo(), stat);
   if (result != kCR_READY) {
-    RS_DEBUGGER_PRINT("Could not get file status: error code %d.  Possible programmer error?\n",
-                      result);
+    RS_DEBUGGER_PRINT_ADDED(
+        "Could not get file status: error code %d.  Possible programmer error?\n", result);
     return result;
   }
 
@@ -279,7 +279,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::ReadSelfAsync() {
   result = static_cast< ECardResult >(
       CARDRead(&mFileInfo, mHeaderBuffer.data(), kSupportedSectorSize, 0));
   if (result == kCR_READY) {
-    RS_DEBUGGER_PRINT("ReadSelfAsync: Reading System Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("ReadSelfAsync: Reading System Data.\n");
     mState = kState_Transferring;
   }
   return result;
@@ -295,7 +295,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteRead() {
   }
   if (mState == kState_Transferring || mState == kState_Done) {
     if (mState == kState_Transferring && CheckHeader() != kCR_READY) {
-      RS_DEBUGGER_PRINT("TryCompleteRead: Repairing corrupt system data.\n");
+      RS_DEBUGGER_PRINT_ADDED("TryCompleteRead: Repairing corrupt system data.\n");
       BuildHeader();
       mState = kState_Done;
       void* data = mHeaderBuffer.data();
@@ -308,7 +308,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteRead() {
       return result;
     } else {
       mHeaderBuffer = rstl::vector< uchar, rstl::aligned_allocator >();
-      RS_DEBUGGER_PRINT("TryCompleteRead: Reading First User Data.\n");
+      RS_DEBUGGER_PRINT_ADDED("TryCompleteRead: Reading First User Data.\n");
       mState = kState_ReadingFirstBlock;
       result = static_cast< ECardResult >(CARDRead(&mFileInfo, mSaveBlocks[0].mData.data(),
                                                    mAlignedUserDataSize, kSupportedSectorSize));
@@ -318,7 +318,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteRead() {
       return result;
     }
   } else if (mState == kState_ReadingFirstBlock) {
-    RS_DEBUGGER_PRINT("TryCompleteRead: Reading Second User Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("TryCompleteRead: Reading Second User Data.\n");
     mState = kState_ReadingData1;
     result = static_cast< ECardResult >(CARDRead(&mFileInfo, mSaveBlocks[1].mData.data(),
                                                  mAlignedUserDataSize,
@@ -364,8 +364,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteFileSync() {
     }
     const ECardResult setResult = SetStatusSync(GetPort(), GetFileNo(), stat);
     if (setResult != kCR_READY) {
-      RS_DEBUGGER_PRINT("Could not set file status: error code %d.  Possible programmer error?\n",
-                        setResult);
+      RS_DEBUGGER_PRINT_ADDED(
+          "Could not set file status: error code %d.  Possible programmer error?\n", setResult);
     }
     return setResult;
   } else {
@@ -394,11 +394,11 @@ ECardResult CMemoryCardSys::CCardFileInfo::WriteSelfAsync() {
     result = static_cast< ECardResult >(
         CARDWriteAsync(&mFileInfo, data, kSupportedSectorSize, 0, nullptr));
     mState = kState_WritingHeader;
-    RS_DEBUGGER_PRINT("WriteSelfAsync: Writing System Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("WriteSelfAsync: Writing System Data.\n");
     return result;
   } else {
     result = WriteBlock(mWriteBlock);
-    RS_DEBUGGER_PRINT("WriteSelfAsync: Writing User Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("WriteSelfAsync: Writing User Data.\n");
     mState = kState_WritingBlock;
     return result;
   }
@@ -415,7 +415,7 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteWrite() {
   if (mState == kState_WritingHeader) {
     mState = mWriteBothBlocks ? kState_WritingBothBlocks : kState_WritingBlock;
     result = WriteBlock(mWriteBlock);
-    RS_DEBUGGER_PRINT("TryCompleteWrite: Writing User Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("TryCompleteWrite: Writing User Data.\n");
     if (result == kCR_READY) {
       return kCR_BUSY;
     }
@@ -423,14 +423,14 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteWrite() {
   } else if (mState == kState_WritingBothBlocks) {
     mState = kState_WritingBlock;
     const ECardResult result = WriteBlock(1 - mWriteBlock);
-    RS_DEBUGGER_PRINT("TryCompleteWrite: Writing initial backup user Data.\n");
+    RS_DEBUGGER_PRINT_ADDED("TryCompleteWrite: Writing initial backup user Data.\n");
     if (result == kCR_READY) {
       return kCR_BUSY;
     }
     return result;
   } else if (mState == kState_WritingBlock) {
     mState = kState_WritingStatus;
-    RS_DEBUGGER_PRINT("TryCompleteWrite: Writing Status.\n");
+    RS_DEBUGGER_PRINT_ADDED("TryCompleteWrite: Writing Status.\n");
     CardStat stat;
     result = GetStatus(stat);
     if (result != kCR_READY) {
@@ -440,8 +440,8 @@ ECardResult CMemoryCardSys::CCardFileInfo::TryCompleteWrite() {
     if (result == kCR_READY) {
       return kCR_BUSY;
     }
-    RS_DEBUGGER_PRINT("Could not set file status: error code %d.  Possible programmer error?\n",
-                      result);
+    RS_DEBUGGER_PRINT_ADDED(
+        "Could not set file status: error code %d.  Possible programmer error?\n", result);
     return result;
   } else {
     RS_VERIFY_THROW_DIRECT(689, mState == kState_WritingStatus, false,
@@ -544,8 +544,8 @@ typedef EIconFormat TIconFormat;
 ECardResult CMemoryCardSys::CCardFileInfo::GetStatus(CardStat& stat) {
   ECardResult result = CMemoryCardSys::GetStatus(GetPort(), GetFileNo(), stat);
   if (result != kCR_READY) {
-    RS_DEBUGGER_PRINT("Could not get file status: error code %d.  Possible programmer error?\n",
-                      result);
+    RS_DEBUGGER_PRINT_ADDED(
+        "Could not get file status: error code %d.  Possible programmer error?\n", result);
     return result;
   }
   stat.SetCommentAddr(4);
@@ -688,8 +688,8 @@ void CMemoryCardSys::CCardFileInfo::BuildWriteBuffers() {
   (memcpy)(data + 2, mUserDataWrite.data(), mUserDataWrite.size());
   data[1] = BE_SWAP(mSequence);
   data[0] = BE_SWAP(CalculateCrc(data + 1, mAlignedUserDataSize - 4));
-  RS_DEBUGGER_PRINT("BuildWriteBuffers: Using Write Index %d, Write Toggle Bit %d.\n", mWriteBlock,
-                    mSequence);
+  RS_DEBUGGER_PRINT_ADDED("BuildWriteBuffers: Using Write Index %d, Write Toggle Bit %d.\n",
+                          mWriteBlock, mSequence);
   mUserDataWrite = TCardFileBuffer();
 }
 
@@ -703,29 +703,32 @@ ECardResult CMemoryCardSys::CCardFileInfo::ExtractUserData() {
   int readIndex = -1;
   if (slotA.mCorrupted) {
     if (slotB.mCorrupted) {
-      RS_DEBUGGER_PRINT("ExtractUserData: Both User Areas Corrupted.\n");
+      RS_DEBUGGER_PRINT_ADDED("ExtractUserData: Both User Areas Corrupted.\n");
       result = kCR_CRC_MISMATCH;
     } else {
       mSequence = slotB.mSequence;
       readIndex = 1;
-      RS_DEBUGGER_PRINT("ExtractUserData: First User Area Corrupted.  Next Write index %d, next "
-                        "Write Toggle Bit %d\n",
-                        0, mSequence);
+      RS_DEBUGGER_PRINT_ADDED(
+          "ExtractUserData: First User Area Corrupted.  Next Write index %d, next "
+          "Write Toggle Bit %d\n",
+          0, mSequence);
     }
   } else if (slotB.mCorrupted) {
     mSequence = 1 - slotA.mSequence;
     readIndex = 0;
-    RS_DEBUGGER_PRINT("ExtractUserData: Second User Area Corrupted.  Next Write index %d, next "
-                      "Write Toggle Bit %d\n",
-                      1, mSequence);
+    RS_DEBUGGER_PRINT_ADDED(
+        "ExtractUserData: Second User Area Corrupted.  Next Write index %d, next "
+        "Write Toggle Bit %d\n",
+        1, mSequence);
   } else {
     readIndex = slotA.mSequence ^ slotB.mSequence;
     RS_VERIFY_THROW(970, readIndex == 0 || readIndex == 1, false,
                     CBasics::Stringize("Unexpected readIndex %d", readIndex));
     mSequence = readIndex == 0 ? 1 - slotA.mSequence : slotB.mSequence;
-    RS_DEBUGGER_PRINT("ExtractUserData: Both User Areas Okay.  Read Toggle Bits (%d,%d) -> Read "
-                      "Index %d.  Next Write index %d, next Write Toggle Bit %d\n",
-                      slotA.mSequence, slotB.mSequence, readIndex, 1 - readIndex, mSequence);
+    RS_DEBUGGER_PRINT_ADDED(
+        "ExtractUserData: Both User Areas Okay.  Read Toggle Bits (%d,%d) -> Read "
+        "Index %d.  Next Write index %d, next Write Toggle Bit %d\n",
+        slotA.mSequence, slotB.mSequence, readIndex, 1 - readIndex, mSequence);
   }
 
   rstl::vector< uchar >& loadedData = SaveBuffer();

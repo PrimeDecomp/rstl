@@ -46,8 +46,14 @@ public:
 
   virtual uint VGetNumChildren() const = 0;
   virtual rstl::ncrc_ptr< CAnimTreeNode > VGetBestUnblendedChild() const = 0;
+#if RSTL_PRIME1_DEMO
+  // Added after the Prime demo; its own form of the callers is not known yet.
+  void VGetWeightedReaders(
+      float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const;
+#else
   virtual void VGetWeightedReaders(
       float weight, rstl::reserved_vector< rstl::pair< float, IAnimReader* >, 16 >& out) const = 0;
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   virtual TDirectChild VGetDirectChild(uint index) const = 0; // Guessed name
 #endif

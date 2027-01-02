@@ -154,7 +154,7 @@ public:
   virtual void SetParticleEmission(RSTL_PRIME1_CONST bool emission) override;
 
   virtual void SetModulationColor(const CColor& col) override;
-  virtual void SetGeneratorRate(float rate) override;
+  void SetGeneratorRate(float rate) override;
   virtual const CVector3f& GetTranslation() const override { return mTranslation; }
   virtual const CVector3f& GetGlobalTranslation() const override;
   virtual const CTransform4f& GetOrientation() const override;
@@ -163,7 +163,7 @@ public:
   virtual bool GetParticleEmission() const override;
 
   virtual const CColor& GetModulationColor() const override;
-  virtual float GetGeneratorRate() const override;
+  float GetGeneratorRate() const override;
   int GetEmitterTime() const IF_NOT_RSTL_PRIME1(override);
   int GetSystemCount() RSTL_ECHOES_CONST IF_NOT_RSTL_PRIME1(override);
 
@@ -173,7 +173,7 @@ public:
   virtual bool SystemHasLight() const override;
   virtual CLight GetLight() const override;
   virtual void DestroyParticles() override;
-  virtual uint Get4CharId() const override;
+  uint Get4CharId() const override;
   void SetZTest(bool enabled) { mZTest = enabled; }
   rstl::vector< CParticle >& Particles() { return mParticles; }
   const rstl::vector< CParticle >& GetParticles() const { return mParticles; }

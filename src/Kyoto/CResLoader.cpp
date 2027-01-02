@@ -442,7 +442,7 @@ CResLoader::ECompressionType CResLoader::GetResourceCompression(const SObjectTag
 #if RSTL_KYOTO_RES_LOADER_NETWORK_ASSETS
 CDvdRequest* CResLoader::ReadNetworkFileToBuffer(const char* filename, char** buffer, int offset,
                                                  int length) {
-  RS_DEBUGGER_PRINT("Network build of filename:%s\n", filename);
+  RS_DEBUGGER_PRINT_ADDED("Network build of filename:%s\n", filename);
   int handle;
   if (CBBASupport::BBAOpen(filename, kBOM_Read, &handle) != 0) {
     RS_VERIFY_THROW(563, 0, false, CBasics::Stringize("Could not open file - '%s'\n", filename));

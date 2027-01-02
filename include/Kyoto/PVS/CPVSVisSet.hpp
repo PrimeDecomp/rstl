@@ -1,8 +1,12 @@
 #ifndef _CPVSVISSET
 #define _CPVSVISSET
 
-#include "rstl/static_assert.hpp"
 #include "rstl/RstlVersions.h"
+
+#if RSTL_PRIME1_DEMO
+#include "PrimeDemo/Kyoto/PVS/CPVSVisSet.hpp"
+#else
+#include "rstl/static_assert.hpp"
 #include "rstl/auto_ptr.hpp"
 
 enum EPVSVisSetState {
@@ -39,5 +43,7 @@ private:
   rstl::auto_ptr< const char > mPtr;
 };
 CHECK_SIZEOF(CPVSVisSet, 0x14);
+
+#endif // RSTL_PRIME1_DEMO
 
 #endif // _CPVSVISSET

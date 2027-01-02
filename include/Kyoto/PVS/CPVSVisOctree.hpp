@@ -1,6 +1,11 @@
 #ifndef _CPVSVISOCTREE
 #define _CPVSVISOCTREE
+
 #include "rstl/RstlVersions.h"
+
+#if RSTL_PRIME1_DEMO
+#include "PrimeDemo/Kyoto/PVS/CPVSVisOctree.hpp"
+#else
 #include "rstl/static_assert.hpp"
 
 #include "Kyoto/Math/CAABox.hpp"
@@ -44,5 +49,7 @@ private:
   mutable CVector3f mMax;
 };
 CHECK_SIZEOF(CPVSVisOctree, 0x44)
+
+#endif // RSTL_PRIME1_DEMO
 
 #endif // _CPVSVISOCTREE

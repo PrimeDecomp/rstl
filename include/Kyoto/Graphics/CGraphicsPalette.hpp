@@ -25,7 +25,9 @@ public:
   CGraphicsPalette(EPaletteFormat format, int numEntries);
 #endif
   CGraphicsPalette(CInputStream& in);
+#if !RSTL_PRIME1_DEMO
   ~CGraphicsPalette();
+#endif
 
   GXTlutFmt GetTlutFmt() const { return static_cast< GXTlutFmt >(mFmt); }
   ushort* GetPaletteData();
@@ -46,7 +48,9 @@ private:
 #endif
 
   EPaletteFormat mFmt;
+#if !RSTL_PRIME1_DEMO
   mutable uint mFrameLoaded;
+#endif
   uint mEntryCount;
   rstl::single_ptr< ushort > mEntries;
   GXTlutObj mTlutObj;
@@ -55,7 +59,7 @@ private:
   bool mUsesGPUMemory; // Guessed name
 #endif
 };
-CHECK_SIZEOF(CGraphicsPalette, 0x20)
+CHECK_SIZEOF(CGraphicsPalette, RSTL_PRIME1_DEMO ? 0x1c : 0x20)
 
 #if !RSTL_KYOTO_PALETTE_GPU_MEMORY
 inline ushort* CGraphicsPalette::GetPaletteData() { return mEntries.get(); }

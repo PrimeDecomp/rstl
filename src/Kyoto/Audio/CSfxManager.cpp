@@ -1,4 +1,5 @@
 #include "Kyoto/Audio/CSfxManager.hpp"
+#include "Kyoto/Alloc/Assert.hpp"
 #include "Kyoto/CFactoryMgr.hpp"
 #include "Kyoto/CSimplePool.hpp"
 #include "Kyoto/CToken.hpp"
@@ -253,6 +254,11 @@ void CSfxManager::CSfxEmitterWrapper::Play() {
   if (mEmitterHandle != SND_ID_ERROR) {
     SetPlaying(true);
   }
+#if RSTL_PRIME1_DEMO
+  else if (CAudioSys::GetVerbose()) {
+    RS_DEBUGGER_PRINT("unable to start 3d sound: %d\n", mEmitterData.mSfxId);
+  }
+#endif
   mReady = false;
 }
 
@@ -267,6 +273,11 @@ bool CSfxManager::CSfxEmitterWrapper::IsSilent() const { return GetEmitter().mMa
 
 void CSfxManager::CSfxEmitterWrapper::Stop() {
   if (mEmitterHandle != SND_ID_ERROR) {
+#if RSTL_PRIME1_DEMO
+    if (CAudioSys::GetVerbose()) {
+      RS_DEBUGGER_PRINT("stopping 3d sound: %d\n", mEmitterData.mSfxId);
+    }
+#endif
     CAudioSys::S3dRemoveEmitter(mEmitterHandle);
     SetPlaying(false);
     mEmitterHandle = SND_ID_ERROR;
@@ -436,6 +447,11 @@ ushort CSfxManager::CSfxWrapper::GetSfxId() { return mSfxId; }
 
 void CSfxManager::CSfxWrapper::Stop() {
   if (mVoiceHandle != SND_ID_ERROR) {
+#if RSTL_PRIME1_DEMO
+    if (CAudioSys::GetVerbose()) {
+      RS_DEBUGGER_PRINT("stopping ambient sound: %d\n", mSfxId);
+    }
+#endif
     CAudioSys::SfxStop(mVoiceHandle);
     SetPlaying(false);
     mVoiceHandle = SND_ID_ERROR;

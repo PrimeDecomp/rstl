@@ -316,7 +316,9 @@ enum EBodyStateCmd {
   kBSC_Scripted,
   kBSC_Cover,
   kBSC_WallHang,
+#if RSTL_VERSION > RSTL_GM8EAB_00
   kBSC_Locomotion,
+#endif
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS
   kBSC_Unknown27,
   kBSC_Unknown28,
@@ -325,7 +327,9 @@ enum EBodyStateCmd {
   kBSC_AdditiveAim,
   kBSC_AdditiveFlinch,
   kBSC_AdditiveReaction,
+#if RSTL_VERSION > RSTL_GM8EAB_00
   kBSC_StopReaction,
+#endif
   kBSC_AdditiveLoopReaction, // Guessed name
   kBSC_AdditiveWeight        // Guessed name
 #if RSTL_KYOTO_ANIMATION_ASSET_SETS

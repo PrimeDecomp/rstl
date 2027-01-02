@@ -84,6 +84,7 @@ CGraphicsPalette::CGraphicsPalette(CInputStream& in)
   DCFlushRange(mEntries.get(), mEntryCount * sizeof(ushort));
 }
 
+#if !RSTL_PRIME1_DEMO
 CGraphicsPalette::~CGraphicsPalette() {
 #if RSTL_KYOTO_PALETTE_GPU_MEMORY
   ReleaseEntries();
@@ -101,6 +102,7 @@ CGraphicsPalette::~CGraphicsPalette() {
   }
 #endif
 }
+#endif
 
 #if RSTL_KYOTO_PALETTE_GPU_MEMORY
 void CGraphicsPalette::ReleaseEntries() {
@@ -125,7 +127,9 @@ void CGraphicsPalette::ReleaseEntries() {
 
 void CGraphicsPalette::Load() const {
   CGX::LoadTlut(const_cast< GXTlutObj* >(&mTlutObj), GX_TLUT0);
+#if !RSTL_PRIME1_DEMO
   mFrameLoaded = sCurrentFrameCount;
+#endif
 }
 
 #if defined(TARGET_PC)

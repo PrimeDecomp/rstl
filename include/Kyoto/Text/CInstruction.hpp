@@ -15,7 +15,12 @@ class CInstruction {
 public:
   virtual ~CInstruction() = 0;
   virtual void Invoke(CFontRenderState& state, CTextRenderBuffer* buf) const = 0;
+#if RSTL_PRIME1_DEMO
+  // Added after the Prime demo; its own form of the callers is not known yet.
+  void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const;
+#else
   virtual void PageInvoke(CFontRenderState& state, CTextRenderBuffer* buf) const {}
+#endif
   virtual void GetAssets(rstl::vector< CToken >& assetsOut) const {}
   virtual uint GetAssetCount() const { return 0; }
 #if RSTL_TRILOGY_CORRUPTION

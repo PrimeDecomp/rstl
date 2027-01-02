@@ -20,10 +20,20 @@ public:
   };
 
   CARAMToken();
+#if RSTL_PRIME1_DEMO
+  CARAMToken(void* ptr, uint len);
+#else
   CARAMToken(void* ptr, uint len, int unk);
+#endif
   CARAMToken(const CARAMToken& other);
   ~CARAMToken();
+#if RSTL_PRIME1_DEMO
+  void PostConstruct(void* ptr, uint len);
+  // Helps compile code with less version checks
+  void PostConstruct(void* ptr, uint len, int) { PostConstruct(ptr, len); }
+#else
   void PostConstruct(void* ptr, uint len, int unk);
+#endif
   CARAMToken& operator=(const CARAMToken& other);
   const EStatus GetStatus() const { return mStatus; }
   int GetSize() const { return mDataLen; }
@@ -55,7 +65,9 @@ private:
   uint mDmaHandle;
   CARAMToken* mPrev;
   CARAMToken* mNext;
+#if !RSTL_PRIME1_DEMO
   bool x1c_24_ : 1;
+#endif
 #endif
 };
 

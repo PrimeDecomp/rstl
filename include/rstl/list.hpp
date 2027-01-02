@@ -428,6 +428,9 @@ inline void list< T, Alloc >::insert(const iterator& pos, InputIterator first, I
 #endif
 
 template < typename T, typename Alloc >
+#if RSTL_PRIME1_DEMO // later versions call it
+inline
+#endif
 list< T, Alloc >::~list() {
   node* cur = mStart;
   while (cur != mEnd) {
@@ -445,6 +448,9 @@ list< T, Alloc >::~list() {
 }
 
 template < typename T, typename Alloc >
+#if RSTL_PRIME1_DEMO // later versions call it
+inline
+#endif
 typename list< T, Alloc >::node* list< T, Alloc >::do_erase(node* node) {
   typename list< T, Alloc >::node* RSTL_PRIME1_CONST result = node->get_next();
   if (node == mStart) {

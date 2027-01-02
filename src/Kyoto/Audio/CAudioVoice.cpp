@@ -104,7 +104,7 @@ void CAudioVoice::Play(const CToken& sound, float volume, float pan, int areaId,
 #endif
 #if RSTL_KYOTO_DEBUG_BUILD
   if (CAudioManager::GetDebugOption(1)) {
-    RS_DEBUGGER_PRINT("Playing Sound %s\n", GetSoundName().data());
+    RS_DEBUGGER_PRINT_ADDED("Playing Sound %s\n", GetSoundName().data());
   }
 #endif
   if (mSound && (*mSound)->GetDuration() == 0.f) {

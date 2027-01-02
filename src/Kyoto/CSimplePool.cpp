@@ -131,13 +131,17 @@ void CSimplePool::DebugDumpPool() const {
   AUTO(it, mResources.begin());
   for (; it != mResources.end(); ++it) {
 #if RSTL_RETAIL_CORRUPTION
-    RS_DEBUGGER_PRINT("   Asset %s type %s\n", ASSET_ID_TO_HEX_STRING((*it)->GetObjectTag().GetId()),
-                      SObjectTag::Type2Text((*it)->GetObjectTag().GetType()));
+    RS_DEBUGGER_PRINT_ADDED("   Asset %s type %s\n",
+                            ASSET_ID_TO_HEX_STRING((*it)->GetObjectTag().GetId()),
+                            SObjectTag::Type2Text((*it)->GetObjectTag().GetType()));
+#elif RSTL_PRIME1_DEMO
+    RS_DEBUGGER_PRINT("   Asset 0x%x type %s\n", it->first.GetId(),
+                      SObjectTag::Type2Text(it->first.GetType()));
 #elif RSTL_PRIME1 && !RSTL_KYOTO_DEBUG_BUILD
     SObjectTag::Type2Text(it->first.GetType());
 #else
-    RS_DEBUGGER_PRINT("   Asset %s type %s\n", ASSET_ID_TO_HEX_STRING(it->first.GetId()),
-                      SObjectTag::Type2Text(it->first.GetType()));
+    RS_DEBUGGER_PRINT_ADDED("   Asset %s type %s\n", ASSET_ID_TO_HEX_STRING(it->first.GetId()),
+                            SObjectTag::Type2Text(it->first.GetType()));
 #endif
   }
 }

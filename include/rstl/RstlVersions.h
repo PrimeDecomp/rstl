@@ -47,6 +47,8 @@
 #else
 #define RSTL_PRIME1 0
 #endif
+// The Prime demo predates the last virtual functions of several Kyoto interfaces.
+#define RSTL_PRIME1_DEMO (RSTL_VERSION == RSTL_GM8EAB_00)
 // The GameCube Echoes demo discs.
 #define RSTL_ECHOES_DEMO (RSTL_VERSION >= RSTL_P2ME && RSTL_VERSION <= RSTL_D84P)
 // Prime on GameCube compares the octree direction with fabs. Wii rounds through CMath::AbsF.

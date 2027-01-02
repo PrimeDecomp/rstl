@@ -258,9 +258,11 @@ CControllerGamepadData& CDolphinController::GetGamepadData(int controller) {
   return mGamepadStates[controller];
 }
 
+#if !RSTL_PRIME1_DEMO
 uint CDolphinController::GetControllerType(int controller) const {
   return mControllerTypes[controller];
 }
+#endif
 
 void CDolphinController::SetMotorState(EIOPort port, EMotorState state) {
   mMotorStates[port] = state;

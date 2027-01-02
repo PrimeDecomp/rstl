@@ -796,7 +796,7 @@ uint CMath::SolveCubic(const float* coefficients, float* roots) {
     const float x = roots[i];
     const float value = x * ((coefficients[3] * x + coefficients[2]) * x + coefficients[1]);
     if (fabsf(coefficients[0] + value) > 0.0002f) {
-      RS_DEBUGGER_PRINT("Cubic solver inaccurate!\n");
+      RS_DEBUGGER_PRINT_ADDED("Cubic solver inaccurate!\n");
     }
   }
 #endif

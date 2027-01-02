@@ -2,6 +2,10 @@
 #define _CPVSAREASET
 
 #include "rstl/RstlVersions.h"
+
+#if RSTL_PRIME1_DEMO
+#include "PrimeDemo/WorldFormat/CPVSAreaSet.hpp"
+#else
 #include "rstl/static_assert.hpp"
 
 #include "Kyoto/PVS/CPVSVisOctree.hpp"
@@ -41,5 +45,7 @@ private:
   mutable CPVSVisOctree mOctree;
 };
 CHECK_SIZEOF(CPVSAreaSet, 0x64)
+
+#endif // RSTL_PRIME1_DEMO
 
 #endif // _CPVSAREASET
