@@ -100,17 +100,9 @@ public:
     mRefCount = &rc_ptr_private::sNull;
     ++*mRefCount;
   }
-#if RSTL_RC_PTR_GET_PTR_ACCESS
   T* operator->() const { return GetPtr(); }
-#else
-  T* operator->() const { return const_cast< T* >(mPtr); }
-#endif
   T& operator*() const { return *const_cast< T* >(mPtr); }
-#if RSTL_RC_PTR_GET_PTR_ACCESS
   operator bool() const { return GetPtr() != nullptr; }
-#else
-  operator bool() const { return mPtr != nullptr; }
-#endif
 
   // Public so that conversions from rc_ptr< U > can read them; the GameCube compiler rejects
   // template friend declarations.
@@ -120,9 +112,7 @@ public:
 
 template < typename T >
 void rc_ptr< T >::ReleaseData() {
-#if RSTL_RC_PTR_DTOR_PRECONDITION
   RSTL_PRECONDITION(mRefCount != nullptr);
-#endif
   if (--*mRefCount <= 0) {
 #if defined(TARGET_PC)
     if constexpr (std::is_same_v< T, CInstruction >) {
@@ -231,12 +221,10 @@ public:
     mRefData->AddRef();
 #endif
   }
-#if RSTL_RC_PTR_INLINE_COUNT
   template < typename U >
   rc_ptr< U > Cast() const {
     return rc_ptr< U >(*this);
   }
-#endif
   T* operator->() const { return GetPtr(); }
   T& operator*() const { return *GetPtr(); }
   operator bool() const { return GetPtr() != nullptr; }
@@ -301,13 +289,11 @@ class ncrc_ptr : public rc_ptr< T > {
 public:
   ncrc_ptr() {}
   ncrc_ptr(T* ptr) : rc_ptr< T >(ptr) {}
-#if RSTL_NCRC_PTR_COPY_CTOR
   // Explicit copy ctor; its size keeps list<ncrc_ptr<T>>::create_node out of line.
   ncrc_ptr(const ncrc_ptr& other) : rc_ptr< T >(other) {
     RSTL_PRECONDITION(this->mRefCount != nullptr);
     RSTL_PRECONDITION(*this->mRefCount > 0);
   }
-#endif
   ncrc_ptr(const rc_ptr< T >& other) : rc_ptr< T >(other) {}
   template < typename U >
   ncrc_ptr(const rc_ptr< U >& other) : rc_ptr< T >(other) {}
@@ -321,11 +307,9 @@ public:
     return *this;
   }
 
-#if !RSTL_RC_PTR_PRIVATE_COUNT
   T* operator->() const { return rc_ptr< T >::operator->(); }
   T& operator*() const { return rc_ptr< T >::operator*(); }
   operator bool() const { return rc_ptr< T >::operator bool(); }
-#endif
 };
 
 template < typename T >
@@ -337,7 +321,6 @@ bool operator==(const rc_ptr< T >& left, const rc_ptr< T >& right) {
   return left.GetPtr() == right.GetPtr();
 }
 
-#if RSTL_PAIR_CONSTRUCTION_POLICY
 // Guessed reconstruction: pairs holding an rc_ptr keep the generic copy policy.
 template < typename L, typename R >
 struct construction_policy< pair< L, rc_ptr< R > >, false > {
@@ -355,7 +338,6 @@ struct construction_policy< pair< rc_ptr< L >, R >, false > {
     new (dest) pair< rc_ptr< L >, R >(src);
   }
 };
-#endif
 
 } // namespace rstl
 
