@@ -129,11 +129,7 @@ public:
   struct node {
     node* mPrev;
     node* mNext;
-#if RSTL_LIST_NODE_PLAIN
-    uchar mItem[sizeof(T)];
-#else
     ALIGNAS(T) uchar mItem[sizeof(T)];
-#endif
 
 #if !RSTL_LIST_CREATE_NODE_SETTERS
     node(node* prev, node* next) : mPrev(prev), mNext(next) {}
