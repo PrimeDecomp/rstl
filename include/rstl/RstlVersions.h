@@ -303,8 +303,6 @@
 #define RSTL_VECTOR_DEFAULT_ALLOC_FILL_CTOR (RSTL_VERSION >= RSTL_P2ME)
 // ...which carries the (empty) allocation precondition after allocating.
 #define RSTL_VECTOR_FILL_CTOR_PRECONDITION (RSTL_CORRUPTION)
-// The allocator-taking vector constructor uses size() and data() for the fill.
-#define RSTL_VECTOR_FILL_ACCESSORS (RSTL_VERSION >= RSTL_GM8P_00 && RSTL_VERSION < RSTL_P2ME)
 // `vector(int)` sets the count and leaves the elements uninitialized.
 #define RSTL_VECTOR_UNINITIALIZED_COUNT_CTOR (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
 // `vector(int)` only reserves, assigning `mCount` in the body.
