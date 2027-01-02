@@ -299,8 +299,6 @@
 #define RSTL_VECTOR_CONST_LOCALS (RSTL_VERSION >= RSTL_GM8P_00)
 // `insert_into` destroys the moved-from element through a `T* const item` local.
 #define RSTL_VECTOR_INSERT_CONST_ITEM (RSTL_VERSION < RSTL_P2ME)
-// `insert_into` indexes the leading elements with a `long`.
-#define RSTL_VECTOR_LONG_INSERT_INDEX (RSTL_VERSION >= RSTL_P2ME)
 // `vector(int, const T&)` is one constructor with a defaulted allocator argument.
 #define RSTL_VECTOR_DEFAULT_ALLOC_FILL_CTOR (RSTL_VERSION >= RSTL_P2ME)
 // ...which carries the (empty) allocation precondition after allocating.

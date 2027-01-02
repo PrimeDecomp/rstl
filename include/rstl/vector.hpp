@@ -555,11 +555,7 @@ void vector< T, Alloc >::insert_into(iterator at, int n, In in) {
     long atIdx = at - begin();
     T* const newItems = newData;
     int newIdx = 0;
-#if RSTL_VECTOR_LONG_INSERT_INDEX
     for (long i = 0; i < atIdx; ++newIdx, ++i) {
-#else
-    for (int i = 0; i < atIdx; ++newIdx, ++i) {
-#endif
       RSTL_VECTOR_CONSTRUCT(newItems + newIdx, data()[i]);
     }
     for (int i = 0; i < n; ++input, ++newIdx, ++i) {
