@@ -122,11 +122,7 @@ struct use_assignment_for_construction< T* > {
 // Builtin value types that use assignment construction.
 template < typename T >
 struct is_scalar_type {
-#if RSTL_TRIVIAL_ENUMS
-  enum { value = is_enum< T >::value };
-#else
   enum { value = false };
-#endif
 };
 
 template < typename T >
@@ -165,10 +161,8 @@ struct construction_policy {
   static void construct(void* dest, const T& src) {
     new (dest) T(src);
   }
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
   // Keep mutable range inputs mutable when selecting the copy constructor.
   static void construct(void* dest, T& src) { new (dest) T(src); }
-#endif
 };
 
 template < typename T >
@@ -256,18 +250,14 @@ RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(unsigned long)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(short)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(ushort)
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(unsigned long long)
-#if RSTL_SCALAR_TYPE_TRAITS
 RSTL_DECLARE_TRIVIALLY_CONSTRUCTIBLE(s64)
-#endif
 #endif
 
 #if RSTL_CONSTRUCT_EXTERN_DECL
 template < typename T >
 RSTL_CONSTRUCT_DECL void construct(void* dest, const T& src);
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
 RSTL_CONSTRUCT_DECL void construct(void* dest, T& src);
-#endif
 #endif
 
 template < typename T >
@@ -288,11 +278,7 @@ RSTL_CONSTRUCT_INLINE void construct(void* dest, const T& src) {
 #if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
 template < typename T >
 RSTL_CONSTRUCT_INLINE void construct(void* dest, T& src) {
-#if RSTL_CONSTRUCTION_POLICY
   construction_policy< T, use_assignment_for_construction< T >::value >::construct(dest, src);
-#else
-  new (dest) T(src);
-#endif
 }
 #endif
 
@@ -319,25 +305,6 @@ inline void construct(void* dest, T* const& src) {
 RSTL_DEFINE_DIRECT_CONSTRUCT(bool, const bool&)
 RSTL_DEFINE_DIRECT_CONSTRUCT(float, const float&)
 
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-// Mutable range inputs use the same scalar stores without converting to const references.
-RSTL_DEFINE_DIRECT_CONSTRUCT(int, int&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(uint, uint&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(unsigned long, unsigned long&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(short, short&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(ushort, ushort&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(bool, bool&)
-RSTL_DEFINE_DIRECT_CONSTRUCT(float, float&)
-
-template < typename T >
-inline void construct(void* dest, T*& src) {
-  *static_cast< T** >(dest) = src;
-}
-#endif
-#endif
-
-#if !RSTL_PRIME1
-RSTL_DEFINE_DIRECT_CONSTRUCT(short, const short&)
 #endif
 
 #undef RSTL_DEFINE_DIRECT_CONSTRUCT
@@ -345,15 +312,7 @@ RSTL_DEFINE_DIRECT_CONSTRUCT(short, const short&)
 // Copies of T assign through `construction_policy< T, true >` even where `construct` would
 // otherwise use the null-checked placement new, for the const and (where it exists) the mutable
 // reference overload.
-#if RSTL_CONSTRUCT_MUTABLE_OVERLOAD
-#define RSTL_DECLARE_DIRECT_CONSTRUCTION_MUTABLE(...)                                              \
-  template <>                                                                                      \
-  inline void construct< __VA_ARGS__ >(void* dest, __VA_ARGS__& src) {                             \
-    construction_policy< __VA_ARGS__, true >::construct(dest, src);                                \
-  }
-#else
 #define RSTL_DECLARE_DIRECT_CONSTRUCTION_MUTABLE(...)
-#endif
 #define RSTL_DECLARE_DIRECT_CONSTRUCTION(...)                                                      \
   template <>                                                                                      \
   inline void construct< __VA_ARGS__ >(void* dest, const __VA_ARGS__& src) {                       \
@@ -476,13 +435,11 @@ struct optional_object_value_policy {
   START_ECHOES_NAMESPACE
 
 #if RSTL_DESTROY_VIA_IMPL
-#if RSTL_DESTROY_IMPL_EXTERN_DECL
 template < typename T >
 void destroy_impl(T* in);
 
 template < typename It >
 void destroy_impl(It begin, It end);
-#endif
 
 template < typename T >
 RSTL_CONSTRUCT_INLINE void destroy_impl(T* in) {
@@ -607,11 +564,9 @@ struct range_uses_pointers< T* > { enum { value = true }; };
 
 template < typename It >
 RSTL_CONSTRUCT_INLINE void destroy_impl(It begin, It end) {
-#if RSTL_RANGE_PRECONDITIONS
   if (!range_uses_pointers< It >::value) {
     RSTL_PRECONDITION(begin <= end);
   }
-#endif
 #if RSTL_RANGE_DESTRUCTION_CHECKS
   if (range_destruction_checks< typename iterator_traits< It >::value_type >::value) {
     // Retain the two release statements; the original checks are unknown.
@@ -655,9 +610,6 @@ RSTL_CONSTRUCT_INLINE void destroy_item(T* const in) {
 
 template < typename It, typename T >
 static inline T uninitialized_copy(It begin, It end, T out) {
-#if RSTL_RANGE_PRECONDITIONS
-  RSTL_PRECONDITION(begin <= end);
-#endif
   RSTL_PRECONDITION(begin == end || out != nullptr);
   T tmp = out;
   It cur = begin;
@@ -675,9 +627,7 @@ static inline T uninitialized_copy(It begin, It end, T out) {
 #if RSTL_RANGE_PRECONDITIONS
 template < typename S, typename T >
 static inline T uninitialized_copy(S* begin, S* end, T out) {
-#if RSTL_POINTER_COPY_PRECONDITION
   RSTL_PRECONDITION(begin <= end);
-#endif
   T tmp = out;
   S* cur = begin;
   for (; cur != end; ++cur, ++tmp) {
@@ -689,15 +639,6 @@ static inline T uninitialized_copy(S* begin, S* end, T out) {
 #endif
 
 // Match the scalar-assignment path already selected by construct(float).
-#if RSTL_TRIVIAL_SCALARS && !RSTL_SCALAR_TRAITS
-inline float* uninitialized_copy_n(float* src, int n, float* dest) {
-  float* cur = dest;
-  for (int remaining = n; remaining != 0; --remaining, ++src, ++cur) {
-    *cur = *src;
-  }
-  return cur;
-}
-#endif
 
 #if RSTL_COUNTED_COPY_N_LOOP && RSTL_COPY_N_CONST_SOURCE
 inline uchar* uninitialized_copy_n(const uchar* src, int n, uchar* dest) {
@@ -724,11 +665,7 @@ static inline D uninitialized_copy_n(S src, int n, D dest) {
 #else
   for (int i = 0; i < n; ++cur, ++i, ++it) {
 #endif
-#if RSTL_COPY_N_CONST_SOURCE
-    construct(&*cur, static_cast< const typename iterator_traits< S >::value_type& >(*it));
-#else
     construct(&*cur, *it);
-#endif
   }
 
   return cur;
@@ -757,20 +694,14 @@ RSTL_FILL_BY_VALUE(signed char)
 #if !RSTL_SCALAR_FILL_HELPERS
 RSTL_FILL_BY_VALUE(char)
 #endif
-#if RSTL_BYTE_FILL_VALUE
 inline void construct(void* dest, unsigned char src) { *static_cast< unsigned char* >(dest) = src; }
-#endif
 namespace vector_detail {
-#if RSTL_BYTE_FILL_VALUE
 static inline void uninitialized_fill_n(unsigned char* dest, int n, unsigned char value) {
   unsigned char* cur = dest;
   for (int i = 0; i < n; ++i, ++cur) {
     construct(cur, value);
   }
 }
-#else
-RSTL_FILL_BY_VALUE(unsigned char)
-#endif
 } // namespace vector_detail
 #if RSTL_SCALAR_FILL_HELPERS
 using vector_detail::uninitialized_fill_n;
@@ -803,11 +734,9 @@ static inline void uninitialized_fill_n(D dest, int n, const S& value) {
   }
 }
 
-#if !RSTL_SCALAR_FILL_HELPERS
 namespace vector_detail {
 using rstl::uninitialized_fill_n;
 } // namespace vector_detail
-#endif
 } // namespace rstl
 
 #endif // _RSTL_CONSTRUCT

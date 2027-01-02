@@ -17,11 +17,7 @@ public:
   template < typename A >
   void build(const A& arg) {
     makeValid();
-#if RSTL_CONSTRUCTION_POLICY
     new (get_ptr()) T(arg);
-#else
-    rstl::construct(get_ptr(), arg);
-#endif
   }
   void clear() {
     if (valid()) {

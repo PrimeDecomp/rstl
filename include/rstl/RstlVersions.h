@@ -167,8 +167,6 @@
 #define RSTL_DESTROY_VIA_IMPL (RSTL_VERSION == RSTL_G2MEAB)
 // Some item types destroy raw-pointer ranges by passing each item as a `T* const`.
 #define RSTL_DESTROY_CONST_ITEM (RSTL_VERSION == RSTL_G2MEAB)
-// A non-inline declaration gives the single-element `destroy_impl` helpers weak linkage.
-#define RSTL_DESTROY_IMPL_EXTERN_DECL (RSTL_VERSION == RSTL_G2MEAB)
 // `destroy(begin, end)` over iterators tests `begin != end` before looping.
 #define RSTL_DESTROY_RANGE_GUARD (RSTL_VERSION >= RSTL_RM3E)
 // `destroy(T*, T*)` is a separate overload over pointer ranges.
@@ -176,8 +174,6 @@
 // Range algorithms check `begin <= end` and `n >= 0`, and `uninitialized_copy` has an unchecked
 // pointer overload.
 #define RSTL_RANGE_PRECONDITIONS (RSTL_ECHOES_GC || RSTL_STANDALONE_CORRUPTION)
-// The pointer overload of `uninitialized_copy` also checks `begin <= end`.
-#define RSTL_POINTER_COPY_PRECONDITION (RSTL_CORRUPTION)
 // `uninitialized_copy` steps `++cur, ++tmp` and `uninitialized_copy_n` pre-increments.
 #define RSTL_PREINCREMENT_COPY_LOOPS (RSTL_VERSION >= RSTL_P2ME)
 // `uninitialized_copy_n` counts down a `remaining` variable.
